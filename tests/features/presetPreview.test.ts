@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * The preview of a font preset (P9.3-T6, ISC-1211 to ISC-1213): a page of readable English with an H1,
- * an H2, a list and a TypeScript block, set in the preset's own fonts, sizes, line heights and heading
- * scale, with its code colored by the theme's syntax tokens. How it looks in the real window is the
+ * The preview of a font preset (P9.3-T6 and T12, ISC-1211 to ISC-1213, ISC-1249): a small card with a
+ * heading, a short paragraph with inline code and a short TypeScript function, set in the preset's own
+ * fonts, sizes, line heights and heading scale, with its code colored by the theme's syntax tokens. How it looks in the real window is the
  * owner's (ISC-1214); the real-browser colors in two themes are in the ISA Verification.
  */
 import { readdirSync, readFileSync } from 'node:fs'
@@ -38,46 +38,57 @@ afterEach(() => {
 
 const text = (el: Element | null): string => el?.textContent.replace(/\s+/g, ' ').trim() ?? ''
 
-describe('ISC-1211: what the preview says', () => {
-  it('has an H1, two paragraphs, an H2, a list and a TypeScript block, and no blockquote', () => {
+describe('ISC-1211 and ISC-1249: what the card says', () => {
+  it('has one heading, one paragraph with inline code and a TypeScript block, and nothing else', () => {
     const host = mountSpecimen(FONT_PRESETS.editorial)
     const page = host.querySelector('[data-font-preset-specimen]')
     expect(page).not.toBeNull()
-    expect(page?.querySelectorAll('[data-sample="h1"]')).toHaveLength(1)
-    expect(page?.querySelectorAll('[data-sample="h2"]')).toHaveLength(1)
-    expect(page?.querySelectorAll('p')).toHaveLength(2)
-    expect(page?.querySelectorAll('ul > li').length).toBeGreaterThanOrEqual(3)
-    expect(page?.querySelectorAll('blockquote')).toHaveLength(0)
-    // Bold, italic, a link and inline code, in the first paragraph.
-    const first = page?.querySelector('p')
-    expect(first?.querySelector('strong')).not.toBeNull()
-    expect(first?.querySelector('em')).not.toBeNull()
-    expect(first?.querySelector('a')).not.toBeNull()
-    expect(first?.querySelector('code')).not.toBeNull()
-    // Order: H1, paragraphs, H2, list, then the code.
+    expect(page?.querySelectorAll('[data-sample]')).toHaveLength(1)
+    expect(page?.querySelectorAll('[data-sample="h3"]')).toHaveLength(1)
+    expect(page?.querySelectorAll('p')).toHaveLength(1)
+    expect(page?.querySelector('p code')).not.toBeNull()
+    expect(page?.querySelectorAll('pre')).toHaveLength(1)
+    expect(page?.querySelectorAll('ul, ol, li, blockquote, a, img, table')).toHaveLength(0)
+    // The heading, the paragraph, then the code.
     const order = [...(page?.children ?? [])].map((el) => el.tagName)
-    expect(order).toEqual(['DIV', 'P', 'P', 'DIV', 'UL', 'PRE'])
-    expect(page?.children[0]?.getAttribute('data-sample')).toBe('h1')
-    expect(page?.children[3]?.getAttribute('data-sample')).toBe('h2')
+    expect(order).toEqual(['DIV', 'P', 'PRE'])
     // The settings page has its own headings: the sample's are not headings of it.
     expect(page?.querySelectorAll('h1, h2, h3, h4, h5, h6')).toHaveLength(0)
   })
 
-  it('is readable English, not filler', () => {
+  it('is readable English, not filler, and holds no font names or sizes', () => {
     const host = mountSpecimen(FONT_PRESETS.modern)
-    const prose = [...host.querySelectorAll('[data-sample], p, li')].map(text).join(' ')
+    const prose = [...host.querySelectorAll('[data-sample], p')].map(text).join(' ')
     expect(prose).not.toMatch(/lorem|ipsum|dolor/i)
     const words = prose.split(' ').filter((word) => /^[A-Za-z]{3,}$/.test(word))
-    expect(words.length).toBeGreaterThan(40)
-    for (const common of ['the', 'and', 'was', 'one']) expect(words).toContain(common)
+    expect(words.length).toBeGreaterThan(10)
+    for (const common of ['the', 'then', 'have']) expect(words).toContain(common)
+    // What the preset's fonts and size are is said in the list rows, not in the card.
+    const all = text(host)
+    for (const name of [FONT_PRESETS.modern.heading.name, FONT_PRESETS.modern.body.name]) {
+      expect(all).not.toContain(name)
+    }
+    expect(all).not.toMatch(/\d+px/)
   })
 
-  it('has a TypeScript block of at least 15 lines with no line too long to fit a narrow column', () => {
+  it('has a TypeScript function of three to eight lines, none too long for a narrow card', () => {
     const host = mountSpecimen(FONT_PRESETS.journal)
     const lines = text0(host.querySelector('[data-font-preset-code-block]')).split('\n')
-    expect(lines.length).toBeGreaterThanOrEqual(15)
-    expect(lines.join('\n')).toContain('interface Shelf {')
+    expect(lines.length).toBeGreaterThanOrEqual(3)
+    expect(lines.length).toBeLessThanOrEqual(8)
+    expect(lines.join('\n')).toContain('function drying(')
     expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(40)
+  })
+
+  it('never scrolls: what does not fit is cut at the bottom, and the card keeps its height', () => {
+    const host = mountSpecimen({ ...FONT_PRESETS.editorial, size: 40, codeSize: 30 })
+    const page = host.querySelector<HTMLElement>('[data-font-preset-specimen]')
+    expect(page?.className).toContain('overflow-hidden')
+    expect(page?.className).toContain('min-h-0')
+    expect(page?.className).not.toMatch(/overflow-(?:auto|scroll|y-auto|y-scroll)/)
+    for (const el of page?.querySelectorAll<HTMLElement>('*') ?? []) {
+      expect(el.className, el.tagName).not.toMatch(/overflow-(?:auto|scroll|y-auto|y-scroll)/)
+    }
   })
 })
 
@@ -151,9 +162,8 @@ describe('ISC-1213: the preset sets the page, the UI settings do not', () => {
     return {
       pageSize: px('[data-font-preset-specimen]', 'fontSize'),
       pageLine: px('[data-font-preset-specimen]', 'lineHeight'),
-      h1: px('[data-sample="h1"]', 'fontSize'),
-      h2: px('[data-sample="h2"]', 'fontSize'),
-      headingFamily: px('[data-sample="h1"]', 'fontFamily'),
+      h3: px('[data-sample="h3"]', 'fontSize'),
+      headingFamily: px('[data-sample="h3"]', 'fontFamily'),
       bodyFamily: px('[data-font-preset-specimen]', 'fontFamily'),
       codeSize: px('[data-font-preset-code-block]', 'fontSize'),
       codeLine: px('[data-font-preset-code-block]', 'lineHeight'),
@@ -169,8 +179,7 @@ describe('ISC-1213: the preset sets the page, the UI settings do not', () => {
       const round = (value: number): string => `${String(Math.round(value * 100) / 100)}px`
       expect(m.pageSize).toBe(`${String(preset.size)}px`)
       expect(m.pageLine).toBe(String(preset.lineHeight))
-      expect(m.h1).toBe(round(preset.size * (preset.headingScale[0] ?? 1)))
-      expect(m.h2).toBe(round(preset.size * (preset.headingScale[1] ?? 1)))
+      expect(m.h3).toBe(round(preset.size * (preset.headingScale[2] ?? 1)))
       expect(m.headingFamily).toContain(
         preset.heading.stack.split(',')[0]?.replace(/["']/g, '') ?? '',
       )
@@ -189,14 +198,13 @@ describe('ISC-1213: the preset sets the page, the UI settings do not', () => {
       lineHeight: 1.9,
       codeSize: 11,
       codeLineHeight: 1.2,
-      headingScale: [3, 2, 1, 1, 1, 1],
+      headingScale: [3, 2, 1.5, 1, 1, 1],
     }
     const m = metrics(mountSpecimen(odd))
     expect(m).toMatchObject({
       pageSize: '20px',
       pageLine: '1.9',
-      h1: '60px',
-      h2: '40px',
+      h3: '30px',
       codeSize: '11px',
       codeLine: '1.2',
     })

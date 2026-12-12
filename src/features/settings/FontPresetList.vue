@@ -21,6 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -61,12 +62,14 @@ import {
 } from '@/lib/fontPresets'
 
 /**
- * The font presets as a list beside the preview of the active one (P9.1-T38 to T40, P9.3-T5). The
- * left column holds a filter and New preset (or the creation form in their place), and a list that
- * scrolls inside itself and is as tall as the preview. A row is the preset's name, a Built-in badge
- * and an ellipsis menu (Duplicate, Reset overrides, Update from current, inline Rename, Delete to
- * Recycle Bin); a click or Enter applies it and the right column shows it. Below 640 px of width the
- * columns stack. Only design tokens are used.
+ * The font presets as a list beside the preview of the active one (P9.1-T38 to T40, P9.3-T5, T12). The
+ * left column, 16rem wide, holds a filter and New preset (or the creation form in their place), and a
+ * list that shows six rows and scrolls past them. A row has two lines: the preset's name, a Built-in
+ * badge and an ellipsis menu (Duplicate, Reset overrides, Update from current, inline Rename, Open
+ * folder and Delete to Recycle Bin on a preset of the user's); then its fonts, cut short with an
+ * ellipsis when they do not fit, and its size. A click or Enter applies it, and the right column, a
+ * small card as tall as the left one, shows it. Below 640 px of width the columns stack. Only design
+ * tokens are used.
  */
 const { modelValue, customized, density } = defineProps<{
   /** The active preset id from `settings.fonts.preset`. */
@@ -116,9 +119,9 @@ function scrollActivePresetIntoView(): void {
   const rowBottom = rowRect.bottom - listRect.top + list.scrollTop
   let nextTop = list.scrollTop
   if (rowTop < list.scrollTop) {
-    nextTop = Math.max(0, rowTop - 4)
+    nextTop = Math.max(0, rowTop - 8)
   } else if (rowBottom > list.scrollTop + listRect.height) {
-    nextTop = Math.max(0, rowBottom - listRect.height + 4)
+    nextTop = Math.max(0, rowBottom - listRect.height + 8)
   }
   if (nextTop !== list.scrollTop) {
     suppressScroll = true
@@ -170,6 +173,10 @@ const filteredBroken = computed(() => {
 })
 
 const isActive = (preset: FontPreset): boolean => presetSlotKey(preset.id) === activeKey.value
+
+/** The fonts of a preset as one line: heading, body, code. */
+const fontsOf = (preset: FontPreset): string =>
+  `${preset.heading.name} · ${preset.body.name} · ${preset.code.name}`
 
 function sizeSummary(preset: FontPreset): string {
   const effective = applyDensity(preset, density)
@@ -330,14 +337,14 @@ async function confirmDelete(): Promise<void> {
     data-font-presets
   >
     <div
-      class="grid grid-cols-1 gap-4 @[40rem]:grid-cols-[minmax(18.75rem,2fr)_minmax(0,3fr)]"
+      class="grid grid-cols-1 gap-4 @[40rem]:min-h-[20rem] @[40rem]:grid-cols-[16rem_minmax(0,1fr)]"
       data-font-presets-layout
     >
       <div
-        class="relative min-w-0"
+        class="min-w-0"
         data-font-preset-list-column
       >
-        <div class="flex min-h-0 flex-col gap-2 @[40rem]:absolute @[40rem]:inset-0">
+        <div class="flex h-full min-h-0 flex-col gap-2">
           <div
             v-if="formMode === null"
             class="flex flex-col gap-2"
@@ -352,7 +359,7 @@ async function confirmDelete(): Promise<void> {
                 <Input
                   v-model="filter"
                   type="search"
-                  placeholder="Filter presets or fonts…"
+                  placeholder="Filter…"
                   aria-label="Filter font presets"
                   :class="filter === '' ? 'pr-2' : 'pr-7'"
                   class="h-8 pl-8 text-xs"
@@ -372,7 +379,7 @@ async function confirmDelete(): Promise<void> {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="shrink-0"
+                class="h-8 shrink-0"
                 :disabled="busy"
                 data-font-preset-new
                 @click="openForm({ kind: 'new' })"
@@ -498,7 +505,7 @@ async function confirmDelete(): Promise<void> {
             ref="listEl"
             role="radiogroup"
             aria-label="Font preset"
-            class="flex max-h-72 min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto rounded-lg border border-border bg-card p-1 text-card-foreground @[40rem]:max-h-none"
+            class="flex max-h-[calc(21.5rem+2px)] min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-card p-2 text-card-foreground"
             :data-scrolling="scrolling ? 'true' : undefined"
             data-font-preset-list
             @scroll="onListScroll"
@@ -512,133 +519,158 @@ async function confirmDelete(): Promise<void> {
               :data-font-preset-row="preset.id"
               :data-active="isActive(preset) ? 'true' : undefined"
               :data-customized="isActive(preset) && customized ? 'true' : undefined"
-              class="flex min-h-8 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 py-1 text-left text-chrome transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-              :class="
+              class="flex shrink-0 cursor-default flex-col justify-center rounded-md px-2.5 text-left text-chrome text-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring/60"
+              :class="[
+                renamingId === preset.id ? 'min-h-12 py-1' : 'h-12',
                 isActive(preset)
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-foreground hover:bg-accent/50'
-              "
+                  ? 'outline-2 outline-offset-2 outline-ring'
+                  : 'hover:bg-accent/50 focus-visible:outline-none',
+              ]"
               @click="renamingId === preset.id ? undefined : emit('select', preset.id)"
               @keydown.enter.self="emit('select', preset.id)"
               @keydown.space.self.prevent="emit('select', preset.id)"
             >
-              <div
-                v-if="renamingId === preset.id"
-                class="flex min-w-0 flex-1 flex-col gap-1"
-                @click.stop
-              >
-                <Input
-                  :ref="setRenameField"
-                  v-model="renameText"
-                  type="text"
-                  aria-label="Rename preset"
-                  :aria-invalid="renameError !== null ? true : undefined"
-                  class="h-7 text-xs"
-                  data-font-preset-rename-input
-                  @keydown.enter.prevent="commitRename(preset)"
-                  @keydown.esc.prevent="cancelRename"
-                  @blur="commitRename(preset)"
-                />
-                <p
-                  v-if="renameError !== null"
-                  role="alert"
-                  class="text-xs text-destructive"
-                  data-font-preset-rename-error
+              <div class="flex min-h-6 shrink-0 items-center gap-1.5">
+                <div
+                  v-if="renamingId === preset.id"
+                  class="flex min-w-0 flex-1 flex-col gap-1"
+                  @click.stop
                 >
-                  {{ renameError }}
-                </p>
-              </div>
-              <span
-                v-else
-                class="min-w-0 flex-1 truncate font-medium"
-                data-font-preset-label
-              >
-                {{ preset.label }}
-              </span>
-              <div
-                class="flex shrink-0 items-center gap-1"
-                @click.stop
-              >
-                <span
-                  v-if="preset.builtIn"
-                  class="rounded-sm bg-muted px-1.5 py-0.5 text-micro font-medium text-muted-foreground"
-                  data-font-preset-builtin
-                >
-                  Built-in
-                </span>
-                <DropdownMenu>
-                  <DropdownMenuTrigger as-child>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      :aria-label="`${preset.label} preset actions`"
-                      data-font-preset-menu
-                      @click.stop
-                    >
-                      <Ellipsis class="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    @close-auto-focus="keepMenuAway"
+                  <Input
+                    :ref="setRenameField"
+                    v-model="renameText"
+                    type="text"
+                    aria-label="Rename preset"
+                    :aria-invalid="renameError !== null ? true : undefined"
+                    class="h-7 text-xs"
+                    data-font-preset-rename-input
+                    @keydown.enter.prevent="commitRename(preset)"
+                    @keydown.esc.prevent="cancelRename"
+                    @blur="commitRename(preset)"
+                  />
+                  <p
+                    v-if="renameError !== null"
+                    role="alert"
+                    class="text-xs text-destructive"
+                    data-font-preset-rename-error
                   >
-                    <DropdownMenuItem
-                      v-if="!preset.builtIn && isActive(preset) && customized"
-                      data-font-preset-action="update"
-                      @select="onUpdatePreset(preset.id)"
-                    >
-                      Update from current
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      v-if="preset.builtIn && isActive(preset) && customized"
-                      data-font-preset-action="reset"
-                      @select="emit('select', preset.id)"
-                    >
-                      Reset overrides
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      data-font-preset-action="duplicate"
-                      @select="
-                        openForm(
-                          { kind: 'duplicate', ofId: preset.id, ofLabel: preset.label },
-                          true,
-                        )
-                      "
-                    >
-                      Duplicate…
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      v-if="preset.builtIn"
-                      data-font-preset-action="open-folder"
-                      @select="openFontPresetsFolder()"
-                    >
-                      Open folder
-                    </DropdownMenuItem>
-                    <template v-if="!preset.builtIn">
-                      <DropdownMenuItem
-                        data-font-preset-action="rename"
-                        @select="startRename(preset)"
+                    {{ renameError }}
+                  </p>
+                </div>
+                <HoverHint
+                  v-else
+                  :text="preset.label"
+                  when-truncated
+                  side="bottom"
+                >
+                  <span
+                    class="min-w-0 flex-1 truncate font-medium"
+                    data-font-preset-label
+                  >
+                    {{ preset.label }}
+                  </span>
+                </HoverHint>
+                <div
+                  class="flex shrink-0 items-center gap-1"
+                  @click.stop
+                >
+                  <span
+                    v-if="preset.builtIn"
+                    class="rounded-sm bg-muted px-1.5 py-0.5 text-micro font-medium text-muted-foreground"
+                    data-font-preset-builtin
+                  >
+                    Built-in
+                  </span>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        :aria-label="`${preset.label} preset actions`"
+                        data-font-preset-menu
+                        @click.stop
                       >
-                        Rename…
+                        <Ellipsis class="size-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      @close-auto-focus="keepMenuAway"
+                    >
+                      <DropdownMenuItem
+                        v-if="!preset.builtIn && isActive(preset) && customized"
+                        data-font-preset-action="update"
+                        @select="onUpdatePreset(preset.id)"
+                      >
+                        Update from current
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        data-font-preset-action="open-folder"
-                        @select="openFontPresetsFolder()"
+                        v-if="preset.builtIn && isActive(preset) && customized"
+                        data-font-preset-action="reset"
+                        @select="emit('select', preset.id)"
                       >
-                        Open folder
+                        Reset overrides
                       </DropdownMenuItem>
-                      <DropdownMenuSeparator />
                       <DropdownMenuItem
-                        class="text-destructive focus:text-destructive"
-                        data-font-preset-action="delete"
-                        @select="askDelete(preset.id, preset.label)"
+                        data-font-preset-action="duplicate"
+                        @select="
+                          openForm(
+                            { kind: 'duplicate', ofId: preset.id, ofLabel: preset.label },
+                            true,
+                          )
+                        "
                       >
-                        Delete
+                        Duplicate…
                       </DropdownMenuItem>
-                    </template>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <template v-if="!preset.builtIn">
+                        <DropdownMenuItem
+                          data-font-preset-action="rename"
+                          @select="startRename(preset)"
+                        >
+                          Rename…
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          data-font-preset-action="open-folder"
+                          @select="openFontPresetsFolder()"
+                        >
+                          Open folder
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          class="text-destructive focus:text-destructive"
+                          data-font-preset-action="delete"
+                          @select="askDelete(preset.id, preset.label)"
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </template>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+              <div
+                v-if="renamingId !== preset.id"
+                class="flex h-4 shrink-0 items-center justify-between gap-2 text-xs text-muted-foreground"
+              >
+                <HoverHint
+                  :text="fontsOf(preset)"
+                  when-truncated
+                  side="bottom"
+                >
+                  <span
+                    class="min-w-0 truncate"
+                    data-font-preset-fonts
+                  >
+                    {{ fontsOf(preset) }}
+                  </span>
+                </HoverHint>
+                <span
+                  class="shrink-0 tabular-nums"
+                  data-font-preset-size
+                >
+                  {{ sizeSummary(preset) }}
+                </span>
               </div>
             </div>
 
@@ -675,35 +707,27 @@ async function confirmDelete(): Promise<void> {
       </div>
 
       <section
-        class="flex min-h-[22rem] min-w-0 flex-col rounded-lg border border-border bg-card p-3 text-card-foreground"
+        class="relative h-72 min-w-0 rounded-lg border border-border bg-card text-card-foreground @[40rem]:h-auto"
         :data-font-preset-preview="activeFontPreset.id"
         aria-label="Preview of the active font preset"
       >
-        <div class="flex items-center justify-between gap-2">
-          <span
-            class="min-w-0 truncate text-sm font-semibold"
-            data-font-preset-preview-name
-          >
-            {{ activeFontPreset.label }}
-          </span>
-          <span
-            v-if="customized"
-            class="shrink-0 rounded-sm border border-primary/50 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
-            data-font-preset-state="customized"
-          >
-            Customized
-          </span>
-        </div>
-        <PresetSpecimen :preset="activeFontPreset" />
-        <div
-          class="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"
-          data-font-preset-meta
-        >
-          <span class="min-w-0 truncate">
-            {{ activeFontPreset.heading.name }} · {{ activeFontPreset.body.name }} ·
-            {{ activeFontPreset.code.name }}
-          </span>
-          <span class="shrink-0 tabular-nums">{{ sizeSummary(activeFontPreset) }}</span>
+        <div class="absolute inset-0 flex flex-col p-3">
+          <div class="flex shrink-0 items-center justify-between gap-2">
+            <span
+              class="min-w-0 truncate text-sm font-semibold"
+              data-font-preset-preview-name
+            >
+              {{ activeFontPreset.label }}
+            </span>
+            <span
+              v-if="customized"
+              class="shrink-0 rounded-sm border border-primary/50 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
+              data-font-preset-state="customized"
+            >
+              Customized
+            </span>
+          </div>
+          <PresetSpecimen :preset="activeFontPreset" />
         </div>
       </section>
     </div>

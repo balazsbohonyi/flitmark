@@ -113,7 +113,7 @@ describe('the document keeps its sizes (ISC-1199)', () => {
       host.querySelector<HTMLElement>(selector)?.style.fontSize ?? ''
     const { size: base, headingScale, codeSize } = FONT_PRESETS.editorial
     expect(size('[data-font-preset-heading]')).toBe(
-      `${String(Math.round(base * (headingScale[0] ?? 1) * 100) / 100)}px`,
+      `${String(Math.round(base * (headingScale[2] ?? 1) * 100) / 100)}px`,
     )
     expect(size('[data-font-preset-specimen]')).toBe(`${String(base)}px`)
     expect(size('[data-font-preset-code-block]')).toBe(`${String(codeSize)}px`)

@@ -4,34 +4,21 @@ import { codeSpans, type CodeSpan } from '@/editor/codeSpans'
 import type { FontPreset } from '@/lib/fontPresets'
 
 /**
- * What a font preset looks like: a page of a short note, set in the preset's own fonts, sizes, line
- * heights and heading scale, the way the editor sets a document. It is a document surface, so its
- * sizes are the preset's pixels: the UI font size (`ui.fontSize`) never reaches it (ISC-1199 and
- * ISC-1213; `ui-text-tokens` in scripts/check-arch.mjs leaves this file out). The code takes the
- * colors of the theme's syntax tokens through the editor's own highlight rules, so a theme switch
- * recolors it at once.
+ * What a font preset looks like, as a small card: a heading, a short paragraph with a piece of inline
+ * code and a short TypeScript function, set in the preset's own fonts, sizes, line heights and heading
+ * scale, the way the editor sets a document. It never scrolls: a preset big enough to push the code off
+ * the bottom is cut there, and the card keeps its height. It is a document surface, so its sizes are
+ * the preset's pixels: the UI font size (`ui.fontSize`) never reaches it (ISC-1199 and ISC-1213;
+ * `ui-text-tokens` in scripts/check-arch.mjs leaves this file out). The code takes the colors of the
+ * theme's syntax tokens through the editor's own highlight rules, so a theme switch recolors it at once.
  */
 const props = defineProps<{ preset: FontPreset }>()
 
-/** A TypeScript sample of 19 lines, none longer than 40 characters. */
-const CODE = `interface Shelf {
-  name: string
-  width: number
-  coats: number
-}
-
-const shelves: Shelf[] = [
-  { name: 'Oak', width: 90, coats: 2 },
-  { name: 'Pine', width: 60, coats: 3 },
-]
-
-// Minutes the oil needs to dry.
-function drying(s: Shelf): number {
-  return s.coats * 20
-}
-
-for (const shelf of shelves) {
-  console.log(shelf.name, drying(shelf))
+/** A TypeScript sample of 5 lines, none longer than 40 characters. */
+const CODE = `function drying(coats: number): string {
+  // Minutes the oil needs to dry.
+  const minutes = coats * 20
+  return \`\${minutes} min\`
 }`
 
 const spans = ref<readonly CodeSpan[]>([{ text: CODE, token: null }])
@@ -58,7 +45,7 @@ const INLINE_CODE =
 
 <template>
   <div
-    class="mt-2 flex flex-1 flex-col overflow-hidden rounded-md border border-border bg-background px-4 py-3 text-foreground"
+    class="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-background px-3 py-2.5 text-foreground"
     :style="{
       fontFamily: preset.body.stack,
       fontSize: px(preset.size),
@@ -67,27 +54,18 @@ const INLINE_CODE =
     data-font-preset-specimen
   >
     <div
-      class="font-semibold text-syntax-heading"
-      :style="{ fontFamily: preset.heading.stack, fontSize: heading(1), lineHeight: '1.25' }"
+      class="shrink-0 font-semibold text-syntax-heading"
+      :style="{ fontFamily: preset.heading.stack, fontSize: heading(3), lineHeight: '1.25' }"
       data-font-preset-heading
-      data-sample="h1"
+      data-sample="h3"
     >
       Notes from the Workshop
     </div>
     <p
-      class="mt-2"
+      class="mt-1.5 shrink-0"
       data-font-preset-body
     >
-      I spent the <strong>whole morning</strong> sanding an old oak shelf, and <em>nothing</em> else
-      mattered until the grain felt smooth. The
-      <a
-        class="text-syntax-link underline underline-offset-2"
-        href="#"
-        tabindex="-1"
-        @click.prevent
-        >plan</a
-      >
-      was simple: one coat of oil, then wait. A call to
+      One coat of oil, then wait. A call to
       <code
         :class="INLINE_CODE"
         :style="inlineCode"
@@ -96,24 +74,8 @@ const INLINE_CODE =
       >
       would have been enough.
     </p>
-    <p class="mt-2">
-      Small projects teach patience. Measure twice, cut once, and write down what went wrong while
-      it is still fresh.
-    </p>
-    <div
-      class="mt-3 font-semibold text-syntax-heading"
-      :style="{ fontFamily: preset.heading.stack, fontSize: heading(2), lineHeight: '1.3' }"
-      data-sample="h2"
-    >
-      What I Need Next
-    </div>
-    <ul class="mt-1 list-disc pl-6">
-      <li>Walnut oil and clean rags</li>
-      <li>A flat table, free of dust</li>
-      <li>One more hour of daylight</li>
-    </ul>
     <pre
-      class="mt-3 rounded-sm border border-syntax-code-border bg-syntax-code-background px-3 py-2 break-words whitespace-pre-wrap text-syntax-code"
+      class="mt-2 shrink-0 rounded-sm border border-syntax-code-border bg-syntax-code-background px-3 py-2 break-words whitespace-pre-wrap text-syntax-code"
       :style="{
         fontFamily: preset.code.stack,
         fontSize: px(preset.codeSize),

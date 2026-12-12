@@ -869,8 +869,10 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
       if (el === null) throw new Error('no preset preview')
       return el
     }
+    // What the preset in use says about its size, in its row of the list.
     const previewMeta = (): string =>
-      preview().querySelector('[data-font-preset-meta]')?.textContent ?? ''
+      document.querySelector('[data-font-preset-row][data-active="true"] [data-font-preset-size]')
+        ?.textContent ?? ''
     const densityButton = (value: 'comfort' | 'compact'): HTMLButtonElement => {
       const el = document.querySelector<HTMLButtonElement>(`[data-font-density-choice="${value}"]`)
       if (el === null) throw new Error(`no density choice ${value}`)
@@ -889,7 +891,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
       return el
     }
 
-    // Comfort is active by default; the preview's footer shows the preset's Comfort text size / lh.
+    // Comfort is active by default; the row of the preset in use shows its Comfort text size / lh.
     expect(document.querySelector('[data-font-density-effective]')).toBeNull()
     expect(previewMeta()).toContain('16px / 1.6')
     await click(card('modern'))

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The font preset list and its preview (P9.1-T40, ISC-732 and ISC-733; P9.3-T5, ISC-1205 to
- * ISC-1209): filter box, a list that scrolls inside itself, Built-in badges, contextual Update /
+ * ISC-1209; P9.3-T12, ISC-1247 to ISC-1251): filter box, a list that scrolls inside itself, Built-in badges, contextual Update /
  * Save as new / New toolbar, the row's ellipsis menu (Duplicate, Reset overrides, Update from
  * current, inline Rename, confirmed Delete) without applying the row, the preview of the active
  * preset beside the list, the creation form in the list column and the active row kept in view.
@@ -24,6 +24,7 @@ import {
   type MockHost,
 } from '@/platform/mock'
 import { toasts } from '../helpers/toasts'
+import '../helpers/tooltips'
 
 let host: MockHost
 let app: App | undefined
@@ -52,7 +53,7 @@ async function mountList(
   document.body.append(root)
   app = createApp({
     render: () =>
-      h(TooltipProvider, {}, () =>
+      h(TooltipProvider, { delayDuration: 0 }, () =>
         h(FontPresetList, {
           modelValue: settings.fonts.preset,
           customized: props.customized ?? false,
@@ -351,11 +352,11 @@ describe('ISC-740: the layout does not depend on how many presets there are', ()
 })
 
 describe('ISC-1205: the list and the preview are two columns, stacked when narrow', () => {
-  it('lays them out in a container-query grid: a list of at least 300px and the preview, one column below 640px', async () => {
+  it('lays them out in a container-query grid: a list of 16rem and the preview, one column below 640px', async () => {
     await mountList()
     const layout = document.querySelector<HTMLElement>('[data-font-presets-layout]')
     expect(layout?.className).toContain('grid-cols-1')
-    expect(layout?.className).toContain('@[40rem]:grid-cols-[minmax(18.75rem,2fr)_minmax(0,3fr)]')
+    expect(layout?.className).toContain('@[40rem]:grid-cols-[16rem_minmax(0,1fr)]')
     expect(document.querySelector('[data-font-presets]')?.className).toContain('@container')
     // The list is the first column, the preview of the active preset the second.
     const [first, second] = [...(layout?.children ?? [])]
@@ -371,9 +372,14 @@ describe('ISC-1205: the list and the preview are two columns, stacked when narro
     expect(preview?.querySelector('[data-font-preset-preview-name]')?.textContent.trim()).toBe(
       'Editorial',
     )
-    expect(preview?.querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      'Montserrat · Lora · JetBrains Mono',
-    )
+    // The fonts and the size are in the row of the preset, not in the card.
+    expect(preview?.querySelector('[data-font-preset-meta]')).toBeNull()
+    expect(preview?.textContent).not.toContain('Montserrat')
+    expect(
+      document
+        .querySelector('[data-font-preset-row="editorial"] [data-font-preset-fonts]')
+        ?.textContent.trim(),
+    ).toBe('Montserrat · Lora · JetBrains Mono')
     expect(preview?.querySelector('[data-font-preset-heading]')).not.toBeNull()
     settings.fonts.preset = 'modern'
     await flush()
@@ -402,10 +408,18 @@ describe('ISC-1206: a row is the name, a Built-in badge and a menu; the active r
     }
     const active = rows.filter((row) => row.dataset.active === 'true')
     expect(active.map((row) => row.dataset.fontPresetRow)).toEqual(['modern'])
-    expect(active[0]?.className).toContain('bg-accent')
+    // The row in use has the outline of a theme card, 2px off the row; the others have none.
+    expect(active[0]?.className).toContain('outline-2')
+    expect(active[0]?.className).toContain('outline-offset-2')
+    expect(active[0]?.className).toContain('outline-ring')
+    // A keyboard focus must not take the outline away: `focus-visible:outline-none` would set
+    // outline-style to none on the row in use (found with Tab in the real browser).
+    expect(active[0]?.className).not.toContain('outline-none')
     expect(active[0]?.getAttribute('aria-checked')).toBe('true')
     for (const row of rows.filter((other) => other !== active[0])) {
-      expect(row.className, row.dataset.fontPresetRow).not.toMatch(/(?:^|\s)bg-accent(?:\s|$)/)
+      expect(row.className, row.dataset.fontPresetRow).not.toContain('outline-2')
+      expect(row.className, row.dataset.fontPresetRow).not.toContain('outline-ring')
+      expect(row.className, row.dataset.fontPresetRow).toContain('focus-visible:outline-none')
       expect(row.getAttribute('aria-checked')).toBe('false')
     }
     // A built-in has Duplicate; the custom preset adds Rename and Delete.
@@ -424,10 +438,11 @@ describe('ISC-1206: a row is the name, a Built-in badge and a menu; the active r
       await flush()
       return actions
     }
-    expect(await open('journal')).toEqual(['duplicate', 'open-folder'])
-    // Open folder shows the font-presets folder, from a built-in row as well as from a custom one.
+    // A built-in has no Open folder: the folder holds the user's presets, which a built-in is not.
+    expect(await open('journal')).toEqual(['duplicate'])
+    // Open folder shows the font-presets folder, from the row of a preset of the user's.
     const trigger = document.querySelector<HTMLElement>(
-      '[data-font-preset-row="journal"] [data-font-preset-menu]',
+      '[data-font-preset-row="Studio"] [data-font-preset-menu]',
     )
     trigger?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
@@ -511,6 +526,152 @@ describe('ISC-1208: New preset puts its form in the list column in place of the 
   })
 })
 
+describe('ISC-1248: a row has two lines, and the list shows six rows', () => {
+  const FONTS = 'Montserrat · Lora · JetBrains Mono'
+
+  it('puts the name, the Built-in badge and the menu on line 1, and the fonts and the size on line 2', async () => {
+    await mountList({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'editorial' } }) })
+    const row = document.querySelector<HTMLElement>('[data-font-preset-row="editorial"]')
+    const lines = [...(row?.children ?? [])]
+    expect(lines).toHaveLength(2)
+    const [first, second] = lines
+    expect(first?.querySelector('[data-font-preset-label]')?.textContent.trim()).toBe('Editorial')
+    expect(first?.querySelector('[data-font-preset-builtin]')).not.toBeNull()
+    expect(first?.querySelector('[data-font-preset-menu]')).not.toBeNull()
+    expect(first?.querySelector('[data-font-preset-fonts], [data-font-preset-size]')).toBeNull()
+    const fonts = second?.querySelector<HTMLElement>('[data-font-preset-fonts]')
+    const size = second?.querySelector<HTMLElement>('[data-font-preset-size]')
+    expect(fonts?.textContent.trim()).toBe(FONTS)
+    expect(size?.textContent.trim()).toBe('18px / 1.6')
+    // The fonts on the left, cut short with an ellipsis; the size on the right, never cut.
+    expect(fonts?.className).toContain('truncate')
+    expect(fonts?.className).toContain('min-w-0')
+    expect(size?.className).toContain('shrink-0')
+    expect(size?.className).not.toContain('truncate')
+    expect(second?.firstElementChild).toBe(fonts)
+    expect(second?.lastElementChild).toBe(size)
+  })
+
+  it('shows the size of the density in force', async () => {
+    await mountList({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { density: 'compact' } }) })
+    const size = (id: string): string | undefined =>
+      document
+        .querySelector(`[data-font-preset-row="${id}"] [data-font-preset-size]`)
+        ?.textContent.trim()
+    expect(size('editorial')).toBe('15px / 1.5')
+    expect(size('system')).not.toBe('16px / 1.6')
+  })
+
+  /** jsdom measures nothing: this is a text of 300px in a box of 100px. */
+  function cutOff(el: HTMLElement): void {
+    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 300 })
+    Object.defineProperty(el, 'clientWidth', { configurable: true, value: 100 })
+  }
+  const hintText = (): string =>
+    [...document.querySelectorAll('[data-hover-hint]')][0]?.textContent.trim() ?? ''
+
+  it('says the whole combination in a tooltip when it is cut off, and has no native title', async () => {
+    await mountList()
+    const fonts = document.querySelector<HTMLElement>(
+      '[data-font-preset-row="editorial"] [data-font-preset-fonts]',
+    )
+    if (fonts === null) throw new Error('no fonts line')
+    expect(document.querySelector('[data-font-preset-list] [title]')).toBeNull()
+    // Not cut off: nothing to say.
+    fonts.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    fonts.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    expect(hintText()).toBe('')
+    fonts.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }))
+    await flush()
+    // Cut off: the tooltip carries all of it.
+    cutOff(fonts)
+    fonts.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    fonts.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    expect(hintText()).toContain(FONTS)
+  })
+
+  it('says a long name in full in a tooltip too', async () => {
+    const name = 'A very long preset name that cannot fit in sixteen rem of list'
+    await mountList({ [`${MOCK_FONT_PRESETS_FOLDER}/${name}.json`]: presetJson(name) })
+    const label = document.querySelector<HTMLElement>(
+      `[data-font-preset-row="${name}"] [data-font-preset-label]`,
+    )
+    if (label === null) throw new Error('no label')
+    cutOff(label)
+    label.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    label.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    expect(hintText()).toContain(name)
+  })
+
+  it('caps the list at six rows: the cap is six rows, five gaps and the padding', async () => {
+    const many: Record<string, string> = {}
+    for (let at = 1; at <= 9; at += 1) {
+      const name = `P${String(at)}`
+      many[`${MOCK_FONT_PRESETS_FOLDER}/${name}.json`] = presetJson(name)
+    }
+    await mountList(many)
+    const list = document.querySelector<HTMLElement>('[data-font-preset-list]')
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-font-preset-row]')]
+    expect(rows).toHaveLength(14)
+    // Read the sizes from the classes themselves: a row is h-12 (3rem), the gap gap-2 (0.5rem), the
+    // padding p-2 (0.5rem) and the border 1px a side.
+    const rem = (cls: string, prefix: string): number => {
+      const step = new RegExp(`(?:^|\\s)${prefix}-(\\d+(?:\\.\\d+)?)(?:\\s|$)`).exec(cls)?.[1]
+      if (step === undefined) throw new Error(`no ${prefix}-N in "${cls}"`)
+      return Number(step) / 4
+    }
+    const rowH = rem(rows[0]?.className ?? '', 'h')
+    const gap = rem(list?.className ?? '', 'gap')
+    const pad = rem(list?.className ?? '', 'p')
+    const cap = /max-h-\[calc\((\d+(?:\.\d+)?)rem\+(\d+)px\)\]/.exec(list?.className ?? '')
+    expect(cap, 'a max-h of N rem plus the border').not.toBeNull()
+    expect(Number(cap?.[1])).toBeCloseTo(6 * rowH + 5 * gap + 2 * pad, 5)
+    expect(Number(cap?.[2])).toBe(2)
+    // Every row has that height, so the cap shows six and no part of a seventh.
+    for (const row of rows) expect(row.className).toContain('h-12')
+    // And the outline, 2px thick at a 2px offset, has the padding and the gap to sit in.
+    expect(pad * 16).toBeGreaterThanOrEqual(4)
+    expect(gap * 16).toBeGreaterThanOrEqual(2 * 4)
+  })
+})
+
+describe('ISC-1251: New preset and Filter are as high, and a built-in has no Open folder', () => {
+  it('gives the button and the field one height', async () => {
+    await mountList()
+    const filter = document.querySelector<HTMLElement>('[data-font-preset-filter]')
+    const button = document.querySelector<HTMLElement>('[data-font-preset-new]')
+    const height = (el: HTMLElement | null): string | undefined =>
+      /(?:^|\s)(h-\d+(?:\.\d+)?)(?:\s|$)/.exec(el?.className ?? '')?.[1]
+    expect(height(filter)).toBe('h-8')
+    expect(height(button)).toBe('h-8')
+  })
+
+  it("offers Open folder on a preset of the user's and on no built-in", async () => {
+    await mountList({ [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio') })
+    const actionsOf = async (id: string): Promise<string[]> => {
+      document
+        .querySelector<HTMLElement>(`[data-font-preset-row="${id}"] [data-font-preset-menu]`)
+        ?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        )
+      await flush()
+      const actions = [...document.querySelectorAll<HTMLElement>('[data-font-preset-action]')].map(
+        (el) => el.dataset.fontPresetAction ?? '',
+      )
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await flush()
+      return actions
+    }
+    for (const id of ['system', 'system-mono', 'editorial', 'modern', 'journal']) {
+      expect(await actionsOf(id), id).not.toContain('open-folder')
+    }
+    expect(await actionsOf('Studio')).toContain('open-folder')
+  })
+})
+
 describe('ISC-1209: the list scrolls inside itself and keeps the active row in view', () => {
   const many: Record<string, string> = {}
   for (let at = 1; at <= 20; at += 1) {
@@ -530,17 +691,20 @@ describe('ISC-1209: the list scrolls inside itself and keeps the active row in v
     return list
   }
 
-  it('is as tall as the preview and scrolls inside itself', async () => {
+  it('scrolls inside itself, and the preview card takes the height of the column', async () => {
     await mountList()
     const list = listEl()
     expect(list.className).toContain('overflow-y-auto')
     expect(list.className).toContain('min-h-0')
-    // In the wide layout the column takes the height of the preview's row, not of its own rows.
-    const inner = list.parentElement
-    expect(inner?.className).toContain('@[40rem]:absolute')
-    expect(inner?.className).toContain('@[40rem]:inset-0')
-    expect(inner?.parentElement?.className).toContain('relative')
-    expect(list.className).toContain('@[40rem]:max-h-none')
+    // The column sets the height of the row; the card is filled from its own edges, so it takes
+    // the column's height, whatever it holds.
+    const column = document.querySelector('[data-font-preset-list-column]')
+    expect(column?.className).not.toMatch(/absolute|relative/)
+    const card = document.querySelector<HTMLElement>('[data-font-preset-preview]')
+    expect(card?.className).toContain('relative')
+    expect(card?.className).toContain('@[40rem]:h-auto')
+    expect(card?.firstElementChild?.className).toContain('absolute')
+    expect(card?.firstElementChild?.className).toContain('inset-0')
   })
 
   it('opens on the active row, and follows an applied preset, a filter and a new preset', async () => {
