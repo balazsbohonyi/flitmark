@@ -62,6 +62,8 @@ export interface SettingValueMap {
   'git.path': string
   'themes.hideContrastWarnings': boolean
   'themes.colorFormat': ColorFormat
+  'ui.fontFamily': string
+  'ui.fontSize': number
   'view.zoom': number
   devtools: boolean
 }
@@ -91,6 +93,10 @@ function numberIn(min: number, max: number, whole: boolean): (value: unknown) =>
     return good(value)
   }
 }
+
+/** The size of the window's own text, in px (`ui.fontSize`): whole numbers, 13 by default. */
+export const UI_FONT_SIZE_MIN = 11
+export const UI_FONT_SIZE_MAX = 16
 
 /** The line heights: a unitless multiple from 1 to 3, in steps of 0.05 (1.45 yes, 1.42 no). */
 export const LINE_HEIGHT_MIN = 1
@@ -598,6 +604,20 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     path: ['themes', 'colorFormat'],
     default: DEFAULT_SETTINGS.themes.colorFormat,
     check: checkColorFormat,
+    equals: same,
+  },
+  'ui.fontFamily': {
+    key: 'ui.fontFamily',
+    path: ['ui', 'fontFamily'],
+    default: DEFAULT_SETTINGS.ui.fontFamily,
+    check: checkFamily,
+    equals: same,
+  },
+  'ui.fontSize': {
+    key: 'ui.fontSize',
+    path: ['ui', 'fontSize'],
+    default: DEFAULT_SETTINGS.ui.fontSize,
+    check: numberIn(UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, true),
     equals: same,
   },
   'view.zoom': {

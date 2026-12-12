@@ -109,10 +109,11 @@ const pageTitle = (): HTMLElement => {
 }
 
 describe('ISC-462: every sub-group heading is drawn in the primary color', () => {
-  it('on Appearance: Theme, Fonts, Window, Theme colors and the five color groups', async () => {
+  it('on Appearance: Theme, Interface, Fonts, Window, Theme colors and the five color groups', async () => {
     await mountScreen('appearance', SELECT_MINE)
     expect(texts()).toEqual([
       'Theme',
+      'Interface',
       'Fonts',
       'Window',
       'Themes',
@@ -184,7 +185,7 @@ describe('ISC-463: one component draws every sub-group heading', () => {
 })
 
 describe('ISC-464: the Appearance rows sit under their headings', () => {
-  it('puts the Theme row under Theme, the six font rows under Fonts and Zoom under Window, in that order', async () => {
+  it('puts the Theme row under Theme, the two UI font rows under Interface, the six font rows under Fonts and Zoom under Window, in that order', async () => {
     await mountScreen('appearance')
     const nodes = [
       ...document.querySelectorAll<HTMLElement>('[data-sub-group-heading], [data-setting-row]'),
@@ -197,6 +198,9 @@ describe('ISC-464: the Appearance rows sit under their headings', () => {
     expect(order).toEqual([
       '# Theme',
       'theme',
+      '# Interface',
+      'ui.fontFamily',
+      'ui.fontSize',
       '# Fonts',
       'fonts.preset',
       'fonts.density',

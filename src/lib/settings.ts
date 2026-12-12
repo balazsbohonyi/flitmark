@@ -204,6 +204,12 @@ export interface Settings {
     /** The format the color editor shows every color in, and writes a changed one in. */
     colorFormat: ColorFormat
   }
+  ui: {
+    /** The font of the window around the document: a family or a list, empty for the built-in Inter. */
+    fontFamily: string
+    /** The size of the window's text in px, whole, from 11 to 16: every size of the type scale follows it. */
+    fontSize: number
+  }
   view: {
     /** The zoom of the whole window, in percent (`lib/zoom.ts`). */
     zoom: number
@@ -250,6 +256,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   workspace: { excludedFolders: BUILT_IN_EXCLUDED_FOLDERS, hiddenNames: BUILT_IN_HIDDEN_NAMES },
   git: { enabled: true, path: '' },
   themes: { hideContrastWarnings: true, colorFormat: 'hex' },
+  ui: { fontFamily: '', fontSize: 13 },
   view: { zoom: 100 },
   devtools: false,
 }
@@ -272,6 +279,7 @@ export function cloneSettings(from: Readonly<Settings>): Settings {
     },
     git: { ...from.git },
     themes: { ...from.themes },
+    ui: { ...from.ui },
     view: { ...from.view },
     devtools: from.devtools,
   }

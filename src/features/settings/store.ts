@@ -42,6 +42,7 @@ import { getHost } from '@/platform'
 import type { AppliedSettings } from '@/platform/host'
 import { reportError, reportWarning } from '@/shell/toasts'
 import { settingsTemplate } from './templates'
+import { updateUiFont } from './uiFont'
 import { updateZoom } from './zoomApply'
 
 /**
@@ -122,6 +123,7 @@ function assignSettings(next: typeof settings): void {
   Object.assign(settings.recent, next.recent)
   Object.assign(settings.themes, next.themes)
   Object.assign(settings.git, next.git)
+  Object.assign(settings.ui, next.ui)
   Object.assign(settings.view, next.view)
   settings.workspace.excludedFolders = next.workspace.excludedFolders
   settings.workspace.hiddenNames = next.workspace.hiddenNames
@@ -188,6 +190,7 @@ export function applySettingsText(text: string | null): void {
   applyCurrentFontPreset()
   updateContentWidth()
   updateZoom()
+  updateUiFont()
   refreshSourceLanguages()
   applyCurrentTheme()
   pushRuntime()

@@ -9,6 +9,7 @@ import { openFontPresetsFolder } from '@/features/fontPresets/manage'
 import { activeFontPreset, fontPresetProblem } from '@/features/fontPresets/store'
 import { resolveFontMetrics, type FontDensity, type FontPresetId } from '@/lib/fontPresets'
 import FontPicker from './FontPicker.vue'
+import { uiFontStack } from './uiFont'
 import FontPresetCards from './FontPresetCards.vue'
 import { fontFamilies } from './fontList'
 import { Button } from '@/components/ui/button'
@@ -247,13 +248,15 @@ function chooseFontPreset(preset: FontPresetId): void {
   void requestFontPreset(preset)
 }
 
-function fontDefaultLabel(family: FontKind): string {
+function fontDefaultLabel(family: FontKind | 'ui'): string {
+  if (family === 'ui') return 'Built-in (Inter)'
   return `Preset default (${activePreset.value[family].name})`
 }
 
 /** The font stack the sample line under a family field is drawn in: what is typed, then the fallbacks. */
 function sampleStack(spec: SettingRowSpec): string {
   if (spec.control.kind !== 'font') return ''
+  if (spec.control.family === 'ui') return uiFontStack(shownText(spec.key))
   return familyStack(spec.control.family, shownText(spec.key), activePreset.value)
 }
 

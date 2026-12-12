@@ -303,6 +303,32 @@ describe('the value rules', () => {
     expect(DEFAULT_SETTINGS.view.zoom).toBe(100)
   })
 
+  it('ISC-1201: takes a whole UI font size from 11 to 16 and refuses the rest', () => {
+    for (const good of [11, 12, 13, 15, 16])
+      expect(check('ui.fontSize', good), String(good)).toBe(true)
+    for (const bad of [10, 17, 0, 13.5, '13', null, true, Number.NaN])
+      expect(check('ui.fontSize', bad), String(bad)).toBe(false)
+    expect(DEFAULT_SETTINGS.ui.fontSize).toBe(13)
+    // A refused size keeps the one in force, with the notice the other numbers get.
+    for (const held of ['10', '17', '13.5', '"big"']) {
+      const parsed = parseSettingsText(`{"ui": {"fontSize": ${held}}}`)
+      if (!parsed.ok) throw new Error(parsed.message)
+      expect(
+        parsed.problems.map((problem) => problem.key),
+        held,
+      ).toEqual(['ui.fontSize'])
+      expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.fontSize, held).toBe(13)
+    }
+  })
+
+  it('ISC-1200: takes an empty UI font family, a name and a list, and refuses what cannot be a family', () => {
+    for (const good of ['', 'Inter', 'Georgia', '"Segoe UI", Arial, sans-serif'])
+      expect(check('ui.fontFamily', good), good).toBe(true)
+    for (const bad of ['a;b', 'a{b}', 'x'.repeat(201), 7, null, true])
+      expect(check('ui.fontFamily', bad), String(bad)).toBe(false)
+    expect(DEFAULT_SETTINGS.ui.fontFamily).toBe('')
+  })
+
   it('takes a list of folder names, drops repeats and refuses paths', () => {
     expect(SETTING_DEFS['workspace.excludedFolders'].check(['a', 'B', 'b', 'c'])).toEqual({
       ok: true,

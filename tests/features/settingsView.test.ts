@@ -1238,6 +1238,61 @@ describe('ISC-354: unsaved edits in the settings.json tab are asked about first'
   })
 })
 
+describe('ISC-1202: the interface font and size rows', () => {
+  const search = (): HTMLInputElement => {
+    const input = document.querySelector<HTMLInputElement>('[data-settings-search]')
+    if (input === null) throw new Error('no search box')
+    return input
+  }
+  async function find(text: string): Promise<void> {
+    search().value = text
+    search().dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+  }
+
+  it('puts the family, with the font combobox, and the size under Interface above Fonts', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    expect(keys.indexOf('ui.fontFamily')).toBeGreaterThan(keys.indexOf('theme'))
+    expect(keys.indexOf('ui.fontSize')).toBe(keys.indexOf('ui.fontFamily') + 1)
+    expect(keys.indexOf('ui.fontSize')).toBeLessThan(keys.indexOf('fonts.preset'))
+    const family = document.querySelector('[data-setting-row="ui.fontFamily"]')
+    expect(family?.querySelector('[role="combobox"]')).not.toBeNull()
+    // Its default is Inter, and the sample under it is drawn in what is typed.
+    expect(family?.querySelector('input')?.getAttribute('placeholder')).toBe('Built-in (Inter)')
+    expect(family?.querySelector('[data-font-sample]')).not.toBeNull()
+    expect(
+      document.querySelector('[data-setting-row="ui.fontSize"] input')?.getAttribute('aria-label'),
+    ).toBe('Interface size')
+  })
+
+  it('is found by a search for interface, UI font and UI size', async () => {
+    await mountScreen('appearance')
+    await find('interface')
+    expect(rowKeys()).toEqual(expect.arrayContaining(['ui.fontFamily', 'ui.fontSize']))
+    await find('UI font')
+    expect(rowKeys()).toContain('ui.fontFamily')
+    await find('UI size')
+    expect(rowKeys()).toContain('ui.fontSize')
+  })
+
+  it('applies a typed size and family without a restart, and writes them to the file', async () => {
+    await mountScreen('appearance')
+    await typeAndLeave(inputOf('ui.fontSize'), '15')
+    expect(settings.ui.fontSize).toBe(15)
+    expect(document.documentElement.style.getPropertyValue('--ui-font-size')).toBe('15px')
+    expect(fileObject()).toEqual({ ui: { fontSize: 15 } })
+    await typeAndLeave(inputOf('ui.fontFamily'), 'Georgia')
+    expect(document.documentElement.style.getPropertyValue('--font-sans')).toContain('"Georgia"')
+    expect(fileObject()).toEqual({ ui: { fontSize: 15, fontFamily: 'Georgia' } })
+    // A size out of range is refused on the row, and the one in force stays.
+    await typeAndLeave(inputOf('ui.fontSize'), '17')
+    expect(errorOf('ui.fontSize')).not.toBeNull()
+    expect(document.documentElement.style.getPropertyValue('--ui-font-size')).toBe('15px')
+    expect(fileObject()).toEqual({ ui: { fontSize: 15, fontFamily: 'Georgia' } })
+  })
+})
+
 describe('ISC-357: the search box filters the rows of every group', () => {
   const search = (): HTMLInputElement => {
     const input = document.querySelector<HTMLInputElement>('[data-settings-search]')

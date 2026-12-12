@@ -20,7 +20,7 @@ export type RowControl =
   /** Comfort / Compact density toggle for document font sizing. */
   | { readonly kind: 'fontDensity' }
   /** A font family, with a sample line in the family typed. */
-  | { readonly kind: 'font'; readonly family: FontKind }
+  | { readonly kind: 'font'; readonly family: FontKind | 'ui' }
   /** Six numbers, one for each heading level. */
   | { readonly kind: 'scale' }
   /**
@@ -74,6 +74,24 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     group: 'Theme',
     description: 'The colours of the whole window. System follows the operating system.',
     control: { kind: 'choice', options: BUILT_IN_CHOICES },
+  },
+  {
+    key: 'ui.fontFamily',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Interface font',
+    description:
+      'The font of the window around the document: menus, tabs, sidebar, dialogs and this screen. Empty uses Inter. The document keeps its own fonts.',
+    control: { kind: 'font', family: 'ui' },
+  },
+  {
+    key: 'ui.fontSize',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Interface size',
+    description:
+      "The size of the window's text in pixels, a whole number from 11 to 16. The document text does not change.",
+    control: { kind: 'number' },
   },
   {
     key: 'fonts.preset',
