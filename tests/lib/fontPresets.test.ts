@@ -31,7 +31,7 @@ describe('ISC-715: font presets (two System presets + three bundled Google Font 
     expect(FONT_PRESETS.system.body.stack).toBe('system-ui')
     expect(FONT_PRESETS.system.code.name).toBe('System Code')
     expect(FONT_PRESETS.system.code.stack).toBe('var(--font-mono)')
-    expect(FONT_PRESETS.system.inlineCodeScale).toBe(0.95)
+    expect(FONT_PRESETS.system.inlineCodeScale).toBe(0.9)
 
     // ISC-1193: the old System preset, with its fonts, sizes and scale unchanged.
     expect(FONT_PRESETS['system-mono'].id).toBe('system-mono')
@@ -90,7 +90,7 @@ describe('ISC-715: font presets (two System presets + three bundled Google Font 
   })
 
   it('computes the optical inline-code scale from preset or body override', () => {
-    expect(inlineCodeScaleFor('system', '')).toBe(0.95)
+    expect(inlineCodeScaleFor('system', '')).toBe(0.9)
     expect(inlineCodeScaleFor('system-mono', '')).toBe(0.82)
     expect(inlineCodeScaleFor('editorial', '')).toBe(0.9)
     expect(inlineCodeScaleFor('modern', '')).toBe(0.9)
@@ -261,5 +261,24 @@ describe('ISC-724: Comfort vs Compact density scaling', () => {
     expect(overridden.base.size).toBe(20)
     expect(overridden.effective.size).toBe(17)
     expect(overridden.effective.lineHeight).toBe(1.6)
+  })
+})
+
+describe('ISC-1255: inline code is no larger than the text around it', () => {
+  const PRESETS = Object.values(FONT_PRESETS)
+
+  it('is a fraction of the text size in every built-in preset', () => {
+    const larger = PRESETS.filter((preset) => preset.inlineCodeScale > 1).map((preset) => preset.id)
+    expect(larger).toEqual([])
+  })
+
+  it('is the same fraction in System as in the three bundled pairings', () => {
+    // The x-height of system-ui against Cascadia Code is level, but the monospace letters are about a
+    // fifth wider, so a level x-height reads bigger. The bundled pairings settled on 0.9 for that.
+    const bundled = ['editorial', 'modern', 'journal'] as const
+    for (const id of bundled) {
+      expect(FONT_PRESETS[id].inlineCodeScale).toBe(FONT_PRESETS.system.inlineCodeScale)
+    }
+    expect(FONT_PRESETS.system.inlineCodeScale).toBeLessThan(0.95)
   })
 })

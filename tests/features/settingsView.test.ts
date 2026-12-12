@@ -854,7 +854,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     await click(card('system'))
     expect(fileObject()).toEqual({})
     expect(settings.fonts.preset).toBe('system')
-    expect(rootVar('--doc-inline-code-scale')).toBe('0.95')
+    expect(rootVar('--doc-inline-code-scale')).toBe('0.9')
   })
 
   it('ISC-723 & ISC-726: presets set tuned sizes, Comfort/Compact toggles live, and picking a preset clears all 8 overrides', async () => {

@@ -190,14 +190,14 @@ describe('ISC-563 & ISC-717: inline code scales optically with its surroundings 
     (file, selector) => {
       const rule = ruleOf(file, selector)
       expect(rule).toContain(`var(${FONT_VARIABLES.code},`)
-      expect(rule).toMatch(/fontSize: 'calc\(var\(--doc-inline-code-scale, 0\.95\) \* 1em\)'/)
+      expect(rule).toMatch(/fontSize: 'calc\(var\(--doc-inline-code-scale, 0\.9\) \* 1em\)'/)
       expect(rule).not.toContain(FONT_VARIABLES.codeRatio)
     },
   )
 
-  it('sets --doc-inline-code-scale to 0.95 for System, 0.82 for System Monospace and 0.9 for Editorial, Modern, Journal and custom fonts', () => {
+  it('sets --doc-inline-code-scale to 0.82 for System Monospace and 0.9 for System, Editorial, Modern, Journal and custom fonts', () => {
     load({ preset: 'system' })
-    expect(root().getPropertyValue(FONT_VARIABLES.inlineCodeScale)).toBe('0.95')
+    expect(root().getPropertyValue(FONT_VARIABLES.inlineCodeScale)).toBe('0.9')
     load({ preset: 'system-mono' })
     expect(root().getPropertyValue(FONT_VARIABLES.inlineCodeScale)).toBe('0.82')
     load({ preset: 'editorial' })

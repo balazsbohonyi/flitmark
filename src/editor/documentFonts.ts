@@ -48,7 +48,7 @@ export const FONT_VARIABLES = {
    */
   codeRatio: '--doc-code-ratio',
   /**
-   * Optical `em` multiplier for inline code (`0.82` for System Monospace, `0.95` for System, `0.9` for Lora, Open
+   * Optical `em` multiplier for inline code (`0.82` for System Monospace, `0.9` for System, Lora, Open
    * Sans, Merriweather and custom body fonts) so monospace x-height aligns visually with
    * surrounding text while still scaling inside headings (P9.1-T38).
    */

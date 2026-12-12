@@ -75,6 +75,7 @@ For each task:
 - Pin Tauri plugins to major 2 and `notify` to a stable release. crates.io defaults currently resolve to prereleases.
 - `tailwind.cssVariables` in `components.json` is set at shadcn-vue init. Changing it later means reinstalling components.
 - shadcn-vue: run `add`, never `init`, because `init` rewrites `tokens.css`. Generated files fail `exactOptionalPropertyTypes`, so each carries a `ts-nocheck` line with a reason (P0-T9 decisions).
+- `cn` (the package) reads a custom size such as `text-compact`, `text-chrome` or `text-micro` as a text color and drops the color class before it. Write a size inside a merged class string as `text-[length:var(--text-compact)]`, as the Button and Toggle variants do. `tests/components/actionButtons.test.ts` checks the Button.
 - Release builds keep `panic = "unwind"`, so a crashed background thread can't lose unsaved typing.
 
 ## Verification

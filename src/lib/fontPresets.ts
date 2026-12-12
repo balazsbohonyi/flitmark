@@ -86,7 +86,7 @@ export const FONT_PRESETS: Readonly<Record<BuiltInFontPresetId, FontPreset>> = {
     codeSize: 14,
     codeLineHeight: 1.5,
     headingScale: PRESET_HEADING_SCALE,
-    inlineCodeScale: 0.95,
+    inlineCodeScale: 0.9,
   },
   'system-mono': {
     id: 'system-mono',
