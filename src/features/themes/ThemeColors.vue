@@ -19,25 +19,40 @@ import {
 } from '@/lib/themeTokens'
 import { usageOf } from '@/lib/themeTokenUsage'
 import SubGroupHeading from '@/features/settings/SubGroupHeading.vue'
-import { baseColorOf, changeThemeColor, flushThemeColors } from './customize'
+import { baseColorOf, changeDraftColor, changeThemeColor, flushThemeColors } from './customize'
 import ColorPicker from './ColorPicker.vue'
-import { currentTheme } from './store'
+import { currentTheme, themeDraft } from './store'
 
 /**
  * The color editor in the theme Sheet: every token of the theme in force, in groups, each with a
  * swatch (it opens a color picker with an opacity slider and field), a text field, and a warning
  * when the color brings a required pair of text and surface under its contrast floor. A color
  * changed here is written to the theme's file as it changes. `filter` keeps the tokens whose label
- * or name holds it, in any case, and hides a group left empty. Only a theme of the user's is
- * edited: the Sheet closes when a built-in one is in force. Loaded with the Settings screen
+ * or name holds it, in any case, and hides a group left empty. It edits the draft when one is open
+ * (a color goes into the draft and onto the page, and nowhere else), otherwise the theme of the
+ * user's in force, and draws nothing for a built-in theme. Loaded with the Settings screen
  * (settings-lazy).
  */
 const { filter = '' } = defineProps<{ filter?: string }>()
 
 const shown = computed(() => currentTheme.value)
 const user = computed(() => shown.value.user)
-const colors = computed(() => effectiveTokens(shown.value))
-const baseName = computed(() => (user.value === null ? '' : BUILT_IN_THEMES[user.value.base].label))
+const draft = computed(() => themeDraft.value)
+const editing = computed(() => draft.value !== null || user.value !== null)
+const colors = computed(() =>
+  draft.value !== null ? draft.value.colors : effectiveTokens(shown.value),
+)
+/** The palette the colors being edited are based on. */
+const basePalette = computed(() => draft.value?.palette ?? user.value?.base ?? null)
+const baseName = computed(() =>
+  basePalette.value === null ? '' : BUILT_IN_THEMES[basePalette.value].label,
+)
+
+/** A color changed: into the draft, or into the file of the theme in force. */
+function write(token: string, value: string, now = false): void {
+  if (draft.value !== null) changeDraftColor(token, value)
+  else void changeThemeColor(token, value, now)
+}
 
 const labels = new Map(THEME_TOKENS.map((token) => [token.name, token.label]))
 
@@ -66,7 +81,7 @@ function shownText(token: string): string {
 function onPick(token: string, text: string): void {
   delete drafts[token]
   delete refused[token]
-  void changeThemeColor(token, text)
+  write(token, text)
 }
 
 function onType(token: string, text: string | number): void {
@@ -86,7 +101,7 @@ function accept(token: string): void {
   delete refused[token]
   // Written in the chosen format, and not at all when it is what the field already showed.
   const written = formatColor(checked.value, format.value)
-  if (written !== displayed(token)) void changeThemeColor(token, written, true)
+  if (written !== displayed(token)) write(token, written, true)
 }
 
 /** Whether two colors are the same one, whatever format each is written in. */
@@ -99,8 +114,8 @@ function sameColor(a: string, b: string): boolean {
 
 /** The palette's color for a token, when the file holds a different one: what Reset goes back to. */
 function resetTarget(token: string): string | null {
-  const own = user.value?.colors.get(token)
-  const base = user.value === null ? undefined : baseColorOf(user.value.base, token)
+  const own = draft.value !== null ? draft.value.colors.get(token) : user.value?.colors.get(token)
+  const base = basePalette.value === null ? undefined : baseColorOf(basePalette.value, token)
   if (own === undefined || base === undefined || sameColor(own, base)) return null
   return base
 }
@@ -110,7 +125,7 @@ function reset(token: string): void {
   if (target === null) return
   delete drafts[token]
   delete refused[token]
-  void changeThemeColor(token, formatColor(target, format.value), true)
+  write(token, formatColor(target, format.value), true)
 }
 
 function revert(token: string): void {
@@ -155,7 +170,7 @@ const groups = computed(() =>
 
 <template>
   <section
-    v-if="user !== null"
+    v-if="editing"
     aria-label="Theme colors"
     data-theme-colors
   >
@@ -169,7 +184,9 @@ const groups = computed(() =>
         data-theme-base-name
         >{{ baseName }}</span
       >.
-      <span class="ml-1 text-xs text-muted-foreground"
+      <span
+        v-if="draft === null"
+        class="ml-1 text-xs text-muted-foreground"
         >Fixed when the theme was made: a color the file leaves out comes from it.</span
       >
     </p>

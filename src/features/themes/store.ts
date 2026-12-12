@@ -1,7 +1,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { describe } from '@/documents/store'
 import { settings } from '@/lib/settings'
-import { builtInFor } from '@/lib/builtinThemes'
+import { BUILT_IN_THEMES, builtInFor, type BuiltInId } from '@/lib/builtinThemes'
 import { checkThemeColor, parseThemeText } from '@/lib/themeFile'
 import {
   applyTheme,
@@ -98,21 +98,39 @@ export function whenUserThemeIs(id: string, ms = 3000): Promise<boolean> {
   })
 }
 
-/**
- * The name form of the Themes list: New theme asks for a name and a palette, a copy (Duplicate)
- * asks for a name for the copy of the theme in `of`, or of the
- * theme in force when `of` is left out. Null while the form is closed. The list draws it; the screen scrolls it into view.
- */
-export type ThemeFormRequest =
-  { readonly kind: 'new' } | { readonly kind: 'copy'; readonly of?: string }
-export const themeForm = shallowRef<ThemeFormRequest | null>(null)
+/** What a new theme can start from: a built-in palette, or what is shown now. */
+export type StartFrom = BuiltInId | 'current'
 
-export function openThemeForm(request: ThemeFormRequest): void {
-  themeForm.value = request
+/**
+ * A theme being made in the Sheet (New theme, or a copy of one): its name and every color, kept in
+ * memory and shown on the app, and written to a file only when Create theme is pressed. Null while
+ * none is open. `from` is what a new theme started from (null for a copy).
+ */
+export interface ThemeDraft {
+  readonly kind: 'new' | 'copy'
+  /** The label of the theme a copy is made of, for the Sheet's heading; empty for a new theme. */
+  readonly sourceLabel: string
+  readonly name: string
+  readonly palette: BuiltInId
+  readonly colors: ReadonlyMap<string, string>
+  readonly from: StartFrom | null
+}
+export const themeDraft = shallowRef<ThemeDraft | null>(null)
+
+/** Opens, replaces or (with null) drops the draft, and paints the page: the draft's colors, or the theme in force again. */
+export function setThemeDraft(next: ThemeDraft | null): void {
+  themeDraft.value = next
+  applyCurrentTheme()
 }
 
-export function closeThemeForm(): void {
-  themeForm.value = null
+/** Changes part of the open draft. A new palette or colors are painted at once; a name is not a paint. */
+export function updateThemeDraft(
+  patch: Partial<Pick<ThemeDraft, 'name' | 'palette' | 'colors' | 'from'>>,
+): void {
+  const now = themeDraft.value
+  if (now === null) return
+  themeDraft.value = { ...now, ...patch }
+  if (patch.palette !== undefined || patch.colors !== undefined) applyCurrentTheme()
 }
 
 /** The names of the files in the folder, in any case, for picking a name no file has. */
@@ -200,7 +218,17 @@ export function applyCurrentTheme(): void {
     loaded: loaded.value,
   })
   currentTheme.value = resolved
-  applyTheme(resolved)
+  // A draft in the Sheet is on top of whatever is in force, and stays there through any rebuild.
+  const draft = themeDraft.value
+  applyTheme(
+    draft === null
+      ? resolved
+      : {
+          palette: draft.palette,
+          scheme: BUILT_IN_THEMES[draft.palette].scheme,
+          overrides: draft.colors,
+        },
+  )
   const notice = themeProblem.value
   if (notice === null) {
     lastNotice = ''
@@ -345,6 +373,6 @@ export function resetThemesState(): void {
   lastNotice = ''
   heldNotices = 0
   themeSheetOpen.value = false
-  themeForm.value = null
+  themeDraft.value = null
   currentTheme.value = resolveTheme(settings.theme, new Map(), { systemDark: false, loaded: false })
 }

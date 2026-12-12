@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { moveButtonFocus, showStartingCancel } from '@/components/questionKeys'
 import { Copy, Ellipsis } from '@lucide/vue'
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import {
   AlertDialog,
@@ -26,25 +26,16 @@ import ThemeCardArt from './ThemeCardArt.vue'
 import { BUILT_IN_IDS, BUILT_IN_THEMES } from '@/lib/builtinThemes'
 import { settings } from '@/lib/settings'
 import { effectiveTokens, slotKey, SYSTEM_THEME } from '@/lib/themes'
-import {
-  copyTheme,
-  createTheme,
-  deleteTheme,
-  editTheme,
-  openThemesFolder,
-  renameTheme,
-  suggestCopyName,
-  type StartFrom,
-} from './customize'
-import ChoiceGroup from '@/components/ChoiceGroup.vue'
-import { closeThemeForm, openThemeForm, themeForm, themeSlots } from './store'
+import { deleteTheme, editTheme, openThemesFolder, renameTheme, startThemeDraft } from './customize'
+import { themeDraft, themeSlots } from './store'
 
 /**
  * Every theme there is, as a grid of cards: the built-in ones first, then the user's own by name. A
  * card draws a small app in the theme's colors (`ThemeCardArt`) over a footer with its name. A click
  * or Enter on the picture uses the theme. A built-in or System card has a copy icon to Duplicate it;
  * a card of the user's has a menu: Edit colors, Duplicate, Rename, Delete and Show in folder. New theme
- * and Duplicate ask for a name in one form. Loaded with the Settings screen (settings-lazy).
+ * and Duplicate open the theme Sheet as a draft, so a click on a card does nothing while one is
+ * open. Loaded with the Settings screen (settings-lazy).
  */
 
 defineProps<{
@@ -128,12 +119,12 @@ function renameFromMenu(row: Row): void {
 
 function duplicateFromMenu(row: Row): void {
   menuKeepsAway = true
-  openThemeForm({ kind: 'copy', of: row.id })
+  void startThemeDraft({ kind: 'copy', of: row.id })
 }
 
 /** The copy icon of a built-in card has no menu to hand the focus back from. */
 function duplicate(row: Row): void {
-  openThemeForm({ kind: 'copy', of: row.id })
+  void startThemeDraft({ kind: 'copy', of: row.id })
 }
 
 function showInFolder(): void {
@@ -155,52 +146,8 @@ async function afterMenuClosed(): Promise<void> {
   await new Promise<void>((resolve) => setTimeout(resolve, 0))
 }
 
-// ---- The name form: New theme, and a copy of a theme ----
-const FROM_CHOICES: readonly { readonly value: StartFrom; readonly label: string }[] = [
-  ...BUILT_IN_IDS.map((id) => ({ value: id, label: BUILT_IN_THEMES[id].label })),
-  { value: 'current', label: 'The theme in use' },
-]
-const formEl = useTemplateRef<HTMLFormElement>('formEl')
-const newName = ref('')
-const newFrom = ref<StartFrom>('dark')
-const newError = ref<string | null>(null)
+/** True while a rename is being saved, so a second press does nothing. */
 const busy = ref(false)
-
-/** The theme a copy is made of, for the form to name. */
-const copyOfRow = computed<Row | undefined>(() => {
-  const request = themeForm.value
-  if (request?.kind !== 'copy') return undefined
-  const key = slotKey(request.of ?? settings.theme)
-  return rows.value.find((row) => slotKey(row.id) === key)
-})
-
-// A form that opens, or opens for another theme, starts clean with the name selected.
-watch(themeForm, async (request) => {
-  if (request === null) return
-  newError.value = null
-  newFrom.value = 'dark'
-  newName.value = request.kind === 'copy' ? suggestCopyName(request.of) : ''
-  await afterMenuClosed()
-  const field = formEl.value?.querySelector('input')
-  field?.focus()
-  field?.select()
-})
-
-async function create(): Promise<void> {
-  const request = themeForm.value
-  if (busy.value || request === null) return
-  busy.value = true
-  try {
-    const made =
-      request.kind === 'copy'
-        ? await copyTheme(request.of, newName.value)
-        : await createTheme(newName.value, newFrom.value)
-    if (made.ok) closeThemeForm()
-    else newError.value = made.why
-  } finally {
-    busy.value = false
-  }
-}
 
 // ---- Rename ----
 const renaming = ref<string | null>(null)
@@ -259,7 +206,11 @@ async function confirmDelete(): Promise<void> {
   if (row !== null) await deleteTheme(row.id)
 }
 
+/** A theme being made in the Sheet owns the page: until it is created or cancelled, no card acts. */
+const drafting = computed(() => themeDraft.value !== null)
+
 const select = (row: Row): void => {
+  if (drafting.value) return
   void requestSettingChange('theme', row.id)
 }
 </script>
@@ -268,23 +219,15 @@ const select = (row: Row): void => {
   <section
     aria-label="Themes"
     class="@container"
+    :class="drafting ? 'opacity-60' : undefined"
+    :inert="drafting || undefined"
+    :data-theme-drafting="drafting ? 'true' : undefined"
     data-theme-list
   >
-    <div class="mt-2 flex flex-wrap items-center gap-3">
-      <p class="min-w-0 flex-1 basis-56 text-chrome text-muted-foreground">
-        Select a theme to use it, or make your own: a new theme starts from a palette you pick, and
-        its colors are yours to change below.
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        data-theme-new
-        @click="openThemeForm({ kind: 'new' })"
-      >
-        New theme
-      </Button>
-    </div>
+    <p class="mt-2 text-chrome text-muted-foreground">
+      Select a theme to use it, or make your own: a new theme starts from a palette you pick, and
+      its colors are yours to change in the Sheet.
+    </p>
 
     <p
       v-if="problem !== null"
@@ -446,70 +389,16 @@ const select = (row: Row): void => {
       </div>
     </div>
 
-    <form
-      v-if="themeForm !== null"
-      ref="formEl"
-      class="mt-3 grid gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground"
-      data-theme-new-form
-      :data-theme-form-kind="themeForm.kind"
-      @submit.prevent="create"
-      @keydown.escape="closeThemeForm"
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      class="mt-3"
+      data-theme-new
+      @click="startThemeDraft({ kind: 'new' })"
     >
-      <label class="flex items-center gap-3 text-sm">
-        <span class="shrink-0">Name</span>
-        <Input
-          v-model="newName"
-          placeholder="My theme"
-          aria-label="New theme name"
-          :aria-invalid="newError !== null ? true : undefined"
-          data-theme-new-name
-        />
-      </label>
-      <p
-        v-if="themeForm.kind === 'copy'"
-        class="text-sm text-muted-foreground"
-        data-theme-copy-of
-      >
-        A copy of {{ copyOfRow?.label ?? 'the theme in use' }}, with every color as it is now.
-      </p>
-      <div
-        v-else
-        class="flex flex-wrap items-center gap-3 text-sm text-foreground"
-      >
-        <span>Start from</span>
-        <ChoiceGroup
-          v-model="newFrom"
-          :options="FROM_CHOICES"
-          label="Start from"
-          item-attr="data-theme-new-from"
-        />
-      </div>
-      <p
-        v-if="newError !== null"
-        class="text-sm text-destructive"
-        role="alert"
-        data-theme-new-error
-      >
-        {{ newError }}
-      </p>
-      <div class="flex gap-2">
-        <Button
-          type="submit"
-          :disabled="busy"
-          data-theme-new-create
-        >
-          {{ themeForm.kind === 'copy' ? 'Duplicate' : 'Create' }}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          data-theme-new-cancel
-          @click="closeThemeForm"
-        >
-          Cancel
-        </Button>
-      </div>
-    </form>
+      New theme
+    </Button>
 
     <AlertDialog v-model:open="deleteOpen">
       <AlertDialogContent

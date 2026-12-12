@@ -5,6 +5,7 @@ import { formatColor } from '@/lib/color'
 import { settings } from '@/lib/settings'
 import type { Checked } from '@/lib/settingsFile'
 import { editThemeColor, editThemeField, newThemeText } from '@/lib/themeFile'
+import { checkThemeColor } from '@/lib/themeFile'
 import { checkThemeLabel, copyLabel, themeStem } from '@/lib/themeNames'
 import { effectiveTokens, slotKey, SYSTEM_THEME } from '@/lib/themes'
 import { getHost } from '@/platform'
@@ -17,11 +18,17 @@ import {
   noteThemeText,
   openThemeSheet,
   previewThemeColor,
+  setThemeDraft,
   systemIsDark,
+  themeDraft,
   themeFileNames,
   themeSlots,
+  updateThemeDraft,
   whenUserThemeIs,
+  type StartFrom,
 } from './store'
+
+export type { StartFrom }
 
 /**
  * Everything that writes a theme file: Customize makes a copy of the theme in force, the color
@@ -125,32 +132,46 @@ async function selectAndShow(id: string): Promise<void> {
   })
 }
 
-/** What a new theme can start from: a built-in palette, or what is shown now. */
-export type StartFrom = BuiltInId | 'current'
-
-/**
- * Makes a new theme from nothing the user has to copy: a name, and a palette to start from (every
- * color is written out, so the file is complete and nothing depends on the base staying as it is).
- * The new theme is selected and the color Sheet opened on it. Resolves to the new theme's file
- * name, or why the name was refused.
- */
-export async function createTheme(rawName: string, from: StartFrom): Promise<Checked<string>> {
-  const checked = checkThemeLabel(rawName, userLabels())
-  if (!checked.ok) return checked
+/** The palette and colors a new theme starts from: a built-in, or what is shown now. */
+function startOf(from: StartFrom): Source {
   const source = sourceOf(from === 'current' ? currentTheme.value.setting : from)
   const shown = currentTheme.value
-  const start: Source =
-    from === 'current' && source === null
-      ? { label: shown.label, palette: shown.palette, colors: effectiveTokens(shown) }
-      : (source ?? {
-          label: 'Dark',
-          palette: 'dark',
-          colors: effectiveTokens({ palette: 'dark', overrides: new Map() }),
-        })
+  if (from === 'current' && source === null)
+    return { label: shown.label, palette: shown.palette, colors: effectiveTokens(shown) }
+  return (
+    source ?? {
+      label: 'Dark',
+      palette: 'dark',
+      colors: effectiveTokens({ palette: 'dark', overrides: new Map() }),
+    }
+  )
+}
+
+/**
+ * Checks the name, writes a new theme file with this palette and these colors (every one is written
+ * out, so the file is complete and nothing depends on the base staying as it is), selects it and
+ * opens the color Sheet on it. Resolves to the new theme's file name, or why the name was refused.
+ */
+async function makeTheme(
+  rawName: string,
+  start: { readonly palette: BuiltInId; readonly colors: ReadonlyMap<string, string> },
+): Promise<Checked<string>> {
+  const checked = checkThemeLabel(rawName, userLabels())
+  if (!checked.ok) return checked
   const id = await writeNewTheme(checked.value, start.palette, start.colors)
   if (id === null) return { ok: false, why: 'The theme could not be made.' }
   await selectAndShow(id)
   return { ok: true, value: id }
+}
+
+/**
+ * Makes a new theme from nothing the user has to copy: a name, and a palette to start from. The
+ * new theme is selected and the color Sheet opened on it. The Sheet's own way in is a draft
+ * (`startThemeDraft`, `createFromDraft`). Resolves to the new theme's file name, or why the name was
+ * refused.
+ */
+export function createTheme(rawName: string, from: StartFrom): Promise<Checked<string>> {
+  return makeTheme(rawName, startOf(from))
 }
 
 /** What a copy of this theme (the one in force when none is named) starts from. */
@@ -175,17 +196,78 @@ export const suggestCopyName = (value?: string): string =>
  * Resolves to the copy's file name, or why the name was refused (a notice says why for any other
  * failure).
  */
-export async function copyTheme(
-  value: string | undefined,
-  rawName: string,
-): Promise<Checked<string>> {
-  const checked = checkThemeLabel(rawName, userLabels())
-  if (!checked.ok) return checked
-  const start = copySource(value)
-  const id = await writeNewTheme(checked.value, start.palette, start.colors)
-  if (id === null) return { ok: false, why: 'The theme could not be made.' }
-  await selectAndShow(id)
-  return { ok: true, value: id }
+export function copyTheme(value: string | undefined, rawName: string): Promise<Checked<string>> {
+  return makeTheme(rawName, copySource(value))
+}
+
+/**
+ * Opens the Sheet on a draft: a new theme (starting from Dark), or a copy of a theme (the one in
+ * force when none is named), with its colors on the page. Nothing is written and the `theme`
+ * setting stays as it is until `createFromDraft`. A color of the theme being edited that is still
+ * waiting to be written goes to its file first.
+ */
+export async function startThemeDraft(
+  request: { readonly kind: 'new' } | { readonly kind: 'copy'; readonly of?: string },
+): Promise<void> {
+  // One draft at a time: the cards are inert while it is open, and this keeps a stray call (a
+  // shortcut, a second click before the page repaints) from replacing what was typed.
+  if (themeDraft.value !== null) return
+  await flushThemeColors()
+  if (themeDraft.value !== null) return
+  if (request.kind === 'new') {
+    const start = startOf('dark')
+    setThemeDraft({
+      kind: 'new',
+      sourceLabel: '',
+      name: '',
+      palette: start.palette,
+      colors: new Map(start.colors),
+      from: 'dark',
+    })
+    return
+  }
+  const source = copySource(request.of)
+  setThemeDraft({
+    kind: 'copy',
+    sourceLabel: source.label,
+    name: suggestCopyName(request.of),
+    palette: source.palette,
+    colors: new Map(source.colors),
+    from: null,
+  })
+}
+
+/** Starts the draft of a new theme over from another palette: the colors it held are replaced. */
+export function setDraftFrom(from: StartFrom): void {
+  const start = startOf(from)
+  updateThemeDraft({ from, palette: start.palette, colors: new Map(start.colors) })
+}
+
+/** A color changed in the draft: it is on the page at once and written nowhere. False for a value that is not a color. */
+export function changeDraftColor(token: string, value: string): boolean {
+  const draft = themeDraft.value
+  if (draft === null || !checkThemeColor(value).ok) return false
+  updateThemeDraft({ colors: new Map(draft.colors).set(token, value) })
+  return true
+}
+
+/** Drops the draft and puts back the theme in force. Nothing was written. */
+export function cancelThemeDraft(): void {
+  if (themeDraft.value !== null) setThemeDraft(null)
+}
+
+/**
+ * Writes the draft as a theme file with every color it holds, in the chosen format, makes it the
+ * `theme` and opens the Sheet on it for editing. An empty, built-in or taken name is refused with
+ * the reason and nothing is written. The draft is dropped once the theme is selected (or the
+ * change is waiting on a question), so the page never shows the old theme in between.
+ */
+export async function createFromDraft(): Promise<Checked<string>> {
+  const draft = themeDraft.value
+  if (draft === null) return { ok: false, why: 'There is no theme being made.' }
+  const made = await makeTheme(draft.name, draft)
+  if (made.ok) cancelThemeDraft()
+  return made
 }
 
 /** Copies a theme under the name "<name> copy". Resolves to the copy's file name, or null when nothing was made. */
@@ -203,7 +285,8 @@ export const isBuiltInTheme = (id: string): boolean =>
 
 /** Picks a theme to edit: it is selected and the color Sheet opens. A built-in theme has no colors to edit, so nothing happens. */
 export async function editTheme(id: string): Promise<void> {
-  if (isBuiltInTheme(id)) return
+  // The draft is on the page: choosing another theme would change `theme` under it.
+  if (isBuiltInTheme(id) || themeDraft.value !== null) return
   await selectAndShow(id)
 }
 

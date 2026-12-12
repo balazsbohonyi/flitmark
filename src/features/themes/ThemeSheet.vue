@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import ChoiceGroup from '@/components/ChoiceGroup.vue'
 import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,24 +13,76 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { BUILT_IN_IDS, BUILT_IN_THEMES } from '@/lib/builtinThemes'
 import { openThemePreviewTab } from '@/workbench/store'
 import ThemeColors from './ThemeColors.vue'
-import { closeThemeSheet, currentTheme, themeSheetOpen } from './store'
+import { cancelThemeDraft, createFromDraft, setDraftFrom, type StartFrom } from './customize'
+import {
+  closeThemeSheet,
+  currentTheme,
+  themeDraft,
+  themeSheetOpen,
+  updateThemeDraft,
+} from './store'
 
 /**
- * The Sheet that edits the colors of the theme in force: it slides in from the right edge of the
- * Settings tab (it is drawn inside the tab, with no dimming layer, so the theme cards beside it stay
- * clickable). A header with the theme's name, Preview and a close button; a scrolling body with the
- * two options for the editor (the `options` slot), a Filter field and the color groups; a footer with Done. A color is
- * written to the theme's file as it changes, so there is nothing to save. Escape, the close button
- * and Done close it. It follows the theme in force: a click on another theme of the user's makes that
- * the one edited, and a built-in theme (or none) closes it. Loaded with the Settings screen
- * (settings-lazy).
+ * The Sheet that edits the colors of a theme: it slides in from the right edge of the Settings tab
+ * (it is drawn inside the tab, with no dimming layer, so the theme cards beside it stay clickable).
+ * A header with the theme's name, Preview and a close button; a scrolling body with the two options
+ * for the editor (the `options` slot), a Filter field and the color groups; a footer. Two modes:
+ * - Edit: the theme in force, a theme of the user's. A color is written to its file as it changes,
+ *   so there is nothing to save; the footer has Done. A click on another theme of the user's makes
+ *   that the one edited, and a built-in theme (or none) closes the Sheet.
+ * - Draft: a new theme or a copy, held in memory and shown on the app. The form (Name, and Start
+ *   from for a new theme) sits above the colors; nothing is written until Create theme. Cancel,
+ *   Escape and the close button drop the draft and put the theme in force back.
+ * Loaded with the Settings screen (settings-lazy).
  */
 
 const user = computed(() => currentTheme.value.user)
+const draft = computed(() => themeDraft.value)
+const isOpen = computed(() => draft.value !== null || (themeSheetOpen.value && user.value !== null))
 const filter = ref('')
 const body = useTemplateRef<HTMLElement>('body')
+
+const title = computed(() => {
+  if (draft.value === null) return user.value?.label ?? ''
+  return draft.value.kind === 'new' ? 'New theme' : `Duplicate ${draft.value.sourceLabel}`
+})
+
+const error = ref<string | null>(null)
+const busy = ref(false)
+
+const name = computed({
+  get: () => draft.value?.name ?? '',
+  set: (value: string) => {
+    error.value = null
+    updateThemeDraft({ name: value })
+  },
+})
+
+const FROM_CHOICES: readonly { readonly value: StartFrom; readonly label: string }[] = [
+  ...BUILT_IN_IDS.map((id) => ({ value: id, label: BUILT_IN_THEMES[id].label })),
+  { value: 'current', label: 'The theme in use' },
+]
+const from = computed({
+  get: (): StartFrom => draft.value?.from ?? 'dark',
+  set: (value: StartFrom) => {
+    error.value = null
+    setDraftFrom(value)
+  },
+})
+
+async function create(): Promise<void> {
+  if (busy.value || draft.value === null) return
+  busy.value = true
+  try {
+    const made = await createFromDraft()
+    if (!made.ok) error.value = made.why
+  } finally {
+    busy.value = false
+  }
+}
 
 // Only a theme of the user's has colors to edit: asked to open on another kind, or left by the
 // theme in force changing to one, the Sheet is shut, so it does not wait open for the next one.
@@ -40,17 +93,42 @@ watch(
   },
   { immediate: true },
 )
-// A Sheet that opens starts with an empty filter, whichever theme it opened on.
-watch(themeSheetOpen, (open) => {
-  if (open) filter.value = ''
+// A Sheet that opens, or turns into a draft or back, starts with an empty Filter and no message.
+watch([themeSheetOpen, () => draft.value === null], () => {
+  filter.value = ''
+  error.value = null
 })
+// A draft that starts while the Sheet is already open puts the focus in its Name field.
+watch(
+  () => draft.value?.kind,
+  async (kind) => {
+    if (kind === undefined) return
+    await nextTick()
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    focusFirstField()
+  },
+)
+
+// Closed with the Settings tab, a draft goes too: the app must not keep colors that nothing saves.
+onBeforeUnmount(() => {
+  cancelThemeDraft()
+  closeThemeSheet()
+})
+
+function focusFirstField(): void {
+  const field = body.value?.querySelector<HTMLInputElement>(
+    draft.value === null ? '[data-theme-filter]' : '[data-theme-new-name]',
+  )
+  field?.focus()
+  if (draft.value !== null) field?.select()
+}
 
 function onOpenAutoFocus(event: Event): void {
   event.preventDefault()
-  body.value?.querySelector<HTMLInputElement>('[data-theme-filter]')?.focus()
+  focusFirstField()
 }
 
-/** The Sheet has no trigger to hand the focus back to: it goes to the card of the theme that was edited. */
+/** The Sheet has no trigger to hand the focus back to: it goes to the card of the theme in use. */
 function onCloseAutoFocus(event: Event): void {
   event.preventDefault()
   document
@@ -58,14 +136,20 @@ function onCloseAutoFocus(event: Event): void {
     ?.focus({ preventScroll: true })
 }
 
+/** Escape, the close button and a click outside end a draft by dropping it, an edit by closing. */
+function dismiss(): void {
+  if (draft.value !== null) cancelThemeDraft()
+  else closeThemeSheet()
+}
+
 function onOpenChange(open: boolean): void {
-  if (!open) closeThemeSheet()
+  if (!open) dismiss()
 }
 </script>
 
 <template>
   <Sheet
-    :open="themeSheetOpen && user !== null"
+    :open="isOpen"
     :modal="false"
     @update:open="onOpenChange"
   >
@@ -76,6 +160,7 @@ function onOpenChange(open: boolean): void {
       :show-close-button="false"
       class="absolute gap-0 data-[side=right]:w-[27.5rem] data-[side=right]:max-w-full data-[side=right]:sm:max-w-[27.5rem]"
       data-theme-sheet
+      :data-theme-sheet-mode="draft === null ? 'edit' : 'draft'"
       @interact-outside.prevent
       @open-auto-focus="onOpenAutoFocus"
       @close-auto-focus="onCloseAutoFocus"
@@ -86,9 +171,17 @@ function onOpenChange(open: boolean): void {
             class="truncate text-base"
             data-theme-sheet-title
           >
-            {{ user?.label ?? '' }}
+            {{ title }}
           </SheetTitle>
           <SheetDescription
+            v-if="draft !== null"
+            class="truncate text-xs text-muted-foreground"
+            data-theme-editing
+          >
+            Nothing is written until you press Create theme
+          </SheetDescription>
+          <SheetDescription
+            v-else
             class="truncate text-xs text-muted-foreground"
             data-theme-editing
           >
@@ -113,7 +206,7 @@ function onOpenChange(open: boolean): void {
             size="icon-sm"
             aria-label="Close"
             data-theme-sheet-close
-            @click="closeThemeSheet()"
+            @click="dismiss()"
           >
             <X />
           </Button>
@@ -124,6 +217,52 @@ function onOpenChange(open: boolean): void {
         class="min-h-0 flex-1 overflow-y-auto px-3 pb-4"
         data-theme-sheet-body
       >
+        <div
+          v-if="draft !== null"
+          class="mt-3 grid gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground"
+          data-theme-new-form
+          :data-theme-form-kind="draft.kind"
+        >
+          <label class="flex items-center gap-3 text-sm">
+            <span class="shrink-0">Name</span>
+            <Input
+              v-model="name"
+              placeholder="My theme"
+              aria-label="New theme name"
+              :aria-invalid="error !== null ? true : undefined"
+              data-theme-new-name
+              @keydown.enter.prevent="create"
+            />
+          </label>
+          <p
+            v-if="draft.kind === 'copy'"
+            class="text-sm text-muted-foreground"
+            data-theme-copy-of
+          >
+            A copy of {{ draft.sourceLabel }}, with every color as it is now.
+          </p>
+          <div
+            v-else
+            class="grid min-w-0 gap-2 text-sm text-foreground"
+          >
+            <span>Start from</span>
+            <ChoiceGroup
+              v-model="from"
+              :options="FROM_CHOICES"
+              label="Start from"
+              item-attr="data-theme-new-from"
+              wrap
+            />
+          </div>
+          <p
+            v-if="error !== null"
+            class="text-sm text-destructive"
+            role="alert"
+            data-theme-new-error
+          >
+            {{ error }}
+          </p>
+        </div>
         <!-- The two options of the editor: the Settings screen draws them, as it draws every setting row. -->
         <slot name="options" />
         <Input
@@ -139,7 +278,28 @@ function onOpenChange(open: boolean): void {
         />
       </div>
       <SheetFooter class="shrink-0 flex-row justify-end border-t border-border p-3">
+        <template v-if="draft !== null">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-theme-new-cancel
+            @click="dismiss()"
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            :disabled="busy"
+            data-theme-new-create
+            @click="create"
+          >
+            Create theme
+          </Button>
+        </template>
         <Button
+          v-else
           type="button"
           size="sm"
           data-theme-sheet-done

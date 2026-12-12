@@ -52,7 +52,7 @@ import { COMMAND_IDS } from '@/workbench/defaultCommands'
 import SubGroupHeading from './SubGroupHeading.vue'
 import ThemeSheet from '@/features/themes/ThemeSheet.vue'
 import ThemeCards from '@/features/themes/ThemeCards.vue'
-import { themeForm, themeSheetOpen } from '@/features/themes/store'
+import { themeSheetOpen } from '@/features/themes/store'
 import { openThemesFolder } from '@/features/themes/customize'
 import { themeChoices, themeProblem } from '@/features/themes/store'
 import { setSettingsCategory, settingsCategoryOf } from '@/workbench/store'
@@ -198,19 +198,6 @@ function optionsOf(spec: SettingRowSpec): readonly { value: string; label: strin
     ? known
     : [...known, { value: current, label: current }]
 }
-
-/** The name form of the Themes list comes into view when it opens, in the middle of the screen. */
-watch(themeForm, async (request) => {
-  if (request === null) return
-  await nextTick()
-  await new Promise<void>((resolve) => setTimeout(resolve, 0))
-  const calm =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document
-    .querySelector('[data-settings-view] [data-theme-new-form]')
-    ?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
-})
 
 /**
  * The heading a row starts a sub-group with, or null: the row's group when it differs from the row

@@ -13,6 +13,8 @@ const props = defineProps<{
   label: string
   itemAttr: string
   size?: 'default' | 'sm'
+  /** Lets the buttons break onto more lines in a narrow place: they stand apart instead of joined. */
+  wrap?: boolean
 }>()
 
 const chosen = defineModel<T>({ required: true })
@@ -28,6 +30,8 @@ function onChange(value: unknown): void {
     type="single"
     variant="outline"
     :size="props.size ?? 'sm'"
+    :spacing="props.wrap === true ? 1 : 0"
+    :class="props.wrap === true ? 'max-w-full flex-wrap' : undefined"
     :model-value="chosen"
     :aria-label="props.label"
     data-choice-group

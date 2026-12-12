@@ -5,7 +5,7 @@
  * and Duplicate (ISC-474, 475), inline Rename (ISC-476), Delete with its question (ISC-477), the
  * color Sheet opening (ISC-481) and a built-in theme left alone (ISC-482).
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick, type App } from 'vue'
 import SettingsView from '@/features/settings/SettingsView.vue'
 import { loadSettings, resetSettingsState, watchSettingsFile } from '@/features/settings/store'
@@ -30,12 +30,11 @@ import { openSettingsTab, resetWorkbench } from '@/workbench/store'
 import { toasts } from '../helpers/toasts'
 import { tooltipApp } from '../helpers/tooltips'
 
-const scrolled = vi.fn()
 Object.assign(HTMLElement.prototype, {
   hasPointerCapture: () => false,
   setPointerCapture: () => undefined,
   releasePointerCapture: () => undefined,
-  scrollIntoView: scrolled,
+  scrollIntoView: () => undefined,
 })
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
@@ -77,15 +76,7 @@ async function mountScreen(
   await flush()
 }
 
-/** Whether the New theme form was still open each time the editor was scrolled into view. */
-const formOpenAtScroll: boolean[] = []
-
 beforeEach(() => {
-  scrolled.mockClear()
-  formOpenAtScroll.length = 0
-  scrolled.mockImplementation(() => {
-    formOpenAtScroll.push(document.querySelector('[data-theme-new-form]') !== null)
-  })
   resetSettings()
   resetSettingsState()
   resetThemesState()
@@ -472,8 +463,6 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
   async function openForm(): Promise<void> {
     await press(document.querySelector<HTMLElement>('[data-theme-new]'))
     expect(document.querySelector('[data-theme-new-form]')).not.toBeNull()
-    scrolled.mockClear()
-    formOpenAtScroll.length = 0
   }
 
   it('shows the form on the card colors: its text is --card-foreground, and the label follows it (ISC-503)', async () => {
@@ -501,8 +490,6 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     expect(item('Moss').dataset.themeInUse).toBe('true')
     expect(themeSheetOpen.value).toBe(true)
     expect(document.querySelector('[data-theme-sheet-title]')?.textContent?.trim()).toBe('Moss')
-    // The only scroll is the form's own, when it opened (cleared in openForm): nothing scrolls to the colors.
-    expect(scrolled).not.toHaveBeenCalled()
   })
 
   it('keeps the form open and says why when the name is refused, and opens no Sheet', async () => {
@@ -583,14 +570,6 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     expect(themeStems()).toEqual(['Warm'])
     expect(parsedName('Warm')).toBe('Warm')
     expect(host.files.read(themeFile('Warm'))).toContain('"base": "sepia"')
-  })
-
-  it('scrolls the form into view when it opens', async () => {
-    await mountScreen(TWO)
-    await press(document.querySelector<HTMLElement>('[data-theme-new]'))
-    expect(scrolled).toHaveBeenCalledTimes(1)
-    expect(scrolled.mock.instances[0]).toBe(document.querySelector('[data-theme-new-form]'))
-    expect(scrolled.mock.calls[0]?.[0]).toMatchObject({ block: 'center' })
   })
 })
 

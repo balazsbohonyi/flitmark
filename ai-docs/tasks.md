@@ -269,7 +269,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T6: Bigger preset preview with a TypeScript block in the theme's syntax colours (after T5) — closes ISC-1211 to ISC-1213; ISC-1214 is the owner's
 - [x] P9.3-T7: Theme cards replace the theme table and the Theme section — closes ISC-1215 to ISC-1220; ISC-1221 is the owner's
 - [x] P9.3-T8: Theme Sheet for Edit colors, with Preview, Filter colors and Show colors as (after T7) — closes ISC-1222 to ISC-1228; ISC-1229 is the owner's
-- [ ] P9.3-T9: Duplicate and New theme as drafts in the Sheet (after T8) — closes ISC-1230 to ISC-1234; ISC-1235 is the owner's
+- [x] P9.3-T9: Duplicate and New theme as drafts in the Sheet (after T8) — closes ISC-1230 to ISC-1234; ISC-1235 is the owner's
 - [ ] P9.3-T10: RGB and HSL colour formats, shown and written, with the theme-file allowlist widened (after T8) — closes ISC-449, ISC-455, ISC-467 (reopened), ISC-1236 to ISC-1238 and ISC-1240
 - [ ] P9.3-T11: The owner's walk through the phase in the real window (last) — closes ISC-1239
 
