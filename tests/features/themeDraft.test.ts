@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Duplicate and New theme as drafts in the theme Sheet (P9.3-T9, ISC-1230 to ISC-1234): the Sheet
+ * Duplicate and New theme as drafts in the theme Sheet (P9.3-T9, ISC-1230 to ISC-1234; P9.3-T13,
+ * ISC-1252: Preview leaves the Sheet and the draft open): the Sheet
  * opens with the form above the colors, the colors show on the app while the draft is open,
  * nothing is written until Create theme, and every way out but Create puts the theme in force
  * back. "Nothing written" is read from a snapshot of every file the host holds; "put back" from
@@ -40,7 +41,14 @@ import {
   MOCK_THEMES_FOLDER,
   type MockHost,
 } from '@/platform/mock'
-import { openSettingsTab, resetWorkbench } from '@/workbench/store'
+import {
+  closeTabById,
+  openSettingsTab,
+  openTabFor,
+  openThemePreviewTab,
+  resetWorkbench,
+  settingsTabId,
+} from '@/workbench/store'
 import { parseJsonc } from '../helpers/jsonc'
 import { tooltipApp } from '../helpers/tooltips'
 
@@ -377,12 +385,30 @@ describe('ISC-1232: a draft shows on the app, and every way out but Create puts 
     const page = rootNow()
     await startCopyOf('light')
     await typeColor('background', '#123456')
+    // As the tab strip does it: the layout drops the tab, then the screen unmounts.
+    const tab = settingsTabId()
+    if (tab === undefined) throw new Error('no Settings tab')
+    closeTabById(tab)
     screen?.app.unmount()
     screen?.root.remove()
     screen = undefined
     expect(themeDraft.value).toBeNull()
     expect(rootNow()).toEqual(page)
     expect(filesNow()).toEqual(files)
+  })
+
+  it('showing another tab in the pane of the Settings tab drops the draft too', async () => {
+    await mountScreen()
+    const page = rootNow()
+    await startCopyOf('light')
+    await typeColor('background', '#123456')
+    // A tab that opens in the pane becomes the one it shows; the Settings screen goes.
+    openTabFor({ kind: 'themePreview' })
+    screen?.app.unmount()
+    screen?.root.remove()
+    screen = undefined
+    expect(themeDraft.value).toBeNull()
+    expect(rootNow()).toEqual(page)
   })
 
   it('a change of the theme from outside leaves the draft on the page; Cancel shows what is in force then', async () => {
@@ -405,6 +431,55 @@ describe('ISC-1232: a draft shows on the app, and every way out but Create puts 
 function openThemeSheetFor(): void {
   themeSheetOpen.value = true
 }
+
+/** The Settings screen built anew in the same tab, as opening the Theme preview does to it. */
+async function rebuildScreen(): Promise<void> {
+  screen?.app.unmount()
+  screen?.root.remove()
+  const tab = settingsTabId()
+  if (tab === undefined) throw new Error('no Settings tab')
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = tooltipApp(SettingsView, { tabId: tab })
+  app.mount(root)
+  screen = { app, root }
+  await flush()
+}
+
+describe('ISC-1252: Preview leaves the Sheet and the draft open', () => {
+  it('opens the Theme preview in a pane of its own and the draft, typed Name and colors are still there after the screen is built anew', async () => {
+    await mountScreen()
+    await startCopyOf('light')
+    await typeInto(nameField(), 'Keep me')
+    await typeColor('background', '#123456')
+    const settingsTab = settingsTabId()
+    await press(q('[data-theme-preview-open]'))
+    // The Preview opened a tab beside the Settings tab, and the Settings tab is still the one shown.
+    expect(openThemePreviewTab()).not.toBe(settingsTab)
+    await rebuildScreen()
+    expect(sheetMode()).toBe('draft')
+    expect(nameField().value).toBe('Keep me')
+    expect(themeDraft.value?.name).toBe('Keep me')
+    expect(rootColor('background')).toBe('#123456')
+    expect(q('[data-theme-list]')?.hasAttribute('inert')).toBe(true)
+    // And the draft can still be finished.
+    await press(q('[data-theme-new-create]'))
+    expect(host.files.read(themeFile('Keep me'))).toBeDefined()
+    expect(themeDraft.value).toBeNull()
+  }, 20_000)
+
+  it('keeps the Sheet open on a theme being edited', async () => {
+    await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "Zed" }' })
+    openThemeSheetFor()
+    await flush()
+    expect(sheetMode()).toBe('edit')
+    await press(q('[data-theme-preview-open]'))
+    await rebuildScreen()
+    expect(themeSheetOpen.value).toBe(true)
+    expect(sheetMode()).toBe('edit')
+    expect(titleText()).toBe('Zed')
+  })
+})
 
 describe('ISC-1233: Create theme', () => {
   it('writes every color, selects the theme and turns the Sheet into an editor for it', async () => {

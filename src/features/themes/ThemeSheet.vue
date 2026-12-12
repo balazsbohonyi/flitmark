@@ -14,7 +14,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { BUILT_IN_IDS, BUILT_IN_THEMES } from '@/lib/builtinThemes'
-import { openThemePreviewTab } from '@/workbench/store'
+import { openThemePreviewTab, settingsTabIsShown } from '@/workbench/store'
 import ThemeColors from './ThemeColors.vue'
 import { cancelThemeDraft, createFromDraft, setDraftFrom, type StartFrom } from './customize'
 import {
@@ -109,8 +109,12 @@ watch(
   },
 )
 
-// Closed with the Settings tab, a draft goes too: the app must not keep colors that nothing saves.
+// Closed with the Settings tab, or left for another tab of its pane, a draft goes too: the app must
+// not keep colors that nothing saves. A screen that is only built anew (Preview splits the area for
+// the Theme preview, a tab is dragged to another pane) keeps the draft and the Sheet: both live in
+// the store, and the new screen shows them again.
 onBeforeUnmount(() => {
+  if (settingsTabIsShown()) return
   cancelThemeDraft()
   closeThemeSheet()
 })

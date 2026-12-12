@@ -507,6 +507,50 @@ describe('ISC-541: the base of a theme is a name', () => {
   })
 })
 
+describe('ISC-1253: the token name and the space between the groups', () => {
+  it('puts the name of every token at the right end of the line its label is on', async () => {
+    await mount(SELECT_MINE)
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-theme-token]')]
+    expect(rows.length).toBe(THEME_TOKENS.length)
+    for (const row of rows) {
+      const label = row.querySelector('[data-theme-token-label]')
+      const name = row.querySelector('[data-theme-token-name]')
+      const token = row.dataset.themeToken ?? ''
+      expect(name?.textContent.trim(), token).toBe(`--${token}`)
+      // One line holds the label and the name: the label first, the name last and pushed right.
+      const line = label?.closest('.col-span-full')
+      expect(line?.contains(name ?? null), token).toBe(true)
+      expect(name?.className, token).toContain('ml-auto')
+      expect(name?.className, token).toContain('shrink-0')
+      expect(line?.className, token).toContain('flex')
+      const parts = [...(line?.children ?? [])]
+      expect(parts[0]?.querySelector('[data-theme-token-label]') ?? parts[0], token).toBe(label)
+      expect(parts.at(-1), token).toBe(name)
+    }
+  })
+
+  it('keeps the name on the right when a color has a Reset button', async () => {
+    await mount(SELECT_MINE)
+    const withReset = document.querySelector<HTMLElement>(
+      '[data-theme-token]:has([data-theme-reset])',
+    )
+    if (withReset === null) throw new Error('no token with a Reset')
+    const line = withReset.querySelector('[data-theme-token-label]')?.closest('.col-span-full')
+    expect([...(line?.children ?? [])].at(-1)).toBe(
+      withReset.querySelector('[data-theme-token-name]'),
+    )
+    expect(line?.querySelector('[data-theme-reset]')).not.toBeNull()
+  })
+
+  it('puts about 2rem between the groups', async () => {
+    await mount(SELECT_MINE)
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-theme-group]')]
+    expect(groups.length).toBeGreaterThan(3)
+    // mt-8 is 2rem.
+    for (const group of groups) expect(group.className).toContain('mt-8')
+  })
+})
+
 describe('ISC-540: a token says where the app uses it', () => {
   async function hover(element: Element | null | undefined): Promise<void> {
     if (!element) throw new Error('nothing to hover')

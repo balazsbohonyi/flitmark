@@ -159,6 +159,16 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D39: Choices the plan left open (T13)
+
+- **Rebuilt, not kept.** The plan wanted the Settings screen not to unmount when Preview splits the area. A pane that becomes a split moves the tab's screen to another place in the tree, so Vue builds it anew whatever we do. The fix is on the state side: the draft (`themeDraft`) and the Sheet (`themeSheetOpen`) are in `features/themes/store.ts` and survive, and `ThemeSheet`'s `onBeforeUnmount` drops them only when `settingsTabIsShown()` (new, in `workbench/store.ts`: the Settings tab is open and is the tab its pane shows) is false. Closing the tab, or another tab shown in its pane, still drops the draft (D35).
+- **A preview in the Settings pane.** `openThemePreviewTab` used to show an open preview wherever it was, so a preview dragged into the Settings tab's pane became that pane's view, hid the Settings tab and dropped the draft the press came from. It now moves such a preview into the neighbouring pane (a new pane to the right when there is none) first. Changes D35 only in that Preview never hides the Settings tab. Not checked: a drag of the Settings tab itself into another pane with a draft open (not tested, not tried in the browser).
+- **What a rebuild costs.** The page scrolls back to the top and a Sheet sliding in plays its entrance again. Not fixed.
+- **Token names.** The label, the Reset button and the name are one flex line: the name is `ml-auto shrink-0`, so it ends where the color field below it ends, with or without a Reset button. The label is no longer one box with the name, so the usage hint is on both (the label and the name); a long label wraps, the name does not.
+- **Spacing.** Color groups are `mt-8` (2rem), not `mt-5`.
+- **Tests.** The unmount test for a closed tab now closes the tab first, as the strip does; a screen built anew is a second mount of the same tab in `themeDraft.test.ts` (jsdom has no pane tree to split).
+- **Timeouts.** Two Sheet tests that build every token row twice (the Preview-keeps-the-draft test in `themeDraft.test.ts`, "opens again with an empty Filter" in `themeSheet.test.ts`) took about 5 s in the full parallel run (about 4 minutes, 265 workers) and hit the 5 s default; alone they take about 2 s. Each now has a 20 s limit, as `tree.test.ts` does. Two hints per token (the label and the name each carry one) made the second test about 15% slower than before (1.8 s to 2.1 s alone).
+
 ### D38: Choices the plan left open (T12)
 
 - **The column sets the height.** The list column is its own height (the filter row, then at most six rows) and the card fills from its edges (`absolute inset-0`), so the card is as tall as the column whatever it holds. The layout has a `min-h-[20rem]` so a filter that leaves one row, or the five built-ins alone, does not squash the card; stacked, the card is `h-72`.

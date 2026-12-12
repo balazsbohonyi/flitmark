@@ -273,7 +273,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T10: RGB and HSL colour formats, shown and written, with the theme-file allowlist widened (after T8) — closes ISC-449, ISC-455, ISC-467 (reopened), ISC-1236 to ISC-1238 and ISC-1240
 - [x] P9.3-T11: Themes section polish: System default and first, smaller cards, dirty dot, swatches, outline offset (after T10) — closes ISC-1241 to ISC-1246
 - [x] P9.3-T12: Fonts section polish: narrow list with two-line rows, the old-style preview card, outline, the selected preset in view (after T11) — closes ISC-1247 to ISC-1251
-- [ ] P9.3-T13: Sheet polish: Preview keeps the Sheet open, right-aligned token names, space between groups (after T12) — closes ISC-1252 and ISC-1253
+- [x] P9.3-T13: Sheet polish: Preview keeps the Sheet open, right-aligned token names, space between groups (after T12) — closes ISC-1252 and ISC-1253
 - [ ] P9.3-T14: Action button contrast, System inline code, Comfort and Compact centering (after T13) — closes ISC-1254 to ISC-1256. ISC-1239 stays the owner's: they walk the phase as they go and say when it is done
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))

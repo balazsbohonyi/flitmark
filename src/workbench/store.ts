@@ -171,6 +171,16 @@ export function settingsTabId(): TabId | undefined {
   return [...records].find(([, record]) => record.kind === 'settings')?.[0]
 }
 
+/**
+ * True while the Settings tab is open and is the tab its pane shows, so its screen is on the page or
+ * is about to be again: opening the Theme preview splits the area and a tab dragged into another pane
+ * moves, and both build the screen anew. False when the tab is closed or another tab is shown instead.
+ */
+export function settingsTabIsShown(): boolean {
+  const id = settingsTabId()
+  return id !== undefined && paneOfTab(layout.value, id)?.activeTab === id
+}
+
 /** The group of settings a Settings tab is showing. */
 export function settingsCategoryOf(id: TabId): SettingsCategory {
   const record = records.get(id)
@@ -212,15 +222,11 @@ export function themePreviewTabId(): TabId | undefined {
  * Shows the Theme preview: the tab that is open, in whichever pane it is, or a new one beside the
  * Settings screen it belongs to. There is never a second. It goes in the pane next to the Settings
  * pane (the one after it, or the one before when it is the last), and when Settings is the only
- * pane, in a new pane to its right. Which pane is focused does not matter (ISC-511, ISC-512).
+ * pane, in a new pane to its right. Which pane is focused does not matter (ISC-511, ISC-512). A
+ * preview found in the Settings tab's own pane is moved out to that place first (ISC-1252).
  */
 export function openThemePreviewTab(): TabId {
   const open = themePreviewTabId()
-  if (open !== undefined) {
-    selectTab(open)
-    return open
-  }
-  const record: ThemePreviewTab = { kind: 'themePreview' }
   const current = layout.value
   const settings = settingsTabId()
   const home =
@@ -229,6 +235,17 @@ export function openThemePreviewTab(): TabId {
   const panes = panesOf(current)
   const at = home === undefined ? -1 : panes.findIndex((pane) => pane.id === home.id)
   const neighbour = at < 0 ? undefined : (panes[at + 1] ?? panes[at - 1])
+  if (open !== undefined) {
+    // A preview that shares the pane of the Settings tab would take the pane's view from it, and
+    // with it the Sheet and the draft a Preview press comes from: it goes into a pane of its own.
+    if (home !== undefined && settings !== undefined && paneOfTab(current, open)?.id === home.id) {
+      if (neighbour !== undefined) moveTabTo(open, neighbour.id)
+      else dropTabOnEdge(open, home.id, 'right')
+    }
+    selectTab(open)
+    return open
+  }
+  const record: ThemePreviewTab = { kind: 'themePreview' }
   if (neighbour !== undefined) return openTabFor(record, neighbour.id)
   const id = newTabId(record)
   change((state) => splitPane(state, home?.id ?? state.activePane, 'row', 'after', [id]))

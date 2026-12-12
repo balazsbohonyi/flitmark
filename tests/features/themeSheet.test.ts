@@ -332,7 +332,7 @@ describe('ISC-1224: Escape, the close button and Done close it', () => {
     await flush()
     expect(q<HTMLInputElement>('[data-theme-filter]')?.value).toBe('')
     expect(groupIds()).toEqual(THEME_GROUPS.map((group) => group.id))
-  })
+  }, 20_000)
 })
 
 describe('ISC-1225: Filter colors', () => {

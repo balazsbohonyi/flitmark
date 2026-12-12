@@ -200,7 +200,7 @@ const groups = computed(() =>
     <div
       v-for="group in groups"
       :key="group.id"
-      class="mt-5"
+      class="mt-8"
       :data-theme-group="group.id"
     >
       <SubGroupHeading :level="3">{{ group.label }}</SubGroupHeading>
@@ -210,17 +210,16 @@ const groups = computed(() =>
         class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border-b border-border py-2"
         :data-theme-token="token.name"
       >
-        <div class="col-span-full min-w-0">
+        <div class="col-span-full flex min-w-0 items-center gap-1">
           <HoverHint
             :text="usageOf(token.name)"
             side="top"
           >
             <span
-              class="inline-block max-w-full cursor-default"
+              class="inline-block min-w-0 cursor-default text-sm text-foreground"
               data-theme-token-label
             >
-              <span class="text-sm text-foreground">{{ token.label }}</span>
-              <code class="ml-2 text-xs text-muted-foreground/80">--{{ token.name }}</code>
+              {{ token.label }}
             </span>
           </HoverHint>
           <HoverHint
@@ -231,13 +230,23 @@ const groups = computed(() =>
               type="button"
               variant="ghost"
               size="icon-xs"
-              class="ml-1 align-middle"
               :aria-label="`Reset ${token.label}`"
               data-theme-reset
               @click="reset(token.name)"
             >
               <RotateCcw />
             </Button>
+          </HoverHint>
+          <!-- The token's name, flush with the right edge of the line the label is on. -->
+          <HoverHint
+            :text="usageOf(token.name)"
+            side="top"
+          >
+            <code
+              class="ml-auto inline-block shrink-0 cursor-default text-xs text-muted-foreground/80"
+              data-theme-token-name
+              >--{{ token.name }}</code
+            >
           </HoverHint>
         </div>
         <ColorPicker
