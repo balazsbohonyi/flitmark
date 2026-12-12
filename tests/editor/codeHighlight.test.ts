@@ -167,7 +167,7 @@ describe('a fenced block (ISC-70)', () => {
 })
 
 describe('the colors', () => {
-  const names = ['light', 'dark', 'sepia']
+  const names = ['light', 'dark', 'sepia', 'onyx']
   const themes = names.map((name) =>
     readFileSync(join(process.cwd(), 'src', 'styles', 'themes', `${name}.css`), 'utf8'),
   )

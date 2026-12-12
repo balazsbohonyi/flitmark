@@ -30,7 +30,7 @@ describe('thin scrollbars everywhere (ISC-248)', () => {
   })
 
   it('has the thumb colors in every theme', () => {
-    for (const theme of ['dark', 'light', 'sepia']) {
+    for (const theme of ['dark', 'light', 'sepia', 'onyx']) {
       const file = read(`src/styles/themes/${theme}.css`)
       expect(file, theme).toMatch(/--scrollbar-thumb:/)
       expect(file, theme).toMatch(/--scrollbar-thumb-hover:/)

@@ -48,3 +48,15 @@ So the new formats clash with ISC-449. The options were (a) RGB and HSL only sho
 ### D26: Default preset
 
 The owner chose the new system-font "System" as the default (2026-12-12). `DEFAULT_FONT_PRESET` stays the id `system`, which after T2 names the system-font preset, so a fresh install and a settings file with no `fonts.preset` get System, not System Monospace (ISC-1194).
+
+## P9.3-T1: Onyx
+
+### D27: Idle-tab floor for Onyx
+
+`tests/styles/themes.test.ts` asks every theme for a contrast of more than 1.3 (1.2 in a light theme) between the idle tab strip and the active tab, which is the page colour (ISC-566). Onyx's page is `#000` and ISC-1189 caps its strip at oklch lightness 0.18, which gives at most about 1.12 (the strip is 1.117 as built). Nothing inside the claim reaches 1.3.
+
+The test takes a floor of 1.1 for Onyx and keeps the old floors for the others. ISC-566 holds as written: the strip is lighter than the page, so the active tab stands out. The other way out, a lighter strip, would break the owner's model (a strip barely above the page) and ISC-1189. Seen in `pnpm tauri dev` with three tabs open, the active tab reads clearly because of the black fill and the bright label; the owner judges it in ISC-1191.
+
+### Verification note
+
+The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding `{ "theme": "onyx" }`, so the owner's own settings were not touched. The window showed Onyx from the setting. Command-line files did not open in it, so the tabs, a link, a checkbox and a code block were checked in `pnpm dev` on port 1431 (mock host).

@@ -18,6 +18,7 @@
 @import './themes/light.css';
 @import './themes/sepia.css';
 @import './themes/monochrome.css';
+@import './themes/onyx.css';
 
 /*
  * Weight and italic that tell kinds of text apart where a theme has no color to do it. Read by

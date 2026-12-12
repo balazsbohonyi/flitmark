@@ -106,6 +106,7 @@ describe('the Theme row', () => {
       'Light',
       'Sepia',
       'Monochrome',
+      'Onyx',
       'System',
       'Mine',
     ])

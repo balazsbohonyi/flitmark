@@ -889,7 +889,7 @@ describe('row height and muting (ISC-608)', () => {
   })
 
   it('holds the contrast of the muted text on the sidebar and its selected row in every theme', () => {
-    for (const name of ['dark', 'light', 'sepia']) {
+    for (const name of ['dark', 'light', 'sepia', 'onyx']) {
       const css = readFileSync(join(process.cwd(), `src/styles/themes/${name}.css`), 'utf8')
       const value = (token: string): string => {
         let found = new RegExp(`--${token}:\\s*([^;]+);`).exec(css)?.[1]?.trim() ?? ''

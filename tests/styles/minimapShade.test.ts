@@ -30,7 +30,7 @@ describe('the shade over the minimap (ISC-938)', () => {
     return lightness(over(token(theme, 'minimap-shade'), ground)) - lightness(ground)
   }
 
-  it.each(['dark', 'monochrome'])('is a clearly lighter patch in %s', (theme) => {
+  it.each(['dark', 'monochrome', 'onyx'])('is a clearly lighter patch in %s', (theme) => {
     expect(change(theme)).toBeGreaterThanOrEqual(0.28)
   })
 
@@ -38,7 +38,7 @@ describe('the shade over the minimap (ISC-938)', () => {
     expect(change(theme)).toBeLessThanOrEqual(-0.1)
   })
 
-  it.each(['dark', 'monochrome', 'light', 'sepia'])(
+  it.each(['dark', 'monochrome', 'onyx', 'light', 'sepia'])(
     'lets the text beneath show through in %s',
     (theme) => {
       expect(token(theme, 'minimap-shade').alpha).toBeLessThanOrEqual(0.4)

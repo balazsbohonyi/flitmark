@@ -261,7 +261,7 @@ Reading view and developer tools (owner request, 2026-12-05; plan: [T27 to T33](
 
 Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-12): drawn theme cards with all colour work in a side Sheet, a preset list beside a bigger preview, UI font family and size settings, the near-black Onyx theme, and a system-font preset. The answers behind the plan are in [decisions](phases/phase-09.3/decisions.md).
 
-- [ ] P9.3-T1: Onyx, a near-black built-in theme — closes ISC-1188 to ISC-1190; ISC-1191 is the owner's
+- [x] P9.3-T1: Onyx, a near-black built-in theme — closes ISC-1188 to ISC-1190; ISC-1191 is the owner's
 - [ ] P9.3-T2: New System preset on the system fonts, the old one renamed System Monospace (`system-mono`) — closes ISC-1192 to ISC-1194; ISC-1195 is the owner's
 - [ ] P9.3-T3: UI type scale: every chrome text size a ratio of `--ui-font-size` — closes ISC-1196 to ISC-1199
 - [ ] P9.3-T4: `ui.fontFamily` and `ui.fontSize` settings in an Interface sub-group (after T3) — closes ISC-1200 to ISC-1203; ISC-1204 is the owner's

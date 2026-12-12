@@ -57,8 +57,8 @@ function resolveToken(theme: Map<string, string>, name: string): string {
 }
 
 describe('theme files', () => {
-  it('are the four built-ins, and no other file sits in the folder', () => {
-    expect([...themes.keys()]).toEqual(['dark', 'light', 'monochrome', 'sepia'])
+  it('are the five built-ins, and no other file sits in the folder', () => {
+    expect([...themes.keys()]).toEqual(['dark', 'light', 'monochrome', 'onyx', 'sepia'])
   })
 
   it('define exactly the same tokens in every theme, and exactly the tokens the editor lists', () => {
@@ -79,6 +79,7 @@ describe('theme files', () => {
     expect(schemeOf('light')).toBe('light')
     expect(schemeOf('sepia')).toBe('light')
     expect(schemeOf('monochrome')).toBe('dark')
+    expect(schemeOf('onyx')).toBe('dark')
   })
 
   it('map every color token to a Tailwind utility, and every utility to a real token', () => {
@@ -148,7 +149,10 @@ describe.each([...parsed])('%s theme colors', (name, theme) => {
     const sidebar = parseColor(resolveToken(theme, '--sidebar'))
     const editor = parseColor(resolveToken(theme, '--background'))
     // In a light theme the strip is darker than the page, so the active tab has to stand out clearly.
-    expect(contrast(idle, active)).toBeGreaterThan(schemeOf(name) === 'light' ? 1.2 : 1.3)
+    // Onyx's page is pure black and its strip may be at most 0.18 light (ISC-1189), which tops out
+    // near 1.12, so its floor is lower (decisions.md, P9.3-T1).
+    const floor = name === 'onyx' ? 1.1 : schemeOf(name) === 'light' ? 1.2 : 1.3
+    expect(contrast(idle, active)).toBeGreaterThan(floor)
     expect(contrast(sidebar, editor)).toBeGreaterThan(1.03)
   })
 
