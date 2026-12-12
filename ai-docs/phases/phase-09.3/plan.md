@@ -95,11 +95,19 @@
 
 **Done when:** `pnpm check` and `pnpm test:web` are green. Closes ISC-449, ISC-455, ISC-467 (reopened) and ISC-1236 to ISC-1238, ISC-1240.
 
-## P9.3-T11: Owner's walk through the phase
+## P9.3-T11 to T14: Findings from the owner's walk
 
-**The change:** none planned. The owner goes through every Appearance change in `pnpm tauri dev` or a release build. Findings become follow-up tasks above this one, each with its own claim.
+The owner walked the phase in the real window and asked for these (grill-me interview, 2026-12-12). The walk task is gone: new findings become tasks after T14, and the owner closes ISC-1239 when they are done.
 
-**Done when:** the owner closes ISC-1239 and every F19 claim is `[x]`.
+**T11, Themes section.** `theme` defaults to `system` (nobody uses the app yet, so the default can change). Order: System, Dark, Light, Onyx, Sepia, Monochrome, then the user's by name. Cards about 30% narrower on a full-width pane with a minimum width, and wider gaps. The card in use has a 2px outline at a 4px offset. The picture gets a dirty dot on its active tab, in the theme's own color for the real marker. The footer shows the five swatches of the old table after the name (System: Light and Dark halves). Closes ISC-1241 to ISC-1246.
+
+**T12, Fonts section.** The list column is about 16rem. A row is two lines: name, Built-in badge, menu; then the font combination (truncated on the left) and the size on the right (never truncated). At most 6 rows show, then it scrolls, and the selected row is in view when the tab loads. The preview is the small card of before 9.3, as tall as the list column: one heading, a short paragraph with inline code, a short highlighted TypeScript function, no scrolling (the bottom edge clips if a huge preset does not fit); its footer text moves to the rows. The row outline is the card's at a 2px offset. New preset and Filter are the same height. Built-in presets lose Open folder. Closes ISC-1247 to ISC-1251.
+
+**T13, Sheet.** Preview keeps the Sheet and a draft open (the Settings view must not unmount for the split; leaving the Settings tab still drops a draft, D35). Token names right-aligned; about 2rem between color groups. Closes ISC-1252 and ISC-1253.
+
+**T14, Contrast and details.** Find which Settings and Sheet action buttons show a white label on the primary color and make them match the Comfort and Compact "on" state; a test checks every built-in theme. Inline code in System is no larger than body text. Comfort and Compact labels are centered. Closes ISC-1254 to ISC-1256.
+
+**Done when:** `pnpm check`, `pnpm test:web` and `pnpm check:rust` are green for each task, which is committed on its own.
 
 ## Checks for the phase
 
