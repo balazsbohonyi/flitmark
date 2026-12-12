@@ -777,16 +777,24 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     expect(scaleBoxes().map((box) => box.value)).toEqual(['3', '2', '1.5', '1.2', '1', '0.8'])
   })
 
-  it('ISC-719 & ISC-720: shows four live preset cards, updates state on override, and clears overrides on click', async () => {
+  it('ISC-719 & ISC-720: previews each preset live, updates state on override, and clears overrides on click', async () => {
     await mountScreen('appearance')
     const card = (id: string): HTMLButtonElement => {
-      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-card="${id}"]`)
-      if (el === null) throw new Error(`no preset card ${id}`)
+      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-row="${id}"]`)
+      if (el === null) throw new Error(`no preset row ${id}`)
+      return el
+    }
+    const preview = (): HTMLElement => {
+      const el = document.querySelector<HTMLElement>('[data-font-preset-preview]')
+      if (el === null) throw new Error('no preset preview')
       return el
     }
     const FAMILY_OF = { system: 'system-ui', 'system-mono': 'monospace' } as const
-    for (const id of ['system', 'system-mono', 'editorial', 'modern', 'journal'] as const) {
-      const c = card(id)
+    // The preview draws the preset in use; each preset is applied in turn and read.
+    for (const id of ['system-mono', 'editorial', 'modern', 'journal', 'system'] as const) {
+      await click(card(id))
+      expect(preview().dataset.fontPresetPreview).toBe(id)
+      const c = preview()
       const heading = c.querySelector<HTMLElement>('[data-font-preset-heading]')
       const body = c.querySelector<HTMLElement>('[data-font-preset-body]')
       const inline = c.querySelector<HTMLElement>('[data-font-preset-inline-code]')
@@ -808,33 +816,34 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
 
     // System is active by default, with Preset default (<name>) placeholders on pickers.
     expect(card('system').getAttribute('aria-checked')).toBe('true')
-    expect(card('system').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
     expect(inputOf('fonts.heading').placeholder).toBe('Preset default (System UI)')
     expect(inputOf('fonts.body').placeholder).toBe('Preset default (System UI)')
     expect(inputOf('fonts.code').placeholder).toBe('Preset default (System Code)')
 
     // Overriding body marks System as Customized.
     await typeAndLeave(inputOf('fonts.body'), 'Georgia')
-    expect(card('system').querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
-    expect(card('system').querySelector('[data-font-preset-state="in-use"]')).toBeNull()
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
 
     // Clicking Editorial sets fonts.preset and clears individual overrides atomically.
     await click(card('editorial'))
     expect(fileObject()).toEqual({ fonts: { preset: 'editorial' } })
     expect(settings.fonts.preset).toBe('editorial')
     expect(settings.fonts.body).toBe('')
-    expect(card('editorial').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
+    expect(card('editorial').getAttribute('aria-checked')).toBe('true')
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
     expect(inputOf('fonts.body').placeholder).toBe('Preset default (Lora)')
     expect(rootVar('--doc-font-heading')).toBe(FONT_PRESETS.editorial.heading.stack)
     expect(rootVar('--doc-inline-code-scale')).toBe('0.9')
 
     // Overriding code then clicking Editorial again resets the override back to pure Editorial.
     await typeAndLeave(inputOf('fonts.code'), 'Consolas')
-    expect(card('editorial').querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
     await click(card('editorial'))
     expect(fileObject()).toEqual({ fonts: { preset: 'editorial' } })
     expect(settings.fonts.code).toBe('')
-    expect(card('editorial').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
+    expect(card('editorial').getAttribute('aria-checked')).toBe('true')
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
 
     // Clicking System (the default) clears fonts.preset from the file too.
     await click(card('system'))
@@ -846,10 +855,17 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
   it('ISC-723 & ISC-726: presets set tuned sizes, Comfort/Compact toggles live, and picking a preset clears all 8 overrides', async () => {
     await mountScreen('appearance')
     const card = (id: string): HTMLButtonElement => {
-      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-card="${id}"]`)
-      if (el === null) throw new Error(`no preset card ${id}`)
+      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-row="${id}"]`)
+      if (el === null) throw new Error(`no preset row ${id}`)
       return el
     }
+    const preview = (): HTMLElement => {
+      const el = document.querySelector<HTMLElement>('[data-font-preset-preview]')
+      if (el === null) throw new Error('no preset preview')
+      return el
+    }
+    const previewMeta = (): string =>
+      preview().querySelector('[data-font-preset-meta]')?.textContent ?? ''
     const densityButton = (value: 'comfort' | 'compact'): HTMLButtonElement => {
       const el = document.querySelector<HTMLButtonElement>(`[data-font-density-choice="${value}"]`)
       if (el === null) throw new Error(`no density choice ${value}`)
@@ -868,17 +884,11 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
       return el
     }
 
-    // Comfort is active by default; card footers display each preset's Comfort text size / lh.
+    // Comfort is active by default; the preview's footer shows the preset's Comfort text size / lh.
     expect(document.querySelector('[data-font-density-effective]')).toBeNull()
-    expect(card('system').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '16px / 1.6',
-    )
-    expect(card('editorial').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '18px / 1.6',
-    )
-    expect(card('modern').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '17px / 1.6',
-    )
+    expect(previewMeta()).toContain('16px / 1.6')
+    await click(card('modern'))
+    expect(previewMeta()).toContain('17px / 1.6')
 
     // Selecting Editorial inherits 18 / 1.6 cleanly with no modified dots on size fields.
     await click(card('editorial'))
@@ -899,23 +909,20 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     expect(document.querySelector('[data-font-density-effective]')?.textContent).toContain(
       'Effective: 15px / 1.5 · Code 12px / 1.4',
     )
-    expect(card('editorial').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '15px / 1.5',
-    )
-    expect(card('modern').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '15px / 1.5',
-    )
+    expect(previewMeta()).toContain('15px / 1.5')
 
     // Overriding text size marks Editorial Customized; switching to Modern clears all font & size overrides atomically while preserving Compact.
     await typeAndLeave(sizeField(), '20')
-    expect(card('editorial').querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
     expect(rootVar('--doc-size')).toBe('17px')
     await click(card('modern'))
     expect(fileObject()).toEqual({ fonts: { preset: 'modern', density: 'compact' } })
     expect(settings.fonts.size).toBeNull()
     expect(sizeField().value).toBe('17')
     expect(rootVar('--doc-size')).toBe('15px')
-    expect(card('modern').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
+    expect(card('modern').getAttribute('aria-checked')).toBe('true')
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
+    expect(previewMeta()).toContain('15px / 1.5')
   })
 })
 
@@ -1214,7 +1221,7 @@ describe('ISC-354: unsaved edits in the settings.json tab are asked about first'
   it('asks before applying a font preset when settings.json has unsaved edits (ISC-719)', async () => {
     await mountScreen('appearance', '{"fonts": {"body": "Georgia"}}')
     await dirtyTab()
-    const card = document.querySelector<HTMLButtonElement>('[data-font-preset-card="journal"]')
+    const card = document.querySelector<HTMLButtonElement>('[data-font-preset-row="journal"]')
     await click(card)
     expect(prompt()?.textContent).toContain('Font preset')
     expect(settings.fonts.preset).toBe('system')

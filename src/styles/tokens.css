@@ -275,8 +275,8 @@ html[data-tree-drag='blocked'] * {
   ::-webkit-scrollbar-thumb {
   background-color: transparent;
 }
-/* Preset grid keeps its scrollbar thumb hidden at rest and reveals it only while scrolling (ISC-739). */
-[data-font-preset-cards]:not([data-scrolling='true'])::-webkit-scrollbar-thumb {
+/* Preset list keeps its scrollbar thumb hidden at rest and reveals it only while scrolling (ISC-739). */
+[data-font-preset-list]:not([data-scrolling='true'])::-webkit-scrollbar-thumb {
   background-color: transparent;
 }
 ::-webkit-scrollbar-button {

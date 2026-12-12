@@ -265,7 +265,7 @@ const cases: RuleCase[] = [
       },
       'a fixed size next to a document surface': {
         'src/editor/theme.ts': "export const t = { fontSize: '16px' }\n",
-        'src/features/settings/FontPresetCards.vue':
+        'src/features/settings/FontPresetList.vue':
           '<template><p class="text-[11px]" /></template>\n',
       },
     },

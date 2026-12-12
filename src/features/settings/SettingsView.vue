@@ -10,7 +10,7 @@ import { activeFontPreset, fontPresetProblem } from '@/features/fontPresets/stor
 import { resolveFontMetrics, type FontDensity, type FontPresetId } from '@/lib/fontPresets'
 import FontPicker from './FontPicker.vue'
 import { uiFontStack } from './uiFont'
-import FontPresetCards from './FontPresetCards.vue'
+import FontPresetList from './FontPresetList.vue'
 import { fontFamilies } from './fontList'
 import { Button } from '@/components/ui/button'
 import {
@@ -832,7 +832,7 @@ function openFile(): void {
               :stacked="spec.control.kind === 'fontPreset'"
               @reset="reset(spec.key)"
             >
-              <FontPresetCards
+              <FontPresetList
                 v-if="spec.control.kind === 'fontPreset'"
                 :model-value="settings.fonts.preset"
                 :customized="fontOverridesActive"

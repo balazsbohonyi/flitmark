@@ -98,3 +98,17 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **The label of a callout box in the editor** (`livePreview/box.ts`, the small "Note" tag drawn by CSS) already read `var(--font-sans)`, so it now follows the interface font. It is a label of the window's kind and not document text, so it was left as is; its size is a fraction of the document size and does not move.
 - **A refused size keeps the last good one.** ISC-1201 says 13 is used. Every other number setting keeps the last good value and says so in the notice, and the size on screen then stays in 11 to 16. From a fresh start that value is 13. The claim's wording is refined in the ISA Decisions.
 - **Where the tests live.** The plan names `tests/features/settings/uiFont.test.ts` and `tests/features/settings/settingsView.test.ts`. This repo keeps them flat in `tests/features/`, so the files are `uiFont.test.ts` (new), `settingsView.test.ts` and `subGroups.test.ts`, and the Test Strategy rows name them.
+
+## P9.3-T5: Preset list and preview
+
+### D31: Choices the plan left open
+
+- **Renamed, not kept.** `FontPresetCards.vue` is `FontPresetList.vue` and its test `fontPresetList.test.ts`. The attributes follow: `data-font-preset-row` (was `-card`) and `data-font-preset-list` (was `-cards`, also named by the scrollbar rule in `tokens.css` and its test).
+- **"As tall as the preview".** In the wide layout the left column is positioned absolutely over a cell whose height comes from the preview, so the filter, the button and the list together are as tall as the preview and the list takes what the toolbar leaves; below 640px the column is in the flow and the list is capped at 18rem. The preview has a floor of 22rem so a creation form, which is taller than the toolbar, never squeezes the list to nothing. T6 makes the preview taller.
+- **What a row shows.** Name, Built-in badge, ellipsis menu, as the plan says. The font names and the size line moved to the footer of the preview and describe the preset in use. The green "In use" label is gone (the selected background says it), and the "Customized" label moved to the header of the preview, where it sits beside the preview of what the overrides are applied to; Update preset and Save as new stay in the toolbar under the filter.
+- **Broken preset files** are rows at the end of the list with their message and a Delete button, as they were cards in the grid.
+- **When it scrolls.** The active row is brought into view on open, after a change of the preset, of the filter text or of the number of presets, and when the creation form opens or closes (the form changes the list's height). A resize of the window does not re-scroll.
+- **Open folder.** The plan lists it in the row menu, so built-in rows have it after Duplicate and custom rows after Rename, before Delete. It opens the font-presets folder (`openFontPresetsFolder`), the same call the toolbar button of the old grid made.
+- **Older claims reworded.** ISC-719, 726, 732, 733, 738, 739 and 740 named cards, a 2/3-column grid and `In use`; they now say rows, list and preview. ISC-740 is replaced by "the layout does not change with the number of presets", with a test that mounts 5 and 17 presets. See the `refined:` row in ISA Decisions.
+- **Architecture doc.** `architecture.md` also catches up for T2 to T4 here (five presets, `ui.fontFamily` and `ui.fontSize`, the type scale).
+- **Filter field.** It lost its right padding until text is typed (the clear button then needs it), so the placeholder fits the 300px column.
