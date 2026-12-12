@@ -119,7 +119,7 @@ describe('ISC-1203: menus, popovers, tooltips, dialogs, toasts and the palette f
     'src/styles/toasts.css': 1,
     'src/features/themes/ThemeColors.vue': 1,
     'src/features/diagramPanel/DiagramPanel.vue': 1,
-    'src/features/settings/PresetSpecimen.vue': 4,
+    'src/features/settings/PresetSpecimen.vue': 5,
     'src/features/settings/FontPicker.vue': 1,
     'src/features/settings/SettingsView.vue': 1,
     'src/lib/fontPresets.ts': 5,

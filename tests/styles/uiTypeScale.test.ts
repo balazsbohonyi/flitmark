@@ -104,16 +104,19 @@ describe('the document keeps its sizes (ISC-1199)', () => {
     expect(view).not.toMatch(/class="w-\[(?:10\.25|4\.5)rem\]"/)
   })
 
-  it('draws the preset preview in fixed pixels: 16, 14 and 12', () => {
+  it("draws the preset preview in the preset's own pixels, not the interface scale", () => {
     const host = document.createElement('div')
     document.body.append(host)
     const app = createApp({ render: () => h(PresetSpecimen, { preset: FONT_PRESETS.editorial }) })
     app.mount(host)
     const size = (selector: string): string =>
       host.querySelector<HTMLElement>(selector)?.style.fontSize ?? ''
-    expect(size('[data-font-preset-heading]')).toBe('16px')
-    expect(size('[data-font-preset-body]')).toBe('14px')
-    expect(size('[data-font-preset-code-block]')).toBe('12px')
+    const { size: base, headingScale, codeSize } = FONT_PRESETS.editorial
+    expect(size('[data-font-preset-heading]')).toBe(
+      `${String(Math.round(base * (headingScale[0] ?? 1) * 100) / 100)}px`,
+    )
+    expect(size('[data-font-preset-specimen]')).toBe(`${String(base)}px`)
+    expect(size('[data-font-preset-code-block]')).toBe(`${String(codeSize)}px`)
     expect(host.innerHTML).not.toMatch(/--ui-font-size|text-(xs|sm|base|lg|chrome|micro|compact)\b/)
     app.unmount()
     host.remove()

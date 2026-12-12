@@ -796,7 +796,8 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
       expect(preview().dataset.fontPresetPreview).toBe(id)
       const c = preview()
       const heading = c.querySelector<HTMLElement>('[data-font-preset-heading]')
-      const body = c.querySelector<HTMLElement>('[data-font-preset-body]')
+      // The page carries the body family; the paragraphs inherit it.
+      const body = c.querySelector<HTMLElement>('[data-font-preset-specimen]')
       const inline = c.querySelector<HTMLElement>('[data-font-preset-inline-code]')
       const block = c.querySelector<HTMLElement>('[data-font-preset-code-block]')
       expect(heading?.style.fontFamily).toContain(

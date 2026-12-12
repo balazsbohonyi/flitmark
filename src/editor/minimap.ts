@@ -1,11 +1,11 @@
 import { syntaxTree } from '@codemirror/language'
 import { StateEffect, type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
-import { highlightTree, tagHighlighter } from '@lezer/highlight'
+import { highlightTree } from '@lezer/highlight'
 import { settings } from '@/lib/settings'
 import { CONTENT_PADDING_X } from './documentWidth'
 import { reaching, type Stretch } from './findScan'
-import { tokenHighlight } from './highlight'
+import { tokenClasses as highlighter } from './highlight'
 import { MatchFollow } from './matchFollow'
 import { searchHitsOf } from './matchTicks'
 import {
@@ -92,17 +92,6 @@ function finder(list: readonly Stretch[]): (from: number, to: number) => Stretch
 
 /** Says the setting changed. */
 const refresh = StateEffect.define<null>()
-
-/** The theme tokens syntax is colored with, as `highlight.ts` names them. */
-const tokenOf = (color: unknown): string | null =>
-  typeof color === 'string' ? (/^var\(--([\w-]+)\)$/.exec(color)?.[1] ?? null) : null
-
-const highlighter = tagHighlighter(
-  tokenHighlight.specs.flatMap((spec) => {
-    const token = tokenOf(spec.color)
-    return token === null ? [] : [{ tag: spec.tag, class: token }]
-  }),
-)
 
 interface Measured {
   /** Null when there is no minimap: it is off, or the pane is too narrow. */

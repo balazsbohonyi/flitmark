@@ -112,3 +112,15 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Older claims reworded.** ISC-719, 726, 732, 733, 738, 739 and 740 named cards, a 2/3-column grid and `In use`; they now say rows, list and preview. ISC-740 is replaced by "the layout does not change with the number of presets", with a test that mounts 5 and 17 presets. See the `refined:` row in ISA Decisions.
 - **Architecture doc.** `architecture.md` also catches up for T2 to T4 here (five presets, `ui.fontFamily` and `ui.fontSize`, the type scale).
 - **Filter field.** It lost its right padding until text is typed (the clear button then needs it), so the placeholder fits the 300px column.
+
+### D32: Choices the plan left open (T6)
+
+- **Preset pixels, not fixed ones.** T3 drew the specimen at 16 / 14 / 12px. It now takes the preset's `size`, `lineHeight`, `headingScale`, `codeSize` and `codeLineHeight`, as the plan says, so Compact density and a user's overrides are not applied (the preview shows the preset, with the Customized label saying overrides exist). The `uiTypeScale` test that read 16 / 14 / 12 reads the preset now.
+- **One highlighter.** `tokenClasses` moved from `minimap.ts` to `highlight.ts` next to the rules it is made from; the minimap imports it, and `codeSpans.ts` uses it. No new rule list.
+- **Language loading.** `codeSpans` goes through `languageForFile('sample.ts')`, so the parser stays out of the entry bundle (`languages-lazy` holds). Until it loads, the block shows the plain text; a failed load leaves it plain.
+- **Wrap, not scroll.** The block wraps in a narrow column. Journal's code font at 46 characters needed 401px in a 332px block, and a scrollbar inside a preview reads as a defect. Lines are at most 40 characters, so a wide column never wraps.
+- **Content.** A note on sanding a shelf: concrete, no lorem. The link is inert (`href="#"`, not focusable).
+- **Sample headings are divs.** The plan says H1 and H2, but the sample's headings are styled `div`s (`data-sample="h1"`, `"h2"`). Heading elements would join the Settings page's heading tree, and the ISC-463 scan forbids written h2/h3 in settings features. The page root carries the body family; paragraphs and the list inherit it.
+- **Inert link.** `href="#"` with `@click.prevent` and no tab stop: a plain `#` link added `#` to the address in the dev page.
+- **Compact and overrides.** The preview is the preset as defined; the footer under it is the effective size and line height (ISC-726). With Compact on or a size overridden the two differ on screen (Journal in Compact: page 18px, footer 15px / 1.5). Left as the plan reads; raised for the owner's ISC-1214 walk.
+- **Test path.** `tests/features/presetPreview.test.ts`, flat like the other feature tests, not the plan's `tests/features/settings/`.

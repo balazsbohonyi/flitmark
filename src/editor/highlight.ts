@@ -8,7 +8,7 @@
  * handful of tokens. Plain text and names stay in the editor's foreground color.
  */
 import { HighlightStyle } from '@codemirror/language'
-import { tags as t } from '@lezer/highlight'
+import { tagHighlighter, tags as t } from '@lezer/highlight'
 
 export const tokenHighlight = HighlightStyle.define([
   // Code
@@ -67,3 +67,19 @@ export const tokenHighlight = HighlightStyle.define([
   { tag: [t.processingInstruction, t.contentSeparator], color: 'var(--syntax-marker)' },
   { tag: t.labelName, color: 'var(--syntax-marker)' },
 ])
+
+/** The theme token a rule colors with (`var(--syntax-keyword)` gives `syntax-keyword`), or null. */
+const tokenOf = (color: unknown): string | null =>
+  typeof color === 'string' ? (/^var\(--([\w-]+)\)$/.exec(color)?.[1] ?? null) : null
+
+/**
+ * The same rules as `tokenHighlight`, as class names that are the theme tokens' own names, for
+ * what is drawn outside an editor (the minimap's canvas, the font preset preview): the caller
+ * paints each name with `var(--<name>)`, so a theme change recolors it with no work of its own.
+ */
+export const tokenClasses = tagHighlighter(
+  tokenHighlight.specs.flatMap((spec) => {
+    const token = tokenOf(spec.color)
+    return token === null ? [] : [{ tag: spec.tag, class: token }]
+  }),
+)
