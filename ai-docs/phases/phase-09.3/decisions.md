@@ -124,3 +124,14 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Inert link.** `href="#"` with `@click.prevent` and no tab stop: a plain `#` link added `#` to the address in the dev page.
 - **Compact and overrides.** The preview is the preset as defined; the footer under it is the effective size and line height (ISC-726). With Compact on or a size overridden the two differ on screen (Journal in Compact: page 18px, footer 15px / 1.5). Left as the plan reads; raised for the owner's ISC-1214 walk.
 - **Test path.** `tests/features/presetPreview.test.ts`, flat like the other feature tests, not the plan's `tests/features/settings/`.
+
+### D33: Choices the plan left open (T7)
+
+- **No swatches.** The old rows had five swatches with tooltips (ISC-485). The picture of the app shows the same colors in place, so they are gone; ISC-485 is superseded by ISC-1216. The color editor keeps its own swatches.
+- **The card is a radio.** The picture is one `button role="radio"` with the theme's name as its label, so keyboard and screen reader users use it without the footer; a click on the name does the same for the mouse. The row's outer element is not the control because the copy icon and the menu sit inside the card, and a button cannot hold buttons.
+- **Drawn from resolved tokens.** `ThemeCardArt` paints each bar with the color `effectiveTokens` gives for the theme, not with the live `bg-*` classes `MiniApp.vue` uses, because only the theme in force has live tokens. System is two arts, clipped at 50%.
+- **The Theme row.** It is no longer drawn (`inCards`), so there is no Modified dot or per-row reset for `theme`; the cards show the theme in use. Its description says "colors" so a search for "color" finds it. A search shows the cards when it finds this row, by its words or key (theme, color, operating, system) and by no other row: a first version also fired on the Theme colors group, which put six cards above every Editor row for the word "editor" and left "No setting matches that" beside them for words only the hidden rows had.
+- **Problem line.** The text that sat under the Theme row ("theme ghost is not a theme, using Dark") is a line above the cards, from the same `errorOf('theme')`.
+- **Show in folder** opens the themes folder (`openThemesFolder`), not the file selected in it: `reveal_entry` only takes paths inside a workspace root or an open document, and the themes folder is neither. Revealing the file needs a Rust change this task does not make; raised for the owner.
+- **Where the grid stands.** Where "Themes" stood, above Theme colors, as the plan says; not moved to the top of Appearance.
+- **Edit colors, Duplicate and New theme** keep their editors and form below the grid, as the plan says until T8 and T9.

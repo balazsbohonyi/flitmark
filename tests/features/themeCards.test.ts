@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The list of themes on the Appearance page (P8-T6): one list of every theme (ISC-478), New theme
+ * The theme cards on the Appearance page (P8-T6, P9.3-T7): one card for every theme (ISC-478, 1215 to
+ * 1219), New theme
  * and Duplicate (ISC-474, 475), inline Rename (ISC-476), Delete with its question (ISC-477), the
  * editor coming into view (ISC-481) and a built-in theme left alone (ISC-482).
  */
@@ -15,6 +16,7 @@ import {
   watchThemesFolder,
 } from '@/features/themes/store'
 import { resetSettings, settings } from '@/lib/settings'
+import { effectiveTokens } from '@/lib/themes'
 import { setHost } from '@/platform'
 import {
   createMockHost,
@@ -169,7 +171,18 @@ const themeStems = (): string[] =>
     .map((path) => path.slice(MOCK_THEMES_FOLDER.length + 1, -'.json'.length))
     .sort()
 
-describe('ISC-478: the list', () => {
+const card = (id: string): HTMLElement => item(id)
+
+/** A color as the DOM reads it back, so a token and a painted style compare equal in any format. */
+function asStyle(value: string | undefined): string {
+  const probe = document.createElement('div')
+  probe.style.backgroundColor = value ?? ''
+  return probe.style.backgroundColor
+}
+const paintOf = (el: Element | null | undefined): string =>
+  (el as HTMLElement | null)?.style.backgroundColor ?? ''
+
+describe('ISC-478 and ISC-1215: a card for every theme', () => {
   it('shows the built-ins and System, then the user themes A to Z with case ignored', async () => {
     await mountScreen(TWO)
     expect(ids()).toEqual([
@@ -196,74 +209,239 @@ describe('ISC-478: the list', () => {
     expect(ids().slice(6)).toEqual(['b2', 'c3', 'a1'])
   })
 
-  it('has the name, what it is based on and five swatches on a user theme, none for System', async () => {
+  it('is a wrapping grid of three to a row at a desktop width, with no select, table or "In use"', async () => {
     await mountScreen(TWO)
-    expect(item('Zed').querySelector('[data-theme-name]')?.textContent.trim()).toBe('Zed')
-    expect(item('Zed').textContent).toContain('Based on Light')
-    expect(item('alpha').textContent).toContain('Based on Dark')
-    expect(item('Zed').querySelectorAll('[data-theme-swatches] span')).toHaveLength(5)
-    expect(item('dark').querySelectorAll('[data-theme-swatches] span')).toHaveLength(5)
-    expect(item('system').querySelector('[data-theme-swatches]')).toBeNull()
-    const first = item('Zed').querySelector<HTMLElement>('[data-theme-swatches] span')
-    expect(first?.style.backgroundColor).not.toBe('')
+    const grid = document.querySelector<HTMLElement>('[data-theme-grid]')
+    expect(grid?.className).toContain('grid-cols-1')
+    expect(grid?.className).toContain('@[20rem]:grid-cols-2')
+    expect(grid?.className).toContain('@[34rem]:grid-cols-3')
+    expect(grid?.closest('[data-theme-list]')?.className).toContain('@container')
+    expect(grid?.children).toHaveLength(8)
+    // The Theme row, its select, the list as a table of rows and the green label are all gone.
+    expect(document.querySelector('[data-setting-row="theme"]')).toBeNull()
+    expect(document.querySelector('[data-theme-list] [role="combobox"]')).toBeNull()
+    expect(document.querySelector('[data-theme-list] ul, [data-theme-list] table')).toBeNull()
+    expect(document.querySelector('[data-theme-list]')?.textContent).not.toContain('In use')
+    expect(document.querySelector('[data-theme-in-use-mark]')).toBeNull()
+    expect(document.querySelector('[data-settings-group-heading="Theme"]')).toBeNull()
   })
 
-  it('marks the theme in use, and only that one, and follows a change', async () => {
+  it('lists a file that cannot be read, with the reason, no way to pick it and only a Delete in its menu', async () => {
+    await mountScreen({ [themeFile('Broken')]: '{ "colors": ' })
+    expect(item('Broken').textContent).toContain('valid JSON')
+    expect(item('Broken').querySelector('[data-theme-select]')).toBeNull()
+    expect(item('Broken').querySelector('[data-theme-art]')).toBeNull()
+    expect(await menuLabels('Broken')).toEqual(['Delete'])
+  })
+})
+
+describe('ISC-1216: a card draws a small app and holds no text', () => {
+  /** The bars the picture is made of, and the token each is painted with. */
+  const PAINTS = [
+    ['titlebar', 'titlebar'],
+    ['sidebar', 'sidebar'],
+    ['sidebar-selected', 'sidebar-accent'],
+    ['tabstrip', 'tabstrip'],
+    ['tab-active', 'tab-active'],
+    ['heading', 'syntax-heading'],
+    ['code', 'syntax-code-background'],
+    ['accent', 'primary'],
+    ['statusbar', 'statusbar'],
+  ] as const
+
+  it.each(['dark', 'light', 'sepia', 'monochrome', 'onyx'] as const)(
+    "draws %s in that theme's own tokens",
+    async (id) => {
+      await mountScreen(TWO)
+      const art = card(id).querySelector<HTMLElement>('[data-theme-art]')
+      expect(art).not.toBeNull()
+      const tokens = effectiveTokens({ palette: id, overrides: new Map() })
+      expect(paintOf(art)).toBe(asStyle(tokens.get('background')))
+      for (const [part, token] of PAINTS) {
+        const bar = art?.querySelector(`[data-art="${part}"]`)
+        expect(bar, `${id} ${part}`).not.toBeNull()
+        expect(paintOf(bar), `${id} ${part}`).toBe(asStyle(tokens.get(token)))
+      }
+      // Rows in the sidebar, lines of text and the tabs are there too.
+      expect(art?.querySelectorAll('[data-art="sidebar-row"]').length).toBeGreaterThanOrEqual(3)
+      expect(art?.querySelectorAll('[data-art="text"]').length).toBeGreaterThanOrEqual(3)
+      expect(art?.querySelector('[data-art="pane"]')).not.toBeNull()
+    },
+  )
+
+  it("draws a theme of the user's from its base with its own colors on top", async () => {
     await mountScreen(TWO)
-    expect(document.querySelectorAll('[data-theme-in-use-mark]')).toHaveLength(1)
-    expect(item('Zed').querySelector('[data-theme-in-use-mark]')?.textContent.trim()).toBe('In use')
-    await press(button('alpha', 'select'))
+    const art = card('Zed').querySelector<HTMLElement>('[data-theme-art]')
+    // Zed is Light with the background set to #abcdef; the rest is Light's.
+    expect(paintOf(art)).toBe(asStyle('#abcdef'))
+    const light = effectiveTokens({ palette: 'light', overrides: new Map() })
+    expect(paintOf(art?.querySelector('[data-art="titlebar"]') ?? null)).toBe(
+      asStyle(light.get('titlebar')),
+    )
+  })
+
+  it('holds no text and no image, and is hidden from assistive technology', async () => {
+    await mountScreen(TWO)
+    for (const id of ids().filter((one) => one !== 'Broken')) {
+      const art = card(id).querySelector<HTMLElement>('[data-theme-art]')
+      expect(art?.textContent.trim(), id).toBe('')
+      expect(art?.querySelector('img, svg, canvas, text'), id).toBeNull()
+      expect(art?.getAttribute('aria-hidden'), id).toBe('true')
+    }
+  })
+})
+
+describe('ISC-1217: the System card is Light beside Dark', () => {
+  it('draws Light on its left half and Dark on its right half', async () => {
+    await mountScreen(TWO)
+    const left = card('system').querySelector<HTMLElement>('[data-theme-art-half="left"]')
+    const right = card('system').querySelector<HTMLElement>('[data-theme-art-half="right"]')
+    expect(card('system').querySelectorAll('[data-theme-art]')).toHaveLength(2)
+    const light = effectiveTokens({ palette: 'light', overrides: new Map() })
+    const dark = effectiveTokens({ palette: 'dark', overrides: new Map() })
+    expect(paintOf(left)).toBe(asStyle(light.get('background')))
+    expect(paintOf(right)).toBe(asStyle(dark.get('background')))
+    expect(paintOf(left?.querySelector('[data-art="titlebar"]') ?? null)).toBe(
+      asStyle(light.get('titlebar')),
+    )
+    expect(paintOf(right?.querySelector('[data-art="titlebar"]') ?? null)).toBe(
+      asStyle(dark.get('titlebar')),
+    )
+    // Each picture is cut at the middle, so together they make one.
+    expect(left?.style.clipPath).toMatch(/^inset\(0(px)? 50% 0(px)? 0(px)?\)$/)
+    expect(right?.style.clipPath).toMatch(/^inset\(0(px)? 0(px)? 0(px)? 50%\)$/)
+    // The other cards have one picture, not cut.
+    expect(card('dark').querySelectorAll('[data-theme-art]')).toHaveLength(1)
+    expect(card('dark').querySelector('[data-theme-art-half]')).toBeNull()
+  })
+})
+
+describe('ISC-1218: a click or Enter on a card uses the theme, and only it has the thick outline', () => {
+  const outlined = (): string[] =>
+    ids().filter((id) => card(id).className.split(' ').includes('ring-2'))
+  const checked = (): string[] =>
+    ids().filter(
+      (id) =>
+        card(id).querySelector('[data-theme-select]')?.getAttribute('aria-checked') === 'true',
+    )
+
+  it('writes the id on a click, switches the app and moves the outline', async () => {
+    await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
+    expect(outlined()).toEqual(['dark'])
+    expect(checked()).toEqual(['dark'])
+    await press(card('alpha').querySelector('[data-theme-select]'))
     expect(settings.theme).toBe('alpha')
-    expect(item('alpha').querySelector('[data-theme-in-use-mark]')).not.toBeNull()
-    expect(item('Zed').querySelector('[data-theme-in-use-mark]')).toBeNull()
+    expect(outlined()).toEqual(['alpha'])
+    expect(checked()).toEqual(['alpha'])
+    expect(card('alpha').dataset.themeInUse).toBe('true')
+    expect(document.querySelectorAll('[data-theme-in-use]')).toHaveLength(1)
+    await press(card('light').querySelector('[data-theme-select]'))
+    expect(settings.theme).toBe('light')
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(outlined()).toEqual(['light'])
   })
 
-  it('gives every row Select, or a disabled green "In use" of the same width, and nothing else but the menu', async () => {
-    await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "alpha" }' })
-    for (const id of ids()) {
-      const labels = [...item(id).querySelectorAll('button')].map((one) => one.textContent.trim())
-      expect(labels, id).toEqual([id === 'alpha' ? 'In use' : 'Select', ''])
-    }
-    const slot = (id: string): HTMLElement | null =>
-      item(id).querySelector<HTMLElement>('[data-theme-state-slot]')
-    const mark = item('alpha').querySelector<HTMLButtonElement>('[data-theme-in-use-mark]')
-    expect(mark?.disabled).toBe(true)
-    // Green by the theme's own success color: the text, the outline and a faint background.
-    const classes = (mark?.className ?? '').split(' ')
-    for (const wanted of [
-      'text-success',
-      'border-success/50',
-      'bg-success/10',
-      'dark:border-success/50',
-      'dark:bg-success/10',
-    ])
-      expect(classes, wanted).toContain(wanted)
-    // The outline button's own dark-scheme grey must be gone, or the green shows only in Light.
-    expect(mark?.className).not.toMatch(/dark:(bg|border)-input/)
-    expect(mark?.className).toContain('disabled:opacity-100')
-    // One width: each button fills a slot, and every slot has the same width class.
-    const widths = new Set(ids().map((id) => slot(id)?.className.match(/\bw-\d+\b/)?.[0]))
-    expect([...widths]).toEqual(['w-20'])
-    for (const id of ids()) {
-      const one = item(id).querySelector('[data-theme-in-use-mark], [data-theme-select]')
-      expect(one?.className, id).toContain('w-full')
-    }
-    // The in-use button does nothing.
-    mark?.click()
+  it("writes the id on Enter, and the card is a focusable radio with the theme's name", async () => {
+    await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
+    const target = card('sepia').querySelector<HTMLElement>('[data-theme-select]')
+    expect(target?.getAttribute('role')).toBe('radio')
+    expect(target?.getAttribute('aria-label')).toBe('Sepia')
+    expect(target?.tabIndex).toBe(0)
+    target?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    )
     await flush()
-    expect(settings.theme).toBe('alpha')
+    await settledThemes()
+    expect(settings.theme).toBe('sepia')
+    expect(outlined()).toEqual(['sepia'])
   })
 
-  it('keeps everything else in an ellipsis menu: built-ins Duplicate, user themes Edit colors, Rename, Duplicate and Delete', async () => {
+  it('also uses the theme from a click on its name, and says the thick outline is the ring color', async () => {
+    await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
+    await press(card('onyx').querySelector('[data-theme-name]'))
+    expect(settings.theme).toBe('onyx')
+    expect(card('onyx').className).toContain('ring-ring')
+    expect(card('onyx').className).toContain('border-ring')
+    expect(card('dark').className).not.toContain('ring-ring')
+  })
+
+  it('keeps System as a card whose id is "system"', async () => {
+    await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
+    await press(card('system').querySelector('[data-theme-select]'))
+    expect(settings.theme).toBe('system')
+    expect(outlined()).toEqual(['system'])
+  })
+})
+
+describe('ISC-1219: the footer of a card', () => {
+  async function hint(trigger: HTMLElement | null): Promise<string> {
+    if (trigger === null) throw new Error('no trigger')
+    trigger.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    const text = document.querySelector('[data-slot="tooltip-content"]')?.textContent ?? ''
+    trigger.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }))
+    await flush()
+    return text.trim()
+  }
+
+  it('shows the name of every card', async () => {
+    await mountScreen(TWO)
+    const names = ids().map((id) => card(id).querySelector('[data-theme-name]')?.textContent.trim())
+    expect(names).toEqual([
+      'Dark',
+      'Light',
+      'Sepia',
+      'Monochrome',
+      'Onyx',
+      'System',
+      'alpha',
+      'Zed',
+    ])
+  })
+
+  it.each(['dark', 'light', 'sepia', 'monochrome', 'onyx', 'system'])(
+    'gives %s a copy icon with the Duplicate tooltip and no menu',
+    async (id) => {
+      await mountScreen(TWO)
+      const copy = card(id).querySelector<HTMLElement>('[data-theme-copy]')
+      expect(copy?.querySelector('svg')).not.toBeNull()
+      expect(copy?.getAttribute('aria-label')).toMatch(/^Duplicate /)
+      expect(copy?.textContent.trim()).toBe('')
+      expect(card(id).querySelector('[data-theme-menu]')).toBeNull()
+      expect(await hint(copy)).toContain('Duplicate')
+      // And no native title: the hint is the themed tooltip.
+      expect(card(id).querySelector('[title]')).toBeNull()
+    },
+  )
+
+  it('opens the form for a copy from the copy icon, named after the theme', async () => {
+    await mountScreen(TWO)
+    await press(card('sepia').querySelector('[data-theme-copy]'))
+    const form = document.querySelector<HTMLElement>('[data-theme-new-form]')
+    expect(form?.dataset.themeFormKind).toBe('copy')
+    expect(nameField().value).toBe('Sepia copy')
+    expect(document.activeElement).toBe(nameField())
+  })
+
+  it("gives a card of the user's an ellipsis menu and no copy icon", async () => {
     await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "alpha" }' })
-    for (const id of ['dark', 'light', 'sepia', 'system']) {
-      expect(await menuLabels(id), id).toEqual(['Duplicate'])
-      await closeMenu()
-    }
     for (const id of ['alpha', 'Zed']) {
-      expect(await menuLabels(id), id).toEqual(['Edit colors', 'Rename', 'Duplicate', 'Delete'])
+      expect(card(id).querySelector('[data-theme-copy]'), id).toBeNull()
+      expect(await menuLabels(id), id).toEqual([
+        'Edit colors',
+        'Duplicate',
+        'Rename',
+        'Delete',
+        'Show in folder',
+      ])
       await closeMenu()
     }
+  })
+
+  it('shows the themes folder from Show in folder', async () => {
+    await mountScreen(TWO)
+    await pressMenu('Zed', 'show-folder')
+    expect(host.openedFolders).toEqual([MOCK_THEMES_FOLDER])
   })
 
   it('draws the menu trigger as a bare icon that says whose menu it is', async () => {
@@ -278,13 +456,6 @@ describe('ISC-478: the list', () => {
     expect(trigger?.className).not.toContain('aria-expanded:bg-muted')
     expect(trigger?.className).not.toMatch(/\bborder-border\b|\bbg-background\b|\bbg-primary\b/)
   })
-
-  it('lists a file that cannot be read, with the reason and only a Delete in its menu', async () => {
-    await mountScreen({ [themeFile('Broken')]: '{ "colors": ' })
-    expect(item('Broken').textContent).toContain('valid JSON')
-    expect(item('Broken').querySelector('[data-theme-select]')).toBeNull()
-    expect(await menuLabels('Broken')).toEqual(['Delete'])
-  })
 })
 
 describe('ISC-484: where the focus goes when the menu closes', () => {
@@ -293,43 +464,6 @@ describe('ISC-484: where the focus goes when the menu closes', () => {
     await pressMenu('alpha', 'edit')
     await flush()
     expect(document.activeElement).toBe(item('alpha').querySelector('[data-theme-menu]'))
-  })
-})
-
-describe('ISC-485: the swatches say what each color is for', () => {
-  async function hint(id: string, token: string): Promise<string> {
-    const swatch = item(id).querySelector<HTMLElement>(`[data-theme-swatch="${token}"]`)
-    if (swatch === null) throw new Error('no swatch ' + token)
-    swatch.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
-    await flush()
-    const text = document.querySelector('[data-slot="tooltip-content"]')?.textContent ?? ''
-    swatch.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }))
-    await flush()
-    return text.trim()
-  }
-
-  it.each([
-    ['background', 'Background: behind the editor'],
-    ['card', 'Card: panels and cards'],
-    ['foreground', 'Foreground: the color of text'],
-    ['primary', 'Primary: buttons, headings'],
-    ['accent', 'Accent: the highlight under the pointer'],
-  ])('names %s and what it is for', async (token, start) => {
-    await mountScreen(TWO)
-    expect(await hint('Zed', token)).toContain(start)
-  })
-
-  it('says the same on a built-in theme', async () => {
-    await mountScreen(TWO)
-    expect(await hint('dark', 'primary')).toContain('Primary: buttons, headings')
-  })
-
-  it('has the five swatches in that order, each with its token', async () => {
-    await mountScreen(TWO)
-    const tokens = [...item('Zed').querySelectorAll<HTMLElement>('[data-theme-swatch]')].map(
-      (one) => one.dataset.themeSwatch,
-    )
-    expect(tokens).toEqual(['background', 'card', 'foreground', 'primary', 'accent'])
   })
 })
 
@@ -369,7 +503,7 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     expect(host.files.read(themeFile('Moss'))).toContain('"base": "sepia"')
     expect(settings.theme).toBe('Moss')
     expect(document.querySelector('[data-theme-new-form]')).toBeNull()
-    expect(item('Moss').querySelector('[data-theme-in-use-mark]')).not.toBeNull()
+    expect(item('Moss').dataset.themeInUse).toBe('true')
     expect(scrolled).toHaveBeenCalledTimes(1)
     // The form is gone before the scroll is measured, or the heading would end up above the top.
     expect(formOpenAtScroll).toEqual([false])
@@ -389,10 +523,7 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
 
   it('asks for the name of a copy, suggesting "<name> copy", and uses the one given', async () => {
     await mountScreen(TWO)
-    await openMenu('light')
-    await press(
-      document.querySelector<HTMLElement>('[data-theme-menu-content] [data-theme-duplicate]'),
-    )
+    await press(item('light').querySelector('[data-theme-copy]'))
     const form = document.querySelector<HTMLElement>('[data-theme-new-form]')
     expect(form?.dataset.themeFormKind).toBe('copy')
     expect(nameField().value).toBe('Light copy')
@@ -564,7 +695,7 @@ describe('ISC-477: Delete in the list', () => {
     expect(dialog()?.textContent).toContain('Dark is used instead')
     await press(document.querySelector<HTMLElement>('[data-theme-delete-confirm]'))
     expect(settings.theme).toBe('dark')
-    expect(item('dark').querySelector('[data-theme-in-use-mark]')).not.toBeNull()
+    expect(item('dark').dataset.themeInUse).toBe('true')
   })
 
   it('keeps the theme in the list when there is no Recycle Bin', async () => {
@@ -630,10 +761,7 @@ describe('ISC-488 and ISC-489: the form for a new theme or a copy', () => {
 
   it('says "Name", not "Name of the copy", for a copy too', async () => {
     await mountScreen(TWO)
-    await openMenu('light')
-    await press(
-      document.querySelector<HTMLElement>('[data-theme-menu-content] [data-theme-duplicate]'),
-    )
+    await press(item('light').querySelector('[data-theme-copy]'))
     const label = document.querySelector('[data-theme-new-form] label')
     expect(label?.textContent?.trim()).toBe('Name')
     expect(label?.children[1]).toBe(document.querySelector('[data-theme-new-name]'))

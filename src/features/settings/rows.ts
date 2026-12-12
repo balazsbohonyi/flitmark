@@ -56,6 +56,12 @@ export interface SettingRowSpec {
    */
   readonly inEditor?: boolean
   /**
+   * The row is drawn by the theme cards, not in the list: a click on a card writes the key. It still
+   * has its key, default and place in the `settings.json` template, and a search that finds it
+   * shows the cards.
+   */
+  readonly inCards?: boolean
+  /**
    * The key of the row this one is drawn inside (a line height beside its size). It has no row of
    * its own on the screen, and a search finds the row that holds it. It keeps its own key, default
    * and note in the `settings.json` template.
@@ -72,7 +78,8 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     category: 'appearance',
     label: 'Theme',
     group: 'Theme',
-    description: 'The colours of the whole window. System follows the operating system.',
+    inCards: true,
+    description: 'The colors of the whole window. System follows the operating system.',
     control: { kind: 'choice', options: BUILT_IN_CHOICES },
   },
   {

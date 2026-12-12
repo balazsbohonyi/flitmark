@@ -440,7 +440,11 @@ describe('ISC-355: every row is the same row', () => {
       await flush()
       // A key drawn inside another row (a line height beside its size) has no row of its own.
       const expected = SETTING_ROWS.filter(
-        (row) => row.category === id && row.inEditor !== true && row.drawnIn === undefined,
+        (row) =>
+          row.category === id &&
+          row.inEditor !== true &&
+          row.inCards !== true &&
+          row.drawnIn === undefined,
       )
       expect(rowKeys()).toEqual(expected.map((row) => row.key))
       for (const spec of expected) {
@@ -1261,7 +1265,9 @@ describe('ISC-1202: the interface font and size rows', () => {
   it('puts the family, with the font combobox, and the size under Interface above Fonts', async () => {
     await mountScreen('appearance')
     const keys = rowKeys()
-    expect(keys.indexOf('ui.fontFamily')).toBeGreaterThan(keys.indexOf('theme'))
+    // The theme is picked on the cards, so it has no row, and Interface is the first group.
+    expect(keys).not.toContain('theme')
+    expect(keys.indexOf('ui.fontFamily')).toBe(0)
     expect(keys.indexOf('ui.fontSize')).toBe(keys.indexOf('ui.fontFamily') + 1)
     expect(keys.indexOf('ui.fontSize')).toBeLessThan(keys.indexOf('fonts.preset'))
     const family = document.querySelector('[data-setting-row="ui.fontFamily"]')
@@ -1941,5 +1947,88 @@ describe('ISC-736: custom thin clear button on Search settings and Search shortc
     await click(clearKb)
     expect(kbSearch?.value).toBe('')
     expect(document.querySelector('[data-keyboard-search-clear]')).toBeNull()
+  })
+})
+
+describe('ISC-1220: searching for the theme shows the theme cards', () => {
+  // Earlier tests in this file leave their pages in the body, so these look in this test's page only.
+  const page = (): HTMLElement => {
+    if (screen === undefined) throw new Error('no page')
+    return screen.root
+  }
+  async function find(text: string): Promise<void> {
+    const box = page().querySelector<HTMLInputElement>('[data-settings-search]')
+    if (box === null) throw new Error('no search box')
+    box.value = text
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+  }
+  const cards = (): HTMLElement | null => page().querySelector('[data-theme-list]')
+  const ids = (): string[] =>
+    [...page().querySelectorAll<HTMLElement>('[data-theme-item]')].map(
+      (card) => card.dataset.themeItem ?? '',
+    )
+
+  it.each(['theme', 'color', 'colors', 'THEME'])(
+    'shows the grid at the top of the results for "%s"',
+    async (text) => {
+      await mountScreen('editor')
+      await find(text)
+      expect(cards(), text).not.toBeNull()
+      expect(ids()).toEqual(['dark', 'light', 'sepia', 'monochrome', 'onyx', 'system'])
+      // Above the rows the search found, and the Theme row is not one of them.
+      expect(page().querySelector('[data-setting-row="theme"]')).toBeNull()
+      const firstRow = page().querySelector('[data-setting-row]')
+      if (firstRow !== null) {
+        expect(cards()?.compareDocumentPosition(firstRow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      }
+    },
+  )
+
+  it('shows it once, not also in the Appearance place, and clears with the search', async () => {
+    await mountScreen('appearance')
+    await find('theme')
+    expect(page().querySelectorAll('[data-theme-list]')).toHaveLength(1)
+    await find('')
+    expect(page().querySelectorAll('[data-theme-list]')).toHaveLength(1)
+    expect(page().querySelector('[data-settings-themes-heading]')).not.toBeNull()
+  })
+
+  it('shows it, and no "No setting matches that", for words only the Theme row has', async () => {
+    await mountScreen('editor')
+    await find('operating')
+    expect(cards()).not.toBeNull()
+    expect(page().querySelector('[data-settings-empty]')).toBeNull()
+  })
+
+  it('says nothing matches, with no cards, for a word no row has', async () => {
+    await mountScreen('editor')
+    await find('zzzz')
+    expect(cards()).toBeNull()
+    expect(page().querySelector('[data-settings-empty]')).not.toBeNull()
+  })
+
+  it('does not show it for a word the color editor and other rows have but the Theme row has not', async () => {
+    await mountScreen('editor')
+    await find('editor')
+    expect(cards()).toBeNull()
+    await find('contrast')
+    expect(cards()).toBeNull()
+  })
+
+  it('does not show it for a search about something else', async () => {
+    await mountScreen('appearance')
+    await find('zoom')
+    expect(cards()).toBeNull()
+    await find('minimap')
+    expect(cards()).toBeNull()
+  })
+
+  it('uses a theme from a card found by a search', async () => {
+    await mountScreen('editor')
+    await find('theme')
+    page().querySelector<HTMLElement>('[data-theme-item="sepia"] [data-theme-select]')?.click()
+    await flush()
+    expect(settings.theme).toBe('sepia')
   })
 })

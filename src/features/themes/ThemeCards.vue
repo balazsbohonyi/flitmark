@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { moveButtonFocus, showStartingCancel } from '@/components/questionKeys'
-import { Ellipsis } from '@lucide/vue'
+import { Copy, Ellipsis } from '@lucide/vue'
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import {
@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { requestSettingChange } from '@/features/settings/store'
+import ThemeCardArt from './ThemeCardArt.vue'
 import { BUILT_IN_IDS, BUILT_IN_THEMES } from '@/lib/builtinThemes'
 import { settings } from '@/lib/settings'
 import { effectiveTokens, slotKey, SYSTEM_THEME } from '@/lib/themes'
@@ -30,6 +31,7 @@ import {
   createTheme,
   deleteTheme,
   editTheme,
+  openThemesFolder,
   renameTheme,
   suggestCopyName,
   type StartFrom,
@@ -38,64 +40,50 @@ import ChoiceGroup from '@/components/ChoiceGroup.vue'
 import { closeThemeForm, openThemeForm, themeForm, themeSlots } from './store'
 
 /**
- * Every theme there is, in one list: the built-in ones first, then the user's own by name. A row
- * shows the name, what it is based on and five swatches, and ends with Select (or a disabled "In
- * use" for the theme in use) and a menu of everything else that can be done to it: Edit colors,
- * Rename, Duplicate and Delete for a theme of the user's, Duplicate for a built-in one. New theme
+ * Every theme there is, as a grid of cards: the built-in ones first, then the user's own by name. A
+ * card draws a small app in the theme's colors (`ThemeCardArt`) over a footer with its name. A click
+ * or Enter on the picture uses the theme. A built-in or System card has a copy icon to Duplicate it;
+ * a card of the user's has a menu: Edit colors, Duplicate, Rename, Delete and Show in folder. New theme
  * and Duplicate ask for a name in one form. Loaded with the Settings screen (settings-lazy).
  */
 
-interface Swatch {
-  readonly token: string
-  readonly label: string
-  readonly hint: string
-  readonly color: string
-}
+defineProps<{
+  /** Why the theme setting is not in force as written (a missing or refused theme), if it is not. */
+  problem: string | null
+}>()
 
 interface Row {
   /** What the theme setting holds to select it. */
   readonly id: string
   readonly label: string
   readonly kind: 'builtin' | 'system' | 'user' | 'broken'
-  /** A line under the name: what it is, or what is wrong with the file. */
-  readonly note: string
-  /** Five colors that stand for the theme, or none (System follows the operating system). */
-  readonly swatches: readonly Swatch[]
+  /** What is wrong with the file, for a theme that cannot be used. */
+  readonly problem: string | null
+  /** The colors the card is drawn in: one set, or Light and Dark for System. */
+  readonly colors: ReadonlyMap<string, string> | null
+  readonly light: ReadonlyMap<string, string> | null
 }
 
-/** The colors a swatch shows, and what each one is for. */
-const SWATCH_INFO = [
-  { token: 'background', label: 'Background', hint: 'behind the editor and the Settings pages.' },
-  { token: 'card', label: 'Card', hint: 'panels and cards, such as the New theme form.' },
-  { token: 'foreground', label: 'Foreground', hint: 'the color of text.' },
-  { token: 'primary', label: 'Primary', hint: 'buttons, headings and other highlights.' },
-  {
-    token: 'accent',
-    label: 'Accent',
-    hint: 'the highlight under the pointer on tabs and window buttons.',
-  },
-] as const
-
-const swatchesOf = (colors: ReadonlyMap<string, string>): Swatch[] =>
-  SWATCH_INFO.flatMap((info) => {
-    const color = colors.get(info.token)
-    return color === undefined ? [] : [{ ...info, color }]
-  })
+const tokensOf = (palette: keyof typeof BUILT_IN_THEMES): Map<string, string> =>
+  effectiveTokens({ palette, overrides: new Map() })
 
 const rows = computed<readonly Row[]>(() => {
   const list: Row[] = BUILT_IN_IDS.map((id) => ({
     id,
     label: BUILT_IN_THEMES[id].label,
     kind: 'builtin' as const,
-    note: 'Built in',
-    swatches: swatchesOf(effectiveTokens({ palette: id, overrides: new Map() })),
+    problem: null,
+    colors: tokensOf(id),
+    light: null,
   }))
   list.push({
     id: SYSTEM_THEME,
     label: 'System',
     kind: 'system',
-    note: 'Built in. Follows the operating system, Dark or Light.',
-    swatches: [],
+    problem: null,
+    // System follows the operating system: Light on the left of the card and Dark on the right.
+    colors: tokensOf('dark'),
+    light: tokensOf('light'),
   })
   const own: Row[] = []
   for (const slot of themeSlots.value) {
@@ -105,11 +93,19 @@ const rows = computed<readonly Row[]>(() => {
         id,
         label,
         kind: 'user',
-        note: `Based on ${BUILT_IN_THEMES[base].label}`,
-        swatches: swatchesOf(effectiveTokens({ palette: base, overrides: colors })),
+        problem: null,
+        colors: effectiveTokens({ palette: base, overrides: colors }),
+        light: null,
       })
     } else {
-      own.push({ id: slot.id, label: slot.id, kind: 'broken', note: slot.message, swatches: [] })
+      own.push({
+        id: slot.id,
+        label: slot.id,
+        kind: 'broken',
+        problem: slot.message,
+        colors: null,
+        light: null,
+      })
     }
   }
   own.sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
@@ -133,6 +129,15 @@ function renameFromMenu(row: Row): void {
 function duplicateFromMenu(row: Row): void {
   menuKeepsAway = true
   openThemeForm({ kind: 'copy', of: row.id })
+}
+
+/** The copy icon of a built-in card has no menu to hand the focus back from. */
+function duplicate(row: Row): void {
+  openThemeForm({ kind: 'copy', of: row.id })
+}
+
+function showInFolder(): void {
+  void openThemesFolder()
 }
 
 function keepMenuAway(event: Event): void {
@@ -262,12 +267,13 @@ const select = (row: Row): void => {
 <template>
   <section
     aria-label="Themes"
+    class="@container"
     data-theme-list
   >
     <div class="mt-2 flex flex-wrap items-center gap-3">
-      <p class="min-w-0 flex-1 text-chrome text-muted-foreground">
-        Every theme there is. Select one to use it, or make your own: a new theme starts from a
-        palette you pick, and its colors are yours to change below.
+      <p class="min-w-0 flex-1 basis-56 text-chrome text-muted-foreground">
+        Select a theme to use it, or make your own: a new theme starts from a palette you pick, and
+        its colors are yours to change below.
       </p>
       <Button
         type="button"
@@ -278,6 +284,166 @@ const select = (row: Row): void => {
       >
         New theme
       </Button>
+    </div>
+
+    <p
+      v-if="problem !== null"
+      class="mt-2 text-sm text-destructive"
+      role="alert"
+      data-theme-problem
+    >
+      {{ problem }}
+    </p>
+
+    <div
+      class="mt-3 grid grid-cols-1 gap-3 @[20rem]:grid-cols-2 @[34rem]:grid-cols-3"
+      role="radiogroup"
+      aria-label="Themes"
+      data-theme-grid
+    >
+      <div
+        v-for="row in rows"
+        :key="row.id"
+        class="relative flex flex-col overflow-hidden rounded-lg border bg-card text-card-foreground"
+        :class="inUse(row) ? 'border-ring ring-2 ring-ring' : 'border-border'"
+        :data-theme-item="row.id"
+        :data-theme-in-use="inUse(row) ? 'true' : undefined"
+        :data-theme-kind="row.kind"
+      >
+        <button
+          v-if="row.kind !== 'broken'"
+          type="button"
+          role="radio"
+          class="relative block aspect-[8/5] w-full cursor-pointer overflow-hidden border-b border-border outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          :aria-checked="inUse(row)"
+          :aria-label="row.label"
+          data-theme-select
+          @click="select(row)"
+          @keydown.enter.prevent="select(row)"
+        >
+          <template v-if="row.colors !== null">
+            <ThemeCardArt
+              v-if="row.light !== null"
+              :colors="row.light"
+              half="left"
+            />
+            <ThemeCardArt
+              :colors="row.colors"
+              :half="row.light !== null ? 'right' : undefined"
+            />
+          </template>
+        </button>
+        <div
+          v-else
+          class="flex aspect-[8/5] w-full items-center justify-center border-b border-border bg-muted p-3 text-center text-xs text-muted-foreground"
+          data-theme-broken
+        >
+          {{ row.problem }}
+        </div>
+        <div class="flex min-h-9 items-center gap-1 px-2.5 py-1">
+          <div class="min-w-0 flex-1">
+            <template v-if="renaming === row.id">
+              <Input
+                :ref="setRenameField"
+                v-model="renameText"
+                aria-label="Theme name"
+                :aria-invalid="renameError !== null ? true : undefined"
+                data-theme-rename-input
+                @keydown.enter.prevent="commitRename(row)"
+                @keydown.escape.stop="cancelRename"
+                @blur="commitRename(row)"
+              />
+              <p
+                v-if="renameError !== null"
+                class="mt-1 text-sm text-destructive"
+                role="alert"
+                data-theme-rename-error
+              >
+                {{ renameError }}
+              </p>
+            </template>
+            <span
+              v-else
+              class="block truncate text-chrome font-medium text-foreground"
+              data-theme-name
+              @click="row.kind !== 'broken' && select(row)"
+            >
+              {{ row.label }}
+            </span>
+          </div>
+          <HoverHint
+            v-if="row.kind === 'builtin' || row.kind === 'system'"
+            text="Duplicate"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              :aria-label="`Duplicate ${row.label}`"
+              data-theme-copy
+              @click="duplicate(row)"
+            >
+              <Copy />
+            </Button>
+          </HoverHint>
+          <DropdownMenu v-else>
+            <DropdownMenuTrigger as-child>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                class="hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
+                :aria-label="`More actions for ${row.label}`"
+                data-theme-menu
+              >
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <!-- An item that opens a field takes the focus itself; the menu must not hand it back to its button. -->
+            <DropdownMenuContent
+              align="end"
+              data-theme-menu-content
+              @close-auto-focus="keepMenuAway"
+            >
+              <DropdownMenuItem
+                v-if="row.kind === 'user'"
+                data-theme-edit
+                @select="editTheme(row.id)"
+              >
+                Edit colors
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="row.kind === 'user'"
+                data-theme-duplicate
+                @select="duplicateFromMenu(row)"
+              >
+                Duplicate
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="row.kind === 'user'"
+                data-theme-rename
+                @select="renameFromMenu(row)"
+              >
+                Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                variant="destructive"
+                data-theme-delete
+                @select="askDelete(row)"
+              >
+                Delete
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="row.kind === 'user'"
+                data-theme-show-folder
+                @select="showInFolder"
+              >
+                Show in folder
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
     </div>
 
     <form
@@ -344,142 +510,6 @@ const select = (row: Row): void => {
         </Button>
       </div>
     </form>
-
-    <ul class="mt-3">
-      <li
-        v-for="row in rows"
-        :key="row.id"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border py-2"
-        :data-theme-item="row.id"
-        :data-theme-in-use="inUse(row) ? 'true' : undefined"
-      >
-        <div class="min-w-0 flex-1 basis-56">
-          <template v-if="renaming === row.id">
-            <Input
-              :ref="setRenameField"
-              v-model="renameText"
-              aria-label="Theme name"
-              :aria-invalid="renameError !== null ? true : undefined"
-              data-theme-rename-input
-              @keydown.enter.prevent="commitRename(row)"
-              @keydown.escape.stop="cancelRename"
-              @blur="commitRename(row)"
-            />
-            <p
-              v-if="renameError !== null"
-              class="mt-1 text-sm text-destructive"
-              role="alert"
-              data-theme-rename-error
-            >
-              {{ renameError }}
-            </p>
-          </template>
-          <template v-else>
-            <span
-              class="block truncate text-sm font-medium text-foreground"
-              data-theme-name
-            >
-              {{ row.label }}
-            </span>
-            <p class="text-xs text-muted-foreground">{{ row.note }}</p>
-          </template>
-        </div>
-        <div
-          v-if="row.swatches.length > 0"
-          class="flex shrink-0 gap-1"
-          data-theme-swatches
-        >
-          <HoverHint
-            v-for="swatch in row.swatches"
-            :key="swatch.token"
-            :text="`${swatch.label}: ${swatch.hint}`"
-          >
-            <span
-              class="size-4 rounded-sm border border-border"
-              :style="{ backgroundColor: swatch.color }"
-              :data-theme-swatch="swatch.token"
-            />
-          </HoverHint>
-        </div>
-        <div
-          class="w-20 shrink-0"
-          data-theme-state-slot
-        >
-          <Button
-            v-if="inUse(row)"
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled
-            class="w-full border-success/50 bg-success/10 text-success disabled:opacity-100 dark:border-success/50 dark:bg-success/10"
-            data-theme-in-use-mark
-          >
-            In use
-          </Button>
-          <Button
-            v-else-if="row.kind !== 'broken'"
-            type="button"
-            variant="outline"
-            size="xs"
-            class="w-full"
-            data-theme-select
-            @click="select(row)"
-          >
-            Select
-          </Button>
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              class="hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
-              :aria-label="`More actions for ${row.label}`"
-              data-theme-menu
-            >
-              <Ellipsis />
-            </Button>
-          </DropdownMenuTrigger>
-          <!-- An item that opens a field takes the focus itself; the menu must not hand it back to its button. -->
-          <DropdownMenuContent
-            align="end"
-            data-theme-menu-content
-            @close-auto-focus="keepMenuAway"
-          >
-            <DropdownMenuItem
-              v-if="row.kind === 'user'"
-              data-theme-edit
-              @select="editTheme(row.id)"
-            >
-              Edit colors
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="row.kind === 'user'"
-              data-theme-rename
-              @select="renameFromMenu(row)"
-            >
-              Rename
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="row.kind !== 'broken'"
-              data-theme-duplicate
-              @select="duplicateFromMenu(row)"
-            >
-              Duplicate
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="row.kind === 'user' || row.kind === 'broken'"
-              variant="destructive"
-              data-theme-delete
-              @select="askDelete(row)"
-            >
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </li>
-    </ul>
 
     <AlertDialog v-model:open="deleteOpen">
       <AlertDialogContent

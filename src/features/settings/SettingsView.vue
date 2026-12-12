@@ -51,7 +51,7 @@ import { runCommand } from '@/workbench/commands'
 import { COMMAND_IDS } from '@/workbench/defaultCommands'
 import SubGroupHeading from './SubGroupHeading.vue'
 import ThemeColors from '@/features/themes/ThemeColors.vue'
-import ThemeList from '@/features/themes/ThemeList.vue'
+import ThemeCards from '@/features/themes/ThemeCards.vue'
 import { editorScrollRequests, themeForm } from '@/features/themes/store'
 import { openThemesFolder } from '@/features/themes/customize'
 import { themeChoices, themeProblem } from '@/features/themes/store'
@@ -96,8 +96,17 @@ const query = ref('')
 const searching = computed(() => query.value.trim() !== '')
 const shown = computed<readonly SettingRowSpec[]>(() =>
   (searching.value ? rowsMatching(query.value) : rowsOf(category.value)).filter(
-    (row) => row.inEditor !== true,
+    (row) => row.inEditor !== true && row.inCards !== true,
   ),
+)
+/**
+ * The theme cards stand where the Theme row was: in Appearance under their heading, and at the top
+ * of a search that finds the Theme row (by its words or its key).
+ */
+const showsCards = computed(() =>
+  searching.value
+    ? rowsMatching(query.value).some((row) => row.inCards === true)
+    : category.value === 'appearance',
 )
 const heading = computed(() => (searching.value ? 'Search results' : label.value))
 const showsActions = computed(() => !searching.value && category.value === 'advanced')
@@ -782,13 +791,17 @@ function openFile(): void {
           v-else
           class="mt-2"
         >
+          <ThemeCards
+            v-if="searching && showsCards"
+            :problem="errorOf('theme')"
+          />
           <template
             v-for="(spec, at) in shown"
             :key="spec.key"
           >
             <template v-if="headingBefore(spec, at) === 'Theme colors'">
               <SubGroupHeading data-settings-themes-heading>Themes</SubGroupHeading>
-              <ThemeList />
+              <ThemeCards :problem="errorOf('theme')" />
             </template>
             <!-- The theme colors have a Preview button at their heading: it opens the tab that shows them. -->
             <div
@@ -1305,7 +1318,7 @@ function openFile(): void {
             </div>
           </SettingRow>
           <p
-            v-if="shown.length === 0 && !showsActions"
+            v-if="shown.length === 0 && !showsActions && !(searching && showsCards)"
             class="mt-2 text-sm text-muted-foreground"
             data-settings-empty
           >

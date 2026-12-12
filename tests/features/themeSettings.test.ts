@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The theme on the Settings screen (P8-T3): the Theme row offers every theme there is and shows
- * what is wrong with the chosen one (ISC-448, 452), the colour editor sits under the Appearance
+ * The theme on the Settings screen (P8-T3, P9.3-T7): the theme cards offer every theme there is and
+ * show what is wrong with the chosen one (ISC-448, 452), the colour editor sits under the Appearance
  * rows (ISC-454), and Advanced has the button that opens the themes folder (ISC-457).
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -77,67 +77,51 @@ afterEach(() => {
   setHost(undefined)
 })
 
-const themeRow = (): HTMLElement => {
-  const row = document.querySelector<HTMLElement>('[data-setting-row="theme"]')
-  if (row === null) throw new Error('no theme row')
-  return row
-}
-
-async function openThemeList(): Promise<string[]> {
-  const trigger = themeRow().querySelector<HTMLElement>('[role="combobox"]')
-  if (trigger === null) throw new Error('no select')
-  trigger.dispatchEvent(
-    new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
+/** The ids of the theme cards, in the order they are drawn. */
+const cardIds = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>('[data-theme-item]')].map(
+    (card) => card.dataset.themeItem ?? '',
   )
-  trigger.click()
-  await flush()
-  return [...document.querySelectorAll('[role="option"]')].map((option) =>
-    option.textContent.trim(),
-  )
-}
+const problem = (): string | null =>
+  document.querySelector('[data-theme-list] [data-theme-problem]')?.textContent.trim() ?? null
 
-describe('the Theme row', () => {
-  it('offers the built-ins and System, and each user theme after them', async () => {
+describe('the theme cards', () => {
+  it('offer the built-ins and System, and each user theme after them', async () => {
     await mountScreen('appearance', {
       [themeFile('mine')]: '{ "name": "Mine", "colors": {} }',
     })
-    expect(await openThemeList()).toEqual([
-      'Dark',
-      'Light',
-      'Sepia',
-      'Monochrome',
-      'Onyx',
-      'System',
-      'Mine',
-    ])
+    expect(cardIds()).toEqual(['dark', 'light', 'sepia', 'monochrome', 'onyx', 'system', 'mine'])
+    // There is no Theme row and no select: the cards are the only way to pick one here.
+    expect(document.querySelector('[data-setting-row="theme"]')).toBeNull()
+    expect(document.querySelector('[data-theme-list] [role="combobox"]')).toBeNull()
   })
 
-  it('shows what is wrong with the chosen theme under the row', async () => {
+  it('show what is wrong with the chosen theme above the cards', async () => {
     await mountScreen('appearance', { [MOCK_SETTINGS_FILE]: '{ "theme": "ghost" }' })
-    expect(themeRow().querySelector('[data-setting-error]')?.textContent).toContain('ghost')
+    expect(problem()).toContain('ghost')
   })
 
-  it('shows nothing under the row when the theme is fine', async () => {
+  it('show nothing above the cards when the theme is fine', async () => {
     await mountScreen('appearance')
-    expect(themeRow().querySelector('[data-setting-error]')).toBeNull()
+    expect(problem()).toBeNull()
   })
 
-  it('follows a theme file that appears for a name that had none', async () => {
+  it('follow a theme file that appears for a name that had none', async () => {
     await mountScreen('appearance', { [MOCK_SETTINGS_FILE]: '{ "theme": "ghost" }' })
     host.files.write(themeFile('ghost'), '{ "base": "light", "colors": {} }')
     await flush()
-    expect(themeRow().querySelector('[data-setting-error]')).toBeNull()
+    expect(problem()).toBeNull()
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 })
 
 describe('the color editor', () => {
-  it('is under the Appearance rows, and nowhere else', async () => {
+  it('is under the Appearance rows and the theme cards, and nowhere else', async () => {
     await mountScreen('appearance')
     expect(document.querySelector('[data-theme-colors]')).not.toBeNull()
     expect(
       document
-        .querySelector('[data-setting-row="theme"]')
+        .querySelector('[data-theme-list]')
         ?.compareDocumentPosition(document.querySelector('[data-theme-colors]') ?? document.body),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
