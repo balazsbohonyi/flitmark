@@ -15,11 +15,12 @@ import {
   enqueueThemeJob,
   holdThemeNotices,
   noteThemeText,
+  openThemeSheet,
   previewThemeColor,
-  requestEditorScroll,
   systemIsDark,
   themeFileNames,
   themeSlots,
+  whenUserThemeIs,
 } from './store'
 
 /**
@@ -114,11 +115,14 @@ function writeNewTheme(
   })
 }
 
-/** Makes a theme selected and the color editor come into view: what every way of making one ends with. */
+/** Makes a theme selected and the color Sheet open on it: what every way of making one ends with. */
 async function selectAndShow(id: string): Promise<void> {
   // Selecting goes through the settings screen's path, so unsaved edits in settings.json are asked about.
-  await requestSettingChange('theme', id)
-  requestEditorScroll()
+  // The Sheet edits the theme in force, so it opens once that is this one: after the change is written,
+  // also when it waited for the answer to that question, and never when the change was refused.
+  await requestSettingChange('theme', id, async () => {
+    if (await whenUserThemeIs(id)) openThemeSheet()
+  })
 }
 
 /** What a new theme can start from: a built-in palette, or what is shown now. */
@@ -127,7 +131,7 @@ export type StartFrom = BuiltInId | 'current'
 /**
  * Makes a new theme from nothing the user has to copy: a name, and a palette to start from (every
  * color is written out, so the file is complete and nothing depends on the base staying as it is).
- * The new theme is selected and the editor scrolled into view. Resolves to the new theme's file
+ * The new theme is selected and the color Sheet opened on it. Resolves to the new theme's file
  * name, or why the name was refused.
  */
 export async function createTheme(rawName: string, from: StartFrom): Promise<Checked<string>> {
@@ -197,7 +201,7 @@ export const customizeTheme = (): Promise<string | null> => duplicateTheme()
 export const isBuiltInTheme = (id: string): boolean =>
   slotKey(id) === SYSTEM_THEME || builtInFor(slotKey(id)) !== undefined
 
-/** Picks a theme to edit: it is selected and the color editor comes into view. A built-in theme has no colors to edit, so nothing happens. */
+/** Picks a theme to edit: it is selected and the color Sheet opens. A built-in theme has no colors to edit, so nothing happens. */
 export async function editTheme(id: string): Promise<void> {
   if (isBuiltInTheme(id)) return
   await selectAndShow(id)

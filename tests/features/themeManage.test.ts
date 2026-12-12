@@ -17,10 +17,10 @@ import {
 } from '@/features/themes/customize'
 import {
   currentTheme,
-  editorScrollRequests,
   loadThemes,
   resetThemesState,
   settledThemes,
+  themeSheetOpen,
 } from '@/features/themes/store'
 import { loadSettings, resetSettingsState } from '@/features/settings/store'
 import { BUILT_IN_IDS } from '@/lib/builtinThemes'
@@ -89,10 +89,9 @@ const SELECT_MINE = {
 
 describe('ISC-474: New theme', () => {
   it.each(BUILT_IN_IDS)(
-    'from %s: the name, the base and every color of the palette in the chosen format, selected, editor asked for',
+    'from %s: the name, the base and every color of the palette in the chosen format, selected, color Sheet opened',
     async (id) => {
       await start()
-      const asked = editorScrollRequests.value
       const made = await createTheme(`My ${id}`, id)
       expect(made).toEqual({ ok: true, value: `My ${id}` })
       const file = parsed(`My ${id}`).theme
@@ -103,7 +102,7 @@ describe('ISC-474: New theme', () => {
       for (const [token, value] of palette)
         expect(file.colors.get(token), token).toBe(formatColor(value, 'hex'))
       expect(settings.theme).toBe(`My ${id}`)
-      expect(editorScrollRequests.value).toBe(asked + 1)
+      expect(themeSheetOpen.value).toBe(true)
       expect(currentTheme.value.user?.label).toBe(`My ${id}`)
     },
   )
@@ -133,13 +132,12 @@ describe('ISC-474: New theme', () => {
   ])('refuses %j (%s) with a reason and writes nothing', async (name) => {
     await start(SELECT_MINE)
     const before = stems()
-    const asked = editorScrollRequests.value
     const made = await createTheme(name, 'dark')
     expect(made.ok).toBe(false)
     if (!made.ok) expect(made.why.length).toBeGreaterThan(5)
     expect(stems()).toEqual(before)
     expect(settings.theme).toBe('Mine')
-    expect(editorScrollRequests.value).toBe(asked)
+    expect(themeSheetOpen.value).toBe(false)
   })
 
   it('keeps any characters in the name and derives a safe file name from it', async () => {
@@ -322,11 +320,10 @@ describe('ISC-491: a made theme holds its colors in the chosen format', () => {
 })
 
 describe('ISC-481: choosing a theme to edit', () => {
-  it('asks for the editor, and does not touch the file', async () => {
+  it('opens the color Sheet on it, and does not touch the file', async () => {
     await start({ ...SELECT_MINE, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
-    const asked = editorScrollRequests.value
     await editTheme('Mine')
-    expect(editorScrollRequests.value).toBe(asked + 1)
+    expect(themeSheetOpen.value).toBe(true)
     expect(settings.theme).toBe('Mine')
     expect(host.files.read(themeFile('Mine'))).toBe(MINE)
   })
@@ -340,7 +337,6 @@ describe('ISC-482: a built-in theme is never renamed, deleted or written', () =>
     async (id) => {
       await start(SELECT_MINE)
       const files = stems().map((stem) => [stem, host.files.read(themeFile(stem))])
-      const asked = editorScrollRequests.value
       const renamed = await renameTheme(id, 'Something else')
       expect(renamed.ok).toBe(false)
       if (!renamed.ok) expect(renamed.why).toContain('built-in')
@@ -350,7 +346,7 @@ describe('ISC-482: a built-in theme is never renamed, deleted or written', () =>
       expect(stems().map((stem) => [stem, host.files.read(themeFile(stem))])).toEqual(files)
       expect(host.recycled).toEqual([])
       expect(settings.theme).toBe('Mine')
-      expect(editorScrollRequests.value).toBe(asked)
+      expect(themeSheetOpen.value).toBe(false)
       expect(toasts.all).toEqual([])
     },
   )
@@ -398,12 +394,11 @@ describe('ISC-486: a copy takes the name it is given', () => {
   ])('refuses %j with a reason and writes nothing', async (name, reason) => {
     await start(SELECT_MINE)
     const before = stems()
-    const asked = editorScrollRequests.value
     const refused = await copyTheme('dark', name)
     expect(refused.ok).toBe(false)
     if (!refused.ok) expect(refused.why).toContain(reason)
     expect(stems()).toEqual(before)
     expect(settings.theme).toBe('Mine')
-    expect(editorScrollRequests.value).toBe(asked)
+    expect(themeSheetOpen.value).toBe(false)
   })
 })

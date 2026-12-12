@@ -116,20 +116,14 @@ describe('the theme cards', () => {
 })
 
 describe('the color editor', () => {
-  it('is under the Appearance rows and the theme cards, and nowhere else', async () => {
-    await mountScreen('appearance')
-    expect(document.querySelector('[data-theme-colors]')).not.toBeNull()
-    expect(
-      document
-        .querySelector('[data-theme-list]')
-        ?.compareDocumentPosition(document.querySelector('[data-theme-colors]') ?? document.body),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  })
-
-  it.each(['editor', 'files', 'advanced'] as const)('is not on the %s page', async (category) => {
-    await mountScreen(category)
-    expect(document.querySelector('[data-theme-colors]')).toBeNull()
-  })
+  it.each(['appearance', 'editor', 'files', 'advanced'] as const)(
+    'is not drawn on the %s page: it lives in the Sheet, which is closed until a theme is edited',
+    async (category) => {
+      await mountScreen(category)
+      expect(document.querySelector('[data-theme-colors]')).toBeNull()
+      expect(document.querySelector('[data-theme-sheet]')).toBeNull()
+    },
+  )
 
   it('is not in the search results', async () => {
     await mountScreen('appearance')

@@ -38,6 +38,12 @@ export type RowControl =
   /** File extensions as chips, added by picking a language from a searchable list. */
   | { readonly kind: 'extensions' }
 
+/** The formats the color editor shows a color in; the Sheet's own select reads the same list. */
+export const COLOR_FORMAT_OPTIONS: readonly { value: string; label: string }[] = [
+  { value: 'hex', label: 'Hex (#rrggbb)' },
+  { value: 'oklch', label: 'OKLCH' },
+]
+
 export interface SettingRowSpec {
   readonly key: SettingKey
   readonly category: SettingsCategory
@@ -51,8 +57,8 @@ export interface SettingRowSpec {
    */
   readonly group?: string
   /**
-   * The row is drawn by the color editor, not in the list, and only while a theme of the user's is
-   * being edited. It still has its key, default and place in the `settings.json` template.
+   * The row is drawn at the top of the theme Sheet, not in the list, and only while a theme of the
+   * user's is being edited. It still has its key, default and place in the `settings.json` template.
    */
   readonly inEditor?: boolean
   /**
@@ -220,15 +226,10 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     key: 'themes.colorFormat',
     category: 'appearance',
     group: 'Theme colors',
+    inEditor: true,
     label: 'Show colors as',
     description: 'How the color editor shows every color. A color you change is written this way.',
-    control: {
-      kind: 'choice',
-      options: [
-        { value: 'hex', label: 'Hex (#rrggbb)' },
-        { value: 'oklch', label: 'OKLCH' },
-      ],
-    },
+    control: { kind: 'choice', options: COLOR_FORMAT_OPTIONS },
   },
   {
     key: 'editor.wordWrap',

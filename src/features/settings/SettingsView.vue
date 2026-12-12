@@ -50,12 +50,12 @@ import { getHost } from '@/platform'
 import { runCommand } from '@/workbench/commands'
 import { COMMAND_IDS } from '@/workbench/defaultCommands'
 import SubGroupHeading from './SubGroupHeading.vue'
-import ThemeColors from '@/features/themes/ThemeColors.vue'
+import ThemeSheet from '@/features/themes/ThemeSheet.vue'
 import ThemeCards from '@/features/themes/ThemeCards.vue'
-import { editorScrollRequests, themeForm } from '@/features/themes/store'
+import { themeForm, themeSheetOpen } from '@/features/themes/store'
 import { openThemesFolder } from '@/features/themes/customize'
 import { themeChoices, themeProblem } from '@/features/themes/store'
-import { openThemePreviewTab, setSettingsCategory, settingsCategoryOf } from '@/workbench/store'
+import { setSettingsCategory, settingsCategoryOf } from '@/workbench/store'
 import {
   keybindingsHaveEntries,
   pendingKeybindingChange,
@@ -75,7 +75,14 @@ import {
   settingsHaveEntries,
   type ResetKind,
 } from './store'
-import { LINKS_ENV_VAR, rowsMatching, rowsOf, SETTING_ROWS, type SettingRowSpec } from './rows'
+import {
+  COLOR_FORMAT_OPTIONS,
+  LINKS_ENV_VAR,
+  rowsMatching,
+  rowsOf,
+  SETTING_ROWS,
+  type SettingRowSpec,
+} from './rows'
 import KeyboardPanel from './KeyboardPanel.vue'
 import ResetAllDialog from './ResetAllDialog.vue'
 import SaveFirstQuestion from './SaveFirstQuestion.vue'
@@ -110,8 +117,6 @@ const showsCards = computed(() =>
 )
 const heading = computed(() => (searching.value ? 'Search results' : label.value))
 const showsActions = computed(() => !searching.value && category.value === 'advanced')
-/** The colour editor sits under the Appearance rows, not in search results. */
-const showsColors = computed(() => !searching.value && category.value === 'appearance')
 /** The Keyboard category is a list of commands, not of settings, so it has its own panel. */
 const showsKeyboard = computed(() => !searching.value && category.value === 'keyboard')
 
@@ -193,25 +198,6 @@ function optionsOf(spec: SettingRowSpec): readonly { value: string; label: strin
     ? known
     : [...known, { value: current, label: current }]
 }
-
-/**
- * Brings the color editor to the top of the screen when a theme was made, copied or picked to edit:
- * the "Theme colors" heading goes to the top edge, so what follows it is what is in view.
- */
-watch(editorScrollRequests, async () => {
-  await nextTick()
-  // One more turn: a form that closes right after the request moves what is below it, and the
-  // heading has to be measured once that has happened.
-  await new Promise<void>((resolve) => setTimeout(resolve, 0))
-  await nextTick()
-  const heading = document.querySelector(
-    '[data-settings-view] [data-settings-group-heading="Theme colors"]',
-  )
-  const calm =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  heading?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
-})
 
 /** The name form of the Themes list comes into view when it opens, in the middle of the screen. */
 watch(themeForm, async (request) => {
@@ -656,7 +642,7 @@ function openFile(): void {
 <template>
   <div
     ref="screen"
-    class="flex min-h-0 flex-1 flex-col"
+    class="@container relative flex min-h-0 flex-1 flex-col overflow-hidden"
     data-settings-view
     @focusin="noteControl"
   >
@@ -745,6 +731,7 @@ function openFile(): void {
       <section
         :aria-label="heading"
         class="min-w-0 flex-1 overflow-y-auto overscroll-none p-6"
+        :class="themeSheetOpen ? '@[66rem]:pr-[29rem]' : undefined"
         data-settings-panel
       >
         <div class="flex items-center justify-between gap-3">
@@ -799,35 +786,8 @@ function openFile(): void {
             v-for="(spec, at) in shown"
             :key="spec.key"
           >
-            <template v-if="headingBefore(spec, at) === 'Theme colors'">
-              <SubGroupHeading data-settings-themes-heading>Themes</SubGroupHeading>
-              <ThemeCards :problem="errorOf('theme')" />
-            </template>
-            <!-- The theme colors have a Preview button at their heading: it opens the tab that shows them. -->
-            <div
-              v-if="headingBefore(spec, at) === 'Theme colors'"
-              class="flex items-baseline justify-between gap-3"
-            >
-              <SubGroupHeading
-                :first="at === 0"
-                data-settings-group-heading="Theme colors"
-              >
-                Theme colors
-              </SubGroupHeading>
-              <HoverHint text="Open a preview of the theme beside Settings">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-theme-preview-open
-                  @click="openThemePreviewTab()"
-                >
-                  Preview
-                </Button>
-              </HoverHint>
-            </div>
             <SubGroupHeading
-              v-else-if="headingBefore(spec, at) !== null"
+              v-if="headingBefore(spec, at) !== null"
               :first="at === 0"
               :data-settings-group-heading="headingBefore(spec, at)"
             >
@@ -1317,6 +1277,10 @@ function openFile(): void {
               </Button>
             </div>
           </SettingRow>
+          <template v-if="!searching && showsCards">
+            <SubGroupHeading data-settings-themes-heading>Themes</SubGroupHeading>
+            <ThemeCards :problem="errorOf('theme')" />
+          </template>
           <p
             v-if="shown.length === 0 && !showsActions && !(searching && showsCards)"
             class="mt-2 text-sm text-muted-foreground"
@@ -1325,27 +1289,62 @@ function openFile(): void {
             {{ searching ? 'No setting matches that.' : 'This group has no settings yet.' }}
           </p>
         </div>
-        <ThemeColors v-if="showsColors">
-          <template #user-options>
-            <SettingRow
-              setting-key="themes.hideContrastWarnings"
-              label="Hide contrast warnings"
-              description="Leave out the lines below about text that is hard to read on its background."
-              :modified="isModified('themes.hideContrastWarnings')"
-              :error="null"
-              :locked="null"
-              @reset="reset('themes.hideContrastWarnings')"
-            >
-              <Switch
-                :model-value="settings.themes.hideContrastWarnings"
-                aria-label="Hide contrast warnings"
-                @update:model-value="(on: boolean) => set('themes.hideContrastWarnings', on)"
-              />
-            </SettingRow>
-          </template>
-        </ThemeColors>
       </section>
     </div>
+    <!-- Drawn inside the tab (the root is its positioning box), so it covers nothing outside it. -->
+    <ThemeSheet>
+      <template #options>
+        <SettingRow
+          setting-key="themes.colorFormat"
+          label="Show colors as"
+          description="How every color is shown. A color you change is written this way."
+          :modified="isModified('themes.colorFormat')"
+          :error="null"
+          :locked="null"
+          stacked
+          @reset="reset('themes.colorFormat')"
+        >
+          <Select
+            :model-value="settings.themes.colorFormat"
+            @update:model-value="
+              (value) => set('themes.colorFormat', value === 'oklch' ? 'oklch' : 'hex')
+            "
+          >
+            <SelectTrigger
+              class="w-full"
+              aria-label="Show colors as"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="option in COLOR_FORMAT_OPTIONS"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingRow>
+        <SettingRow
+          setting-key="themes.hideContrastWarnings"
+          label="Hide contrast warnings"
+          description="Leave out the lines about text that is hard to read on its background."
+          :modified="isModified('themes.hideContrastWarnings')"
+          :error="null"
+          :locked="null"
+          stacked
+          @reset="reset('themes.hideContrastWarnings')"
+        >
+          <Switch
+            :model-value="settings.themes.hideContrastWarnings"
+            aria-label="Hide contrast warnings"
+            @update:model-value="(on: boolean) => set('themes.hideContrastWarnings', on)"
+          />
+        </SettingRow>
+      </template>
+    </ThemeSheet>
     <ResetAllDialog
       v-model:open="resetOpen"
       :kind="resetKind"

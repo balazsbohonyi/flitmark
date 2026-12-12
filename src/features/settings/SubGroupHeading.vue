@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The heading of a sub-group on the Settings screen: Theme and Fonts in Appearance, Theme colors
- * and its color groups, and the groups of the Keyboard page. One component so every sub-group looks
+ * The heading of a sub-group on the Settings screen: Interface, Fonts, Window and Themes in
+ * Appearance, the color groups of the theme Sheet, and the groups of the Keyboard page. One component so every sub-group looks
  * the same and takes the theme's `--primary`, which is what sets it apart from a page title and a
  * row label. `level` 2 is a group of rows, 3 a group inside one; `first` trims the space above the
  * first heading of a page, which sits right under the page title.

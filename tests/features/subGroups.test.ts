@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * The sub-groups of the Settings screen (P8-T5, ISC-462 to ISC-464 and ISC-466): Theme, Fonts and
- * Theme colors in Appearance, the color groups of the editor, the groups of the Keyboard page. They
+ * The sub-groups of the Settings screen (P8-T5, ISC-462 to ISC-464 and ISC-466): Interface, Fonts,
+ * Window and Themes in Appearance, the color groups of the theme Sheet, the groups of the Keyboard page. They
  * share one heading, drawn in the theme's primary color, so a group stands apart from the page title
  * and from the labels of its rows. jsdom has no stylesheet, so the color is checked as the class
  * that means `--primary`; the drawn color is measured in the real window.
@@ -12,7 +12,12 @@ import { resetDocuments } from '@/documents/store'
 import { loadKeybindings, resetKeybindingsState } from '@/features/keybindings/store'
 import SettingsView from '@/features/settings/SettingsView.vue'
 import { loadSettings, resetSettingsState, watchSettingsFile } from '@/features/settings/store'
-import { loadThemes, resetThemesState, watchThemesFolder } from '@/features/themes/store'
+import {
+  loadThemes,
+  openThemeSheet,
+  resetThemesState,
+  watchThemesFolder,
+} from '@/features/themes/store'
 import { resetSettings } from '@/lib/settings'
 import type { SettingsCategory } from '@/lib/settingsCategories'
 import { setHost } from '@/platform'
@@ -109,14 +114,16 @@ const pageTitle = (): HTMLElement => {
 }
 
 describe('ISC-462: every sub-group heading is drawn in the primary color', () => {
-  it('on Appearance: Interface, Fonts, Window, Themes, Theme colors and the five color groups', async () => {
+  it('on Appearance: Interface, Fonts, Window and Themes; the five color groups in the Sheet', async () => {
     await mountScreen('appearance', SELECT_MINE)
+    expect(texts()).toEqual(['Interface', 'Fonts', 'Window', 'Themes'])
+    openThemeSheet()
+    await flush()
     expect(texts()).toEqual([
       'Interface',
       'Fonts',
       'Window',
       'Themes',
-      'Theme colors',
       'Core',
       'Sidebar',
       'Chrome',
@@ -175,10 +182,12 @@ describe('ISC-463: one component draws every sub-group heading', () => {
 
   it('has the heading on a different level for a group inside a group, and the same color', async () => {
     await mountScreen('appearance', SELECT_MINE)
+    openThemeSheet()
+    await flush()
     const levels = new Map(
       headings().map((heading) => [heading.textContent.trim(), heading.tagName]),
     )
-    expect(levels.get('Theme colors')).toBe('H2')
+    expect(levels.get('Themes')).toBe('H2')
     expect(levels.get('Core')).toBe('H3')
   })
 })
@@ -210,8 +219,6 @@ describe('ISC-464: the Appearance rows sit under their headings', () => {
       '# Window',
       'view.zoom',
       '# Themes',
-      '# Theme colors',
-      'themes.colorFormat',
     ])
   })
 
@@ -227,60 +234,59 @@ describe('ISC-464: the Appearance rows sit under their headings', () => {
   })
 })
 
-describe('ISC-466: Show colors as is the first row of Theme colors; Hide contrast warnings is in the editor', () => {
+describe('ISC-466: Show colors as and Hide contrast warnings are the first rows of the Sheet', () => {
   const fileObject = (): unknown => {
     const text = host.files.read(MOCK_SETTINGS_FILE)
     return text === undefined ? undefined : parseJsonc(text)
   }
+  const row = (key: string): Element | null =>
+    document.querySelector(`[data-theme-sheet] [data-setting-row="${key}"]`)
 
-  it('comes before every color row of the editor', async () => {
+  it('has no row for either on the page, and none in a search for them', async () => {
     await mountScreen('appearance', SELECT_MINE)
-    const rows = document.querySelector('[data-setting-row="themes.colorFormat"]')
-    const editor = document.querySelector('[data-theme-colors]')
-    if (rows === null || editor === null) throw new Error('missing')
-    // The rows are in the page before the editor's own section.
-    expect(rows.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('shows the switch only while a user theme is edited, right above Core', async () => {
-    await mountScreen('appearance')
+    expect(document.querySelector('[data-setting-row="themes.colorFormat"]')).toBeNull()
     expect(document.querySelector('[data-setting-row="themes.hideContrastWarnings"]')).toBeNull()
-    expect(document.querySelector('[data-theme-customize]')).not.toBeNull()
-    document.querySelector<HTMLElement>('[data-theme-customize]')?.click()
-    await flush()
-    // The copy is named in the form of the Themes list, which comes up suggesting "Dark copy".
-    document.querySelector<HTMLElement>('[data-theme-new-create]')?.click()
-    await flush()
-    await flush()
-    await flush()
-    const row = document.querySelector('[data-setting-row="themes.hideContrastWarnings"]')
-    const core = document.querySelector('[data-theme-group="core"]')
-    if (row === null || core === null) throw new Error('missing')
-    expect(
-      document.querySelectorAll('[data-setting-row="themes.hideContrastWarnings"]'),
-    ).toHaveLength(1)
-    expect(row.compareDocumentPosition(core) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(core.previousElementSibling).toBe(row)
-  })
-
-  it('is not in a search for it, since it belongs to the editor', async () => {
-    await mountScreen('appearance', SELECT_MINE)
     const search = document.querySelector<HTMLInputElement>('input[type="search"]')
     if (search === null) throw new Error('no search box')
-    search.value = 'contrast'
-    search.dispatchEvent(new Event('input', { bubbles: true }))
+    for (const words of ['contrast', 'show colors']) {
+      search.value = words
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+      await flush()
+      expect(document.querySelectorAll('[data-setting-row]'), words).toHaveLength(0)
+    }
+  })
+
+  it('puts Show colors as first in the Sheet, then the switch, then Filter colors, then Core', async () => {
+    await mountScreen('appearance', SELECT_MINE)
+    openThemeSheet()
     await flush()
-    expect(
-      document.querySelectorAll('[data-setting-row="themes.hideContrastWarnings"]'),
-    ).toHaveLength(0)
+    const format = row('themes.colorFormat')
+    const contrast = row('themes.hideContrastWarnings')
+    const filter = document.querySelector('[data-theme-filter]')
+    const core = document.querySelector('[data-theme-group="core"]')
+    if (format === null || contrast === null || filter === null || core === null)
+      throw new Error('missing')
+    const before = (a: Element, b: Element): boolean =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    expect(before(format, contrast)).toBe(true)
+    expect(before(contrast, filter)).toBe(true)
+    expect(before(filter, core)).toBe(true)
+  })
+
+  it('is not there for a built-in theme: the Sheet does not open on one', async () => {
+    await mountScreen('appearance')
+    openThemeSheet()
+    await flush()
+    expect(document.querySelector('[data-theme-sheet]')).toBeNull()
+    expect(row('themes.hideContrastWarnings')).toBeNull()
   })
 
   it('writes the switch to settings.json, and the default is back when it is turned back', async () => {
     await mountScreen('appearance', SELECT_MINE)
-    const toggle = document.querySelector<HTMLElement>(
-      '[data-setting-row="themes.hideContrastWarnings"] [role="switch"]',
-    )
-    if (toggle === null) throw new Error('no switch')
+    openThemeSheet()
+    await flush()
+    const toggle = row('themes.hideContrastWarnings')?.querySelector<HTMLElement>('[role="switch"]')
+    if (toggle === null || toggle === undefined) throw new Error('no switch')
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     toggle.click()
     await flush()
@@ -292,10 +298,10 @@ describe('ISC-466: Show colors as is the first row of Theme colors; Hide contras
 
   it('writes the format choice to settings.json', async () => {
     await mountScreen('appearance', SELECT_MINE)
-    const trigger = document.querySelector<HTMLElement>(
-      '[data-setting-row="themes.colorFormat"] [role="combobox"]',
-    )
-    if (trigger === null) throw new Error('no select')
+    openThemeSheet()
+    await flush()
+    const trigger = row('themes.colorFormat')?.querySelector<HTMLElement>('[role="combobox"]')
+    if (trigger === null || trigger === undefined) throw new Error('no select')
     expect(trigger.textContent).toContain('Hex')
     trigger.dispatchEvent(
       new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),

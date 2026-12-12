@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * The color editor on the Appearance page (ISC-454 to ISC-456): every token of the theme in force,
- * in groups; a text field that checks what is typed; a picker popover for every color, with alpha; a
- * warning when a required pair falls under its floor. Customize is what a built-in theme offers.
+ * The color editor, as the theme Sheet shows it (ISC-454 to ISC-456): every token of the theme in
+ * force, in groups; a text field that checks what is typed; a picker popover for every color, with
+ * alpha; a warning when a required pair falls under its floor. It draws nothing for a built-in theme
+ * (the Sheet is only for a theme of the user's). The Sheet around it is tested in themeSheet.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick, type App } from 'vue'
@@ -12,7 +13,6 @@ import {
   loadThemes,
   resetThemesState,
   settledThemes,
-  themeForm,
   watchThemesFolder,
 } from '@/features/themes/store'
 import ThemeColors from '@/features/themes/ThemeColors.vue'
@@ -115,21 +115,19 @@ const SHOW_WARNINGS = (file?: string): Record<string, string> => ({
 })
 
 describe('a built-in theme', () => {
-  it('has no editor, only Customize, which asks for a name for the copy and then opens the copy for editing', async () => {
+  it('has no editor: it draws nothing, and no copy is offered here', async () => {
     await mount()
-    expect(document.querySelector('[data-theme-builtin]')?.textContent).toContain('built in')
+    expect(document.querySelector('[data-theme-colors]')).toBeNull()
     expect(document.querySelectorAll('[data-theme-token]')).toHaveLength(0)
-    document.querySelector<HTMLElement>('[data-theme-customize]')?.click()
-    await flush()
-    // Customize writes nothing itself: it opens the name form of the Themes list.
-    expect(themeForm.value).toEqual({ kind: 'copy' })
-    expect(settings.theme).toBe('dark')
+    expect(document.querySelector('[data-theme-customize]')).toBeNull()
+  })
+
+  it('shows the editor once a copy of it is the theme in force', async () => {
+    await mount()
     expect((await copyTheme(undefined, 'Dark copy')).ok).toBe(true)
     await settledThemes()
     await flush()
     expect(settings.theme).toBe('Dark copy')
-    expect(document.querySelector('[data-theme-builtin]')).toBeNull()
-    expect(document.querySelector('[data-theme-editing]')?.textContent).toContain('Dark copy')
     expect(document.querySelectorAll('[data-theme-token]')).toHaveLength(THEME_TOKENS.length)
   })
 })

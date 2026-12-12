@@ -3,7 +3,7 @@
  * The theme cards on the Appearance page (P8-T6, P9.3-T7): one card for every theme (ISC-478, 1215 to
  * 1219), New theme
  * and Duplicate (ISC-474, 475), inline Rename (ISC-476), Delete with its question (ISC-477), the
- * editor coming into view (ISC-481) and a built-in theme left alone (ISC-482).
+ * color Sheet opening (ISC-481) and a built-in theme left alone (ISC-482).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, type App } from 'vue'
@@ -13,6 +13,7 @@ import {
   loadThemes,
   resetThemesState,
   settledThemes,
+  themeSheetOpen,
   watchThemesFolder,
 } from '@/features/themes/store'
 import { resetSettings, settings } from '@/lib/settings'
@@ -25,13 +26,7 @@ import {
   type MockHost,
   type MockHostOptions,
 } from '@/platform/mock'
-import { panesOf } from '@/workbench/splitTree'
-import {
-  openSettingsTab,
-  resetWorkbench,
-  themePreviewTabId,
-  workbenchLayout,
-} from '@/workbench/store'
+import { openSettingsTab, resetWorkbench } from '@/workbench/store'
 import { toasts } from '../helpers/toasts'
 import { tooltipApp } from '../helpers/tooltips'
 
@@ -490,7 +485,7 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     expect(nameField().closest('label')?.className).not.toMatch(/text-foreground/)
   })
 
-  it('makes a theme from the chosen palette, selects it, closes the form and brings the editor up', async () => {
+  it('makes a theme from the chosen palette, selects it, closes the form and opens the color Sheet on it', async () => {
     await mountScreen()
     await openForm()
     await typeInto(nameField(), 'Moss')
@@ -504,19 +499,20 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     expect(settings.theme).toBe('Moss')
     expect(document.querySelector('[data-theme-new-form]')).toBeNull()
     expect(item('Moss').dataset.themeInUse).toBe('true')
-    expect(scrolled).toHaveBeenCalledTimes(1)
-    // The form is gone before the scroll is measured, or the heading would end up above the top.
-    expect(formOpenAtScroll).toEqual([false])
+    expect(themeSheetOpen.value).toBe(true)
+    expect(document.querySelector('[data-theme-sheet-title]')?.textContent?.trim()).toBe('Moss')
+    // The only scroll is the form's own, when it opened (cleared in openForm): nothing scrolls to the colors.
+    expect(scrolled).not.toHaveBeenCalled()
   })
 
-  it('keeps the form open and says why when the name is refused, and scrolls nowhere', async () => {
+  it('keeps the form open and says why when the name is refused, and opens no Sheet', async () => {
     await mountScreen()
     await openForm()
     await typeInto(nameField(), 'Dark')
     await press(document.querySelector<HTMLElement>('[data-theme-new-create]'))
     expect(document.querySelector('[data-theme-new-error]')?.textContent).toContain('built-in')
     expect(themeStems()).toEqual([])
-    expect(scrolled).not.toHaveBeenCalled()
+    expect(themeSheetOpen.value).toBe(false)
     await press(document.querySelector<HTMLElement>('[data-theme-new-cancel]'))
     expect(document.querySelector('[data-theme-new-form]')).toBeNull()
   })
@@ -538,7 +534,7 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     expect(settings.theme).toBe('My own light')
     expect(parsedName('My own light')).toBe('My own light')
     expect(document.querySelector('[data-theme-new-form]')).toBeNull()
-    expect(scrolled).toHaveBeenCalledTimes(2)
+    expect(themeSheetOpen.value).toBe(true)
   })
 
   it('keeps the suggested name when it is left alone, and never touches the source', async () => {
@@ -574,15 +570,13 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     expect(themeStems()).toEqual(['Zed', 'alpha'])
   })
 
-  it('opens from Customize above the colors for the theme in use, and a second request starts clean', async () => {
+  it('opens from the copy icon of a built-in card, and a second request starts clean', async () => {
     await mountScreen({ [MOCK_SETTINGS_FILE]: '{ "theme": "sepia" }' })
-    document.querySelector<HTMLElement>('[data-theme-customize]')?.click()
-    await flush()
+    await press(item('sepia').querySelector('[data-theme-copy]'))
     expect(nameField().value).toBe('Sepia copy')
     await typeInto(nameField(), 'half typed')
     await press(document.querySelector<HTMLElement>('[data-theme-new-cancel]'))
-    document.querySelector<HTMLElement>('[data-theme-customize]')?.click()
-    await flush()
+    await press(item('sepia').querySelector('[data-theme-copy]'))
     expect(nameField().value).toBe('Sepia copy')
     await typeInto(nameField(), 'Warm')
     await press(document.querySelector<HTMLElement>('[data-theme-new-create]'))
@@ -600,18 +594,16 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
   })
 })
 
-describe('ISC-481: the editor comes into view', () => {
-  it('on Edit colors, to the top of the screen, and not on Select', async () => {
+describe('ISC-481: Edit colors opens the color Sheet', () => {
+  it('on Edit colors the theme is selected and the Sheet opens on it; Select alone opens none', async () => {
     await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     await press(button('Zed', 'select'))
-    expect(scrolled).not.toHaveBeenCalled()
+    expect(themeSheetOpen.value).toBe(false)
+    expect(document.querySelector('[data-theme-sheet]')).toBeNull()
     await pressMenu('alpha', 'edit')
-    expect(scrolled).toHaveBeenCalledTimes(1)
-    expect(scrolled.mock.instances[0]).toBe(
-      document.querySelector('[data-settings-group-heading="Theme colors"]'),
-    )
-    expect(scrolled.mock.calls[0]?.[0]).toMatchObject({ block: 'start' })
     expect(settings.theme).toBe('alpha')
+    expect(themeSheetOpen.value).toBe(true)
+    expect(document.querySelector('[data-theme-sheet-title]')?.textContent?.trim()).toBe('alpha')
   })
 })
 
@@ -766,45 +758,5 @@ describe('ISC-488 and ISC-489: the form for a new theme or a copy', () => {
     expect(label?.textContent?.trim()).toBe('Name')
     expect(label?.children[1]).toBe(document.querySelector('[data-theme-new-name]'))
     expect(document.body.textContent).not.toContain('Name of the copy')
-  })
-})
-
-describe('ISC-511 and ISC-524: the Preview button at the Theme colors heading', () => {
-  const button = (): HTMLButtonElement | null =>
-    document.querySelector<HTMLButtonElement>('[data-theme-preview-open]')
-
-  it('sits on the heading line of Theme colors and opens the preview beside Settings', async () => {
-    await mountScreen()
-    const heading = document.querySelector('[data-settings-group-heading="Theme colors"]')
-    expect(heading?.textContent?.trim()).toBe('Theme colors')
-    expect(button()).not.toBeNull()
-    // The same line: the heading and the button share one parent.
-    expect(heading?.parentElement?.contains(button())).toBe(true)
-    expect(button()?.textContent?.trim()).toBe('Preview')
-
-    button()?.click()
-    await flush()
-    const preview = themePreviewTabId()
-    expect(preview).toBeDefined()
-    const panes = panesOf(workbenchLayout.value)
-    expect(panes).toHaveLength(2)
-    expect(panes[1]?.tabs).toEqual([preview])
-  })
-
-  it('is there for a theme of the user too, and a second press shows the same tab', async () => {
-    await mountScreen(TWO)
-    expect(button()).not.toBeNull()
-    button()?.click()
-    await flush()
-    const first = themePreviewTabId()
-    button()?.click()
-    await flush()
-    expect(themePreviewTabId()).toBe(first)
-    expect(panesOf(workbenchLayout.value)).toHaveLength(2)
-  })
-
-  it('is on no other page of Settings', async () => {
-    await mountScreen()
-    expect(document.querySelectorAll('[data-theme-preview-open]')).toHaveLength(1)
   })
 })

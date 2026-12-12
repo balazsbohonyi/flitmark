@@ -1,4 +1,4 @@
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { describe } from '@/documents/store'
 import { settings } from '@/lib/settings'
 import { builtInFor } from '@/lib/builtinThemes'
@@ -66,17 +66,41 @@ export function systemIsDark(): boolean {
   return systemDark.value
 }
 
-/** Counts how many times the color editor was asked to come to the top of the Settings screen. */
-export const editorScrollRequests = shallowRef(0)
+/** Whether the color Sheet is open on the Settings screen: it edits the theme in force. */
+export const themeSheetOpen = shallowRef(false)
 
-/** Asks the color editor to scroll to the top of the screen: a theme was made, copied or picked to edit. */
-export function requestEditorScroll(): void {
-  editorScrollRequests.value++
+export function openThemeSheet(): void {
+  themeSheetOpen.value = true
+}
+
+export function closeThemeSheet(): void {
+  themeSheetOpen.value = false
 }
 
 /**
- * The name form of the Themes list: New theme asks for a name and a palette, a copy (Duplicate, or
- * Customize above the colors) asks for a name for the copy of the theme in `of`, or of the
+ * Resolves once the theme in force is the user theme with this setting value, or after `ms` when
+ * it never becomes it (a refused change, a file that did not load). Resolves true when it did.
+ */
+export function whenUserThemeIs(id: string, ms = 3000): Promise<boolean> {
+  const is = (): boolean => currentTheme.value.setting === id && currentTheme.value.user !== null
+  if (is()) return Promise.resolve(true)
+  return new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => {
+      stop()
+      resolve(false)
+    }, ms)
+    const stop = watch(currentTheme, () => {
+      if (!is()) return
+      clearTimeout(timer)
+      stop()
+      resolve(true)
+    })
+  })
+}
+
+/**
+ * The name form of the Themes list: New theme asks for a name and a palette, a copy (Duplicate)
+ * asks for a name for the copy of the theme in `of`, or of the
  * theme in force when `of` is left out. Null while the form is closed. The list draws it; the screen scrolls it into view.
  */
 export type ThemeFormRequest =
@@ -320,7 +344,7 @@ export function resetThemesState(): void {
   queue = Promise.resolve()
   lastNotice = ''
   heldNotices = 0
-  editorScrollRequests.value = 0
+  themeSheetOpen.value = false
   themeForm.value = null
   currentTheme.value = resolveTheme(settings.theme, new Map(), { systemDark: false, loaded: false })
 }
