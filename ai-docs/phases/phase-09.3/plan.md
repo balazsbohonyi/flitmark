@@ -1,0 +1,108 @@
+# Phase 9.3: Settings polish
+
+**Goal:** the look of mdmate is picked from drawn theme cards and tuned in one side sheet, the font presets are browsed as a list beside a bigger preview, the UI text has its own family and size, and a near-black theme (Onyx) and a system-font preset join the built-ins.
+
+**Why now:** the owner asked for it on 2026-12-12, after Phase 9.2 and before the release work in Phase 10. The design was settled in one interview the same day; `decisions.md` keeps every answer and its reason, and the ISA's Decisions section has the same choices.
+
+## How the phase runs
+
+- **One task, one commit.** Tasks are `P9.3-T1` to `P9.3-T11`, with the subject `[P9.3-Tn] Short imperative description`.
+- **Claims first.** F19 (Settings polish) is written open in `ISA.md` with this plan (ISC-1188 to ISC-1240, and ISC-449, ISC-455 and ISC-467 reopened for T10). Each task's commit sets its claims to `[x]`. A probe fails on the old code first.
+- **Order:** T1, T2, T3 and T5 do not depend on each other and run in the order listed. T4 needs T3, T6 needs T5, T8 needs T7, and T9 and T10 need T8. T11 is last.
+- **Owner checks.** Each task ends with one `manual` claim the owner closes in the real window. T11 is the walk through the whole phase.
+- **Tooltips** are the shadcn tooltip, never a native `title` (the scan test fails on one).
+- **Branch:** `feat/phase-09.3-settings-polish`.
+
+## P9.3-T1: Onyx theme
+
+**The change:** a fifth built-in theme, `src/styles/themes/onyx.css`, registered in `src/lib/builtinThemes.ts` beside dark, light, sepia and monochrome. It is modelled on the T3 Code dark theme the owner showed: content `#000`, title bar, sidebar, tab strip and status bar about `#0b0b0b`, borders about `#262626`, text about `#e5e5e5`, muted text a neutral gray, and a blue primary and link colour. Every other token (code, syntax, git colours, checkbox, highlight, handle, minimap, scrollbars) is worked out to sit with these, neutral gray with no tint.
+
+**Tests:** the built-in theme tests (token parity, sRGB gamut, contrast pairs) take Onyx in their list; new `tests/styles/onyxPalette.test.ts` holds the surface rule. The handle contrast band of ISC-1184 applies to Onyx too.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green, and Onyx has been looked at in `pnpm tauri dev` with a screenshot. Closes ISC-1188 to ISC-1190; ISC-1191 is the owner's.
+
+## P9.3-T2: System and System Monospace presets
+
+**The change:** in `src/lib/fontPresets.ts` the current `system` preset becomes `system-mono`, labelled "System Monospace", with the same fonts and sizes. A new `system` preset, labelled "System", uses `system-ui` for headings and body (Segoe UI on Windows, SF Pro on macOS, the desktop font on Linux) and System Code for code. Start at body 16 px / 1.6 and code 14 px / 1.5 with the usual heading scale and an inline code scale measured like the others, then tune against screenshots; tuned values go in a `refined:` row. System is first in the list, then System Monospace. `DEFAULT_FONT_PRESET` stays `system`, which now means the system-font preset: the owner chose System as the default (decisions.md, D7 and D26). No migration: the app has no users yet.
+
+**Tests:** `tests/lib/fontPresets.test.ts`, `tests/lib/settingsFile.test.ts` and `tests/lib/fontPresetFile.test.ts` (a user preset made from the default still loads).
+
+**Done when:** `pnpm check` and `pnpm test:web` are green. Closes ISC-1192 to ISC-1194; ISC-1195 is the owner's.
+
+## P9.3-T3: UI type scale
+
+**The change:** `tokens.css` gets `--ui-font-size: 13px`. `--text-chrome` and every Tailwind text size the chrome uses (`text-xs`, `text-sm`, `text-base`, `text-lg`, and the one `text-[11px]`, which becomes a named size) are redefined in `@theme` as `calc(var(--ui-font-size) * ratio)`, with ratios that give today's sizes at 13 px. Spacing, row heights and the tab strip stay fixed. A new `ui-text-tokens` rule in `scripts/check-arch.mjs` refuses a fixed font size in chrome files; the document surfaces (editor, preview, minimap, preset preview, theme card drawing) are exempt, and must not take the scaled sizes. Check the editor and preview do not use the Tailwind text classes the change redefines.
+
+**Tests:** new `tests/styles/uiTypeScale.test.ts` (computed sizes at 13 px, document sizes unchanged at 11 and 16), `tests/scripts/checkArch.test.ts` for the new rule. In a browser under `pnpm dev`, set the variable to 11 and 16 px and check no label clips.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green and the 11 / 16 px screenshots show nothing clipped. Closes ISC-1196 to ISC-1199.
+
+## P9.3-T4: UI font settings
+
+**The change:** two settings, `ui.fontFamily` (default `Inter`, empty means Inter) and `ui.fontSize` (whole numbers 11 to 16, default 13). They sit in a new Interface sub-group of Appearance, above Fonts. The family uses the same `FontPicker` combobox as the body font, with Inter as its default label, and is formatted with `formatFontFamily`. Both apply live by setting `--font-sans` and `--ui-font-size` on the root, so portaled menus, popovers, tooltips, dialogs, toasts and the command palette follow. Document fonts come from the presets and do not change.
+
+**Tests:** `tests/lib/settingsFile.test.ts` (accepted and refused values), new `tests/features/settings/uiFont.test.ts` (root variables, portaled surfaces), `tests/features/settings/settingsView.test.ts` (rows, sub-group, search).
+
+**Done when:** `pnpm check` and `pnpm test:web` are green. Closes ISC-1200 to ISC-1203; ISC-1204 is the owner's.
+
+## P9.3-T5: Preset list and preview
+
+**The change:** `FontPresetCards.vue` becomes a two-column section (rename the component to fit). The left column, at least 300 px wide, has the filter and New preset above a scrolling list. A row shows the name, a Built-in badge for built-ins and the ellipsis menu the card had (Rename, Duplicate, Delete, Open folder). The active row has the selected background. A click or Enter applies the preset. New preset puts its form in the left column in place of the filter and the button. The right column shows the preview of the active preset, the content a card shows today. The list is as tall as the preview and scrolls inside itself, and the active row is scrolled into view on open, after applying, after filtering and after creating (the T41 scroll-into-view moves to the list). Below 640 px of Settings width the columns stack.
+
+**Tests:** new `tests/features/settings/fontPresetList.test.ts`; update the card tests it replaces.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green, with screenshots at 1200 px and 600 px. Closes ISC-1205 to ISC-1209; ISC-1210 is the owner's.
+
+## P9.3-T6: Bigger preset preview
+
+**The change:** the preview content grows: an H1, two paragraphs of real, readable English (a short note about something concrete, no lorem ipsum) with bold, italic, a link and inline code, an H2, a short list, and a TypeScript block of at least 15 lines. No blockquote. The code is highlighted with the same highlight tags the editor uses, so it takes the theme's syntax token colours and follows a theme switch. Fonts, sizes, line heights and heading scale are the preset's; the UI font settings do not reach it.
+
+**Tests:** new `tests/features/settings/presetPreview.test.ts`.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green, with a screenshot in two themes. Closes ISC-1211 to ISC-1213; ISC-1214 is the owner's.
+
+## P9.3-T7: Theme cards
+
+**The change:** the Themes part of Appearance becomes a grid of cards, 3 to a row at desktop width, wrapping. Each card draws a small app in that theme's colours: title bar, sidebar with row bars, tab strip with one active tab, a pane with a heading bar, text bars, a code bar and an accent dot, and a status bar. There is no text in the drawing, only bars (the GitHub Copilot and T3 Code cards are the models). Draw it from the theme's resolved tokens, as `MiniApp.vue` does for the preview tab. The System card draws Light on its left half and Dark on its right. The footer shows the name. Built-in and System cards have a copy icon (the one the code block copy button uses) with a "Duplicate" tooltip. User cards have an ellipsis menu with Edit colors, Duplicate, Rename, Delete and Show in folder. A click or Enter applies the theme by writing `theme`. The active card has a thicker outline in the ring colour, and the "In use" label is gone. The top Theme section and the theme table are removed. Ctrl+T's theme list is unchanged. Until T8 and T9, Edit colors, Duplicate and New theme keep their current editors and forms below the grid.
+
+**Tests:** new `tests/features/themes/themeCards.test.ts`; `tests/features/settings/settingsView.test.ts` for search; the native-title scan.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green, with a screenshot of the grid in two themes. Closes ISC-1215 to ISC-1220; ISC-1221 is the owner's.
+
+## P9.3-T8: Theme Sheet: edit colours
+
+**The change:** add the shadcn-vue Sheet with `add sheet` (never `init`; the generated file gets its `ts-nocheck` line with a reason). The Sheet opens from the right edge of the Settings tab only, not over the whole window, about 440 px wide, with no dimming overlay, so the cards stay visible and clickable. It has a header, a scrolling body and a footer, like the T3 Code panel. Edit colors on a user card opens it with: header (theme name, Preview, close); body (Show colors as, a new Filter colors field, the colour groups of `ThemeColors.vue`); footer (Done). Each change saves to the file as it does now. Escape, close and Done close it. Filter colors matches token labels and names in any case and hides empty groups. Preview opens the theme preview tab in a split to the right of the Settings pane, or shows it if it is already open. While editing, a click on another user card switches the Sheet to that theme (and applies it). A click on a built-in card applies it and closes the Sheet. The Theme colors group and its Preview button leave the page.
+
+**Tests:** new `tests/features/themes/themeSheet.test.ts`; `settingsView.test.ts` for the removed group.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green, with a screenshot of the Sheet open beside the cards. Closes ISC-1222 to ISC-1228; ISC-1229 is the owner's.
+
+## P9.3-T9: Theme Sheet: Duplicate and New theme drafts
+
+**The change:** Duplicate (copy icon or menu item) and New theme (a button below the grid) open the Sheet in draft mode. The form sits at the top of the body: Name, filled as "‹Theme› copy" for Duplicate; Name and Start from for New theme. The colours are listed below it. Colour changes preview live on the app, but nothing is written until Create theme. The footer has Cancel and Create theme. Cancel, Escape and close drop the draft and put back the theme that was active. Create writes the file with every colour, makes it the active `theme`, and switches the Sheet to Edit for it. An empty or taken name shows its message inline, as today, and Create writes nothing. While a draft is open, card clicks do nothing. The old inline forms go.
+
+**Tests:** new `tests/features/themes/themeDraft.test.ts`.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green. Closes ISC-1230 to ISC-1234; ISC-1235 is the owner's.
+
+## P9.3-T10: RGB and HSL colour formats
+
+**The change:** `ColorFormat` becomes `hex | rgb | hsl | oklch`. RGB is shown as `rgb(r, g, b)`, or `rgba(r, g, b, a)` when alpha is below 1, and HSL likewise. Show colors as in the Sheet offers the four. The Phase 8 writing rules carry over (decisions.md, D25): an edited colour, and every colour of a new or duplicated theme, is written in the chosen format; switching the format writes nothing (ISC-470).
+
+**The security part:** the theme-file allowlist (`checkThemeColor`, ISC-449) widens to `rgb()`, `rgba()`, `hsl()` and `hsla()` with plain numbers in range: channels 0 to 255, or 0 to 100 % for saturation and lightness, hue 0 to 360, alpha 0 to 1. No `var()`, `calc()`, named colours, `none`, or extra arguments. Accept both the comma form and the space form with `/ alpha` when reading, and write the comma form. Every place that parses a theme colour (contrast in `lib/color.ts`, the applied style, `toHsv` for the picker) reads the new forms as the same 8-bit colour. Test the allowlist with hostile values first, before any writer produces the new forms.
+
+**Tests:** new `tests/lib/colorFormat.test.ts` with a round-trip property test over random sRGB colours with and without alpha; `tests/lib/themeFile.test.ts` (ISC-449 hostile inputs), `tests/lib/color.test.ts` (ISC-1240), `settingsFile.test.ts`, `themeColors.test.ts`, `themeSheet.test.ts`.
+
+**Done when:** `pnpm check` and `pnpm test:web` are green. Closes ISC-449, ISC-455, ISC-467 (reopened) and ISC-1236 to ISC-1238, ISC-1240.
+
+## P9.3-T11: Owner's walk through the phase
+
+**The change:** none planned. The owner goes through every Appearance change in `pnpm tauri dev` or a release build. Findings become follow-up tasks above this one, each with its own claim.
+
+**Done when:** the owner closes ISC-1239 and every F19 claim is `[x]`.
+
+## Checks for the phase
+
+- **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
+- **Structure:** `ui-text-tokens` in `check-arch.mjs`; the native-title scan; ISA check.
+- **Speed:** Settings is not on the startup or typing path. Rerun `pnpm perf` startup once at phase end to confirm nothing moved (ISC-4).
