@@ -18,7 +18,7 @@ import {
   resetThemesState,
   watchThemesFolder,
 } from '@/features/themes/store'
-import { resetSettings } from '@/lib/settings'
+import { resetSettings, settings } from '@/lib/settings'
 import type { SettingsCategory } from '@/lib/settingsCategories'
 import { setHost } from '@/platform'
 import {
@@ -317,5 +317,42 @@ describe('ISC-466: Show colors as and Hide contrast warnings are the first rows 
     )
     await flush()
     expect(fileObject()).toMatchObject({ themes: { colorFormat: 'oklch' } })
+  })
+
+  it('ISC-1236: offers Hex, RGB, HSL and OKLCH, and RGB and HSL are written as chosen, not as hex', async () => {
+    await mountScreen('appearance', SELECT_MINE)
+    openThemeSheet()
+    await flush()
+    const trigger = row('themes.colorFormat')?.querySelector<HTMLElement>('[role="combobox"]')
+    if (trigger === null || trigger === undefined) throw new Error('no select')
+    const open = async (): Promise<HTMLElement[]> => {
+      if (document.querySelector('[role="option"]') !== null)
+        return [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+      trigger.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
+      )
+      trigger.click()
+      await flush()
+      return [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+    }
+    expect((await open()).map((one) => one.textContent.trim())).toEqual([
+      'Hex',
+      'RGB',
+      'HSL',
+      'OKLCH',
+    ])
+    for (const [label, value] of [
+      ['RGB', 'rgb'],
+      ['HSL', 'hsl'],
+    ] as const) {
+      const option = (await open()).find((one) => one.textContent.trim() === label)
+      if (option === undefined) throw new Error(`no ${label} option`)
+      option.dispatchEvent(
+        new PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }),
+      )
+      await flush()
+      expect(settings.themes.colorFormat).toBe(value)
+      expect(fileObject()).toMatchObject({ themes: { colorFormat: value } })
+    }
   })
 })

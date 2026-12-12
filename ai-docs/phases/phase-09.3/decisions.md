@@ -158,3 +158,14 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **New theme** moved below the grid (ISC-1231), the intro text lost its button. The inline form, `themeForm`, `openThemeForm` and the scroll watcher were removed; the draft form kept the old data attributes (`data-theme-new-form`, `-new-name`, `-new-from`, `-new-create`, `-new-cancel`, `-new-error`, `-copy-of`, `data-theme-form-kind`), so older probes still find it.
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
+
+### D36: Choices the plan left open (T10)
+
+- **One grammar, in `lib/color.ts`.** `checkThemeColor` sends `rgb`/`hsl` text to `tryParseColor`, which is strict (see the ISA Decisions row for the rules). The plan wrote the allowlist in `themeFile.ts`; keeping the ranges where the value is read means the allowlist, the contrast code, the picker and the swatch cannot disagree. The oklch regex stays in `themeFile.ts` as it was.
+- **Stricter than CSS, on purpose.** CSS clamps `rgb(300 0 0)` and accepts `hsl(200 50 50)`; the allowlist refuses both, because a clamped value would read as a different color here than on the page, and the comma form of hsl needs the percent signs anyway (CSS refuses it without them). Anything refused is still shown with its reason and written nowhere.
+- **Written in the comma form, from the 8-bit channels.** Hue, saturation, lightness and alpha get three decimals, which is what makes every 8-bit color come back exactly (whole numbers do not). A grey has hue 0.
+- **Test order.** The hostile list went into `themeFile.test.ts` first: the accepted cases failed and every hostile one passed against the old code, then the parser and the allowlist were widened.
+- **The real browser is the falsifier for the claim.** A probe over 11,743 generated strings checks `CSS.supports` and canvas pixels for everything the allowlist accepts. jsdom cannot paint, so the "same color on the page" half of ISC-1240 rests on that probe plus the parse-equality tests.
+- **Labels.** The Show colors as options read Hex, RGB, HSL, OKLCH; Hex used to read "Hex (#rrggbb)".
+- **A `SettingsView` bug found on the way.** The Select turned every value but `oklch` into `hex`; RGB and HSL would have been saved as hex. It now looks the value up in `COLOR_FORMATS` and ignores one that is not there.
+- **Test paths.** ISC-1236 is tested in `tests/features/subGroups.test.ts`, ISC-1238 in `themeColors.test.ts` and `themeManage.test.ts`, ISC-1237 in the new `tests/lib/colorFormat.test.ts`; the Test Strategy rows named `tests/features/themes/themeSheet.test.ts`.

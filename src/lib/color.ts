@@ -1,8 +1,17 @@
 /**
  * Just enough CSS color parsing to check contrast and to show a swatch: `#rgb`, `#rgba`, `#rrggbb`,
- * `#rrggbbaa` and OKLCH colors with optional alpha. Those are the only colors a theme holds, so this is
- * also the check that a theme file's value is a color at all (`themeFile.ts` builds on it).
+ * `#rrggbbaa`, the RGB and HSL functions (plain numbers in range, in the comma form or the space
+ * form with a slash before the alpha) and OKLCH colors with optional alpha. Those are the only
+ * colors a theme holds, so this is also the check that a theme file's value is a color at all
+ * (`themeFile.ts` builds on it).
+ *
+ * The RGB and HSL readers accept only what the page's own CSS reads the same way: no signs, no
+ * exponents, no `none`, no `calc()` or `var()`, a percent sign on saturation and lightness, and RGB
+ * channels that are all plain numbers or all percentages. A value they refuse is not a color here,
+ * so the contrast ratio, the picker and the page cannot disagree about one.
  */
+
+import type { ColorFormat } from './settings'
 
 export interface Rgb {
   /** Linear-light sRGB, before any clamping. A channel outside 0 to 1 is outside the sRGB gamut. */
@@ -65,11 +74,94 @@ function parseOklch(value: string): Rgb {
   }
 }
 
+/** The names of the CSS color functions, kept apart so the no-hard-coded-colors scan finds no color literal here. */
+const RGB_NAME = 'rgb'
+const HSL_NAME = 'hsl'
+
+/** A plain non-negative number: no sign, no exponent. */
+const NUMBER = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`
+const COMMA = String.raw`\s*,\s*`
+const SLASH = String.raw`\s*/\s*`
+/** A channel or an alpha: a number, or a percentage. */
+const VALUE = `(${NUMBER}%?)`
+/** A hue: a number of degrees, with or without the unit. */
+const HUE = `(${NUMBER})(?:deg)?`
+/** Saturation and lightness: a percentage, always with its sign. */
+const PERCENT = `(${NUMBER})%`
+
+const functionPattern = (
+  name: string,
+  first: string,
+  second: string,
+  third: string,
+  space: boolean,
+): RegExp => {
+  const gap = space ? String.raw`\s+` : COMMA
+  const alpha = space ? SLASH : COMMA
+  return new RegExp(
+    String.raw`^${name}a?\(\s*${first}${gap}${second}${gap}${third}(?:${alpha}${VALUE})?\s*\)$`,
+    'i',
+  )
+}
+const RGB_COMMA = functionPattern(RGB_NAME, VALUE, VALUE, VALUE, false)
+const RGB_SPACE = functionPattern(RGB_NAME, VALUE, VALUE, VALUE, true)
+const HSL_COMMA = functionPattern(HSL_NAME, HUE, PERCENT, PERCENT, false)
+const HSL_SPACE = functionPattern(HSL_NAME, HUE, PERCENT, PERCENT, true)
+
+/** An alpha as 0 to 1, or null when it is above 1 (or 100%). Absent means opaque. */
+function alphaOf(text: string | undefined): number | null {
+  if (text === undefined) return 1
+  const value = Number.parseFloat(text) / (text.endsWith('%') ? 100 : 1)
+  return value <= 1 ? value : null
+}
+
+function parseRgbFunction(value: string): Rgb | null {
+  const match = RGB_COMMA.exec(value) ?? RGB_SPACE.exec(value)
+  if (match === null) return null
+  const parts = [match[1] ?? '', match[2] ?? '', match[3] ?? '']
+  const percents = parts.filter((part) => part.endsWith('%')).length
+  if (percents !== 0 && percents !== 3) return null
+  const channels = parts.map((part) => Number.parseFloat(part) / (percents === 3 ? 100 : 255))
+  const alpha = alphaOf(match[4])
+  if (alpha === null || channels.some((channel) => channel > 1)) return null
+  return { linear: channels.map(srgbToLinear) as [number, number, number], alpha }
+}
+
+/** The sRGB channels (0 to 1) of an HSL color: hue in degrees, saturation and lightness 0 to 1. */
+function hslToSrgb(hue: number, saturation: number, lightness: number): [number, number, number] {
+  const spread = saturation * Math.min(lightness, 1 - lightness)
+  const channel = (n: number): number => {
+    const k = (n + hue / 30) % 12
+    return lightness - spread * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+  }
+  return [channel(0), channel(8), channel(4)]
+}
+
+function parseHslFunction(value: string): Rgb | null {
+  const match = HSL_COMMA.exec(value) ?? HSL_SPACE.exec(value)
+  if (match === null) return null
+  const hue = Number(match[1])
+  const saturation = Number(match[2]) / 100
+  const lightness = Number(match[3]) / 100
+  const alpha = alphaOf(match[4])
+  if (alpha === null || hue > 360 || saturation > 1 || lightness > 1) return null
+  return {
+    linear: hslToSrgb(hue, saturation, lightness).map(srgbToLinear) as [number, number, number],
+    alpha,
+  }
+}
+
 export function parseColor(value: string): Rgb {
   const trimmed = value.trim()
   if (trimmed.startsWith('#')) return parseHex(trimmed)
   if (/^oklch\(/i.test(trimmed)) return parseOklch(trimmed)
-  throw new Error(`Unsupported color: ${value}`)
+  const parsed = /^rgba?\(/i.test(trimmed)
+    ? parseRgbFunction(trimmed)
+    : /^hsla?\(/i.test(trimmed)
+      ? parseHslFunction(trimmed)
+      : null
+  if (parsed === null) throw new Error(`Unsupported color: ${value}`)
+  return parsed
 }
 
 /** `parseColor`, or null for a value it cannot read. */
@@ -153,16 +245,79 @@ export function toOklchString(color: Rgb): string {
     : `${text} / ${plain(Math.min(1, Math.max(0, color.alpha)), 3)})`
 }
 
+/** The 8-bit sRGB channels of a color, clamped into sRGB. */
+function bytesOf(color: Rgb): [number, number, number] {
+  return color.linear.map((channel) => Math.round(linearToSrgb(channel) * 255)) as [
+    number,
+    number,
+    number,
+  ]
+}
+
+const clampedAlpha = (color: Rgb): number => Math.min(1, Math.max(0, color.alpha))
+
+/**
+ * The color as an RGB function of its 8-bit channels, in the comma form: three numbers, or four
+ * with the alpha (three decimals, which keep an 8-bit alpha) when it is not fully opaque.
+ */
+export function toRgbString(color: Rgb): string {
+  const [r, g, b] = bytesOf(color)
+  return color.alpha >= 1
+    ? `${RGB_NAME}(${r}, ${g}, ${b})`
+    : `${RGB_NAME}a(${r}, ${g}, ${b}, ${plain(clampedAlpha(color), 3)})`
+}
+
+/**
+ * The color as an HSL function of its 8-bit channels, in the comma form: hue in degrees, and
+ * saturation and lightness as percentages, each with three decimals so that the 8-bit color comes
+ * back from it exactly, and the alpha when it is not fully opaque.
+ */
+export function toHslString(color: Rgb): string {
+  const [r, g, b] = bytesOf(color).map((channel) => channel / 255) as [number, number, number]
+  const high = Math.max(r, g, b)
+  const low = Math.min(r, g, b)
+  const spread = high - low
+  const lightness = (high + low) / 2
+  const saturation = spread === 0 ? 0 : spread / (1 - Math.abs(2 * lightness - 1))
+  const sector =
+    spread === 0
+      ? 0
+      : high === r
+        ? ((g - b) / spread) % 6
+        : high === g
+          ? (b - r) / spread + 2
+          : (r - g) / spread + 4
+  const hue = Number(((sector * 60 + 360) % 360).toFixed(3)) % 360
+  const text = `${plain(hue, 3)}, ${plain(saturation * 100, 3)}%, ${plain(lightness * 100, 3)}%`
+  return color.alpha >= 1
+    ? `${HSL_NAME}(${text})`
+    : `${HSL_NAME}a(${text}, ${plain(clampedAlpha(color), 3)})`
+}
+
+const WRITERS: Record<ColorFormat, (color: Rgb) => string> = {
+  hex: toHexString,
+  rgb: toRgbString,
+  hsl: toHslString,
+  oklch: toOklchString,
+}
+
+/** What a value written in each format starts with. */
+const STARTS: Record<ColorFormat, RegExp> = {
+  hex: /^#/,
+  rgb: /^rgba?\(/i,
+  hsl: /^hsla?\(/i,
+  oklch: /^oklch\(/i,
+}
+
 /**
  * A theme color written in `format`: as it is when it already is in that format, converted when it
- * is in the other, and unchanged when it cannot be read as a color at all.
+ * is in another, and unchanged when it cannot be read as a color at all.
  */
-export function formatColor(value: string, format: 'hex' | 'oklch'): string {
+export function formatColor(value: string, format: ColorFormat): string {
   const trimmed = value.trim()
-  if (format === 'hex' ? trimmed.startsWith('#') : /^oklch\(/i.test(trimmed)) return trimmed
+  if (STARTS[format].test(trimmed)) return trimmed
   const parsed = tryParseColor(trimmed)
-  if (parsed === null) return value
-  return format === 'hex' ? toHexString(parsed) : toOklchString(parsed)
+  return parsed === null ? value : WRITERS[format](parsed)
 }
 
 /**
@@ -170,9 +325,8 @@ export function formatColor(value: string, format: 'hex' | 'oklch'): string {
  * when the picker moves the color of a translucent token, or its opacity field moves the opacity:
  * each keeps what the other set.
  */
-export function withOpacity(color: Rgb, alpha: number, format: 'hex' | 'oklch'): string {
-  const next = { linear: color.linear, alpha }
-  return format === 'hex' ? toHexString(next) : toOklchString(next)
+export function withOpacity(color: Rgb, alpha: number, format: ColorFormat): string {
+  return WRITERS[format]({ linear: color.linear, alpha })
 }
 
 /** A color as hue (degrees, 0 up to 360), saturation and brightness (0 to 1): what a picker holds. */

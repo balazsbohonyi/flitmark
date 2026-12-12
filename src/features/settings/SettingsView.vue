@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { type LinksOnRename, settings } from '@/lib/settings'
+import { COLOR_FORMATS, type LinksOnRename, settings } from '@/lib/settings'
 import {
   SETTINGS_CATEGORIES,
   settingsCategoryLabel,
@@ -210,6 +210,12 @@ function headingBefore(spec: SettingRowSpec, at: number): string | null {
 
 function set<K extends SettingKey>(key: K, value: SettingValueMap[K]): void {
   void requestSettingChange(key, value)
+}
+
+/** The Show colors as Select hands back text: a value that is not one of the formats changes nothing. */
+function setColorFormat(value: unknown): void {
+  const format = COLOR_FORMATS.find((one) => one === value)
+  if (format !== undefined) set('themes.colorFormat', format)
 }
 
 function reset(key: SettingKey): void {
@@ -1293,9 +1299,7 @@ function openFile(): void {
         >
           <Select
             :model-value="settings.themes.colorFormat"
-            @update:model-value="
-              (value) => set('themes.colorFormat', value === 'oklch' ? 'oklch' : 'hex')
-            "
+            @update:model-value="setColorFormat"
           >
             <SelectTrigger
               class="w-full"

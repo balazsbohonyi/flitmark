@@ -25,7 +25,7 @@ import {
 import { loadSettings, resetSettingsState } from '@/features/settings/store'
 import { BUILT_IN_IDS } from '@/lib/builtinThemes'
 import { formatColor, parseColor, toHex } from '@/lib/color'
-import { resetSettings, settings } from '@/lib/settings'
+import { COLOR_FORMATS, type ColorFormat, resetSettings, settings } from '@/lib/settings'
 import { parseThemeText } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
 import { THEME_TOKENS } from '@/lib/themeTokens'
@@ -285,14 +285,15 @@ describe('ISC-477: Delete', () => {
 const seen = (value: string): string => toHex(parseColor(value))
 
 /** True when every color of the file is written in this format. */
-function allIn(stem: string, format: 'hex' | 'oklch'): string[] {
+function allIn(stem: string, format: ColorFormat): string[] {
+  const start = { hex: /^#/, rgb: /^rgba?\(/i, hsl: /^hsla?\(/i, oklch: /^oklch\(/i }[format]
   return [...parsed(stem).theme.colors]
-    .filter(([, value]) => (format === 'hex' ? !value.startsWith('#') : !/^oklch\(/i.test(value)))
+    .filter(([, value]) => !start.test(value))
     .map(([token, value]) => `${token}=${value}`)
 }
 
 describe('ISC-491: a made theme holds its colors in the chosen format', () => {
-  it.each(['hex', 'oklch'] as const)('New theme in %s mode, from every palette', async (format) => {
+  it.each(COLOR_FORMATS)('New theme in %s mode, from every palette', async (format) => {
     await start({ [MOCK_SETTINGS_FILE]: `{ "themes": { "colorFormat": "${format}" } }` })
     for (const id of BUILT_IN_IDS) {
       await createTheme(`Made ${id}`, id)
@@ -303,7 +304,7 @@ describe('ISC-491: a made theme holds its colors in the chosen format', () => {
     }
   })
 
-  it.each(['hex', 'oklch'] as const)(
+  it.each(COLOR_FORMATS)(
     'Duplicate in %s mode, of a built-in (oklch sources) and of a file written in hex',
     async (format) => {
       await start({

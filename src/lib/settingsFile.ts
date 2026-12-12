@@ -196,7 +196,7 @@ function checkDiagramFont(value: unknown): Checked<DiagramFont> {
 
 function checkColorFormat(value: unknown): Checked<ColorFormat> {
   const found = COLOR_FORMATS.find((format) => format === value)
-  return found === undefined ? bad('Use "hex" or "oklch".') : good(found)
+  return found === undefined ? bad('Use "hex", "rgb", "hsl" or "oklch".') : good(found)
 }
 
 function checkHeadingScale(value: unknown): Checked<readonly number[]> {

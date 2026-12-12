@@ -134,6 +134,41 @@ describe('parseSettingsText', () => {
 describe('the value rules', () => {
   const check = (key: SettingKey, value: unknown): boolean => SETTING_DEFS[key].check(value).ok
 
+  it('ISC-1236: themes.colorFormat takes hex, rgb, hsl and oklch and refuses the rest', () => {
+    for (const good of ['hex', 'rgb', 'hsl', 'oklch']) {
+      expect(check('themes.colorFormat', good), good).toBe(true)
+    }
+    for (const bad of [
+      'rgba',
+      'hsla',
+      'HEX',
+      'Hex',
+      'oklab',
+      'hwb',
+      '',
+      1,
+      null,
+      undefined,
+      ['hex'],
+    ]) {
+      expect(check('themes.colorFormat', bad), String(bad)).toBe(false)
+    }
+    const refused = SETTING_DEFS['themes.colorFormat'].check('lab')
+    expect(refused.ok).toBe(false)
+    expect(refused.ok ? '' : refused.why).toContain('"rgb"')
+    expect(DEFAULT_SETTINGS.themes.colorFormat).toBe('hex')
+  })
+
+  it('ISC-1236: a settings.json holding each format loads it', () => {
+    for (const format of ['hex', 'rgb', 'hsl', 'oklch']) {
+      const parsed = parseSettingsText(`{"themes": {"colorFormat": "${format}"}}`)
+      expect(parsed.ok, format).toBe(true)
+      if (parsed.ok) expect(parsed.problems, format).toEqual([])
+    }
+    const refused = parseSettingsText('{"themes": {"colorFormat": "rgba"}}')
+    expect(refused.ok && refused.problems.length).toBeGreaterThan(0)
+  })
+
   it('takes a size from 8 to 40 or null (inherit) and refuses text, 400 and NaN (ISC-723)', () => {
     expect(check('fonts.size', null)).toBe(true)
     expect(check('fonts.size', 20)).toBe(true)

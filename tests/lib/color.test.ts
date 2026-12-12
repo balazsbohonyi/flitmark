@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_IDS, BUILT_IN_THEMES, resolveToken } from '@/lib/builtinThemes'
 import {
+  contrast,
   formatColor,
   fromHsv,
   parseColor,
@@ -189,5 +190,60 @@ describe('ISC-497: hue, saturation and brightness', () => {
   it('does not change the color of an out-of-gamut value more than clamping it into sRGB', () => {
     const outside = parseColor('oklch(0.8 0.4 150)')
     expect(toHex(fromHsv(toHsv(outside)))).toBe(toHex(outside))
+  })
+})
+
+describe('ISC-1240: a color in any form is the same color', () => {
+  const FORMS = ['hex', 'rgb', 'hsl', 'oklch'] as const
+  const eight = (value: string): string => toHexString(parseColor(value))
+
+  it.each(['#336699', '#e8c547', '#0a0b0c', '#d0d4dc'])(
+    '%s written in each format has the same 8-bit color, contrast and picker color',
+    (hex) => {
+      const forms = FORMS.map((format) => formatColor(hex, format))
+      for (const form of forms) {
+        expect(eight(form), form).toBe(hex)
+        const here = parseColor(form)
+        const there = parseColor(hex)
+        expect(contrast(here, parseColor('#14171c')), form).toBeCloseTo(
+          contrast(there, parseColor('#14171c')),
+          2,
+        )
+        const picker = toHsv(here)
+        const wanted = toHsv(there)
+        expect(picker.h, form).toBeCloseTo(wanted.h, 0)
+        expect(picker.s, form).toBeCloseTo(wanted.s, 2)
+        expect(picker.v, form).toBeCloseTo(wanted.v, 2)
+      }
+    },
+  )
+
+  it.each(['#33669980', '#e8c54740', '#0a0b0cff'])('%s keeps its alpha in each format', (hex) => {
+    for (const format of FORMS) {
+      const text = formatColor(hex, format)
+      expect(eight(text), text).toBe(hex === '#0a0b0cff' ? '#0a0b0c' : hex)
+      expect(parseColor(text).alpha, text).toBeCloseTo(parseColor(hex).alpha, 2)
+    }
+  })
+
+  it('reads the percentage and the space forms as the same color as the comma form', () => {
+    expect(eight('rgb(20%, 40%, 60%)')).toBe('#336699')
+    expect(eight('rgb(51 102 153 / 100%)')).toBe('#336699')
+    expect(eight('hsl(210 50% 40%)')).toBe('#336699')
+    expect(eight('hsla(210deg, 50%, 40%, 1)')).toBe('#336699')
+  })
+
+  it('refuses what the page would read differently, so it has no color here', () => {
+    for (const bad of [
+      'rgb(1 2 3 0.5)',
+      'rgb(1, 2%, 3)',
+      'rgb(256, 0, 0)',
+      'hsl(10, 20, 30)',
+      'hsl(361, 0%, 0%)',
+      'rgb(var(--x), 1, 2)',
+      'rgb(+1, 2, 3)',
+      'rgb(1e1, 2, 3)',
+    ])
+      expect(tryParseColor(bad), bad).toBeNull()
   })
 })

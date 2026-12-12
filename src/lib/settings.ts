@@ -29,10 +29,10 @@ export type DiagramFont = 'code' | 'body' | 'system'
 export const DIAGRAM_FONTS: readonly DiagramFont[] = ['code', 'body', 'system']
 
 /** How the theme color editor writes and shows a color. */
-export type ColorFormat = 'hex' | 'oklch'
+export type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'oklch'
 
 /** The values, for checking what comes from outside the page. */
-export const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'oklch']
+export const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'rgb', 'hsl', 'oklch']
 
 /**
  * The names the file tree does not show, files and folders alike, until the user changes the list

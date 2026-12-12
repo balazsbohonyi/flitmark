@@ -40,7 +40,9 @@ export type RowControl =
 
 /** The formats the color editor shows a color in; the Sheet's own select reads the same list. */
 export const COLOR_FORMAT_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: 'hex', label: 'Hex (#rrggbb)' },
+  { value: 'hex', label: 'Hex' },
+  { value: 'rgb', label: 'RGB' },
+  { value: 'hsl', label: 'HSL' },
   { value: 'oklch', label: 'OKLCH' },
 ]
 
