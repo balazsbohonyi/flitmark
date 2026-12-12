@@ -51,6 +51,7 @@ import {
   fontPresetSlots,
   presetSlotKey,
 } from '@/features/fontPresets/store'
+import PresetSpecimen from '@/features/settings/PresetSpecimen.vue'
 import {
   applyDensity,
   type FontDensity,
@@ -541,7 +542,7 @@ async function confirmDelete(): Promise<void> {
           >
             <span
               v-if="preset.builtIn"
-              class="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+              class="rounded-sm bg-muted px-1.5 py-0.5 text-micro font-medium text-muted-foreground"
               data-font-preset-builtin
             >
               Built-in
@@ -619,41 +620,7 @@ async function confirmDelete(): Promise<void> {
             </DropdownMenu>
           </div>
         </div>
-        <div
-          class="mt-2 flex flex-1 flex-col rounded-md border border-border bg-background p-2.5 text-foreground"
-          data-font-preset-specimen
-        >
-          <div
-            class="truncate text-base leading-snug font-semibold text-syntax-heading"
-            :style="{ fontFamily: preset.heading.stack }"
-            data-font-preset-heading
-          >
-            Markdown Notes
-          </div>
-          <p
-            class="mt-1 text-sm leading-relaxed text-foreground"
-            :style="{ fontFamily: preset.body.stack }"
-            data-font-preset-body
-          >
-            Clear prose with
-            <code
-              class="rounded-sm border border-syntax-code-border bg-syntax-code-background px-0.5 text-syntax-code"
-              :style="{
-                fontFamily: preset.code.stack,
-                fontSize: `${String(preset.inlineCodeScale)}em`,
-              }"
-              data-font-preset-inline-code
-              >inline()</code
-            >
-            code.
-          </p>
-          <pre
-            class="mt-2 overflow-hidden rounded-sm border border-syntax-code-border bg-syntax-code-background px-2 py-1.5 text-xs leading-snug text-syntax-code"
-            :style="{ fontFamily: preset.code.stack }"
-            data-font-preset-code-block
-          ><code>const sum = (a, b) => a + b
-return sum(1, 2) !== 0</code></pre>
-        </div>
+        <PresetSpecimen :preset="preset" />
         <div
           class="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground"
           data-font-preset-meta

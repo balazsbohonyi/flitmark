@@ -1203,7 +1203,7 @@ function openFile(): void {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="w-[4.5rem]"
+                class="min-w-[4.5rem]"
                 :disabled="!settingsHaveAny"
                 aria-label="Reset all settings"
                 data-reset-all-settings
@@ -1215,7 +1215,7 @@ function openFile(): void {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="w-[10.25rem]"
+                class="min-w-[10.25rem]"
                 data-open-settings-file
                 @click="openFile"
               >
@@ -1237,7 +1237,7 @@ function openFile(): void {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="w-[4.5rem]"
+                class="min-w-[4.5rem]"
                 :disabled="!shortcutsHaveAny"
                 aria-label="Reset all shortcuts"
                 data-reset-all-shortcuts
@@ -1249,7 +1249,7 @@ function openFile(): void {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="w-[10.25rem]"
+                class="min-w-[10.25rem]"
                 data-open-keybindings-file
                 @click="openKeybindingsFile"
               >
@@ -1271,7 +1271,7 @@ function openFile(): void {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="w-[10.25rem]"
+                class="min-w-[10.25rem]"
                 data-open-themes-folder
                 @click="openThemesFolder"
               >
@@ -1293,7 +1293,7 @@ function openFile(): void {
                 type="button"
                 variant="outline"
                 size="sm"
-                class="w-[10.25rem]"
+                class="min-w-[10.25rem]"
                 data-open-font-presets-folder
                 @click="openFontPresetsFolder"
               >

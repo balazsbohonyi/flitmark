@@ -1841,7 +1841,7 @@ describe('ISC-734: Open font presets folder on Advanced', () => {
     const presetsBtn = document.querySelector<HTMLButtonElement>('[data-open-font-presets-folder]')
     expect(themesBtn).not.toBeNull()
     expect(presetsBtn).not.toBeNull()
-    expect(presetsBtn?.className).toContain('w-[10.25rem]')
+    expect(presetsBtn?.className).toContain('min-w-[10.25rem]')
     await click(presetsBtn)
     expect(host.openedFolders).toContain('/mock-data/font-presets')
   })

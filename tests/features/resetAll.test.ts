@@ -162,7 +162,7 @@ describe('ISC-433: Reset all is on the Advanced page, in the row of its file', (
     expect(follows(shortcutsButton(), openKeys)).toBe(true)
     // jsdom has no layout, so the width is pinned by its class; the drawn widths are measured in the real window.
     const width = (el: Element | null): string | undefined =>
-      el?.className.split(/\s+/).find((name) => /^w-(\d|\[)/.test(name))
+      el?.className.split(/\s+/).find((name) => /^(?:min-)?w-(\d|\[)/.test(name))
     expect(width(settingsButton())).toBeDefined()
     expect(width(settingsButton())).toBe(width(shortcutsButton()))
     expect(width(openSettings)).toBeDefined()

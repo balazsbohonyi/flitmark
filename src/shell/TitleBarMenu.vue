@@ -60,7 +60,7 @@ function closed(event: Event): void {
     <DropdownMenuContent
       align="start"
       :side-offset="0"
-      class="min-w-64"
+      class="w-max min-w-64"
       @close-auto-focus="closed"
     >
       <template

@@ -173,11 +173,11 @@ describe('ISC-457: Open themes folder', () => {
 
 describe('ISC-487: the three file buttons of the Advanced page', () => {
   const widthOf = (selector: string): string | undefined =>
-    document.querySelector(selector)?.className.match(/\bw-\[[^\]]+\]/)?.[0]
+    document.querySelector(selector)?.className.match(/\bmin-w-\[[^\]]+\]/)?.[0]
   const cellOf = (selector: string): HTMLElement | null | undefined =>
     document.querySelector(selector)?.parentElement
 
-  it('are one width and sit at the right of their column', async () => {
+  it('share a minimum width (so they grow with the UI font size, not clip) and sit at the right of their column', async () => {
     await mountScreen('advanced')
     const buttons = [
       '[data-open-settings-file]',
@@ -185,7 +185,7 @@ describe('ISC-487: the three file buttons of the Advanced page', () => {
       '[data-open-themes-folder]',
     ]
     const widths = buttons.map(widthOf)
-    expect(widths[0]).toBe('w-[10.25rem]')
+    expect(widths[0]).toBe('min-w-[10.25rem]')
     expect(new Set(widths).size).toBe(1)
     // Each button's own row is a flex line pushed to the right edge.
     for (const selector of buttons)

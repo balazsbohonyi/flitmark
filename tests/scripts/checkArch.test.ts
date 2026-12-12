@@ -220,6 +220,57 @@ const cases: RuleCase[] = [
     },
   },
   {
+    // ISC-1197: chrome text is a size of the UI type scale; only document surfaces use fixed sizes.
+    rule: 'ui-text-tokens',
+    clean: {
+      // The scale itself is declared in src/styles/tokens.css.
+      // Custom properties are not font-size declarations, the base size included.
+      'src/styles/tokens.css':
+        ':root { --ui-font-size: 13px; --text-chrome: 13px; } @theme { --text-xs: calc(var(--ui-font-size) * 12 / 13); }\n',
+      // Named sizes, a ratio of the UI size, and a size that follows its parent.
+      'src/App.vue':
+        '<template><p class="text-xs text-chrome text-micro text-compact" :style="{ fontSize: \'calc(var(--ui-font-size) * 15 / 13)\' }" /></template>\n<style>\n.a { font-size: 0.9em; }\n</style>\n',
+      // The document surfaces: the editor, and the preset preview.
+      'src/editor/theme.ts':
+        "export const t = { fontSize: '16px', '.a': { fontSize: '0.75rem' } }\n",
+      'src/features/settings/PresetSpecimen.vue':
+        '<template><p :style="{ fontSize: \'14px\' }" class="text-[11px]" /></template>\n',
+      // A size written in a comment or in prose is not a size.
+      'src/features/note.ts':
+        '// was font-size: 13px, and text-[11px] before the scale\nexport const x = 1\n',
+    },
+    planted: {
+      'a Tailwind text-[Npx]': {
+        'src/features/a.vue': '<template><span class="px-1 text-[11px]" /></template>\n',
+      },
+      'a Tailwind text-[Nrem]': {
+        'src/components/ui/button/index.ts': "export const c = 'h-7 px-2.5 text-[0.8rem]'\n",
+      },
+      'font-size in px in a style block': {
+        'src/features/a.vue':
+          '<template><p /></template>\n<style>\np { font-size: 13px; }\n</style>\n',
+      },
+      'font-size in rem in a CSS file': { 'src/shell/a.css': '.a { font-size: 0.875rem; }\n' },
+      'a fixed size as the fallback of a variable': {
+        'src/shell/a.css': '.a { font-size: var(--x, 14px); }\n',
+      },
+      'fontSize in px in a style object': {
+        'src/features/a.vue': '<template><p :style="{ fontSize: \'16px\' }" /></template>\n',
+      },
+      'fontSize in rem in a TypeScript style': {
+        'src/features/outline/layout.ts': "export const s = { fontSize: '0.9375rem' }\n",
+      },
+      'a fixed font-size in a stylesheet under src/styles': {
+        'src/styles/panel.css': '.panel { font-size: 13px; }\n',
+      },
+      'a fixed size next to a document surface': {
+        'src/editor/theme.ts': "export const t = { fontSize: '16px' }\n",
+        'src/features/settings/FontPresetCards.vue':
+          '<template><p class="text-[11px]" /></template>\n',
+      },
+    },
+  },
+  {
     rule: 'no-unsafe-html',
     clean: {
       'src/editor/a.ts': 'export const f = (el: Element, t: string) => { el.textContent = t }\n',
