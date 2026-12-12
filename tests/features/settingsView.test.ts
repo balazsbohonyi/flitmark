@@ -1975,7 +1975,7 @@ describe('ISC-1220: searching for the theme shows the theme cards', () => {
       await mountScreen('editor')
       await find(text)
       expect(cards(), text).not.toBeNull()
-      expect(ids()).toEqual(['dark', 'light', 'sepia', 'monochrome', 'onyx', 'system'])
+      expect(ids()).toEqual(['system', 'dark', 'light', 'onyx', 'sepia', 'monochrome'])
       // Above the rows the search found, and the Theme row is not one of them.
       expect(page().querySelector('[data-setting-row="theme"]')).toBeNull()
       const firstRow = page().querySelector('[data-setting-row]')

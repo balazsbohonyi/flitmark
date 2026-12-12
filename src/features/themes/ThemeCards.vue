@@ -23,15 +23,16 @@ import {
 import { Input } from '@/components/ui/input'
 import { requestSettingChange } from '@/features/settings/store'
 import ThemeCardArt from './ThemeCardArt.vue'
-import { BUILT_IN_IDS, BUILT_IN_THEMES } from '@/lib/builtinThemes'
+import { BUILT_IN_THEMES, type BuiltInId } from '@/lib/builtinThemes'
 import { settings } from '@/lib/settings'
 import { effectiveTokens, slotKey, SYSTEM_THEME } from '@/lib/themes'
 import { deleteTheme, editTheme, openThemesFolder, renameTheme, startThemeDraft } from './customize'
 import { themeDraft, themeSlots } from './store'
 
 /**
- * Every theme there is, as a grid of cards: the built-in ones first, then the user's own by name. A
- * card draws a small app in the theme's colors (`ThemeCardArt`) over a footer with its name. A click
+ * Every theme there is, as a grid of cards: System first, then the built-in ones (Dark, Light, Onyx,
+ * Sepia, Monochrome), then the user's own by name. A card draws a small app in the theme's colors
+ * (`ThemeCardArt`) over a footer with its name and five swatches of its palette. A click
  * or Enter on the picture uses the theme. A built-in or System card has a copy icon to Duplicate it;
  * a card of the user's has a menu: Edit colors, Duplicate, Rename, Delete and Show in folder. New theme
  * and Duplicate open the theme Sheet as a draft, so a click on a card does nothing while one is
@@ -55,27 +56,59 @@ interface Row {
   readonly light: ReadonlyMap<string, string> | null
 }
 
+/** The built-in themes in the order the cards show them, after System. */
+const CARD_ORDER = [
+  'dark',
+  'light',
+  'onyx',
+  'sepia',
+  'monochrome',
+] as const satisfies readonly BuiltInId[]
+
+/** The colors a footer swatch shows, in order; System shows the first three of Light and then of Dark. */
+const SWATCH_TOKENS = ['background', 'card', 'foreground', 'primary', 'accent'] as const
+const SYSTEM_SWATCH_TOKENS = ['background', 'foreground', 'primary'] as const
+
+/** The swatches of a row: its own five, or three of Light and three of Dark for System. */
+function swatchesOf(row: Row): { readonly token: string; readonly color: string }[] {
+  const pick = (
+    colors: ReadonlyMap<string, string> | null,
+    tokens: readonly string[],
+  ): { token: string; color: string }[] =>
+    colors === null
+      ? []
+      : tokens.flatMap((token) => {
+          const color = colors.get(token)
+          return color === undefined ? [] : [{ token, color }]
+        })
+  return row.kind === 'system'
+    ? [...pick(row.light, SYSTEM_SWATCH_TOKENS), ...pick(row.colors, SYSTEM_SWATCH_TOKENS)]
+    : pick(row.colors, SWATCH_TOKENS)
+}
+
 const tokensOf = (palette: keyof typeof BUILT_IN_THEMES): Map<string, string> =>
   effectiveTokens({ palette, overrides: new Map() })
 
 const rows = computed<readonly Row[]>(() => {
-  const list: Row[] = BUILT_IN_IDS.map((id) => ({
-    id,
-    label: BUILT_IN_THEMES[id].label,
-    kind: 'builtin' as const,
-    problem: null,
-    colors: tokensOf(id),
-    light: null,
-  }))
-  list.push({
-    id: SYSTEM_THEME,
-    label: 'System',
-    kind: 'system',
-    problem: null,
-    // System follows the operating system: Light on the left of the card and Dark on the right.
-    colors: tokensOf('dark'),
-    light: tokensOf('light'),
-  })
+  const list: Row[] = [
+    {
+      id: SYSTEM_THEME,
+      label: 'System',
+      kind: 'system',
+      problem: null,
+      // System follows the operating system: Light on the left of the card and Dark on the right.
+      colors: tokensOf('dark'),
+      light: tokensOf('light'),
+    },
+    ...CARD_ORDER.map((id) => ({
+      id,
+      label: BUILT_IN_THEMES[id].label,
+      kind: 'builtin' as const,
+      problem: null,
+      colors: tokensOf(id),
+      light: null,
+    })),
+  ]
   const own: Row[] = []
   for (const slot of themeSlots.value) {
     if (slot.ok) {
@@ -239,7 +272,7 @@ const select = (row: Row): void => {
     </p>
 
     <div
-      class="mt-3 grid grid-cols-1 gap-3 @[20rem]:grid-cols-2 @[34rem]:grid-cols-3"
+      class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),20rem))] justify-start gap-6 p-2"
       role="radiogroup"
       aria-label="Themes"
       data-theme-grid
@@ -247,8 +280,8 @@ const select = (row: Row): void => {
       <div
         v-for="row in rows"
         :key="row.id"
-        class="relative flex flex-col overflow-hidden rounded-lg border bg-card text-card-foreground"
-        :class="inUse(row) ? 'border-ring ring-2 ring-ring' : 'border-border'"
+        class="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
+        :class="inUse(row) ? 'outline-2 outline-offset-4 outline-ring' : undefined"
         :data-theme-item="row.id"
         :data-theme-in-use="inUse(row) ? 'true' : undefined"
         :data-theme-kind="row.kind"
@@ -305,14 +338,32 @@ const select = (row: Row): void => {
                 {{ renameError }}
               </p>
             </template>
-            <span
+            <div
               v-else
-              class="block truncate text-chrome font-medium text-foreground"
-              data-theme-name
-              @click="row.kind !== 'broken' && select(row)"
+              class="flex min-w-0 items-center gap-2"
             >
-              {{ row.label }}
-            </span>
+              <span
+                class="min-w-0 truncate text-chrome font-medium text-foreground"
+                data-theme-name
+                @click="row.kind !== 'broken' && select(row)"
+              >
+                {{ row.label }}
+              </span>
+              <span
+                v-if="row.kind !== 'broken'"
+                class="flex shrink-0 items-center gap-1"
+                aria-hidden="true"
+                data-theme-swatches
+              >
+                <span
+                  v-for="(swatch, at) in swatchesOf(row)"
+                  :key="at"
+                  class="size-3 rounded-[3px] border border-border"
+                  :style="{ backgroundColor: swatch.color }"
+                  :data-theme-swatch="swatch.token"
+                />
+              </span>
+            </div>
           </div>
           <HoverHint
             v-if="row.kind === 'builtin' || row.kind === 'system'"

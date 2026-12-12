@@ -90,7 +90,7 @@ describe('the theme cards', () => {
     await mountScreen('appearance', {
       [themeFile('mine')]: '{ "name": "Mine", "colors": {} }',
     })
-    expect(cardIds()).toEqual(['dark', 'light', 'sepia', 'monochrome', 'onyx', 'system', 'mine'])
+    expect(cardIds()).toEqual(['system', 'dark', 'light', 'onyx', 'sepia', 'monochrome', 'mine'])
     // There is no Theme row and no select: the cards are the only way to pick one here.
     expect(document.querySelector('[data-setting-row="theme"]')).toBeNull()
     expect(document.querySelector('[data-theme-list] [role="combobox"]')).toBeNull()

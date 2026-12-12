@@ -380,7 +380,7 @@ describe('ISC-486: a copy takes the name it is given', () => {
   })
 
   it('copies the theme in force when none is named, and a built-in under the name given', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     expect((await copyTheme(undefined, 'Night')).ok).toBe(true)
     expect(parsed('Night').theme.base).toBe('dark')
     expect((await copyTheme('sepia', 'Warm')).ok).toBe(true)

@@ -704,12 +704,12 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     await flush()
   }
 
-  it('opens a theme list from the command, with Dark marked as in use and selected', async () => {
+  it('opens a theme list from the command, with System marked as in use and selected', async () => {
     await start()
     await openThemes()
     expect(paletteMode.value).toBe('themes')
-    expect(rowsText()).toEqual(['Dark In use', 'Light', 'Sepia', 'Monochrome', 'Onyx', 'System'])
-    expect(selectedText()).toBe('Dark In use')
+    expect(rowsText()).toEqual(['Dark', 'Light', 'Sepia', 'Monochrome', 'Onyx', 'System In use'])
+    expect(selectedText()).toBe('System In use')
     expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
       'Switch theme',
     )
@@ -726,15 +726,15 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     await loadThemes()
     await openThemes()
     expect(rowsText()).toEqual([
-      'Dark In use',
+      'Dark',
       'Light',
       'Sepia',
       'Monochrome',
       'Onyx',
-      'System',
+      'System In use',
       'Mine',
     ])
-    for (let step = 0; step < 6; step++) press({ key: 'ArrowDown' })
+    press({ key: 'ArrowDown' })
     await flush()
     expect(selectedText()).toBe('Mine')
     press({ key: 'Enter' })
@@ -746,17 +746,17 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     expect(document.documentElement.style.getPropertyValue('--background')).toBe('#123456')
   })
 
-  it('choosing a theme closes the list; Dark is already the setting, so the file stays', async () => {
+  it('choosing a theme closes the list; System is already the setting, so the file stays', async () => {
     await start()
     await openThemes()
     press({ key: 'Enter' })
     await flush()
     expect(paletteMode.value).toBeNull()
-    expect(settings.theme).toBe('dark')
+    expect(settings.theme).toBe('system')
     expect(fileText()).toBeUndefined()
   })
 
-  it('choosing a theme writes it: from a file that holds another value, Dark takes the key out', async () => {
+  it('choosing a theme writes it: from a file that holds another value, System takes the key out', async () => {
     await start()
     const { changeSettingFromCommand } = await import('@/features/settings/quick')
     await changeSettingFromCommand('theme', 'light')
@@ -767,13 +767,13 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     await openThemes()
     expect(rowsText()).toEqual(['Dark', 'Light In use', 'Sepia', 'Monochrome', 'Onyx', 'System'])
     expect(selectedText()).toBe('Light In use')
-    press({ key: 'ArrowUp' })
+    for (let step = 0; step < 4; step++) press({ key: 'ArrowDown' })
     await flush()
-    expect(selectedText()).toBe('Dark')
+    expect(selectedText()).toBe('System')
     press({ key: 'Enter' })
     await flush()
     expect(paletteMode.value).toBeNull()
-    expect(settings.theme).toBe('dark')
+    expect(settings.theme).toBe('system')
     expect(parseJsonc(fileText() ?? '{}')).toEqual({})
   })
 
@@ -824,7 +824,7 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     await start()
     await openThemes()
     await type('da')
-    expect(rowsText()).toEqual(['Dark In use'])
+    expect(rowsText()).toEqual(['Dark'])
     await type('zzz')
     expect(rowsText()).toEqual([])
     expect(document.querySelector('[data-palette-summary]')?.textContent).toContain(
@@ -849,7 +849,7 @@ describe('Mod+T opens and closes the theme list (ISC-912, ISC-913)', () => {
     await flush()
     expect(event.defaultPrevented).toBe(true)
     expect(paletteMode.value).toBe('themes')
-    expect(selectedText()).toBe('Dark In use')
+    expect(selectedText()).toBe('System In use')
   })
 
   it('closes the list on a second press and gives focus back', async () => {

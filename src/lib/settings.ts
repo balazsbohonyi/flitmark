@@ -219,7 +219,7 @@ export interface Settings {
 
 /** The values a fresh install has, and what a removed key goes back to. */
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
-  theme: 'dark',
+  theme: 'system',
   fonts: {
     preset: DEFAULT_FONT_PRESET,
     density: DEFAULT_FONT_DENSITY,

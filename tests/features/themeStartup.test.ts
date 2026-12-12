@@ -94,7 +94,7 @@ describe('ISC-458: the theme is on the page before the window is shown', () => {
     ).toEqual({ theme: 'light', dark: false, background: '#123456' })
   })
 
-  it('shows Dark when nothing is saved', async () => {
-    expect(await shownWith({})).toMatchObject({ theme: 'dark', dark: true })
+  it('shows System, which is Light with an OS that does not ask for Dark, when nothing is saved', async () => {
+    expect(await shownWith({})).toMatchObject({ theme: 'light', dark: false })
   })
 })

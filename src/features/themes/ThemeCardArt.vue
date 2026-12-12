@@ -77,13 +77,19 @@ const SIDEBAR_BARS = ['70%', '55%', '62%', '48%'] as const
           data-art="tabstrip"
         >
           <span
-            class="flex h-full w-[26%] items-center justify-center rounded-t-[2px]"
+            class="relative flex h-full w-[26%] items-center justify-center rounded-t-[2px]"
             :style="fill('tab-active')"
             data-art="tab-active"
           >
             <span
-              class="h-[22%] w-[60%] rounded-full opacity-80"
+              class="mr-[22%] h-[22%] w-[42%] rounded-full opacity-80"
               :style="fill('tab-active-foreground')"
+            />
+            <!-- The dot the real tab shows for unsaved changes, in the color the theme gives it. -->
+            <span
+              class="absolute top-1/2 right-[14%] aspect-square h-[32%] min-h-[3px] -translate-y-1/2 rounded-full"
+              :style="fill('primary')"
+              data-art="tab-dirty"
             />
           </span>
           <span

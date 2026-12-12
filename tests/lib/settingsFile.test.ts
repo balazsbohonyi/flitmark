@@ -42,7 +42,7 @@ describe('the key table', () => {
     expect(DEFAULT_SETTINGS.images.pasteFolder).toBe('assets')
     expect(DEFAULT_SETTINGS.links.onRename).toBe('never')
     expect([DEFAULT_SETTINGS.recent.files, DEFAULT_SETTINGS.recent.folders]).toEqual([10, 5])
-    expect(DEFAULT_SETTINGS.theme).toBe('dark')
+    expect(DEFAULT_SETTINGS.theme).toBe('system')
     expect(DEFAULT_SETTINGS.devtools).toBe(false)
     expect(BUILT_IN_EXCLUDED_FOLDERS).toHaveLength(21)
   })

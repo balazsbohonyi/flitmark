@@ -169,15 +169,15 @@ const paintOf = (el: Element | null | undefined): string =>
   (el as HTMLElement | null)?.style.backgroundColor ?? ''
 
 describe('ISC-478 and ISC-1215: a card for every theme', () => {
-  it('shows the built-ins and System, then the user themes A to Z with case ignored', async () => {
+  it('shows System first, then Dark, Light, Onyx, Sepia and Monochrome, then the user themes A to Z with case ignored', async () => {
     await mountScreen(TWO)
     expect(ids()).toEqual([
+      'system',
       'dark',
       'light',
+      'onyx',
       'sepia',
       'monochrome',
-      'onyx',
-      'system',
       'alpha',
       'Zed',
     ])
@@ -195,12 +195,15 @@ describe('ISC-478 and ISC-1215: a card for every theme', () => {
     expect(ids().slice(6)).toEqual(['b2', 'c3', 'a1'])
   })
 
-  it('is a wrapping grid of three to a row at a desktop width, with no select, table or "In use"', async () => {
+  it('is a wrapping grid of cards at most 20rem wide with room for the outline, and no select, table or "In use"', async () => {
     await mountScreen(TWO)
     const grid = document.querySelector<HTMLElement>('[data-theme-grid]')
-    expect(grid?.className).toContain('grid-cols-1')
-    expect(grid?.className).toContain('@[20rem]:grid-cols-2')
-    expect(grid?.className).toContain('@[34rem]:grid-cols-3')
+    // A card is 13rem to 20rem wide (about 30% under the 463px a full pane gave before), however many fit.
+    expect(grid?.className).toContain('grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),20rem))]')
+    // The outline sits 4px off its card and is 2px thick: the gaps (1.5rem) and the grid's own padding
+    // (0.5rem) are both wider than that, so nothing around it clips or touches it.
+    expect(grid?.className).toContain('gap-6')
+    expect(grid?.className).toContain('p-2')
     expect(grid?.closest('[data-theme-list]')?.className).toContain('@container')
     expect(grid?.children).toHaveLength(8)
     // The Theme row, its select, the list as a table of rows and the green label are all gone.
@@ -229,6 +232,7 @@ describe('ISC-1216: a card draws a small app and holds no text', () => {
     ['sidebar-selected', 'sidebar-accent'],
     ['tabstrip', 'tabstrip'],
     ['tab-active', 'tab-active'],
+    ['tab-dirty', 'primary'],
     ['heading', 'syntax-heading'],
     ['code', 'syntax-code-background'],
     ['accent', 'primary'],
@@ -304,12 +308,19 @@ describe('ISC-1217: the System card is Light beside Dark', () => {
 
 describe('ISC-1218: a click or Enter on a card uses the theme, and only it has the thick outline', () => {
   const outlined = (): string[] =>
-    ids().filter((id) => card(id).className.split(' ').includes('ring-2'))
+    ids().filter((id) => card(id).className.split(' ').includes('outline-2'))
   const checked = (): string[] =>
     ids().filter(
       (id) =>
         card(id).querySelector('[data-theme-select]')?.getAttribute('aria-checked') === 'true',
     )
+
+  it('has System in use, and nothing else outlined, when no theme is saved', async () => {
+    await mountScreen({ [themeFile('Zed')]: LIGHT_ONE })
+    expect(settings.theme).toBe('system')
+    expect(outlined()).toEqual(['system'])
+    expect(checked()).toEqual(['system'])
+  })
 
   it('writes the id on a click, switches the app and moves the outline', async () => {
     await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
@@ -342,13 +353,14 @@ describe('ISC-1218: a click or Enter on a card uses the theme, and only it has t
     expect(outlined()).toEqual(['sepia'])
   })
 
-  it('also uses the theme from a click on its name, and says the thick outline is the ring color', async () => {
+  it('also uses the theme from a click on its name, and says the outline is the ring color, 4px off the card', async () => {
     await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     await press(card('onyx').querySelector('[data-theme-name]'))
     expect(settings.theme).toBe('onyx')
-    expect(card('onyx').className).toContain('ring-ring')
-    expect(card('onyx').className).toContain('border-ring')
-    expect(card('dark').className).not.toContain('ring-ring')
+    expect(card('onyx').className).toContain('outline-ring')
+    expect(card('onyx').className).toContain('outline-offset-4')
+    expect(card('dark').className).not.toContain('outline-ring')
+    expect(card('dark').className).not.toContain('outline-offset-4')
   })
 
   it('keeps System as a card whose id is "system"', async () => {
@@ -374,12 +386,12 @@ describe('ISC-1219: the footer of a card', () => {
     await mountScreen(TWO)
     const names = ids().map((id) => card(id).querySelector('[data-theme-name]')?.textContent.trim())
     expect(names).toEqual([
+      'System',
       'Dark',
       'Light',
+      'Onyx',
       'Sepia',
       'Monochrome',
-      'Onyx',
-      'System',
       'alpha',
       'Zed',
     ])
@@ -441,6 +453,74 @@ describe('ISC-1219: the footer of a card', () => {
     expect(trigger?.className).toContain('aria-expanded:bg-transparent')
     expect(trigger?.className).not.toContain('aria-expanded:bg-muted')
     expect(trigger?.className).not.toMatch(/\bborder-border\b|\bbg-background\b|\bbg-primary\b/)
+  })
+})
+
+describe('ISC-1245 and ISC-1246: the dirty dot and the swatches', () => {
+  const swatches = (id: string): { token: string; paint: string }[] =>
+    [...card(id).querySelectorAll<HTMLElement>('[data-theme-swatch]')].map((swatch) => ({
+      token: swatch.dataset.themeSwatch ?? '',
+      paint: swatch.style.backgroundColor,
+    }))
+  const FIVE = ['background', 'card', 'foreground', 'primary', 'accent'] as const
+  const THREE = ['background', 'foreground', 'primary'] as const
+
+  it('draws the dot the real tab shows, once, on the active tab only, in primary', async () => {
+    await mountScreen(TWO)
+    for (const id of ['dark', 'light', 'onyx', 'sepia', 'monochrome', 'system', 'Zed']) {
+      // The System card is two pictures, one dot on each.
+      const dots = card(id).querySelectorAll('[data-art="tab-dirty"]')
+      expect(dots.length, id).toBe(id === 'system' ? 2 : 1)
+      for (const dot of dots) {
+        expect(dot.closest('[data-art="tab-active"]'), id).not.toBeNull()
+        expect(dot.className, id).toContain('rounded-full')
+      }
+    }
+    const art = card('dark').querySelector<HTMLElement>('[data-theme-art]')
+    const primary = effectiveTokens({ palette: 'dark', overrides: new Map() }).get('primary')
+    expect(paintOf(art?.querySelector('[data-art="tab-dirty"]'))).toBe(asStyle(primary))
+    // Not painted like the label bar next to it, or like the tab it sits on.
+    expect(paintOf(art?.querySelector('[data-art="tab-dirty"]'))).not.toBe(
+      paintOf(art?.querySelector('[data-art="tab-active"]')),
+    )
+  })
+
+  it.each(['dark', 'light', 'onyx', 'sepia', 'monochrome'] as const)(
+    'shows five swatches of %s after its name: background, card, foreground, primary, accent',
+    async (id) => {
+      await mountScreen(TWO)
+      const tokens = effectiveTokens({ palette: id, overrides: new Map() })
+      expect(swatches(id)).toEqual(
+        FIVE.map((token) => ({ token, paint: asStyle(tokens.get(token)) })),
+      )
+      const footer = card(id).querySelector('[data-theme-name]')?.parentElement
+      expect(footer?.querySelector('[data-theme-swatches]')).not.toBeNull()
+      // The name comes first, the squares after it, and they are for the eye only.
+      expect(footer?.firstElementChild?.matches('[data-theme-name]')).toBe(true)
+      expect(card(id).querySelector('[data-theme-swatches]')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      )
+      expect(card(id).querySelector('[data-theme-swatches] [title]')).toBeNull()
+    },
+  )
+
+  it('shows three swatches of Light, then three of Dark, on the System card', async () => {
+    await mountScreen(TWO)
+    const light = effectiveTokens({ palette: 'light', overrides: new Map() })
+    const dark = effectiveTokens({ palette: 'dark', overrides: new Map() })
+    expect(swatches('system')).toEqual([
+      ...THREE.map((token) => ({ token, paint: asStyle(light.get(token)) })),
+      ...THREE.map((token) => ({ token, paint: asStyle(dark.get(token)) })),
+    ])
+  })
+
+  it("shows a user theme's own colors, and a file that cannot be read has none", async () => {
+    await mountScreen({ ...TWO, [themeFile('Broken')]: '{ nope' })
+    expect(swatches('Zed').find((one) => one.token === 'background')?.paint).toBe(
+      asStyle('#abcdef'),
+    )
+    expect(swatches('Zed')).toHaveLength(5)
+    expect(swatches('Broken')).toEqual([])
   })
 })
 

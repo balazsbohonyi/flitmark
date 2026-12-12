@@ -98,10 +98,16 @@ const savedSettings = (): unknown => {
 }
 
 describe('the built-in themes', () => {
-  it('start on Dark with nothing in the folder and nothing said', async () => {
+  it('start on System, which follows the OS, with nothing in the folder and nothing said', async () => {
+    const media = stubSystemAppearance(true)
     await start()
+    stops.push(watchSystemAppearance())
+    applyCurrentTheme()
+    expect(settings.theme).toBe('system')
     expect(root().dataset.theme).toBe('dark')
     expect(root().classList.contains('dark')).toBe(true)
+    media.set(false)
+    expect(root().dataset.theme).toBe('light')
     expect(themeProblem.value).toBeNull()
     expect(toasts.all).toEqual([])
   })
@@ -335,7 +341,7 @@ describe('ISC-453: Customize', () => {
   }
 
   it('copies Dark into "Dark copy", selects it, and writes a literal color for every token', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     const before = new Set(host.files.paths())
     expect(await customizeTheme()).toBe('Dark copy')
     expect(settings.theme).toBe('Dark copy')
@@ -398,22 +404,40 @@ describe('ISC-453: Customize', () => {
     expect(copy.ok && copy.theme.colors.size).toBe(THEME_TOKENS.length)
   })
 
+  it('copies System as it looks now: "System copy", on Dark or Light as the OS is', async () => {
+    const media = stubSystemAppearance(true)
+    await start()
+    stops.push(watchSystemAppearance())
+    applyCurrentTheme()
+    expect(settings.theme).toBe('system')
+    expect(await customizeTheme()).toBe('System copy')
+    const parsed = made('System copy')
+    expect(parsed.ok && parsed.theme.base).toBe('dark')
+    media.set(false)
+    await start()
+    stops.push(watchSystemAppearance())
+    applyCurrentTheme()
+    expect(await customizeTheme()).toBe('System copy')
+    const next = made('System copy')
+    expect(next.ok && next.theme.base).toBe('light')
+  })
+
   it('never replaces a file: a name taken in any case moves to the next', async () => {
     const taken = '{ "colors": { "background": "#010101" } }'
-    await start({ [themeFile('dark COPY')]: taken })
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }', [themeFile('dark COPY')]: taken })
     expect(await customizeTheme()).toBe('Dark copy 2')
     expect(host.files.read(themeFile('dark COPY'))).toBe(taken)
   })
 
   it('moves on when a file with the name appears after the folder was read', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     host.files.write(themeFile('Dark copy'), '{ "colors": {} }')
     expect(await customizeTheme()).toBe('Dark copy 2')
     expect(host.files.read(themeFile('Dark copy'))).toBe('{ "colors": {} }')
   })
 
   it('leaves the built-in CSS and every other file alone, and says so when the write fails', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     host.themeWrite = () => Promise.reject(new Error('disk full'))
     expect(await customizeTheme()).toBeNull()
     expect(toasts.last).toContain('disk full')

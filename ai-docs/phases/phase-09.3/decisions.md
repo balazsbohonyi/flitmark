@@ -159,6 +159,19 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D37: Choices the plan left open (T11)
+
+- **System first and the default.** `theme` defaults to `system` (nobody uses the app yet). The card order is a list local to `ThemeCards.vue` (System, Dark, Light, Onyx, Sepia, Monochrome, then the user's by name); `BUILT_IN_IDS` keeps its order because the palette's Switch Theme list and other code read it, so that list still runs Dark, Light, Sepia, Monochrome, Onyx, System.
+- **Card size.** The grid is `repeat(auto-fill, minmax(min(100%, 13rem), 20rem))` with `gap-6` and `p-2`, left-aligned: a card is 320 px at most (T7's were 463 px at 1920 px, so 31% less), 13rem at least, and the 2px outline at a 4px offset has the gap and the grid padding to sit in.
+- **Outline, not ring.** The card in use draws `outline-2 outline-offset-4 outline-ring`; the border stays the border color, so the card edge does not change when it is picked. The card is `overflow-hidden`, but an outline is not part of its box, and the probe found no ancestor that clips it sideways.
+- **Dirty dot.** The dot is `primary`, the color of the real tab marker (`TabStripItem.vue` uses `bg-primary`), drawn inside the active tab, with the label bar narrowed to make room.
+- **Swatches.** Five squares per card in the old table's order (background, card, foreground, primary, accent); System shows three of Light and three of Dark (background, foreground, primary). They are aria-hidden and have no tooltip: the card name already carries the meaning and a native `title` is banned.
+- **First paint.** `index.html` and the Tauri window stay on Dark. The window is hidden until the page has applied the theme (ISC-458), so the static paint is never seen; ISC-458 now says so. Not watched in a real Tauri window.
+- **Copy of the theme in force.** The UI always names the theme it copies (`of: row.id`); only `customizeTheme()`, which nothing in `src` calls, copies "the one in force", and with System that is "System copy", based on whichever of Light and Dark the OS shows. `tests/features/themes.test.ts` has a test for it.
+- **The palette list differs from the cards.** Switch Theme (Ctrl+T) keeps the `BUILT_IN_IDS` order with System last, so a fresh install opens it on its last row, while the cards put System first. Left for the owner to decide.
+- **Minimum width.** A card is `min(100%, 13rem)` at least: in a pane narrower than that (a 700 px window leaves a 194 px grid) it is the pane, 178 px, and nothing overflows.
+- **Test paths and rewritten tests.** ISC-1241 reads the default in `tests/lib/settingsFile.test.ts`, not a `settings.test.ts` that does not exist. Tests that relied on Dark as the default (palette Switch Theme, themes Customize, themeManage copy, themeStartup) now put `"theme": "dark"` in their settings file or expect System.
+
 ### D36: Choices the plan left open (T10)
 
 - **One grammar, in `lib/color.ts`.** `checkThemeColor` sends `rgb`/`hsl` text to `tryParseColor`, which is strict (see the ISA Decisions row for the rules). The plan wrote the allowlist in `themeFile.ts`; keeping the ranges where the value is read means the allowlist, the contrast code, the picker and the swatch cannot disagree. The oklch regex stays in `themeFile.ts` as it was.
