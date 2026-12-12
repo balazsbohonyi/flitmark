@@ -59,4 +59,18 @@ The test takes a floor of 1.1 for Onyx and keeps the old floors for the others. 
 
 ### Verification note
 
-The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding `{ "theme": "onyx" }`, so the owner's own settings were not touched. The window showed Onyx from the setting. Command-line files did not open in it, so the tabs, a link, a checkbox and a code block were checked in `pnpm dev` on port 1431 (mock host).
+The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding `{ "theme": "onyx" }`, so the owner's own settings were not touched. The window showed Onyx from the setting. Files given on the command line did not open in it, with forward or backslash paths. That is expected: `mdmate file.md` on a cold launch is ISC-163, which is still open, and nothing in `src-tauri/src` or `src` reads the arguments. So the tabs, a link, a checkbox and a code block were checked in `pnpm dev` on port 1431 (mock host).
+
+## P9.3-T2: System and System Monospace presets
+
+### D28: Consequences of the new default preset
+
+`system` is the default, so everything that was measured at the old default (16 px text, line height 1.5) moved to the new one (16 px, line height 1.6). None of this was in the plan; the full suite found it.
+
+- **Table estimate.** `ROW_HEIGHT` goes from 39 to 40.5 and `LIST_GAP_EXTRA` from 17 to 19 (the diagram widget now imports it instead of keeping a second copy). A table of five rows measured in Chrome under `pnpm dev`: header 43.03 px, body rows 40.5 px each, so `HEADER_EXTRA` (2.5) holds. `tests/editor/tableStyle.test.ts` takes the new numbers.
+- **Diagram font "System".** `editor.diagramFont: "system"` is described as the system monospace, "what the System preset sets its body in". It keeps that meaning and reads the `system-mono` preset's body stack, so no diagram changes. Its row text and the setting's comment name System Monospace.
+- **Copying System Monospace.** A user preset made from it writes `monospace` for heading and body and no code family, so the copy keeps the monospace. Writing the label "System Monospace" as a family would have fallen back to the system font. A copy of System writes empty families, as before, and follows the default.
+- **User preset files** that leave out `lineHeight` now get 1.6, since the omitted fields come from the default preset.
+- **Font names** of the System preset are "System UI" (heading and body) and "System Code", so the pickers read "Preset default (System UI)".
+- **Inline code** in System is 0.95em. P9.1-T38 derived its scales from the x-height of the body font against the code font (0.82 and 0.9). The same measure in Chrome on Windows, `measureText('x')` at 100 px: system-ui 50, Cascadia Code (what `var(--font-mono)` resolves to) 52, so 50 / 52 = 0.96, rounded to 0.95. The first guess of 0.88 had no measurement behind it. Inline code then computes 15.2 px in the 16 px line and sits level with the text. ISC-1192 keeps its 16 / 1.6 and code 14 / 1.5 with no `refined:` row.
+- **CSS fallbacks** of the editor theme follow the default preset: the body line height `var(--doc-line-height, 1.6)` (in `create.ts` and the list gap) and the inline code scale 0.95. `documentFonts.test.ts` pins the line-height fallback too.

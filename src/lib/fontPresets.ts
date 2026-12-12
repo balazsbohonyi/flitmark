@@ -5,20 +5,24 @@
  * one source of truth.
  */
 
-export type BuiltInFontPresetId = 'system' | 'editorial' | 'modern' | 'journal'
+export type BuiltInFontPresetId = 'system' | 'system-mono' | 'editorial' | 'modern' | 'journal'
 
-/** Built-in or custom font preset id (`system`, `editorial`, `modern`, `journal`, or file stem). */
+/** Built-in or custom font preset id (`system`, `system-mono`, `editorial`, `modern`, `journal`, or file stem). */
 export type FontPresetId = string
 
 /** The built-in preset ids in the order Settings displays them. */
 export const FONT_PRESET_IDS: readonly BuiltInFontPresetId[] = [
   'system',
+  'system-mono',
   'editorial',
   'modern',
   'journal',
 ]
 
-/** The preset a fresh install uses, and what an unset `fonts.preset` falls back to. */
+/**
+ * The preset a fresh install uses, and what an unset `fonts.preset` falls back to: `system`, the
+ * one set in the operating system's own fonts (the older monospace preset is `system-mono`).
+ */
 export const DEFAULT_FONT_PRESET: BuiltInFontPresetId = 'system'
 
 /** Typography density mode: Comfort uses preset/base sizes; Compact scales sizes & line heights down. */
@@ -64,6 +68,29 @@ export const FONT_PRESETS: Readonly<Record<BuiltInFontPresetId, FontPreset>> = {
   system: {
     id: 'system',
     label: 'System',
+    builtIn: true,
+    heading: {
+      name: 'System UI',
+      stack: 'system-ui',
+    },
+    body: {
+      name: 'System UI',
+      stack: 'system-ui',
+    },
+    code: {
+      name: 'System Code',
+      stack: 'var(--font-mono)',
+    },
+    size: 16,
+    lineHeight: 1.6,
+    codeSize: 14,
+    codeLineHeight: 1.5,
+    headingScale: PRESET_HEADING_SCALE,
+    inlineCodeScale: 0.95,
+  },
+  'system-mono': {
+    id: 'system-mono',
+    label: 'System Monospace',
     builtIn: true,
     heading: {
       name: 'System Monospace',
@@ -243,6 +270,7 @@ export function cssFamilyList(written: string): string {
 /** Optical inline-code scale for known body fonts when selected as a custom override. */
 const BODY_INLINE_CODE_SCALES: ReadonlyMap<string, number> = new Map([
   ['monospace', 0.82],
+  ['system-ui', 0.95],
   ['courier new', 0.82],
   ['lora', 0.9],
   ['lora variable', 0.9],

@@ -216,7 +216,7 @@ describe('the value rules', () => {
   })
 
   it('takes built-in or custom font preset ids and refuses paths, blanks or non-strings (ISC-715, ISC-730)', () => {
-    for (const good of ['system', 'editorial', 'modern', 'journal', 'My Reading']) {
+    for (const good of ['system', 'system-mono', 'editorial', 'modern', 'journal', 'My Reading']) {
       expect(check('fonts.preset', good), good).toBe(true)
     }
     for (const bad of ['', '   ', '../x', 'a/b', 'a\\b', 'bad\nname', 'x'.repeat(101), 5, null]) {

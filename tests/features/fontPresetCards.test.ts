@@ -275,15 +275,13 @@ describe('ISC-738, ISC-739, ISC-740: active scroll, scroll-only bar and 3-column
     })
 
   it('ISC-740: stays 2 columns with 5 presets and switches to 3 columns on desktop with 6+ presets', async () => {
-    await mountCards({ [`${MOCK_FONT_PRESETS_FOLDER}/One.json`]: presetJson('One') })
+    // The five built-ins alone stay in 2 columns.
+    await mountCards()
     expect(document.querySelector('[data-font-preset-cards]')?.className).not.toContain(
       '@[46rem]:grid-cols-3',
     )
 
-    await mountCards({
-      [`${MOCK_FONT_PRESETS_FOLDER}/One.json`]: presetJson('One'),
-      [`${MOCK_FONT_PRESETS_FOLDER}/Two.json`]: presetJson('Two'),
-    })
+    await mountCards({ [`${MOCK_FONT_PRESETS_FOLDER}/One.json`]: presetJson('One') })
     expect(document.querySelector('[data-font-preset-cards]')?.className).toContain(
       '@[46rem]:grid-cols-3',
     )

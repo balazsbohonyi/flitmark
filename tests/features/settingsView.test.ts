@@ -337,7 +337,7 @@ describe('ISC-641 to ISC-643: the font pickers on the screen', () => {
     expect(ask).toHaveBeenCalledTimes(1)
     const expected = mergeBundledFonts(MOCK_FONT_FAMILIES)
     expect(optionsOf('fonts.body').map((option) => option.textContent.trim())).toEqual([
-      'Preset default (System Monospace)',
+      'Preset default (System UI)',
       ...expected,
     ])
     // A second field uses the answer it already has.
@@ -355,7 +355,7 @@ describe('ISC-641 to ISC-643: the font pickers on the screen', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await flush()
     expect(optionsOf('fonts.heading').map((option) => option.textContent.trim())).toEqual([
-      'Preset default (System Monospace)',
+      'Preset default (System UI)',
       'Segoe UI',
     ])
     expect(sampleFamily('fonts.heading')).toContain('seg')
@@ -694,7 +694,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
 
   it('ISC-393: a heading sample uses the preset heading family, and code uses the preset code font', async () => {
     await mountScreen('appearance', '{"fonts": {"body": "Segoe UI"}}')
-    expect(sampleOf('fonts.heading').style.fontFamily).toContain('monospace')
+    expect(sampleOf('fonts.heading').style.fontFamily).toContain('system-ui')
     expect(sampleOf('fonts.code').style.fontFamily).toContain('--font-mono')
   })
 
@@ -784,32 +784,33 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
       if (el === null) throw new Error(`no preset card ${id}`)
       return el
     }
-    for (const id of ['system', 'editorial', 'modern', 'journal'] as const) {
+    const FAMILY_OF = { system: 'system-ui', 'system-mono': 'monospace' } as const
+    for (const id of ['system', 'system-mono', 'editorial', 'modern', 'journal'] as const) {
       const c = card(id)
       const heading = c.querySelector<HTMLElement>('[data-font-preset-heading]')
       const body = c.querySelector<HTMLElement>('[data-font-preset-body]')
       const inline = c.querySelector<HTMLElement>('[data-font-preset-inline-code]')
       const block = c.querySelector<HTMLElement>('[data-font-preset-code-block]')
       expect(heading?.style.fontFamily).toContain(
-        id === 'system' ? 'monospace' : FONT_PRESETS[id].heading.name,
+        id === 'system' || id === 'system-mono' ? FAMILY_OF[id] : FONT_PRESETS[id].heading.name,
       )
       expect(body?.style.fontFamily).toContain(
-        id === 'system' ? 'monospace' : FONT_PRESETS[id].body.name,
+        id === 'system' || id === 'system-mono' ? FAMILY_OF[id] : FONT_PRESETS[id].body.name,
       )
       expect(inline?.style.fontFamily).toContain(
-        id === 'system' ? '--font-mono' : FONT_PRESETS[id].code.name,
+        id === 'system' || id === 'system-mono' ? '--font-mono' : FONT_PRESETS[id].code.name,
       )
       expect(inline?.style.fontSize).toBe(`${String(FONT_PRESETS[id].inlineCodeScale)}em`)
       expect(block?.style.fontFamily).toContain(
-        id === 'system' ? '--font-mono' : FONT_PRESETS[id].code.name,
+        id === 'system' || id === 'system-mono' ? '--font-mono' : FONT_PRESETS[id].code.name,
       )
     }
 
     // System is active by default, with Preset default (<name>) placeholders on pickers.
     expect(card('system').getAttribute('aria-checked')).toBe('true')
     expect(card('system').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
-    expect(inputOf('fonts.heading').placeholder).toBe('Preset default (System Monospace)')
-    expect(inputOf('fonts.body').placeholder).toBe('Preset default (System Monospace)')
+    expect(inputOf('fonts.heading').placeholder).toBe('Preset default (System UI)')
+    expect(inputOf('fonts.body').placeholder).toBe('Preset default (System UI)')
     expect(inputOf('fonts.code').placeholder).toBe('Preset default (System Code)')
 
     // Overriding body marks System as Customized.
@@ -839,7 +840,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     await click(card('system'))
     expect(fileObject()).toEqual({})
     expect(settings.fonts.preset).toBe('system')
-    expect(rootVar('--doc-inline-code-scale')).toBe('0.82')
+    expect(rootVar('--doc-inline-code-scale')).toBe('0.95')
   })
 
   it('ISC-723 & ISC-726: presets set tuned sizes, Comfort/Compact toggles live, and picking a preset clears all 8 overrides', async () => {
@@ -870,7 +871,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     // Comfort is active by default; card footers display each preset's Comfort text size / lh.
     expect(document.querySelector('[data-font-density-effective]')).toBeNull()
     expect(card('system').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '16px / 1.5',
+      '16px / 1.6',
     )
     expect(card('editorial').querySelector('[data-font-preset-meta]')?.textContent).toContain(
       '18px / 1.6',
@@ -920,7 +921,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
 
 describe('ISC-628: the sizes and their line heights share a row', () => {
   const PAIRS = [
-    { host: 'fonts.size', second: 'fonts.lineHeight', word: 'Text', size: 16, lineHeight: '1.5' },
+    { host: 'fonts.size', second: 'fonts.lineHeight', word: 'Text', size: 16, lineHeight: '1.6' },
     {
       host: 'fonts.codeSize',
       second: 'fonts.codeLineHeight',
@@ -1012,7 +1013,7 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     await typeAndLeave(fieldOf('fonts.size'), '18')
     expect(fileObject()).toEqual({ fonts: { size: 18 } })
     expect(rootVar('--doc-size')).toBe('18px')
-    expect(rootVar('--doc-line-height')).toBe('1.5')
+    expect(rootVar('--doc-line-height')).toBe('1.6')
   })
 
   it('refuses a line height under its own field, and leaves the size field and the file alone', async () => {
@@ -1032,7 +1033,7 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     )
     await flush()
     expect(pairError('fonts.lineHeight')).toBeNull()
-    expect(fieldOf('fonts.lineHeight').value).toBe('1.5')
+    expect(fieldOf('fonts.lineHeight').value).toBe('1.6')
   })
 
   it('refuses a size under the size field, and not under the line height', async () => {
@@ -1054,10 +1055,10 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     expect(resetOf('fonts.size')).not.toBeNull()
     await click(resetOf('fonts.lineHeight'))
     expect(fileObject()).toEqual({ fonts: { size: 17 } })
-    expect(fieldOf('fonts.lineHeight').value).toBe('1.5')
+    expect(fieldOf('fonts.lineHeight').value).toBe('1.6')
     expect(resetOf('fonts.lineHeight')).toBeNull()
     expect(resetOf('fonts.size')).not.toBeNull()
-    expect(rootVar('--doc-line-height')).toBe('1.5')
+    expect(rootVar('--doc-line-height')).toBe('1.6')
     await click(resetOf('fonts.size'))
     expect(fileObject()).toEqual({})
   })

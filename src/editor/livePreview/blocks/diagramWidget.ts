@@ -26,14 +26,12 @@ import { attachZoom, noteDiagramWidth, type DiagramZoom } from './diagramZoom'
 import { cancelDrag } from './imageHandle'
 import { reveal, selectImage } from './imageSelect'
 import type { MermaidItem } from './scan'
-import { BlockWidget, fillIndent, keepLine, lineItWouldMove } from './widgets'
+import { BlockWidget, fillIndent, keepLine, LIST_GAP_EXTRA, lineItWouldMove } from './widgets'
 
 /** The height of a diagram not yet drawn, in px, when its text has never been drawn before. */
 const DIAGRAM_HEIGHT = 220
 /** What the block adds around a diagram's own height, for a first guess: its padding above and below. */
 const FRAME_CHROME = 18
-/** Extra height of the gap below a list that ends in this block, as for the other blocks. */
-const LIST_GAP_EXTRA = 17
 /** How many sizes are remembered; the oldest go first. */
 const REMEMBERED = 200
 

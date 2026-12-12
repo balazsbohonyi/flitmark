@@ -307,7 +307,7 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     group: 'Math, Mermaid & HTML',
     label: 'Diagram font',
     description:
-      'The font a drawn diagram’s text is set in: the code font, the body font, or the system monospace (what the System font preset sets its body in).',
+      'The font a drawn diagram’s text is set in: the code font, the body font, or the system monospace (what the System Monospace font preset sets its body in).',
     control: {
       kind: 'choice',
       options: [

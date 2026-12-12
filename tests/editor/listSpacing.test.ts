@@ -31,7 +31,7 @@ function ends(doc: string): number[] {
     .map((entry) => Number.parseInt(entry, 10))
 }
 
-const LINE = 'calc(var(--doc-line-height, 1.5) * var(--doc-size, 16px))'
+const LINE = 'calc(var(--doc-line-height, 1.6) * var(--doc-size, 16px))'
 
 describe('the gap below a list (ISC-746)', () => {
   it.each([

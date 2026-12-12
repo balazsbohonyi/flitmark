@@ -61,7 +61,7 @@ describe('the setting editor.diagramFont (ISC-1038)', () => {
     })
   })
 
-  it('sets --doc-diagram-font to the code stack, the body stack or the System preset body, live', () => {
+  it('sets --doc-diagram-font to the code stack, the body stack or the System Monospace preset body, live', () => {
     const root = document.documentElement
     const code = documentFontVariables()[FONT_VARIABLES.code]
     const body = documentFontVariables()[FONT_VARIABLES.body]
@@ -72,7 +72,7 @@ describe('the setting editor.diagramFont (ISC-1038)', () => {
     expect(root.style.getPropertyValue(FONT_VARIABLES.diagramFont)).toBe(body)
     applySettingsText('{"editor": {"diagramFont": "system"}}')
     expect(root.style.getPropertyValue(FONT_VARIABLES.diagramFont)).toBe(
-      FONT_PRESETS.system.body.stack,
+      FONT_PRESETS['system-mono'].body.stack,
     )
     applySettingsText('{}')
     expect(root.style.getPropertyValue(FONT_VARIABLES.diagramFont)).toBe(code)

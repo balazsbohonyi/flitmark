@@ -21,7 +21,7 @@ export const LINKS_ON_RENAME: readonly LinksOnRename[] = ['ask', 'update', 'neve
 
 /**
  * The font a drawn diagram's text is set in (`editor.diagramFont`): the document's `code` font, its
- * `body` font, or `system`, the plain monospace the System preset sets its body in.
+ * `body` font, or `system`, the plain monospace the System Monospace preset sets its body in.
  */
 export type DiagramFont = 'code' | 'body' | 'system'
 

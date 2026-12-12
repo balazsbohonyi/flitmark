@@ -59,7 +59,8 @@ describe('ISC-729: parseFontPresetText & serializeFontPreset', () => {
     expect(parsed.preset.body).toBe('monospace')
     expect(parsed.preset.code).toBe('')
     expect(parsed.preset.size).toBe(17)
-    expect(parsed.preset.lineHeight).toBe(1.5)
+    // What a file omits comes from the default preset, System: 1.6.
+    expect(parsed.preset.lineHeight).toBe(1.6)
     expect(parsed.preset.codeSize).toBe(14)
     expect(parsed.preset.codeLineHeight).toBe(1.5)
     expect(parsed.preset.headingScale).toEqual(PRESET_HEADING_SCALE)

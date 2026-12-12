@@ -20,16 +20,26 @@ import {
   resolveFontMetrics,
 } from '@/lib/fontPresets'
 
-describe('ISC-715: four font presets (System default + three bundled Google Font pairings)', () => {
-  it('defines System (default), Editorial, Modern and Journal with the agreed pairings', () => {
+describe('ISC-715: font presets (two System presets + three bundled Google Font pairings)', () => {
+  it('defines System (default), System Monospace, Editorial, Modern and Journal with the agreed pairings', () => {
     expect(DEFAULT_FONT_PRESET).toBe('system')
-    expect(FONT_PRESET_IDS).toEqual(['system', 'editorial', 'modern', 'journal'])
+    expect(FONT_PRESET_IDS).toEqual(['system', 'system-mono', 'editorial', 'modern', 'journal'])
 
+    // ISC-1192: System is set in the operating system's own fonts.
     expect(FONT_PRESETS.system.label).toBe('System')
-    expect(FONT_PRESETS.system.heading.stack).toBe('monospace')
-    expect(FONT_PRESETS.system.body.stack).toBe('monospace')
+    expect(FONT_PRESETS.system.heading.stack).toBe('system-ui')
+    expect(FONT_PRESETS.system.body.stack).toBe('system-ui')
+    expect(FONT_PRESETS.system.code.name).toBe('System Code')
     expect(FONT_PRESETS.system.code.stack).toBe('var(--font-mono)')
-    expect(FONT_PRESETS.system.inlineCodeScale).toBe(0.82)
+    expect(FONT_PRESETS.system.inlineCodeScale).toBe(0.95)
+
+    // ISC-1193: the old System preset, with its fonts, sizes and scale unchanged.
+    expect(FONT_PRESETS['system-mono'].id).toBe('system-mono')
+    expect(FONT_PRESETS['system-mono'].label).toBe('System Monospace')
+    expect(FONT_PRESETS['system-mono'].heading.stack).toBe('monospace')
+    expect(FONT_PRESETS['system-mono'].body.stack).toBe('monospace')
+    expect(FONT_PRESETS['system-mono'].code.stack).toBe('var(--font-mono)')
+    expect(FONT_PRESETS['system-mono'].inlineCodeScale).toBe(0.82)
 
     expect(FONT_PRESETS.editorial.label).toBe('Editorial')
     expect(FONT_PRESETS.editorial.heading.name).toBe('Montserrat')
@@ -80,7 +90,8 @@ describe('ISC-715: four font presets (System default + three bundled Google Font
   })
 
   it('computes the optical inline-code scale from preset or body override', () => {
-    expect(inlineCodeScaleFor('system', '')).toBe(0.82)
+    expect(inlineCodeScaleFor('system', '')).toBe(0.95)
+    expect(inlineCodeScaleFor('system-mono', '')).toBe(0.82)
     expect(inlineCodeScaleFor('editorial', '')).toBe(0.9)
     expect(inlineCodeScaleFor('modern', '')).toBe(0.9)
     expect(inlineCodeScaleFor('journal', '')).toBe(0.9)
@@ -122,6 +133,14 @@ describe('ISC-722: per-preset default typography metrics', () => {
     const scale = [1.7, 1.45, 1.25, 1.1, 1, 0.95]
 
     expect(FONT_PRESETS.system).toMatchObject({
+      builtIn: true,
+      size: 16,
+      lineHeight: 1.6,
+      codeSize: 14,
+      codeLineHeight: 1.5,
+      headingScale: scale,
+    })
+    expect(FONT_PRESETS['system-mono']).toMatchObject({
       builtIn: true,
       size: 16,
       lineHeight: 1.5,

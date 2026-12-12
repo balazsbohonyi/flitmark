@@ -122,8 +122,9 @@ describe('the height estimate against the rows drawn (ISC-804)', () => {
   /**
    * jsdom lays nothing out, so the heights the theme draws are worked out from the same rules and
    * the default font variables the page gets. Measured in Chrome under pnpm dev at the defaults
-   * (16 px text, line height 1.5, 2026-12-02): a body row 38.98 px, the header row 41.52 px, and
-   * a table of a header and four body rows 197.45 px. This derivation gives the same numbers, so it holds the estimate
+   * (16 px text, line height 1.6, 2026-12-12, after the System preset became the default): a body
+   * row 40.5 px, the header row 43.03 px, and a table of a header and four body rows 205.03 px. This
+   * derivation gives the same numbers, so it holds the estimate
    * to the drawn rows.
    */
   function drawnHeights(): { body: number; header: number } {
@@ -141,16 +142,16 @@ describe('the height estimate against the rows drawn (ISC-804)', () => {
     return { body: line + 2 * bodyPad + body, header: line + 2 * headPad + body + top }
   }
 
-  it('reads the defaults the real window had: 16 px text and a line height of 1.5', () => {
+  it('reads the defaults the real window had: 16 px text and a line height of 1.6', () => {
     const variables = documentFontVariables()
     expect(variables[FONT_VARIABLES.size]).toBe('16px')
-    expect(variables[FONT_VARIABLES.lineHeight]).toBe('1.5')
+    expect(variables[FONT_VARIABLES.lineHeight]).toBe('1.6')
   })
 
   it('draws a body row and a header row the size they were measured in Chrome', () => {
     const { body, header } = drawnHeights()
-    expect(body).toBeCloseTo(38.98, 1)
-    expect(header).toBeCloseTo(41.52, 1)
+    expect(body).toBeCloseTo(40.5, 1)
+    expect(header).toBeCloseTo(43.03, 1)
   })
 
   it('has ROW_HEIGHT within 1 px of a body row and the header within 1 px of ROW_HEIGHT + HEADER_EXTRA', () => {

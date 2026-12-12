@@ -83,7 +83,7 @@ const frame = EditorView.theme({
     fontSize: 'var(--doc-size, 16px)',
     // One line height for everything in the text (headings, lists, quotes, tables inherit it);
     // code blocks and source mode have their own.
-    lineHeight: 'var(--doc-line-height, 1.5)',
+    lineHeight: 'var(--doc-line-height, 1.6)',
   },
   // Plain-source files (JSON, code, large files) and Markdown Raw Mode stay in the code font at
   // the code size and line height, rather than the proportional Markdown body font (P9.1-T38).
@@ -116,7 +116,7 @@ const frame = EditorView.theme({
     fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px) * 0.9)',
     // The height of one line of body text, as a length: a number sits on the middle of the line it
     // names at any line height, however small the number's own size is.
-    lineHeight: 'calc(var(--doc-line-height, 1.5) * var(--doc-size, 16px))',
+    lineHeight: 'calc(var(--doc-line-height, 1.6) * var(--doc-size, 16px))',
     userSelect: 'none',
   },
   // In plain-source and Raw Mode, each line is `codeLineHeight * codeSize`, so the gutter matches.

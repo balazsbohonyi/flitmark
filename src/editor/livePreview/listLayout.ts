@@ -15,7 +15,7 @@ import type { Text } from '@codemirror/state'
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
 
 /** One line of body text, as a length: the height of the gap below a list. */
-export const LIST_GAP = 'calc(var(--doc-line-height, 1.5) * var(--doc-size, 16px))'
+export const LIST_GAP = 'calc(var(--doc-line-height, 1.6) * var(--doc-size, 16px))'
 
 export interface ItemShift {
   /** How many block quotes are around the item. Its indentation starts after their marks. */
