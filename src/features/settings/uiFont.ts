@@ -28,7 +28,7 @@ export function uiFontStack(written: string): string {
 
 /** Every custom property and its value, for the settings given. */
 export function uiFontVariables(
-  ui: Readonly<Settings['ui']> = settings.ui,
+  ui: Readonly<Pick<Settings['ui'], 'fontFamily' | 'fontSize'>> = settings.ui,
 ): Record<string, string> {
   return {
     [UI_FONT_VARIABLES.family]: uiFontStack(ui.fontFamily),

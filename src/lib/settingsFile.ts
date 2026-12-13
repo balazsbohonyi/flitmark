@@ -64,7 +64,7 @@ export interface SettingValueMap {
   'themes.colorFormat': ColorFormat
   'ui.fontFamily': string
   'ui.fontSize': number
-  'view.zoom': number
+  'ui.zoom': number
   devtools: boolean
 }
 
@@ -620,10 +620,10 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     check: numberIn(UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, true),
     equals: same,
   },
-  'view.zoom': {
-    key: 'view.zoom',
-    path: ['view', 'zoom'],
-    default: DEFAULT_SETTINGS.view.zoom,
+  'ui.zoom': {
+    key: 'ui.zoom',
+    path: ['ui', 'zoom'],
+    default: DEFAULT_SETTINGS.ui.zoom,
     check: numberIn(ZOOM_MIN, ZOOM_MAX, true),
     equals: same,
   },

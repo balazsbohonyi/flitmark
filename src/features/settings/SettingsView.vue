@@ -203,13 +203,6 @@ function optionsOf(spec: SettingRowSpec): readonly { value: string; label: strin
  * The heading a row starts a sub-group with, or null: the row's group when it differs from the row
  * before it. A search lists rows from every category with no headings.
  */
-/**
- * Where the theme cards sit among the rows of Appearance: right before the first row of the Window
- * group, so the order is Interface, Fonts, Themes, Window (ISC-1291). -1 when there is no such row
- * (the cards then close the page).
- */
-const themeCardsAt = computed(() => shown.value.findIndex((spec) => spec.group === 'Window'))
-
 function headingBefore(spec: SettingRowSpec, at: number): string | null {
   if (searching.value || spec.group === undefined) return null
   return shown.value[at - 1]?.group === spec.group ? null : spec.group
@@ -790,11 +783,6 @@ function openFile(): void {
               v-for="(spec, at) in shown"
               :key="spec.key"
             >
-              <ThemeCards
-                v-if="!searching && showsCards && at === themeCardsAt"
-                heading
-                :problem="errorOf('theme')"
-              />
               <SubGroupHeading
                 v-if="headingBefore(spec, at) !== null"
                 :first="at === 0"
@@ -1286,7 +1274,7 @@ function openFile(): void {
                 </Button>
               </div>
             </SettingRow>
-            <template v-if="!searching && showsCards && themeCardsAt === -1">
+            <template v-if="!searching && showsCards">
               <ThemeCards
                 heading
                 :problem="errorOf('theme')"

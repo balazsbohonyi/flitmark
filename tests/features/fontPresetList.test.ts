@@ -3,7 +3,7 @@
  * The font preset list and its preview (P9.1-T40, ISC-732 and ISC-733; P9.3-T5, ISC-1205 to
  * ISC-1209; P9.3-T12, ISC-1247 to ISC-1251): filter box, a list that scrolls inside itself, the Built-in lock icon, contextual Update /
  * Save as new / New toolbar, the vertical-ellipsis menu of a user's preset (Update from current,
- * Duplicate, inline Rename, Open folder, confirmed Delete) and the Duplicate button of a built-in
+ * Duplicate, inline Rename, Show in folder, confirmed Delete) and the Duplicate button of a built-in
  * (P9.3-T30, ISC-1295 to ISC-1297), neither applying the row, the title of the preview (ISC-1294), the preview of the active
  * preset beside the list, the creation form in the list column and the active row kept in view.
  */
@@ -259,7 +259,7 @@ describe('ISC-733: the row menu does not apply the row and exposes built-in vs c
     const customActions = [
       ...document.querySelectorAll<HTMLElement>('[data-font-preset-action]'),
     ].map((el) => el.dataset.fontPresetAction ?? '')
-    expect(customActions).toEqual(['update', 'duplicate', 'rename', 'open-folder', 'delete'])
+    expect(customActions).toEqual(['update', 'duplicate', 'rename', 'show-folder', 'delete'])
 
     // Click Delete → confirmation dialog opens → confirm deletes to Recycle Bin & falls back to system.
     const deleteItem = document.querySelector<HTMLElement>('[data-font-preset-action="delete"]')
@@ -414,15 +414,15 @@ describe('ISC-1206: a row is the name, a Built-in lock icon and Duplicate or a m
     expect(
       rows.map((row) => row.querySelector('[data-font-preset-label]')?.textContent.trim()),
     ).toEqual([
-      'System',
-      'System Monospace',
-      'Editorial',
-      'Modern',
-      'Journal',
       'Almanac',
       'Blueprint',
+      'Editorial',
       'Gazette',
+      'Journal',
+      'Modern',
       'Studio',
+      'System',
+      'System Monospace',
     ])
     for (const row of rows) {
       const builtIn = row.querySelector('[data-font-preset-builtin]') !== null
@@ -438,8 +438,8 @@ describe('ISC-1206: a row is the name, a Built-in lock icon and Duplicate or a m
     }
     const active = rows.filter((row) => row.dataset.active === 'true')
     expect(active.map((row) => row.dataset.fontPresetRow)).toEqual(['modern'])
-    // The row in use has the outline of a theme card, 2px off the row; the others have none.
-    expect(active[0]?.className).toContain('outline-2')
+    // The row in use has the outline of a theme card, 3px wide and 2px off the row; the others have none.
+    expect(active[0]?.className).toContain('outline-3')
     expect(active[0]?.className).toContain('outline-offset-2')
     expect(active[0]?.className).toContain('outline-ring')
     // A keyboard focus must not take the outline away: `focus-visible:outline-none` would set
@@ -447,7 +447,7 @@ describe('ISC-1206: a row is the name, a Built-in lock icon and Duplicate or a m
     expect(active[0]?.className).not.toContain('outline-none')
     expect(active[0]?.getAttribute('aria-checked')).toBe('true')
     for (const row of rows.filter((other) => other !== active[0])) {
-      expect(row.className, row.dataset.fontPresetRow).not.toContain('outline-2')
+      expect(row.className, row.dataset.fontPresetRow).not.toContain('outline-3')
       expect(row.className, row.dataset.fontPresetRow).not.toContain('outline-ring')
       expect(row.className, row.dataset.fontPresetRow).toContain('focus-visible:outline-none')
       expect(row.getAttribute('aria-checked')).toBe('false')
@@ -475,7 +475,7 @@ describe('ISC-1206: a row is the name, a Built-in lock icon and Duplicate or a m
     expect(
       document.querySelector('[data-font-preset-row="journal"] [data-font-preset-duplicate]'),
     ).not.toBeNull()
-    // Open folder shows the font-presets folder, from the row of a preset of the user's.
+    // Show in folder shows the font-presets folder, from the row of a preset of the user's.
     const trigger = document.querySelector<HTMLElement>(
       '[data-font-preset-row="Studio"] [data-font-preset-menu]',
     )
@@ -483,10 +483,10 @@ describe('ISC-1206: a row is the name, a Built-in lock icon and Duplicate or a m
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
     )
     await flush()
-    document.querySelector<HTMLElement>('[data-font-preset-action="open-folder"]')?.click()
+    document.querySelector<HTMLElement>('[data-font-preset-action="show-folder"]')?.click()
     await flush()
     expect(host.openedFolders).toContain(MOCK_FONT_PRESETS_FOLDER)
-    expect(await open('Studio')).toEqual(['duplicate', 'rename', 'open-folder', 'delete'])
+    expect(await open('Studio')).toEqual(['duplicate', 'rename', 'show-folder', 'delete'])
   })
 })
 
@@ -683,7 +683,7 @@ describe('ISC-1248 and ISC-1258: a row has two lines, and the list is seven rows
   })
 })
 
-describe('ISC-1251: New preset and Filter are as high, and a built-in has no Open folder', () => {
+describe('ISC-1251: New preset and Filter are as high, and a built-in has no Show in folder', () => {
   it('gives the button and the field one height', async () => {
     await mountList()
     const filter = document.querySelector<HTMLElement>('[data-font-preset-filter]')
@@ -694,7 +694,7 @@ describe('ISC-1251: New preset and Filter are as high, and a built-in has no Ope
     expect(height(button)).toBe('h-8')
   })
 
-  it("offers Open folder on a preset of the user's and on no built-in", async () => {
+  it("offers Show in folder on a preset of the user's and on no built-in", async () => {
     await mountList({ [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio') })
     const actionsOf = async (id: string): Promise<string[]> => {
       document
@@ -711,9 +711,9 @@ describe('ISC-1251: New preset and Filter are as high, and a built-in has no Ope
       return actions
     }
     for (const id of ['system', 'system-mono', 'editorial', 'modern', 'journal']) {
-      expect(await actionsOf(id), id).not.toContain('open-folder')
+      expect(await actionsOf(id), id).not.toContain('show-folder')
     }
-    expect(await actionsOf('Studio')).toContain('open-folder')
+    expect(await actionsOf('Studio')).toContain('show-folder')
   })
 })
 
@@ -902,3 +902,76 @@ describe('ISC-1294 to ISC-1297: the preview title, the Built-in icon, Duplicate 
 function hintTextOf(): string {
   return [...document.querySelectorAll('[data-hover-hint]')][0]?.textContent.trim() ?? ''
 }
+
+describe("ISC-1298 to ISC-1301: presets in name order, and the menu of a user's preset", () => {
+  it("ISC-1298: lists every preset, built-in and user's, in alphabetical order of the name", async () => {
+    await mountList({
+      [`${MOCK_FONT_PRESETS_FOLDER}/Atelier.json`]: presetJson('Atelier'),
+      [`${MOCK_FONT_PRESETS_FOLDER}/zeta.json`]: presetJson('zeta'),
+      [`${MOCK_FONT_PRESETS_FOLDER}/Modern Two.json`]: presetJson('Modern Two'),
+    })
+    const labels = [
+      ...document.querySelectorAll('[data-font-preset-row] [data-font-preset-label]'),
+    ].map((el) => el.textContent.trim())
+    expect(labels).toEqual([
+      'Almanac',
+      'Atelier',
+      'Blueprint',
+      'Editorial',
+      'Gazette',
+      'Journal',
+      'Modern',
+      'Modern Two',
+      'System',
+      'System Monospace',
+      'zeta',
+    ])
+  })
+
+  it('ISC-1299 and ISC-1301: calls the folder item Show in folder, and gives every item an icon', async () => {
+    await mountList({ [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio') })
+    document
+      .querySelector<HTMLElement>('[data-font-preset-row="Studio"] [data-font-preset-menu]')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      )
+    await flush()
+    const items = [...document.querySelectorAll<HTMLElement>('[data-font-preset-action]')]
+    expect(items.map((el) => el.textContent.trim())).toEqual([
+      'Duplicate…',
+      'Rename…',
+      'Show in folder',
+      'Delete',
+    ])
+    const icons = items.map((el) => el.querySelector('svg')?.getAttribute('class') ?? '')
+    expect(icons[0]).toContain('lucide-copy')
+    expect(icons[1]).toContain('lucide-pencil')
+    expect(icons[2]).toContain('lucide-folder-open')
+    expect(icons[3]).toContain('lucide-trash')
+    // Delete follows a separator, as the theme card menu has it.
+    const sep = document.querySelector('[role="separator"]')
+    expect(sep?.nextElementSibling).toBe(items[3])
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flush()
+  })
+
+  it('ISC-1301: Update from current has the refresh icon', async () => {
+    await mountList(
+      {
+        [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio'),
+        [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'Studio' } }),
+      },
+      { customized: true },
+    )
+    document
+      .querySelector<HTMLElement>('[data-font-preset-row="Studio"] [data-font-preset-menu]')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      )
+    await flush()
+    const update = document.querySelector('[data-font-preset-action="update"]')
+    expect(update?.querySelector('svg')?.getAttribute('class')).toContain('lucide-refresh-cw')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flush()
+  })
+})

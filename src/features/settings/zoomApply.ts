@@ -14,7 +14,7 @@ let applied: number | null = null
  * tries again.
  */
 export function updateZoom(): void {
-  const level = settings.view.zoom
+  const level = settings.ui.zoom
   if (level === applied) return
   applied = level
   void getHost()

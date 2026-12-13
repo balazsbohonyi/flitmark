@@ -155,6 +155,18 @@ The owner looked at T24 to T27 ("everything looks great"), closed ISC-1239, pick
 
 **T31, Group order.** The theme cards come before the Window group: Interface, Fonts, Themes, Window. Closes ISC-1291; ISC-1239 is closed on the owner's word.
 
+## P9.3-T32 to T35: Sixth list from the owner's walk
+
+The owner walked T28 to T31 ("everything looks great") and sent these. Verified in the real browser on the mock host, reviewed by the advisor and committed in one range.
+
+**T32, Presets and menus.** The presets are listed by name. The folder item of a preset menu reads Show in folder. In a theme card's menu Show in folder comes before a separator and Delete. Every item of both menus has an icon. Closes ISC-1298 to ISC-1301.
+
+**T33, Lock on theme cards.** Built-in cards, System included, show the gray lock with the Built-in tooltip after their names. Closes ISC-1302.
+
+**T34, Zoom is ui.zoom.** The setting moves from the Window group to Interface and is renamed `ui.zoom`. Closes ISC-1303.
+
+**T35, Outline.** 3px on the preset row and the card in use. Closes ISC-1304.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

@@ -292,6 +292,10 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T29: The preview scrolls, scrollbar only while scrolling, titled "Preset Preview: <name>" (after T28) — closes ISC-1290, ISC-1294
 - [x] P9.3-T30: Lock icon for Built-in, Duplicate icon button on built-in rows, vertical ellipsis menus (after T29) — closes ISC-1295 to ISC-1297
 - [x] P9.3-T31: The theme cards before the Window group on Appearance (after T30) — closes ISC-1291
+- [x] P9.3-T32: Presets by name, Show in folder, icons on the items of both menus (after T31) — closes ISC-1298 to ISC-1301
+- [x] P9.3-T33: The lock on built-in theme cards (after T32) — closes ISC-1302
+- [x] P9.3-T34: Zoom moves to Interface and is renamed ui.zoom (after T33) — closes ISC-1303
+- [x] P9.3-T35: A 3px selection outline on presets and cards (after T34) — closes ISC-1304
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

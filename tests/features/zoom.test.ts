@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Zoom the whole window (P9.1-T3): the three commands, the keys and aliases that run them, Ctrl+wheel,
- * the `view.zoom` setting and what reaches the web view. Real scaling and pointer positions at a
+ * the `ui.zoom` setting and what reaches the web view. Real scaling and pointer positions at a
  * zoomed level are checked in a real window (ISA Verification).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -68,7 +68,7 @@ function wheel(init: WheelEventInit): WheelEvent {
 /** Waits until the live zoom setting is `level`. */
 const zoomIs = (level: number): Promise<void> =>
   vi.waitFor(() => {
-    expect(settings.view.zoom).toBe(level)
+    expect(settings.ui.zoom).toBe(level)
   })
 
 beforeEach(() => {
@@ -92,36 +92,43 @@ afterEach(() => {
 describe('the setting reaches the web view', () => {
   it('sends 100 at start when the file says nothing, so a window left zoomed starts normal', async () => {
     await start()
-    expect(settings.view.zoom).toBe(100)
+    expect(settings.ui.zoom).toBe(100)
     expect(host.runtime.zooms).toEqual([100])
   })
 
   it('sends the level the file holds, and a hand edit of the file moves it', async () => {
-    await start('{"view": {"zoom": 150}}')
-    expect(settings.view.zoom).toBe(150)
+    await start('{"ui": {"zoom": 150}}')
+    expect(settings.ui.zoom).toBe(150)
     expect(host.runtime.zooms).toEqual([150])
-    applySettingsText('{"view": {"zoom": 80}}')
+    applySettingsText('{"ui": {"zoom": 80}}')
     await vi.waitFor(() => {
       expect(host.runtime.zooms).toEqual([150, 80])
     })
     // The same level again sends nothing.
-    applySettingsText('{"view": {"zoom": 80}, "devtools": false}')
+    applySettingsText('{"ui": {"zoom": 80}, "devtools": false}')
     await Promise.resolve()
     expect(host.runtime.zooms).toEqual([150, 80])
   })
 
-  it('keeps the last good level when the file holds a level out of range', async () => {
+  it('ignores a view.zoom left in a file from before the rename (ISC-1303): no problem, no zoom', async () => {
     await start('{"view": {"zoom": 150}}')
-    applySettingsText('{"view": {"zoom": 900}}')
-    expect(settingsFileState.problems['view.zoom']).toBeDefined()
-    expect(settings.view.zoom).toBe(150)
+    expect(settings.ui.zoom).toBe(100)
+    expect(settingsFileState.problems).toEqual({})
+    expect(host.runtime.zooms).toEqual([100])
+  })
+
+  it('keeps the last good level when the file holds a level out of range', async () => {
+    await start('{"ui": {"zoom": 150}}')
+    applySettingsText('{"ui": {"zoom": 900}}')
+    expect(settingsFileState.problems['ui.zoom']).toBeDefined()
+    expect(settings.ui.zoom).toBe(150)
     expect(host.runtime.zooms).toEqual([150])
   })
 
-  it('has a row on the Appearance screen under Window, and a number field', () => {
-    const row = SETTING_ROWS.find((candidate) => candidate.key === 'view.zoom')
+  it('has a row on the Appearance screen under Interface, and a number field', () => {
+    const row = SETTING_ROWS.find((candidate) => candidate.key === 'ui.zoom')
     expect(row?.category).toBe('appearance')
-    expect(row?.group).toBe('Window')
+    expect(row?.group).toBe('Interface')
     expect(row?.control.kind).toBe('number')
   })
 })
@@ -130,47 +137,47 @@ describe('the commands', () => {
   it('Zoom In and Zoom Out step by 10, write the level to the file and apply it', async () => {
     await start()
     expect(await runCommand(COMMAND_IDS.zoomIn)).toBe(true)
-    expect(settings.view.zoom).toBe(110)
-    expect(fileObject()).toEqual({ view: { zoom: 110 } })
+    expect(settings.ui.zoom).toBe(110)
+    expect(fileObject()).toEqual({ ui: { zoom: 110 } })
     expect(host.runtime.zooms).toEqual([100, 110])
     await runCommand(COMMAND_IDS.zoomOut)
     await runCommand(COMMAND_IDS.zoomOut)
-    expect(settings.view.zoom).toBe(90)
+    expect(settings.ui.zoom).toBe(90)
     expect(host.runtime.zooms).toEqual([100, 110, 100, 90])
   })
 
   it('Reset Zoom goes back to 100 and takes the key out of the file', async () => {
-    await start('{"view": {"zoom": 170}}')
+    await start('{"ui": {"zoom": 170}}')
     await runCommand(COMMAND_IDS.zoomReset)
-    expect(settings.view.zoom).toBe(100)
+    expect(settings.ui.zoom).toBe(100)
     expect(fileObject()).toEqual({})
     expect(host.runtime.zooms).toEqual([170, 100])
   })
 
   it('steps from a level off the grid to the next one, in either direction', async () => {
-    await start('{"view": {"zoom": 105}}')
+    await start('{"ui": {"zoom": 105}}')
     await runCommand(COMMAND_IDS.zoomIn)
-    expect(settings.view.zoom).toBe(110)
+    expect(settings.ui.zoom).toBe(110)
     await zoomTo(105)
     await runCommand(COMMAND_IDS.zoomOut)
-    expect(settings.view.zoom).toBe(100)
+    expect(settings.ui.zoom).toBe(100)
   })
 
   it('stops at 50 and at 300', async () => {
-    await start('{"view": {"zoom": 300}}')
+    await start('{"ui": {"zoom": 300}}')
     await runCommand(COMMAND_IDS.zoomIn)
-    expect(settings.view.zoom).toBe(300)
+    expect(settings.ui.zoom).toBe(300)
     await zoomTo(50)
     await runCommand(COMMAND_IDS.zoomOut)
-    expect(settings.view.zoom).toBe(50)
+    expect(settings.ui.zoom).toBe(50)
   })
 
   it('count every step of a burst asked for before the first write is done', async () => {
     await start()
     await Promise.all([zoomBy(1), zoomBy(1), zoomBy(1)])
-    expect(settings.view.zoom).toBe(130)
+    expect(settings.ui.zoom).toBe(130)
     await Promise.all([zoomBy(-1), zoomBy(-1)])
-    expect(settings.view.zoom).toBe(110)
+    expect(settings.ui.zoom).toBe(110)
   })
 
   it('show the new level in the status bar note, which clears itself', async () => {
@@ -205,7 +212,7 @@ describe('the keys', () => {
   })
 
   it('Ctrl+- and the numpad minus zoom out, and Ctrl+0 resets, with the main row or the numpad', async () => {
-    await start('{"view": {"zoom": 150}}')
+    await start('{"ui": {"zoom": 150}}')
     expect(press({ key: '-', code: 'Minus', ctrlKey: true }).defaultPrevented).toBe(true)
     await zoomIs(140)
     press({ key: '-', code: 'NumpadSubtract', ctrlKey: true })
@@ -227,7 +234,7 @@ describe('the keys', () => {
     expect(press({ key: '+', code: 'Equal', shiftKey: true }).defaultPrevented).toBe(false)
     const withAlt = press({ key: '+', code: 'NumpadAdd', ctrlKey: true, altKey: true })
     expect(withAlt.defaultPrevented).toBe(false)
-    expect(settings.view.zoom).toBe(100)
+    expect(settings.ui.zoom).toBe(100)
   })
 })
 
@@ -245,7 +252,7 @@ describe('Ctrl+wheel', () => {
     expect(wheel({ deltaY: -100 }).defaultPrevented).toBe(false)
     expect(wheel({ deltaY: 100 }).defaultPrevented).toBe(false)
     await Promise.resolve()
-    expect(settings.view.zoom).toBe(100)
+    expect(settings.ui.zoom).toBe(100)
     expect(host.runtime.zooms).toEqual([100])
   })
 

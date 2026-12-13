@@ -109,6 +109,15 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     control: { kind: 'number' },
   },
   {
+    key: 'ui.zoom',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Zoom',
+    description:
+      'How big the whole window is, in percent, from 50 to 300. Ctrl+plus, Ctrl+minus and Ctrl+wheel change it, Ctrl+0 goes back to 100.',
+    control: { kind: 'number' },
+  },
+  {
     key: 'fonts.preset',
     category: 'appearance',
     group: 'Fonts',
@@ -204,15 +213,6 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     label: 'Heading sizes',
     description: 'How big each heading level is, as a multiple of the text size, H1 to H6.',
     control: { kind: 'scale' },
-  },
-  {
-    key: 'view.zoom',
-    category: 'appearance',
-    label: 'Zoom',
-    group: 'Window',
-    description:
-      'How big the whole window is, in percent, from 50 to 300. Ctrl+plus, Ctrl+minus and Ctrl+wheel change it, Ctrl+0 goes back to 100.',
-    control: { kind: 'number' },
   },
   {
     key: 'themes.hideContrastWarnings',

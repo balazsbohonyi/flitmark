@@ -331,11 +331,13 @@ describe('the value rules', () => {
   })
 
   it('takes a whole zoom from 50 to 300 percent, and refuses the rest', () => {
-    for (const good of [50, 100, 105, 300])
-      expect(check('view.zoom', good), String(good)).toBe(true)
+    for (const good of [50, 100, 105, 300]) expect(check('ui.zoom', good), String(good)).toBe(true)
     for (const bad of [49, 301, 0, -100, 100.5, '100', null, true, Number.NaN])
-      expect(check('view.zoom', bad), String(bad)).toBe(false)
-    expect(DEFAULT_SETTINGS.view.zoom).toBe(100)
+      expect(check('ui.zoom', bad), String(bad)).toBe(false)
+    expect(DEFAULT_SETTINGS.ui.zoom).toBe(100)
+    // ISC-1303: the key is ui.zoom, beside the two interface font keys, and view.zoom is gone.
+    expect(SETTING_KEYS as string[]).toContain('ui.zoom')
+    expect(SETTING_KEYS as string[]).not.toContain('view.zoom')
   })
 
   it('ISC-1201: takes a whole UI font size from 11 to 16 and refuses the rest', () => {

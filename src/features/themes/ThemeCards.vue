@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { moveButtonFocus, showStartingCancel } from '@/components/questionKeys'
-import { Copy, EllipsisVertical } from '@lucide/vue'
+import { Copy, EllipsisVertical, FolderOpen, Lock, Palette, Pencil, Trash2 } from '@lucide/vue'
 import { computed, nextTick, reactive, ref } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import {
@@ -18,6 +18,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
@@ -319,7 +320,7 @@ const select = (row: Row): void => {
           v-for="row in rows"
           :key="row.id"
           class="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
-          :class="inUse(row) ? 'outline-2 outline-offset-4 outline-ring' : undefined"
+          :class="inUse(row) ? 'outline-3 outline-offset-4 outline-ring' : undefined"
           :data-theme-item="row.id"
           :data-theme-in-use="inUse(row) ? 'true' : undefined"
           :data-theme-kind="row.kind"
@@ -387,6 +388,19 @@ const select = (row: Row): void => {
                 >
                   {{ row.label }}
                 </span>
+                <HoverHint
+                  v-if="row.kind === 'builtin' || row.kind === 'system'"
+                  text="Built-in"
+                >
+                  <span
+                    class="inline-flex shrink-0 text-muted-foreground"
+                    role="img"
+                    aria-label="Built-in"
+                    data-theme-builtin
+                  >
+                    <Lock class="size-3" />
+                  </span>
+                </HoverHint>
                 <span
                   v-if="row.kind !== 'broken'"
                   class="flex shrink-0 items-center gap-1"
@@ -434,6 +448,7 @@ const select = (row: Row): void => {
               <!-- An item that opens a field takes the focus itself; the menu must not hand it back to its button. -->
               <DropdownMenuContent
                 align="end"
+                class="min-w-40"
                 data-theme-menu-content
                 @close-auto-focus="keepMenuAway"
               >
@@ -442,6 +457,7 @@ const select = (row: Row): void => {
                   data-theme-edit
                   @select="editTheme(row.id)"
                 >
+                  <Palette />
                   Edit colors
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -449,6 +465,7 @@ const select = (row: Row): void => {
                   data-theme-duplicate
                   @select="duplicateFromMenu(row)"
                 >
+                  <Copy />
                   Duplicate
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -456,21 +473,25 @@ const select = (row: Row): void => {
                   data-theme-rename
                   @select="renameFromMenu(row)"
                 >
+                  <Pencil />
                   Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  data-theme-delete
-                  @select="askDelete(row)"
-                >
-                  Delete
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   v-if="row.kind === 'user'"
                   data-theme-show-folder
                   @select="showInFolder"
                 >
+                  <FolderOpen />
                   Show in folder
+                </DropdownMenuItem>
+                <DropdownMenuSeparator v-if="row.kind === 'user'" />
+                <DropdownMenuItem
+                  variant="destructive"
+                  data-theme-delete
+                  @select="askDelete(row)"
+                >
+                  <Trash2 />
+                  Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

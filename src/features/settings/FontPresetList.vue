@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { moveButtonFocus, showStartingCancel } from '@/components/questionKeys'
-import { Copy, EllipsisVertical, Lock, Search, X } from '@lucide/vue'
+import {
+  Copy,
+  EllipsisVertical,
+  FolderOpen,
+  Lock,
+  Pencil,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from '@lucide/vue'
 import {
   computed,
   nextTick,
@@ -523,7 +533,7 @@ async function confirmDelete(): Promise<void> {
               :class="[
                 renamingId === preset.id ? 'min-h-12 py-1' : 'h-12',
                 isActive(preset)
-                  ? 'outline-2 outline-offset-2 outline-ring'
+                  ? 'outline-3 outline-offset-2 outline-ring'
                   : 'hover:bg-accent/50 focus-visible:outline-none',
               ]"
               @click="renamingId === preset.id ? undefined : emit('select', preset.id)"
@@ -622,6 +632,7 @@ async function confirmDelete(): Promise<void> {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="end"
+                      class="min-w-44"
                       @close-auto-focus="keepMenuAway"
                     >
                       <DropdownMenuItem
@@ -629,6 +640,7 @@ async function confirmDelete(): Promise<void> {
                         data-font-preset-action="update"
                         @select="onUpdatePreset(preset.id)"
                       >
+                        <RefreshCw />
                         Update from current
                       </DropdownMenuItem>
                       <DropdownMenuItem
@@ -640,6 +652,7 @@ async function confirmDelete(): Promise<void> {
                           )
                         "
                       >
+                        <Copy />
                         Duplicate…
                       </DropdownMenuItem>
                       <template v-if="!preset.builtIn">
@@ -647,13 +660,15 @@ async function confirmDelete(): Promise<void> {
                           data-font-preset-action="rename"
                           @select="startRename(preset)"
                         >
+                          <Pencil />
                           Rename…
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          data-font-preset-action="open-folder"
+                          data-font-preset-action="show-folder"
                           @select="openFontPresetsFolder()"
                         >
-                          Open folder
+                          <FolderOpen />
+                          Show in folder
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -661,6 +676,7 @@ async function confirmDelete(): Promise<void> {
                           data-font-preset-action="delete"
                           @select="askDelete(preset.id, preset.label)"
                         >
+                          <Trash2 />
                           Delete
                         </DropdownMenuItem>
                       </template>

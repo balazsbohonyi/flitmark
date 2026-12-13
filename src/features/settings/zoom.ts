@@ -4,7 +4,7 @@ import { stepZoom } from '@/lib/zoom'
 import { changeSettingFromCommand } from './quick'
 
 /**
- * The zoom of the whole window. The level lives in `view.zoom`, like any setting, so the keys, the
+ * The zoom of the whole window. The level lives in `ui.zoom`, like any setting, so the keys, the
  * wheel, the Settings row and a hand edit of the file all end in the same place; `updateZoom`
  * (`zoomApply.ts`) hands that level to the web view, which does the scaling.
  */
@@ -36,7 +36,7 @@ export async function zoomTo(level: number): Promise<void> {
   asked = level
   showNote(level)
   try {
-    await changeSettingFromCommand('view.zoom', level)
+    await changeSettingFromCommand('ui.zoom', level)
   } finally {
     if (asked === level) asked = null
   }
@@ -44,5 +44,5 @@ export async function zoomTo(level: number): Promise<void> {
 
 /** One step in or out from where the level is going. */
 export function zoomBy(direction: 1 | -1): Promise<void> {
-  return zoomTo(stepZoom(asked ?? settings.view.zoom, direction))
+  return zoomTo(stepZoom(asked ?? settings.ui.zoom, direction))
 }

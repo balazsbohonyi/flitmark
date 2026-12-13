@@ -114,16 +114,15 @@ const pageTitle = (): HTMLElement => {
 }
 
 describe('ISC-462: every sub-group heading is drawn in the primary color', () => {
-  it('on Appearance: Interface, Fonts, Themes and Window (ISC-1291); the five color groups in the Sheet', async () => {
+  it('on Appearance: Interface, Fonts and Themes (ISC-1291); the five color groups in the Sheet', async () => {
     await mountScreen('appearance', SELECT_MINE)
-    expect(texts()).toEqual(['Interface', 'Fonts', 'Themes', 'Window'])
+    expect(texts()).toEqual(['Interface', 'Fonts', 'Themes'])
     openThemeSheet()
     await flush()
     expect(texts()).toEqual([
       'Interface',
       'Fonts',
       'Themes',
-      'Window',
       'Core',
       'Sidebar',
       'Chrome',
@@ -193,7 +192,7 @@ describe('ISC-463: one component draws every sub-group heading', () => {
 })
 
 describe('ISC-464: the Appearance rows sit under their headings', () => {
-  it('puts the two UI font rows under Interface, the font rows under Fonts, the cards under Themes and Zoom under Window, in that order (ISC-1291)', async () => {
+  it('puts the two UI font rows and Zoom under Interface, the font rows under Fonts and the cards under Themes, in that order (ISC-1291)', async () => {
     await mountScreen('appearance')
     const nodes = [
       ...document.querySelectorAll<HTMLElement>('[data-sub-group-heading], [data-setting-row]'),
@@ -207,6 +206,7 @@ describe('ISC-464: the Appearance rows sit under their headings', () => {
       '# Interface',
       'ui.fontFamily',
       'ui.fontSize',
+      'ui.zoom',
       '# Fonts',
       'fonts.preset',
       'fonts.density',
@@ -217,8 +217,6 @@ describe('ISC-464: the Appearance rows sit under their headings', () => {
       'fonts.codeSize',
       'fonts.headingScale',
       '# Themes',
-      '# Window',
-      'view.zoom',
     ])
   })
 

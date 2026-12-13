@@ -330,7 +330,7 @@ describe('ISC-1217: the System card is Light beside Dark', () => {
 
 describe('ISC-1218: a click or Enter on a card uses the theme, and only it has the thick outline', () => {
   const outlined = (): string[] =>
-    ids().filter((id) => card(id).className.split(' ').includes('outline-2'))
+    ids().filter((id) => card(id).className.split(' ').includes('outline-3'))
   const checked = (): string[] =>
     ids().filter(
       (id) =>
@@ -375,7 +375,7 @@ describe('ISC-1218: a click or Enter on a card uses the theme, and only it has t
     expect(outlined()).toEqual(['sepia'])
   })
 
-  it('also uses the theme from a click on its name, and says the outline is the ring color, 4px off the card', async () => {
+  it('also uses the theme from a click on its name, and says the outline is the ring color, 4px off the card, 3px thick (ISC-1304)', async () => {
     await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     await press(card('onyx').querySelector('[data-theme-name]'))
     expect(settings.theme).toBe('onyx')
@@ -453,8 +453,8 @@ describe('ISC-1219: the footer of a card', () => {
         'Edit colors',
         'Duplicate',
         'Rename',
-        'Delete',
         'Show in folder',
+        'Delete',
       ])
       await closeMenu()
     }
@@ -947,5 +947,64 @@ describe('ISC-1262 to ISC-1264: the gaps, three cards to a row, and New theme in
     expect(header?.compareDocumentPosition(grid)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     // It is not in the section the cards are in, which a draft in the Sheet dims.
     expect(document.querySelector('[data-theme-list] [data-theme-new]')).toBeNull()
+  })
+})
+
+describe('ISC-1300 to ISC-1302: the menu of a theme card, and the lock on the built-in ones', () => {
+  it('ISC-1300: puts Show in folder before a separator and Delete, in a menu with an icon on every item', async () => {
+    await mountScreen(TWO)
+    const items = await openMenu('Zed')
+    const menu = document.querySelector('[data-theme-menu-content]')
+    expect(items.map((one) => one.textContent.trim())).toEqual([
+      'Edit colors',
+      'Duplicate',
+      'Rename',
+      'Show in folder',
+      'Delete',
+    ])
+    // The separator sits between the last two items.
+    const children = [...(menu?.children ?? [])]
+    const at = (el: Element): number => children.indexOf(el)
+    const separator = menu?.querySelector('[role="separator"]')
+    expect(menu?.querySelectorAll('[role="separator"]')).toHaveLength(1)
+    expect(separator).not.toBeNull()
+    expect(at(separator!)).toBe(at(items[3] as Element) + 1)
+    expect(at(items[4] as Element)).toBe(at(separator!) + 1)
+    // ISC-1301: each item draws an icon, the one of its kind.
+    const icons = items.map((one) => one.querySelector('svg')?.getAttribute('class') ?? '')
+    expect(icons[0]).toContain('lucide-palette')
+    expect(icons[1]).toContain('lucide-copy')
+    expect(icons[2]).toContain('lucide-pencil')
+    expect(icons[3]).toContain('lucide-folder-open')
+    expect(icons[4]).toContain('lucide-trash')
+    await closeMenu()
+  })
+
+  it('has no separator in the menu of a theme that cannot be read, which holds only Delete', async () => {
+    await mountScreen({ ...TWO, [`${MOCK_THEMES_FOLDER}/Broken.json`]: '{ nope' })
+    await openMenu('Broken')
+    expect(document.querySelector('[data-theme-menu-content] [role="separator"]')).toBeNull()
+    await closeMenu()
+  })
+
+  it('ISC-1302: marks each built-in card, System included, with the gray lock and a Built-in tooltip, and no other', async () => {
+    await mountScreen(TWO)
+    for (const id of ['system', 'dark', 'light', 'onyx', 'monochrome', 'sepia', 'fjord', 'moss']) {
+      const mark = card(id).querySelector<HTMLElement>('[data-theme-builtin]')
+      expect(mark, id).not.toBeNull()
+      expect(mark?.getAttribute('role')).toBe('img')
+      expect(mark?.getAttribute('aria-label')).toBe('Built-in')
+      expect(mark?.className).toContain('text-muted-foreground')
+      expect(mark?.querySelector('svg.lucide-lock')).not.toBeNull()
+      expect(mark?.previousElementSibling?.matches('[data-theme-name]'), id).toBe(true)
+    }
+    for (const id of ['alpha', 'Zed']) {
+      expect(card(id).querySelector('[data-theme-builtin]'), id).toBeNull()
+    }
+    const mark = card('sepia').querySelector<HTMLElement>('[data-theme-builtin]')
+    mark?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    mark?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    expect(document.querySelector('[data-hover-hint]')?.textContent.trim()).toContain('Built-in')
   })
 })

@@ -92,15 +92,17 @@ export const fontPresetSlots = computed<readonly UserFontPresetSlot[]>(() => [
   ...slots.value.values(),
 ])
 
-/** All usable presets: built-ins in fixed order first, then user presets A to Z by label. */
+/** All usable presets, built-in and the user's together, A to Z by label. */
 export const allFontPresets = computed<readonly FontPreset[]>(() => {
   const builtIns = FONT_PRESET_IDS.map((id) => FONT_PRESETS[id])
   const user: FontPreset[] = []
   for (const slot of slots.value.values()) {
     if (slot.ok) user.push(slot.preset)
   }
-  user.sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
-  return [...builtIns, ...user]
+  // By name, the built-in ones among the user's.
+  return [...builtIns, ...user].sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }),
+  )
 })
 
 /** Every usable user preset slot's raw data by preset id (case-insensitive), or undefined. */
