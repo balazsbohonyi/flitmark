@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
+import { Search, X } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import ChoiceGroup from '@/components/ChoiceGroup.vue'
 import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Sheet,
   SheetContent,
@@ -228,7 +234,7 @@ function onOpenChange(open: boolean): void {
           :data-theme-form-kind="draft.kind"
         >
           <label class="flex items-center gap-3 text-sm">
-            <span class="shrink-0">Name</span>
+            <span class="w-20 shrink-0">Name</span>
             <Input
               v-model="name"
               placeholder="My theme"
@@ -247,16 +253,28 @@ function onOpenChange(open: boolean): void {
           </p>
           <div
             v-else
-            class="grid min-w-0 gap-2 text-sm text-foreground"
+            class="flex items-center gap-3 text-sm text-foreground"
           >
-            <span>Start from</span>
-            <ChoiceGroup
-              v-model="from"
-              :options="FROM_CHOICES"
-              label="Start from"
-              item-attr="data-theme-new-from"
-              wrap
-            />
+            <span class="w-20 shrink-0">Start from</span>
+            <Select v-model="from">
+              <SelectTrigger
+                class="min-w-0 flex-1"
+                aria-label="Start from"
+                data-theme-new-from
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="choice in FROM_CHOICES"
+                  :key="choice.value"
+                  :value="choice.value"
+                  :data-theme-new-from-option="choice.value"
+                >
+                  {{ choice.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <p
             v-if="error !== null"
@@ -269,13 +287,20 @@ function onOpenChange(open: boolean): void {
         </div>
         <!-- The two options of the editor: the Settings screen draws them, as it draws every setting row. -->
         <slot name="options" />
-        <Input
-          v-model="filter"
-          placeholder="Filter colors"
-          aria-label="Filter colors"
-          class="mt-4"
-          data-theme-filter
-        />
+        <div class="relative mt-4">
+          <Search
+            class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+            data-theme-filter-icon
+          />
+          <Input
+            v-model="filter"
+            placeholder="Filter colors"
+            aria-label="Filter colors"
+            class="pl-8"
+            data-theme-filter
+          />
+        </div>
         <ThemeColors
           class="mt-4"
           :filter="filter"

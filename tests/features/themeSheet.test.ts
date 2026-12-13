@@ -6,6 +6,8 @@
  * follows the theme in force. The Sheet runs inside the Settings screen on the mock host, whose
  * files stand in for the themes folder.
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick, type App } from 'vue'
 import {
@@ -333,6 +335,33 @@ describe('ISC-1224: Escape, the close button and Done close it', () => {
     expect(q<HTMLInputElement>('[data-theme-filter]')?.value).toBe('')
     expect(groupIds()).toEqual(THEME_GROUPS.map((group) => group.id))
   }, 20_000)
+})
+
+describe('ISC-1271: the Filter colors field has a search icon, as the font preset filter has', () => {
+  it('draws the icon at the left, inside the field, and keeps the text clear of it', async () => {
+    await mountScreen()
+    await editColors('alpha')
+    const field = filterField()
+    const icon = q('[data-theme-filter-icon]')
+    expect(icon).not.toBeNull()
+    expect(icon?.parentElement).toBe(field.parentElement)
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+    expect(icon?.getAttribute('class')).toMatch(/pointer-events-none/)
+    expect(icon?.getAttribute('class')).toMatch(/\bleft-2\.5\b/)
+    expect(field.className.split(/\s+/)).toContain('pl-8')
+    // The same icon, size and place as the font preset filter.
+    const presets = readFileSync(
+      resolve(import.meta.dirname, '../../src/features/settings/FontPresetList.vue'),
+      'utf8',
+    )
+    for (const part of [
+      'absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2',
+      'pointer-events-none',
+    ]) {
+      expect(icon?.getAttribute('class'), part).toContain(part)
+      expect(presets, part).toContain(part)
+    }
+  })
 })
 
 describe('ISC-1225: Filter colors', () => {

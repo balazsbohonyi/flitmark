@@ -175,22 +175,6 @@ const groups = computed(() =>
     data-theme-colors
   >
     <p
-      class="text-sm text-foreground"
-      data-theme-base
-    >
-      Based on
-      <span
-        class="font-medium"
-        data-theme-base-name
-        >{{ baseName }}</span
-      >.
-      <span
-        v-if="draft === null"
-        class="ml-1 text-xs text-muted-foreground"
-        >Fixed when the theme was made: a color the file leaves out comes from it.</span
-      >
-    </p>
-    <p
       v-if="groups.length === 0"
       class="mt-4 text-sm text-muted-foreground"
       data-theme-filter-empty
@@ -200,14 +184,14 @@ const groups = computed(() =>
     <div
       v-for="group in groups"
       :key="group.id"
-      class="mt-8"
+      class="mt-16 border-b border-border first:mt-2"
       :data-theme-group="group.id"
     >
       <SubGroupHeading :level="3">{{ group.label }}</SubGroupHeading>
       <div
         v-for="token in group.tokens"
         :key="token.name"
-        class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border-b border-border py-2"
+        class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-2"
         :data-theme-token="token.name"
       >
         <div class="col-span-full flex min-w-0 items-center gap-1">

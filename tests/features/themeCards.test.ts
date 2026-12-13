@@ -141,6 +141,25 @@ async function press(element: HTMLElement | null): Promise<void> {
   await flush()
 }
 
+/** Opens the Start from select of the form and picks an option, as a click does. */
+async function chooseStartFrom(value: string): Promise<void> {
+  const trigger = document.querySelector<HTMLElement>('[data-theme-new-from]')
+  if (trigger === null) throw new Error('no Start from select')
+  trigger.dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
+  )
+  trigger.click()
+  await flush()
+  const option = document.querySelector<HTMLElement>(`[data-theme-new-from-option="${value}"]`)
+  if (option === null) throw new Error(`no Start from option ${value}`)
+  option.dispatchEvent(
+    new PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }),
+  )
+  await flush()
+  await settledThemes()
+  await flush()
+}
+
 async function typeInto(input: HTMLInputElement, text: string): Promise<void> {
   input.value = text
   input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -559,10 +578,8 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
     await mountScreen()
     await openForm()
     await typeInto(nameField(), 'Moss')
-    await press(document.querySelector<HTMLElement>('[data-theme-new-from="sepia"]'))
-    expect(
-      document.querySelector('[data-theme-new-from="sepia"]')?.getAttribute('aria-pressed'),
-    ).toBe('true')
+    await chooseStartFrom('sepia')
+    expect(document.querySelector('[data-theme-new-from]')?.textContent.trim()).toBe('Sepia')
     await press(document.querySelector<HTMLElement>('[data-theme-new-create]'))
     expect(themeStems()).toEqual(['Moss'])
     expect(host.files.read(themeFile('Moss'))).toContain('"base": "sepia"')
@@ -769,36 +786,17 @@ describe('ISC-488 and ISC-489: the form for a new theme or a copy', () => {
     return form
   }
 
-  it('has "Start from" as one toggle group with Dark on, and moving it moves the one on', async () => {
+  it('has "Start from" as one select with Dark chosen, and moving it moves the choice', async () => {
     const form = await openNew()
-    const group = form.querySelector('[data-slot="toggle-group"]')
-    expect(group?.getAttribute('aria-label')).toBe('Start from')
-    const states = (): string[] =>
-      [...form.querySelectorAll<HTMLElement>('[data-theme-new-from]')].map(
-        (one) => `${one.dataset.themeNewFrom ?? ''}:${one.dataset.state ?? ''}`,
-      )
-    expect(states()).toEqual([
-      'dark:on',
-      'light:off',
-      'sepia:off',
-      'monochrome:off',
-      'onyx:off',
-      'current:off',
-    ])
-    const dark = form.querySelector<HTMLElement>('[data-theme-new-from="dark"]')
-    expect(dark?.className).toContain('data-[state=on]:bg-primary')
-    const sepiaOn = [
-      'dark:off',
-      'light:off',
-      'sepia:on',
-      'monochrome:off',
-      'onyx:off',
-      'current:off',
-    ]
-    await press(form.querySelector<HTMLElement>('[data-theme-new-from="sepia"]'))
-    expect(states()).toEqual(sepiaOn)
-    await press(form.querySelector<HTMLElement>('[data-theme-new-from="sepia"]'))
-    expect(states()).toEqual(sepiaOn)
+    const trigger = form.querySelector<HTMLElement>('[data-theme-new-from]')
+    expect(trigger?.getAttribute('role')).toBe('combobox')
+    expect(trigger?.getAttribute('aria-label')).toBe('Start from')
+    expect(form.querySelector('[data-slot="toggle-group"]')).toBeNull()
+    expect(trigger?.textContent.trim()).toBe('Dark')
+    await chooseStartFrom('sepia')
+    expect(trigger?.textContent.trim()).toBe('Sepia')
+    await chooseStartFrom('sepia')
+    expect(trigger?.textContent.trim()).toBe('Sepia')
   })
 
   it('puts the field right after the label "Name", on the same line, in New theme', async () => {

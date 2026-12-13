@@ -278,7 +278,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T15: Fonts section: wider list that fits a seventh row, longer specimen paragraph, the card follows Compact, System body 17px (after T14) — closes ISC-1257 to ISC-1261
 - [x] P9.3-T16: Themes section: doubled card gaps, at least three cards per row, New theme in the heading row (after T15) — closes ISC-1262 to ISC-1264
 - [x] P9.3-T17: Onyx blue as the primary of Dark and Light, a status bar top border (after T16) — closes ISC-1265 and ISC-1266
-- [ ] P9.3-T18: Sheet: Start from as a Select, Show colors as a toggle group, the switch on its label's line, no Based on text, search icon, separators only between groups (after T17) — closes ISC-1267 to ISC-1272
+- [x] P9.3-T18: Sheet: Start from as a Select, Show colors as a toggle group, the switch on its label's line, no Based on text, search icon, separators only between groups (after T17) — closes ISC-1267 to ISC-1272
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

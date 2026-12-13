@@ -296,63 +296,75 @@ describe('ISC-466: Show colors as and Hide contrast warnings are the first rows 
     expect(JSON.stringify(fileObject())).not.toContain('hideContrastWarnings')
   })
 
+  const formatChoices = (): HTMLElement[] => [
+    ...(row('themes.colorFormat')?.querySelectorAll<HTMLElement>(
+      '[data-theme-color-format-choice]',
+    ) ?? []),
+  ]
+  const chosenFormat = (): string | undefined =>
+    formatChoices().find((one) => one.dataset.state === 'on')?.dataset.themeColorFormatChoice
+
   it('writes the format choice to settings.json', async () => {
     await mountScreen('appearance', SELECT_MINE)
     openThemeSheet()
     await flush()
-    const trigger = row('themes.colorFormat')?.querySelector<HTMLElement>('[role="combobox"]')
-    if (trigger === null || trigger === undefined) throw new Error('no select')
-    expect(trigger.textContent).toContain('Hex')
-    trigger.dispatchEvent(
-      new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
-    )
-    trigger.click()
-    await flush()
-    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-      (one) => one.textContent.trim() === 'OKLCH',
-    )
-    if (option === undefined) throw new Error('no OKLCH option')
-    option.dispatchEvent(
-      new PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }),
-    )
+    expect(chosenFormat()).toBe('hex')
+    const oklch = formatChoices().find((one) => one.dataset.themeColorFormatChoice === 'oklch')
+    if (oklch === undefined) throw new Error('no OKLCH button')
+    oklch.click()
     await flush()
     expect(fileObject()).toMatchObject({ themes: { colorFormat: 'oklch' } })
+    expect(chosenFormat()).toBe('oklch')
   })
 
-  it('ISC-1236: offers Hex, RGB, HSL and OKLCH, and RGB and HSL are written as chosen, not as hex', async () => {
+  it('ISC-1268: is a toggle group of Hex, RGB, HSL and OKLCH like Comfort and Compact, and RGB and HSL are written as chosen, not as hex', async () => {
     await mountScreen('appearance', SELECT_MINE)
     openThemeSheet()
     await flush()
-    const trigger = row('themes.colorFormat')?.querySelector<HTMLElement>('[role="combobox"]')
-    if (trigger === null || trigger === undefined) throw new Error('no select')
-    const open = async (): Promise<HTMLElement[]> => {
-      if (document.querySelector('[role="option"]') !== null)
-        return [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-      trigger.dispatchEvent(
-        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
-      )
-      trigger.click()
-      await flush()
-      return [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-    }
-    expect((await open()).map((one) => one.textContent.trim())).toEqual([
+    const group = row('themes.colorFormat')?.querySelector('[data-slot="toggle-group"]')
+    expect(group?.getAttribute('aria-label')).toBe('Show colors as')
+    expect(row('themes.colorFormat')?.querySelector('[role="combobox"]')).toBeNull()
+    expect(formatChoices().map((one) => one.textContent.trim())).toEqual([
       'Hex',
       'RGB',
       'HSL',
       'OKLCH',
     ])
-    for (const [label, value] of [
-      ['RGB', 'rgb'],
-      ['HSL', 'hsl'],
-    ] as const) {
-      const option = (await open()).find((one) => one.textContent.trim() === label)
-      if (option === undefined) throw new Error(`no ${label} option`)
-      option.dispatchEvent(
-        new PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }),
-      )
+    expect(chosenFormat()).toBe('hex')
+    for (const value of ['rgb', 'hsl'] as const) {
+      formatChoices()
+        .find((one) => one.dataset.themeColorFormatChoice === value)
+        ?.click()
       await flush()
       expect(settings.themes.colorFormat).toBe(value)
+      expect(chosenFormat()).toBe(value)
       expect(fileObject()).toMatchObject({ themes: { colorFormat: value } })
+    }
+    // The chosen one pressed again stays chosen: there is always an answer.
+    formatChoices()
+      .find((one) => one.dataset.themeColorFormatChoice === 'hsl')
+      ?.click()
+    await flush()
+    expect(chosenFormat()).toBe('hsl')
+  })
+
+  it('ISC-1269: draws the switch on the line of its label, at the right, and the toggle group the same way', async () => {
+    await mountScreen('appearance', SELECT_MINE)
+    openThemeSheet()
+    await flush()
+    for (const [key, control] of [
+      ['themes.hideContrastWarnings', '[role="switch"]'],
+      ['themes.colorFormat', '[data-slot="toggle-group"]'],
+    ] as const) {
+      const one = row(key)
+      const line = one?.querySelector('[data-setting-inline-control]')?.parentElement
+      expect(line, key).not.toBeNull()
+      // The label is the line's first child, the control its last, and the description is under both.
+      expect(line?.firstElementChild?.textContent.trim().length, key).toBeGreaterThan(0)
+      expect(line?.lastElementChild?.querySelector(control), key).not.toBeNull()
+      expect(line?.lastElementChild?.className, key).toContain('ml-auto')
+      expect(one?.querySelector('p')?.parentElement?.contains(line as Node), key).toBe(true)
+      expect(one?.firstElementChild?.firstElementChild, key).toBe(line)
     }
   })
 })

@@ -212,7 +212,7 @@ function set<K extends SettingKey>(key: K, value: SettingValueMap[K]): void {
   void requestSettingChange(key, value)
 }
 
-/** The Show colors as Select hands back text: a value that is not one of the formats changes nothing. */
+/** The Show colors as choice hands back text: a value that is not one of the formats changes nothing. */
 function setColorFormat(value: unknown): void {
   const format = COLOR_FORMATS.find((one) => one === value)
   if (format !== undefined) set('themes.colorFormat', format)
@@ -1296,29 +1296,16 @@ function openFile(): void {
           :modified="isModified('themes.colorFormat')"
           :error="null"
           :locked="null"
-          stacked
+          inline
           @reset="reset('themes.colorFormat')"
         >
-          <Select
+          <ChoiceGroup
             :model-value="settings.themes.colorFormat"
+            :options="COLOR_FORMAT_OPTIONS"
+            label="Show colors as"
+            item-attr="data-theme-color-format-choice"
             @update:model-value="setColorFormat"
-          >
-            <SelectTrigger
-              class="w-full"
-              aria-label="Show colors as"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="option in COLOR_FORMAT_OPTIONS"
-                :key="option.value"
-                :value="option.value"
-              >
-                {{ option.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          />
         </SettingRow>
         <SettingRow
           setting-key="themes.hideContrastWarnings"
@@ -1327,7 +1314,7 @@ function openFile(): void {
           :modified="isModified('themes.hideContrastWarnings')"
           :error="null"
           :locked="null"
-          stacked
+          inline
           @reset="reset('themes.hideContrastWarnings')"
         >
           <Switch

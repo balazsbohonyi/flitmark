@@ -140,6 +140,25 @@ async function press(element: Element | null | undefined): Promise<void> {
   await flush()
 }
 
+/** Opens the Start from select of the form and picks an option, as a click does. */
+async function chooseStartFrom(value: string): Promise<void> {
+  const trigger = q<HTMLElement>('[data-theme-new-from]')
+  if (trigger === null) throw new Error('no Start from select')
+  trigger.dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
+  )
+  trigger.click()
+  await flush()
+  const option = document.querySelector<HTMLElement>(`[data-theme-new-from-option="${value}"]`)
+  if (option === null) throw new Error(`no Start from option ${value}`)
+  option.dispatchEvent(
+    new PointerEvent('pointerup', { bubbles: true, button: 0, pointerType: 'mouse' }),
+  )
+  await flush()
+  await settledThemes()
+  await flush()
+}
+
 async function typeInto(input: HTMLInputElement, text: string): Promise<void> {
   input.value = text
   input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -255,10 +274,7 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
     expect(q('[data-theme-new-form]')?.dataset.themeFormKind).toBe('new')
     expect(nameField().value).toBe('')
     expect(q('[data-theme-copy-of]')).toBeNull()
-    const chosen = [...document.querySelectorAll('[data-theme-new-from]')].filter(
-      (one) => one.getAttribute('aria-pressed') === 'true',
-    )
-    expect(chosen.map((one) => one.textContent.trim())).toEqual(['Dark'])
+    expect(q('[data-theme-new-from]')?.textContent.trim()).toBe('Dark')
     const form = q('[data-theme-new-form]')
     expect(form?.compareDocumentPosition(q('[data-theme-group="core"]') as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -266,13 +282,31 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
     expect(filesNow()).toEqual(before)
   })
 
-  it('lets the Start from choices wrap, so six buttons never push the 27.5rem Sheet wider', async () => {
+  it('has Start from as a Select like the one of New preset, with the label beside it (ISC-1267)', async () => {
     await mountScreen()
     await startNew()
-    const group = q('[data-theme-new-form] [data-choice-group]')
-    expect(group?.classList.contains('flex-wrap')).toBe(true)
-    expect(group?.classList.contains('max-w-full')).toBe(true)
-    expect(group?.querySelectorAll('[data-theme-new-from]')).toHaveLength(6)
+    const trigger = q('[data-theme-new-from]')
+    expect(trigger?.getAttribute('role')).toBe('combobox')
+    expect(trigger?.getAttribute('aria-label')).toBe('Start from')
+    expect(q('[data-theme-new-form] [data-choice-group]')).toBeNull()
+    // The label is the line's first child, the select its last: one line, Name above it the same way.
+    const line = trigger?.parentElement
+    expect(line?.firstElementChild?.textContent.trim()).toBe('Start from')
+    expect(line?.lastElementChild).toBe(trigger)
+    const nameLabel = q('[data-theme-new-form] label')?.firstElementChild
+    expect(nameLabel?.className).toContain('w-20')
+    expect(line?.firstElementChild?.className).toContain('w-20')
+    // Dark, Light, Sepia, Monochrome, Onyx and the theme in use.
+    trigger?.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
+    )
+    trigger?.click()
+    await flush()
+    expect(
+      [...document.querySelectorAll<HTMLElement>('[role="option"]')].map((one) =>
+        one.textContent.trim(),
+      ),
+    ).toEqual(['Dark', 'Light', 'Sepia', 'Monochrome', 'Onyx', 'The theme in use'])
   })
 
   it('shows every token of the palette it starts from, and another Start from replaces them', async () => {
@@ -280,9 +314,9 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
     await startNew()
     expect(document.querySelectorAll('[data-theme-token]')).toHaveLength(THEME_TOKENS.length)
     expect(rootNow().theme).toBe('dark')
-    await press(q('[data-theme-new-from="sepia"]'))
+    await chooseStartFrom('sepia')
     expect(rootNow().theme).toBe('sepia')
-    expect(q('[data-theme-new-from="sepia"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(q('[data-theme-new-from]')?.textContent.trim()).toBe('Sepia')
     expect(themeDraft.value?.palette).toBe('sepia')
     expect(settings.theme).toBe('dark')
   })
@@ -290,7 +324,7 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
   it('"The theme in use" starts from the colors the theme in force shows', async () => {
     await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "Zed" }' })
     await startNew()
-    await press(q('[data-theme-new-from="current"]'))
+    await chooseStartFrom('current')
     expect(themeDraft.value?.palette).toBe('light')
     expect(themeDraft.value?.colors.get('background')).toBe('#abcdef')
     expect(rootColor('background')).toBe('#abcdef')
@@ -345,7 +379,7 @@ describe('ISC-1232: a draft shows on the app, and every way out but Create puts 
     const page = rootNow()
     expect(rootColor('background')).toBe('#abcdef')
     await startNew()
-    await press(q('[data-theme-new-from="onyx"]'))
+    await chooseStartFrom('onyx')
     expect(rootNow().theme).toBe('onyx')
     await press(q('[data-theme-new-cancel]'))
     expect(rootNow()).toEqual(page)
@@ -509,7 +543,7 @@ describe('ISC-1233: Create theme', () => {
   it('a new theme is written from its palette with the colors the draft holds', async () => {
     await mountScreen()
     await startNew()
-    await press(q('[data-theme-new-from="sepia"]'))
+    await chooseStartFrom('sepia')
     await typeInto(nameField(), 'Moss')
     await press(q('[data-theme-new-create]'))
     const text = host.files.read(themeFile('Moss')) ?? ''

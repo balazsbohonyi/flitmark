@@ -159,6 +159,14 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D44: Choices the plan left open (T18)
+
+- **Start from.** A Select like the one of New preset (`SelectTrigger` with the choice's name, a list of options), the label at the left in a 5rem column shared with Name, so the two fields line up. The options are the same six as the buttons were; the first is still Dark and "The theme in use" is last. Choosing writes nothing, it only sets which palette the draft starts from.
+- **Show colors as** is the `ChoiceGroup` of Comfort and Compact: Hex, RGB, HSL, OKLCH, with `aria-label="Show colors as"`. `SettingRow` got an `inline` prop that draws the control on the label's line at the right (`ml-auto`, `data-setting-inline-control`) and keeps the description and key under it; both Sheet rows use it, so the switch of Hide contrast warnings and the toggle group sit the same way. In a 280px Sheet the label of Show colors as wraps to three lines next to the four buttons; nothing overflows.
+- **Based on.** The whole paragraph is gone, including its second sentence ("Fixed when the theme was made: a color the file leaves out comes from it."). Owner item: that sentence went with it.
+- **Colors list.** `border-b` left the token rows; each group keeps its own `border-b` and is `mt-16` (4rem, twice `mt-8`); the first group is `first:mt-2` under the Filter.
+- **Filter colors** has the Search icon at `left-2.5 size-3.5`, the input `pl-8`, copied from the font preset filter, and a test compares the classes with that file's.
+
 ### D43: Choices the plan left open (T17)
 
 - **Dark takes Onyx's blue exactly; Light takes its hue and chroma.** Dark: `--primary: oklch(0.68 0.17 255)` and `--primary-foreground: oklch(0.14 0.03 255)`, the same text as in `onyx.css`, with Onyx's caret and drop mark. Onyx's lightness 0.68 is 2.75:1 on the Light page, and the contract needs 4.5 for `primary` on `background` (`CONTRAST_PAIRS`), so Light is `oklch(0.53 0.17 255)`: the same hue and chroma, as light as the page lets it be (5.13:1 on the page, 4.56:1 on its status bar, 5.13:1 for the near-white label on it; at 0.50 the chroma is outside sRGB). The caret is `oklch(0.5 0.12 255)`, the drop mark the primary at 18%. Relaxing the contract was the other way; I did not. Owner item: Light's blue is darker than Onyx's.

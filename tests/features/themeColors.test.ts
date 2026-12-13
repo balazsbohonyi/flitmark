@@ -163,7 +163,7 @@ describe('a user theme: every token, in groups', () => {
     await mount(SELECT_MINE)
     expect(fieldOf('background').value).toBe('#101418')
     expect(fieldOf('foreground').value).not.toBe('')
-    expect(document.querySelector('[data-theme-base-name]')?.textContent?.trim()).toBe('Dark')
+    expect(document.querySelector('[data-theme-base]')).toBeNull()
   })
 })
 
@@ -483,22 +483,22 @@ describe('ISC-480: Reset a color to its palette', () => {
   })
 })
 
-describe('ISC-541: the base of a theme is a name', () => {
-  it('reads "Based on Dark" with no control that changes it', async () => {
+describe('ISC-1270: the Sheet says nothing about the theme it is based on', () => {
+  it('shows no "Based on" text for a theme of the user\'s, whatever its base', async () => {
     await mount(SELECT_MINE)
-    const line = document.querySelector('[data-theme-base]')
-    expect(line).not.toBeNull()
-    expect(line?.textContent).toContain('Based on')
-    expect(document.querySelector('[data-theme-base-name]')?.textContent?.trim()).toBe('Dark')
-    expect(line?.querySelector('button, [role="radio"], [data-slot="toggle-group"]')).toBeNull()
+    expect(document.querySelector('[data-theme-base]')).toBeNull()
+    expect(document.querySelector('[data-theme-base-name]')).toBeNull()
+    expect(document.querySelector('[data-theme-colors]')?.textContent).not.toContain('Based on')
   })
 
-  it('names the base the file has, whatever it is', async () => {
+  it('shows none for a base of Sepia either, and its Reset still names the base', async () => {
     await mount({
       [MOCK_SETTINGS_FILE]: '{ "theme": "mine" }',
-      [themeFile('mine')]: '{ "name": "Mine", "base": "sepia", "colors": {} }',
+      [themeFile('mine')]:
+        '{ "name": "Mine", "base": "sepia", "colors": { "background": "#101418" } }',
     })
-    expect(document.querySelector('[data-theme-base-name]')?.textContent?.trim()).toBe('Sepia')
+    expect(document.querySelector('[data-theme-colors]')?.textContent).not.toContain('Based on')
+    expect(document.querySelector('[data-theme-reset]')).not.toBeNull()
   })
 
   it('is not there for a built-in theme', async () => {
@@ -507,7 +507,7 @@ describe('ISC-541: the base of a theme is a name', () => {
   })
 })
 
-describe('ISC-1253: the token name and the space between the groups', () => {
+describe('ISC-1253 and ISC-1272: the token name, the lines between colors and the space between the groups', () => {
   it('puts the name of every token at the right end of the line its label is on', async () => {
     await mount(SELECT_MINE)
     const rows = [...document.querySelectorAll<HTMLElement>('[data-theme-token]')]
@@ -542,12 +542,30 @@ describe('ISC-1253: the token name and the space between the groups', () => {
     expect(line?.querySelector('[data-theme-reset]')).not.toBeNull()
   })
 
-  it('puts about 2rem between the groups', async () => {
+  it('puts 4rem between the groups, twice the 2rem of T13 (ISC-1272)', async () => {
     await mount(SELECT_MINE)
     const groups = [...document.querySelectorAll<HTMLElement>('[data-theme-group]')]
     expect(groups.length).toBeGreaterThan(3)
-    // mt-8 is 2rem.
-    for (const group of groups) expect(group.className).toContain('mt-8')
+    // mt-16 is 4rem; the first group sits right under the Filter, so it keeps a small margin.
+    for (const group of groups) {
+      expect(group.className.split(/\s+/)).toContain('mt-16')
+      expect(group.className.split(/\s+/)).not.toContain('mt-8')
+    }
+    expect(groups[0]?.className).toContain('first:mt-2')
+  })
+
+  it('has no line between one color and the next, and one line closing each group (ISC-1272)', async () => {
+    await mount(SELECT_MINE)
+    const tokens = [...document.querySelectorAll<HTMLElement>('[data-theme-token]')]
+    expect(tokens.length).toBeGreaterThan(20)
+    for (const token of tokens)
+      expect(token.className, token.dataset.themeToken).not.toMatch(/\bborder-b\b/)
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-theme-group]')]
+    for (const group of groups) {
+      expect(group.className.split(/\s+/), group.dataset.themeGroup).toEqual(
+        expect.arrayContaining(['border-b', 'border-border']),
+      )
+    }
   })
 })
 
