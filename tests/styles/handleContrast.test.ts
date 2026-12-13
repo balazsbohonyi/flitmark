@@ -43,8 +43,16 @@ function resolveToken(theme: Map<string, string>, name: string): string {
 }
 
 describe('the pane handle against the page (ISC-1184)', () => {
-  it('covers the five built-in themes, Onyx included (ISC-1184)', () => {
-    expect(themes.map(([name]) => name)).toEqual(['dark', 'light', 'monochrome', 'onyx', 'sepia'])
+  it('covers the seven built-in themes, Onyx, Fjord and Moss included (ISC-1184, ISC-1283)', () => {
+    expect(themes.map(([name]) => name)).toEqual([
+      'dark',
+      'fjord',
+      'light',
+      'monochrome',
+      'moss',
+      'onyx',
+      'sepia',
+    ])
   })
 
   for (const [name, theme] of themes) {

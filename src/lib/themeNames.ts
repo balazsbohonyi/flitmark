@@ -28,9 +28,11 @@ export const MAX_THEME_LABEL = 60
 const BUILT_IN_LABELS: readonly string[] = [
   'dark',
   'light',
-  'sepia',
-  'monochrome',
   'onyx',
+  'monochrome',
+  'sepia',
+  'fjord',
+  'moss',
   'system',
 ]
 

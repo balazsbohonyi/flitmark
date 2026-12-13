@@ -306,7 +306,7 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
       [...document.querySelectorAll<HTMLElement>('[role="option"]')].map((one) =>
         one.textContent.trim(),
       ),
-    ).toEqual(['Dark', 'Light', 'Sepia', 'Monochrome', 'Onyx', 'The theme in use'])
+    ).toEqual(['Dark', 'Light', 'Onyx', 'Monochrome', 'Sepia', 'Fjord', 'Moss', 'The theme in use'])
   })
 
   it('shows every token of the palette it starts from, and another Start from replaces them', async () => {
@@ -544,11 +544,11 @@ describe('ISC-1233: Create theme', () => {
     await mountScreen()
     await startNew()
     await chooseStartFrom('sepia')
-    await typeInto(nameField(), 'Moss')
+    await typeInto(nameField(), 'Birch')
     await press(q('[data-theme-new-create]'))
-    const text = host.files.read(themeFile('Moss')) ?? ''
+    const text = host.files.read(themeFile('Birch')) ?? ''
     expect(text).toContain('"base": "sepia"')
-    expect(settings.theme).toBe('Moss')
+    expect(settings.theme).toBe('Birch')
     expect(sheetMode()).toBe('edit')
   })
 

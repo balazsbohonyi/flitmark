@@ -17,7 +17,7 @@
   --card-foreground: var(--foreground);
   --popover: oklch(0.28 0.015 262);
   --popover-foreground: var(--foreground);
-  /* The same blue as Onyx (P9.3-T17); tests/styles/themes.test.ts pins the pair. */
+  /* Onyx's blue hue, a little lighter (P9.3-T17, T21); tests/styles/themes.test.ts pins it. */
   --primary: oklch(0.73 0.135 255);
   --primary-foreground: oklch(0.14 0.03 255);
   --secondary: oklch(0.3 0.014 262);

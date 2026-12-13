@@ -34,13 +34,15 @@ function userSlot(
 }
 
 describe('the themes a person can choose', () => {
-  it('are Dark, Light, Sepia, Monochrome, Onyx and System, in that order (ISC-798, ISC-1188)', () => {
+  it('are Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss and System, in that order (ISC-798, ISC-1188, ISC-1282)', () => {
     expect(BUILT_IN_CHOICES.map((theme) => theme.value)).toEqual([
       'dark',
       'light',
-      'sepia',
-      'monochrome',
       'onyx',
+      'monochrome',
+      'sepia',
+      'fjord',
+      'moss',
       'system',
     ])
   })

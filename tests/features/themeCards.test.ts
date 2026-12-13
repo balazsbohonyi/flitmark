@@ -188,15 +188,17 @@ const paintOf = (el: Element | null | undefined): string =>
   (el as HTMLElement | null)?.style.backgroundColor ?? ''
 
 describe('ISC-478 and ISC-1215: a card for every theme', () => {
-  it('shows System first, then Dark, Light, Onyx, Sepia and Monochrome, then the user themes A to Z with case ignored', async () => {
+  it('shows System first, then Dark, Light, Onyx, Monochrome, Sepia, Fjord and Moss (ISC-1282), then the user themes A to Z with case ignored', async () => {
     await mountScreen(TWO)
     expect(ids()).toEqual([
       'system',
       'dark',
       'light',
       'onyx',
-      'sepia',
       'monochrome',
+      'sepia',
+      'fjord',
+      'moss',
       'alpha',
       'Zed',
     ])
@@ -211,7 +213,7 @@ describe('ISC-478 and ISC-1215: a card for every theme', () => {
       [themeFile('b2')]: '{ "name": "apple", "colors": {} }',
       [themeFile('c3')]: '{ "colors": {} }',
     })
-    expect(ids().slice(6)).toEqual(['b2', 'c3', 'a1'])
+    expect(ids().slice(8)).toEqual(['b2', 'c3', 'a1'])
   })
 
   it('is a wrapping grid of cards at most 20rem wide with room for the outline, and no select, table or "In use"', async () => {
@@ -225,7 +227,7 @@ describe('ISC-478 and ISC-1215: a card for every theme', () => {
     expect(grid?.className).toContain('gap-12')
     expect(grid?.className).toContain('p-2')
     expect(grid?.closest('[data-theme-list]')?.className).toContain('@container')
-    expect(grid?.children).toHaveLength(8)
+    expect(grid?.children).toHaveLength(10)
     // The Theme row, its select, the list as a table of rows and the green label are all gone.
     expect(document.querySelector('[data-setting-row="theme"]')).toBeNull()
     expect(document.querySelector('[data-theme-list] [role="combobox"]')).toBeNull()
@@ -259,7 +261,7 @@ describe('ISC-1216: a card draws a small app and holds no text', () => {
     ['statusbar', 'statusbar'],
   ] as const
 
-  it.each(['dark', 'light', 'sepia', 'monochrome', 'onyx'] as const)(
+  it.each(['dark', 'light', 'onyx', 'monochrome', 'sepia', 'fjord', 'moss'] as const)(
     "draws %s in that theme's own tokens",
     async (id) => {
       await mountScreen(TWO)
@@ -410,14 +412,16 @@ describe('ISC-1219: the footer of a card', () => {
       'Dark',
       'Light',
       'Onyx',
-      'Sepia',
       'Monochrome',
+      'Sepia',
+      'Fjord',
+      'Moss',
       'alpha',
       'Zed',
     ])
   })
 
-  it.each(['dark', 'light', 'sepia', 'monochrome', 'onyx', 'system'])(
+  it.each(['dark', 'light', 'onyx', 'monochrome', 'sepia', 'fjord', 'moss', 'system'])(
     'gives %s a copy icon with the Duplicate tooltip and no menu',
     async (id) => {
       await mountScreen(TWO)
@@ -487,7 +491,17 @@ describe('ISC-1245 and ISC-1246: the dirty dot and the swatches', () => {
 
   it('draws the dot the real tab shows, once, on the active tab only, in primary', async () => {
     await mountScreen(TWO)
-    for (const id of ['dark', 'light', 'onyx', 'sepia', 'monochrome', 'system', 'Zed']) {
+    for (const id of [
+      'dark',
+      'light',
+      'onyx',
+      'monochrome',
+      'sepia',
+      'fjord',
+      'moss',
+      'system',
+      'Zed',
+    ]) {
       // The System card is two pictures, one dot on each.
       const dots = card(id).querySelectorAll('[data-art="tab-dirty"]')
       expect(dots.length, id).toBe(id === 'system' ? 2 : 1)
@@ -505,7 +519,7 @@ describe('ISC-1245 and ISC-1246: the dirty dot and the swatches', () => {
     )
   })
 
-  it.each(['dark', 'light', 'onyx', 'sepia', 'monochrome'] as const)(
+  it.each(['dark', 'light', 'onyx', 'monochrome', 'sepia', 'fjord', 'moss'] as const)(
     'shows five swatches of %s after its name: background, card, foreground, primary, accent',
     async (id) => {
       await mountScreen(TWO)
@@ -577,17 +591,17 @@ describe('ISC-474 and ISC-475: New theme and Duplicate', () => {
   it('makes a theme from the chosen palette, selects it, closes the form and opens the color Sheet on it', async () => {
     await mountScreen()
     await openForm()
-    await typeInto(nameField(), 'Moss')
+    await typeInto(nameField(), 'Birch')
     await chooseStartFrom('sepia')
     expect(document.querySelector('[data-theme-new-from]')?.textContent.trim()).toBe('Sepia')
     await press(document.querySelector<HTMLElement>('[data-theme-new-create]'))
-    expect(themeStems()).toEqual(['Moss'])
-    expect(host.files.read(themeFile('Moss'))).toContain('"base": "sepia"')
-    expect(settings.theme).toBe('Moss')
+    expect(themeStems()).toEqual(['Birch'])
+    expect(host.files.read(themeFile('Birch'))).toContain('"base": "sepia"')
+    expect(settings.theme).toBe('Birch')
     expect(document.querySelector('[data-theme-new-form]')).toBeNull()
-    expect(item('Moss').dataset.themeInUse).toBe('true')
+    expect(item('Birch').dataset.themeInUse).toBe('true')
     expect(themeSheetOpen.value).toBe(true)
-    expect(document.querySelector('[data-theme-sheet-title]')?.textContent?.trim()).toBe('Moss')
+    expect(document.querySelector('[data-theme-sheet-title]')?.textContent?.trim()).toBe('Birch')
   })
 
   it('keeps the form open and says why when the name is refused, and opens no Sheet', async () => {

@@ -32,7 +32,7 @@ import { themeDraft, themeSlots } from './store'
 
 /**
  * Every theme there is, as a grid of cards: System first, then the built-in ones (Dark, Light, Onyx,
- * Sepia, Monochrome), then the user's own by name. A card draws a small app in the theme's colors
+ * Monochrome, Sepia, Fjord, Moss), then the user's own by name. A card draws a small app in the theme's colors
  * (`ThemeCardArt`) over a footer with its name and five swatches of its palette. A click
  * or Enter on the picture uses the theme. A built-in or System card has a copy icon to Duplicate it;
  * a card of the user's has a menu: Edit colors, Duplicate, Rename, Delete and Show in folder. New theme
@@ -72,8 +72,10 @@ const CARD_ORDER = [
   'dark',
   'light',
   'onyx',
-  'sepia',
   'monochrome',
+  'sepia',
+  'fjord',
+  'moss',
 ] as const satisfies readonly BuiltInId[]
 
 /** The colors a footer swatch shows, in order; System shows the first three of Light and then of Dark. */

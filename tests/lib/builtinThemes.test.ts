@@ -7,8 +7,23 @@ import { checkThemeLabel } from '@/lib/themeNames'
 import { THEME_TOKEN_NAMES } from '@/lib/themeTokens'
 
 describe('the built-in themes (ISC-1188)', () => {
-  it('list Onyx after Monochrome', () => {
-    expect([...BUILT_IN_IDS]).toEqual(['dark', 'light', 'sepia', 'monochrome', 'onyx'])
+  it('list Onyx and Monochrome before Sepia, then Fjord and Moss (ISC-1282)', () => {
+    expect([...BUILT_IN_IDS]).toEqual([
+      'dark',
+      'light',
+      'onyx',
+      'monochrome',
+      'sepia',
+      'fjord',
+      'moss',
+    ])
+    for (const [id, label] of [
+      ['fjord', 'Fjord'],
+      ['moss', 'Moss'],
+    ] as const) {
+      expect(BUILT_IN_THEMES[id].label).toBe(label)
+      expect(BUILT_IN_THEMES[id].scheme).toBe('dark')
+    }
     expect(BUILT_IN_THEMES.onyx.label).toBe('Onyx')
     expect(BUILT_IN_THEMES.onyx.scheme).toBe('dark')
   })

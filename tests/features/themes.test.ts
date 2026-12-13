@@ -139,9 +139,11 @@ describe('the built-in themes', () => {
     expect(themeChoices.value.map((choice) => choice.label)).toEqual([
       'Dark',
       'Light',
-      'Sepia',
-      'Monochrome',
       'Onyx',
+      'Monochrome',
+      'Sepia',
+      'Fjord',
+      'Moss',
       'System',
       'Orchard',
       'zebra',
@@ -271,18 +273,30 @@ describe('ISC-451: a file named like a built-in is ignored', () => {
       [themeFile('system')]: '{ "colors": {} }',
       [themeFile('Monochrome')]: '{ "colors": {} }',
       [themeFile('ONYX')]: '{ "colors": {} }',
+      [themeFile('fjord')]: '{ "colors": {} }',
+      [themeFile('MOSS')]: '{ "colors": {} }',
     })
     expect(root().style.getPropertyValue('--background')).toBe('')
     expect(themeChoices.value.map((choice) => choice.value)).toEqual([
       'dark',
       'light',
-      'sepia',
-      'monochrome',
       'onyx',
+      'monochrome',
+      'sepia',
+      'fjord',
+      'moss',
       'system',
     ])
     const notice = themeProblem.value ?? ''
-    for (const name of ['dark.json', 'Light.json', 'SEPIA.json', 'system.json', 'ONYX.json'])
+    for (const name of [
+      'dark.json',
+      'Light.json',
+      'SEPIA.json',
+      'system.json',
+      'ONYX.json',
+      'fjord.json',
+      'MOSS.json',
+    ])
       expect(notice).toContain(name)
     expect(toasts.all).toHaveLength(1)
   })

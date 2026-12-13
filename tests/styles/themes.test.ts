@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { contrast, inGamut, parseColor } from '@/lib/color'
+import { contrast, inGamut, parseColor, toOklchString } from '@/lib/color'
 import { CONTRAST_PAIRS, THEME_TOKEN_NAMES } from '@/lib/themeTokens'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -57,8 +57,16 @@ function resolveToken(theme: Map<string, string>, name: string): string {
 }
 
 describe('theme files', () => {
-  it('are the five built-ins, and no other file sits in the folder', () => {
-    expect([...themes.keys()]).toEqual(['dark', 'light', 'monochrome', 'onyx', 'sepia'])
+  it('are the seven built-ins, and no other file sits in the folder', () => {
+    expect([...themes.keys()]).toEqual([
+      'dark',
+      'fjord',
+      'light',
+      'monochrome',
+      'moss',
+      'onyx',
+      'sepia',
+    ])
   })
 
   it('define exactly the same tokens in every theme, and exactly the tokens the editor lists', () => {
@@ -341,6 +349,45 @@ describe('the strip under a large file (ISC-892)', () => {
 
   it('has its text held to the contrast floor', () => {
     expect(CONTRAST_PAIRS).toContainEqual(['warning-strip-foreground', 'warning-strip', 4.5])
+  })
+})
+
+describe('Fjord and Moss, the two colorful dark built-ins (ISC-1282, ISC-1283)', () => {
+  // The page may be written as hex, so every color goes through the same OKLCH reading.
+  const oklchOf = (value: string | undefined): number[] =>
+    [
+      ...(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/.exec(toOklchString(parseColor(value ?? '#000'))) ??
+        []),
+    ]
+      .slice(1)
+      .map(Number)
+  const WANTED = [
+    ['fjord', 230, 260],
+    ['moss', 150, 170],
+  ] as const
+
+  it.each(WANTED)(
+    'makes %s a dark theme with a deep page and a primary of its hue',
+    (name, from, to) => {
+      const theme = parsed.get(name) ?? new Map<string, string>()
+      expect(schemeOf(name)).toBe('dark')
+      const [pageLightness, pageChroma, pageHue] = oklchOf(theme.get('--background'))
+      expect(pageLightness ?? 1).toBeLessThan(0.3)
+      // A page you can tell from Dark's gray: it carries color.
+      expect(pageChroma ?? 0).toBeGreaterThan(0.02)
+      expect(pageHue ?? 0).toBeGreaterThanOrEqual(from)
+      expect(pageHue ?? 0).toBeLessThanOrEqual(to)
+      const [primaryLightness, primaryChroma, primaryHue] = oklchOf(theme.get('--primary'))
+      expect(primaryLightness ?? 0).toBeGreaterThan(0.7)
+      expect(primaryChroma ?? 0).toBeGreaterThan(0.08)
+      expect(primaryHue ?? 0).toBeGreaterThanOrEqual(from - 20)
+      expect(primaryHue ?? 0).toBeLessThanOrEqual(to + 20)
+    },
+  )
+
+  it('imports both files in tokens.css, like the others', () => {
+    for (const name of ['fjord', 'moss'])
+      expect(tokensCss).toContain(`@import './themes/${name}.css';`)
   })
 })
 

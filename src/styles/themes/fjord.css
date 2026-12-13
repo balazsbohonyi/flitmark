@@ -1,0 +1,109 @@
+/*
+ * mdmate Fjord. A deep blue-teal for the dark.
+ *
+ * Page, panels and lines are steps of one blue at hue 247 (the page a navy, the sidebar and the bars
+ * a step lighter, the tab strip lighter still), with a light sky-blue accent at hue 242. Colors
+ * start from T3 Code's Ocean theme, dark variant, and are moved only where the contrast contract
+ * needs it. Syntax, signal and diagram colors are the ones dark.css has. The same token names as
+ * dark.css. tests/styles/themes.test.ts holds the contract.
+ */
+:root[data-theme='fjord'] {
+  color-scheme: dark;
+
+  --background: #17212b;
+  --foreground: oklch(0.94 0.012 250);
+  --card: oklch(0.285 0.03 248);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.3 0.032 247);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.77 0.105 242);
+  --primary-foreground: oklch(0.18 0.03 245);
+  --secondary: oklch(0.33 0.036 247);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.29 0.03 247);
+  --muted-foreground: oklch(0.76 0.02 250);
+  --accent: oklch(0.36 0.042 246);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.72 0.16 25);
+  --destructive-foreground: var(--background);
+  /* A hint that needs a second look but is not an error: amber, readable on the page. */
+  --warning: oklch(0.82 0.14 82);
+  /* The strip under a large file shown as its source: an amber fill, and dark text on it. */
+  --warning-strip: oklch(0.78 0.14 78);
+  --warning-strip-foreground: oklch(0.2 0.03 70);
+  --success: oklch(0.8 0.15 150);
+  --border: oklch(0.39 0.035 247);
+  --input: oklch(0.43 0.038 246);
+  --ring: var(--primary);
+  /* The tooltip surface: lighter than the page in dark, darker in light, so a hint stands out from what is under it. */
+  --tooltip: oklch(0.38 0.036 247);
+  --tooltip-foreground: var(--foreground);
+
+  --sidebar: oklch(0.28 0.032 247);
+  --sidebar-foreground: oklch(0.88 0.012 250);
+  --sidebar-accent: oklch(0.36 0.045 246);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(0.34 0.034 247);
+  /* Names in the file tree: new, changed, and ignored by git. */
+  --git-added: oklch(0.8 0.15 150);
+  --git-untracked: oklch(0.77 0.12 25);
+  --git-conflicted: oklch(0.8 0.15 65);
+  --git-modified: oklch(0.78 0.11 235);
+  --git-ignored: oklch(0.64 0.025 250);
+
+  --titlebar: oklch(0.26 0.028 248);
+  --titlebar-foreground: oklch(0.82 0.014 250);
+  --tabstrip: oklch(0.33 0.035 247);
+  --tab-foreground: oklch(0.82 0.014 250);
+  --tab-active: var(--background);
+  --tab-active-foreground: oklch(0.96 0.008 250);
+  --tab-separator: oklch(0.45 0.038 246);
+  --statusbar: oklch(0.26 0.028 248);
+  --statusbar-foreground: oklch(0.78 0.016 250);
+  --handle: oklch(0.375 0.04 246);
+  --handle-active: var(--primary);
+  --scrollbar-thumb: oklch(0.62 0.03 247 / 38%);
+  --scrollbar-thumb-hover: oklch(0.72 0.03 247 / 62%);
+  --drop-preview: oklch(0.77 0.105 242 / 22%);
+
+  --selection: oklch(0.42 0.08 235);
+  --find-match: oklch(0.8 0.15 80 / 62%);
+  --find-match-active: oklch(0.66 0.14 65 / 85%);
+  --caret: oklch(0.84 0.08 242);
+  /* The strip behind the line numbers: the page's own color, so there is no box. */
+  --gutter: var(--background);
+  --gutter-foreground: oklch(0.66 0.025 250);
+  /* The fill of every second body row of a table: a faint tint of the page, under the header fill. */
+  --table-stripe: oklch(0.275 0.028 248);
+  /* The sticky headings over the top of a document: a step lighter than the page. */
+  --sticky-background: oklch(0.27 0.028 248);
+  --minimap-shade: oklch(1 0 0 / 36%);
+  /* The inside of an unchecked task box: a step off the page, so it reads as a box. */
+  --checkbox-background: oklch(0.275 0.03 248);
+  --syntax-heading: var(--foreground);
+  --syntax-link: oklch(0.8 0.1 235);
+  --syntax-code: var(--foreground);
+  --syntax-code-background: oklch(0.3 0.03 247);
+  --syntax-code-border: oklch(0.41 0.04 246);
+  --syntax-highlight: oklch(0.82 0.16 85);
+  --syntax-highlight-foreground: oklch(0.2 0.03 85);
+  --syntax-quote: oklch(0.76 0.03 250);
+  --syntax-marker: oklch(0.6 0.03 250);
+  --syntax-keyword: oklch(0.78 0.12 310);
+  --syntax-string: oklch(0.8 0.1 140);
+  --syntax-number: oklch(0.8 0.11 55);
+  --syntax-comment: oklch(0.62 0.03 250);
+  --syntax-function: oklch(0.79 0.11 235);
+  --syntax-type: oklch(0.8 0.1 195);
+  --syntax-punctuation: oklch(0.74 0.02 250);
+  --syntax-invalid: oklch(0.72 0.16 25);
+  /* The series of a chart in a diagram (pie, bar, line, mind map branches), in the order Pele uses them. */
+  --diagram-series-1: oklch(0.72 0.12 250);
+  --diagram-series-2: oklch(0.78 0.13 60);
+  --diagram-series-3: oklch(0.75 0.12 150);
+  --diagram-series-4: oklch(0.72 0.14 25);
+  --diagram-series-5: oklch(0.78 0.09 190);
+  --diagram-series-6: oklch(0.84 0.12 95);
+  --diagram-series-7: oklch(0.72 0.11 320);
+  --diagram-series-8: oklch(0.68 0.07 60);
+}

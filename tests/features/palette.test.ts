@@ -708,7 +708,16 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     await start()
     await openThemes()
     expect(paletteMode.value).toBe('themes')
-    expect(rowsText()).toEqual(['Dark', 'Light', 'Sepia', 'Monochrome', 'Onyx', 'System In use'])
+    expect(rowsText()).toEqual([
+      'Dark',
+      'Light',
+      'Onyx',
+      'Monochrome',
+      'Sepia',
+      'Fjord',
+      'Moss',
+      'System In use',
+    ])
     expect(selectedText()).toBe('System In use')
     expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe(
       'Switch theme',
@@ -728,9 +737,11 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     expect(rowsText()).toEqual([
       'Dark',
       'Light',
-      'Sepia',
-      'Monochrome',
       'Onyx',
+      'Monochrome',
+      'Sepia',
+      'Fjord',
+      'Moss',
       'System In use',
       'Mine',
     ])
@@ -765,9 +776,18 @@ describe('Switch Theme opens a list of the themes there are (ISC-395)', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(document.documentElement.classList.contains('dark')).toBe(false)
     await openThemes()
-    expect(rowsText()).toEqual(['Dark', 'Light In use', 'Sepia', 'Monochrome', 'Onyx', 'System'])
+    expect(rowsText()).toEqual([
+      'Dark',
+      'Light In use',
+      'Onyx',
+      'Monochrome',
+      'Sepia',
+      'Fjord',
+      'Moss',
+      'System',
+    ])
     expect(selectedText()).toBe('Light In use')
-    for (let step = 0; step < 4; step++) press({ key: 'ArrowDown' })
+    for (let step = 0; step < 6; step++) press({ key: 'ArrowDown' })
     await flush()
     expect(selectedText()).toBe('System')
     press({ key: 'Enter' })

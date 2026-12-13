@@ -43,6 +43,8 @@ describe('ISC-473: what a theme is called, and where it is kept', () => {
     ['a\tb', 'a tab'],
     ['Dark', 'a built-in name'],
     ['sEpIa', 'a built-in name in another case'],
+    ['Fjord', 'a built-in name (ISC-1284)'],
+    ['mOSS', 'a built-in name in another case (ISC-1284)'],
     ['System', 'System'],
   ])('refuses %j (%s) with a reason', (name) => {
     const checked = checkThemeLabel(name, [])

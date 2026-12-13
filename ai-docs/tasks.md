@@ -282,7 +282,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T19: Font preview: blank lines, a second paragraph and a link (after T18) — closes ISC-1273 and ISC-1274
 - [x] P9.3-T20: Theme files hold hex only; Show colors as is display only (after T19) — closes ISC-1275 to ISC-1277
 - [x] P9.3-T21: Lighter primary blue, a taller status bar, Onyx code and tab strip (after T20) — closes ISC-1278 to ISC-1281
-- [ ] P9.3-T22: Fjord and Moss themes, the new card order (after T21) — closes ISC-1282 to ISC-1284
+- [x] P9.3-T22: Fjord and Moss themes, the new card order (after T21) — closes ISC-1282 to ISC-1284
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

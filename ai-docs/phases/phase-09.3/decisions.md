@@ -159,6 +159,15 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D48: Choices the plan left open (T22)
+
+- **Colors came from the screenshots.** Computer use was not available here, so Fjord (T3 Code's Ocean) and Moss (its Grove) were read by sampling pixels of the owner's two screenshots: Ocean page `#17212b`, panel `#1e2d3b`, selected `#37536a`, blue `#74bbef`, teal `#5bd0d6`; Grove page `#1b2821`, panel `#21362b`, selected `#37604a`, green `#6ed79d`, amber `#e3b34e`. T3's values for tokens a screenshot does not show (syntax colors, diff, warning, git states) were not read; those are mdmate's own, in the hue family.
+- **Deviations the contrast contract forced.** Git-untracked is `oklch(0.77 0.12 25)` in both (the sidebar accent needs 4.5). Pane handles are set for 1.6 against the page (Fjord `oklch(0.375 0.04 246)`, Moss `oklch(0.387 0.04 162)`), inside the 1.5 to 1.7 band. Moss's table stripe is `oklch(0.295 0.03 161)` so it shows against the page (1.08).
+- **Dark only.** No light variants; each file is a full token set like Dark's.
+- **Order.** `BUILT_IN_IDS`, the card order and the theme choices all run Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss (System first on the cards, last in the choices). Start from lists the built-ins in that order, so it offers Fjord and Moss.
+- **Names are taken.** `BUILT_IN_LABELS` holds fjord and moss, so a user cannot name a theme that and a file named fjord.json or moss.json is ignored with the notice. An existing user theme with one of those names would now be ignored; the owner's themes folder is empty, so none is. The tests that named a user theme Moss now use Birch.
+- **Not done.** A look at both themes in the real Tauri window; only the `pnpm dev` mock host was used.
+
 ### D47: Choices the plan left open (T21)
 
 - **Dark's blue.** `oklch(0.73 0.135 255)` (was 0.68 with chroma 0.17). The sRGB gamut at hue 255 narrows as the blue gets lighter (the largest chroma is about 0.135 at 0.73, 0.145 at 0.72, 0.12 at 0.76), so a lighter blue is also a little paler; keeping chroma 0.17 would be clipped by the screen. Contrast: the dark label 8.3:1, the blue on the page 6.8:1. Caret and primary-foreground stay Onyx's; the drop mark is the new primary at 22%.
