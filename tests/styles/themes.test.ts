@@ -344,32 +344,53 @@ describe('the strip under a large file (ISC-892)', () => {
   })
 })
 
-describe('the blue of Dark and Light is Onyx’s (ISC-1265)', () => {
+describe('the blue of Dark and Light is Onyx’s hue, a little lighter (ISC-1265, ISC-1278)', () => {
   const onyx = parsed.get('onyx') ?? new Map<string, string>()
   const light = parsed.get('light') ?? new Map<string, string>()
   const oklchOf = (value: string | undefined): number[] =>
     [...(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(value ?? '') ?? [])].slice(1).map(Number)
 
-  it('gives Dark exactly the primary and primary-foreground of Onyx, with the caret and drop mark to match', () => {
+  it('gives Dark Onyx’s hue and label, a lighter primary than Onyx and than after T17, and a drop mark that follows it (ISC-1278)', () => {
     expect(onyx.get('--primary')).toBe('oklch(0.68 0.17 255)')
-    expect(dark.get('--primary')).toBe(onyx.get('--primary'))
+    const [lightness, , hue] = oklchOf(dark.get('--primary'))
+    // Lighter than the 0.68 of T17 and of Onyx, but still a blue the dark label reads on.
+    expect(lightness).toBeGreaterThanOrEqual(0.72)
+    expect(lightness).toBeLessThanOrEqual(0.76)
+    expect(hue).toBe(255)
+    const blue = parseColor(resolveToken(dark, '--primary'))
+    const page = parseColor(resolveToken(dark, '--background'))
+    const label = parseColor(resolveToken(dark, '--primary-foreground'))
+    if (blue === null || page === null || label === null) throw new Error('unreadable colors')
+    expect(inGamut(blue)).toBe(true)
+    expect(contrast(label, blue)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(blue, page)).toBeGreaterThanOrEqual(4.5)
     expect(dark.get('--primary-foreground')).toBe(onyx.get('--primary-foreground'))
     expect(dark.get('--caret')).toBe(onyx.get('--caret'))
-    expect(dark.get('--drop-preview')).toBe(onyx.get('--drop-preview'))
+    // The drop mark is the primary at 22%, as Onyx's is its own.
+    expect(dark.get('--drop-preview')).toBe(
+      `${(dark.get('--primary') ?? '').replace(/\)$/, '')} / 22%)`,
+    )
   })
 
-  it('gives Light the hue and chroma of Onyx’s blue, as light as the page lets it be', () => {
+  it('gives Light the hue and chroma of Onyx’s blue, lighter than after T17 and as light as the page lets it be (ISC-1278)', () => {
     const [lightness, chroma, hue] = oklchOf(light.get('--primary'))
     const [, onyxChroma, onyxHue] = oklchOf(onyx.get('--primary'))
     expect([chroma, hue]).toEqual([onyxChroma, onyxHue])
     // Onyx's own 0.68 is under 3:1 on the paper page; the lightness is what the contrast pairs allow.
     expect(lightness).toBeLessThan(0.68)
+    expect(lightness).toBeGreaterThan(0.53)
     const page = parseColor(resolveToken(light, '--background'))
     const blue = parseColor(resolveToken(light, '--primary'))
     if (page === null || blue === null) throw new Error('unreadable colors')
     expect(contrast(blue, page)).toBeGreaterThanOrEqual(4.5)
     expect(inGamut(blue)).toBe(true)
     expect(light.get('--primary-foreground')).toMatch(/^oklch\(0\.985 /)
+    // As light as 4.5:1 allows, to within 0.015: a slightly lighter blue is under it.
+    const lighter = parseColor(
+      `oklch(${String((lightness ?? 0) + 0.015)} ${String(chroma)} ${String(hue)})`,
+    )
+    if (lighter === null) throw new Error('unreadable color')
+    expect(contrast(lighter, page)).toBeLessThan(4.5)
   })
 
   it('leaves no token at the old teal hues, 182 and 188, in the two files', () => {

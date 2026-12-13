@@ -4,6 +4,8 @@
  * "windows" in the corner was noise). The OS name is still asked for by the tree, which needs it
  * to compare paths, so only the bar's text is pinned here.
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, nextTick, type App } from 'vue'
 import { resetDocuments } from '@/documents/store'
@@ -39,6 +41,23 @@ describe('the status bar (UAT round 2)', () => {
     const bar = root.querySelector('footer')
     expect(bar?.classList.contains('border-t')).toBe(true)
     expect(bar?.classList.contains('border-handle')).toBe(true)
+  })
+
+  it('is 30px tall: 24px with 3px more above and below its text (ISC-1279)', async () => {
+    const root = await mountBar()
+    const bar = root.querySelector('footer')
+    // The height is the `statusbar` spacing token, not a padding class, so the bar and the Theme preview's miniature agree.
+    expect(bar?.classList.contains('h-statusbar')).toBe(true)
+    expect(bar?.className).not.toMatch(/\bp[yt]-/)
+    const tokens = readFileSync(resolve(import.meta.dirname, '../../src/styles/tokens.css'), 'utf8')
+    expect(/--spacing-statusbar:\s*1\.875rem;/.test(tokens)).toBe(true)
+    // 1.875rem is 30px at the 16px root (24px of bar, 3px above and 3px below).
+    expect(1.875 * 16).toBe(24 + 3 + 3)
+    const mini = readFileSync(
+      resolve(import.meta.dirname, '../../src/features/themes/preview/MiniApp.vue'),
+      'utf8',
+    )
+    expect(mini).toMatch(/\bh-statusbar\b/)
   })
 
   it('holds one text and no operating system name', async () => {

@@ -2,7 +2,8 @@
  * mdmate Onyx. Near-black, for a screen that should barely glow.
  *
  * The page is pure black and the chrome (title bar, sidebar, tab strip, status bar) a step above it,
- * with a thin gray border between them. Surfaces, borders and text are neutral gray with no tint;
+ * the tab strip one step more so the selected tab (the page) stands out, with a thin gray border
+ * between them. Surfaces, borders and text are neutral gray with no tint;
  * the only color is a blue accent and the syntax and signal colors, spread around the wheel at the
  * same lightness as dark.css. The same token names as dark.css.
  * tests/styles/onyxPalette.test.ts pins the surface rule; themes.test.ts holds the rest.
@@ -53,7 +54,8 @@
 
   --titlebar: oklch(0.15 0 0);
   --titlebar-foreground: oklch(0.8 0 0);
-  --tabstrip: oklch(0.18 0 0);
+  /* A step lighter than the rest of the chrome, so the selected tab (the black page) stands out from the strip (ISC-1281). */
+  --tabstrip: oklch(0.22 0 0);
   --tab-foreground: oklch(0.76 0 0);
   --tab-active: var(--background);
   --tab-active-foreground: oklch(0.97 0 0);
@@ -84,8 +86,9 @@
   --syntax-heading: var(--foreground);
   --syntax-link: oklch(0.76 0.11 250);
   --syntax-code: var(--foreground);
-  --syntax-code-background: oklch(0.19 0 0);
-  --syntax-code-border: oklch(0.3 0 0);
+  /* Inline code and code blocks share these two; lighter than the black page so inline code shows (ISC-1280). */
+  --syntax-code-background: oklch(0.23 0 0);
+  --syntax-code-border: oklch(0.36 0 0);
   --syntax-highlight: oklch(0.82 0.16 85);
   --syntax-highlight-foreground: oklch(0.2 0.03 85);
   --syntax-quote: oklch(0.72 0 0);

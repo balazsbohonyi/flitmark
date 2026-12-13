@@ -15,7 +15,7 @@
   --popover: oklch(0.995 0.003 85);
   --popover-foreground: var(--foreground);
   /* Onyx's blue (hue 255, chroma 0.17) at the lightness that reads on the page: Onyx's own 0.68 is 2.75:1 on it. */
-  --primary: oklch(0.53 0.17 255);
+  --primary: oklch(0.555 0.17 255);
   --primary-foreground: oklch(0.985 0.004 85);
   --secondary: oklch(0.94 0.006 85);
   --secondary-foreground: var(--foreground);
@@ -63,7 +63,7 @@
   --handle-active: var(--primary);
   --scrollbar-thumb: oklch(0.5 0.012 262 / 32%);
   --scrollbar-thumb-hover: oklch(0.4 0.012 262 / 55%);
-  --drop-preview: oklch(0.53 0.17 255 / 18%);
+  --drop-preview: oklch(0.555 0.17 255 / 18%);
 
   --selection: oklch(0.88 0.06 230);
   --find-match: oklch(0.86 0.16 90 / 85%);

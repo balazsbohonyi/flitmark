@@ -159,6 +159,15 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D47: Choices the plan left open (T21)
+
+- **Dark's blue.** `oklch(0.73 0.135 255)` (was 0.68 with chroma 0.17). The sRGB gamut at hue 255 narrows as the blue gets lighter (the largest chroma is about 0.135 at 0.73, 0.145 at 0.72, 0.12 at 0.76), so a lighter blue is also a little paler; keeping chroma 0.17 would be clipped by the screen. Contrast: the dark label 8.3:1, the blue on the page 6.8:1. Caret and primary-foreground stay Onyx's; the drop mark is the new primary at 22%.
+- **Light's blue.** `oklch(0.555 0.17 255)` (was 0.53): the lightest that holds 4.5:1 for the near-white label and for the blue as text on the page is about 0.56 (4.51); 0.555 leaves a margin (4.61). It is a small step; a clearly lighter Light blue would mean a dark label on it and a looser rule for blue text on the page, which I did not do. Drop mark follows; caret stays.
+- **Onyx's blue is untouched** (still 0.68), so Dark is no longer Onyx's blue exactly.
+- **Status bar.** The `--spacing-statusbar` token went from 1.5rem to 1.875rem (30px): the bar's height is that token, so the status bar and the Theme preview's miniature both grow and no padding class is added. The text stays centered. Not measured: where the editor's bottom edge now sits relative to anything that assumed 24px (nothing in the code or tests did).
+- **Onyx's tab strip** is 0.22 (was 0.18; the chrome beside it stays 0.15). 0.24 failed an existing rule (the hover color of an idle tab must show against the strip by 1.05; Onyx's accent is 0.24), so 0.22 (1.053) is the lightest step without also changing Onyx's accent. "Pane strips" was read as this tab strip.
+- **Onyx's code.** Inline code and code blocks share `--syntax-code-background` and `--syntax-code-border`, so both got lighter: the fill 0.19 to 0.23, the border 0.30 to 0.36 (against black: contrast 1.14 to 1.24 for the fill). Larger steps broke the rules every theme holds (the fill at most 1.25 against the page, the border at most 1.6 against the fill). No separate inline-code tokens were added.
+
 ### D46: Choices the plan left open (T20)
 
 - **One conversion, `toHexColor`** (`lib/color.ts`): parse in any of the four formats, write `#rrggbb` or `#rrggbbaa`, lower case; text that is not a color comes back as it is. Every write goes through it: typing in a field (the Sheet), Reset, new and duplicated themes (`customize.ts`, `asHex`), and the picker, which is asked for hex (`format="hex"`; its `format` prop stays, now always hex from the Sheet). Hex typed in capitals or with an alpha goes through it too, so a file never holds `#FF8800`.
