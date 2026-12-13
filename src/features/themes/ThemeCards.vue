@@ -310,7 +310,7 @@ const select = (row: Row): void => {
       </p>
 
       <div
-        class="mt-3 grid grid-cols-[minmax(0,20rem)] justify-start gap-12 p-2 @[36rem]:grid-cols-[repeat(2,minmax(0,20rem))] @[52rem]:grid-cols-[repeat(3,minmax(0,20rem))] @[74rem]:grid-cols-[repeat(4,minmax(0,20rem))] @[93rem]:grid-cols-[repeat(5,minmax(0,20rem))] @[112rem]:grid-cols-[repeat(6,minmax(0,20rem))] @[131rem]:grid-cols-[repeat(7,minmax(0,20rem))] @[150rem]:grid-cols-[repeat(8,minmax(0,20rem))]"
+        class="mt-3 grid grid-cols-[minmax(0,20rem)] justify-start gap-12 p-2 @[36rem]:grid-cols-[repeat(2,minmax(0,20rem))] @[52rem]:grid-cols-[repeat(3,minmax(0,20rem))] @[74rem]:grid-cols-[repeat(4,minmax(0,20rem))]"
         role="radiogroup"
         aria-label="Themes"
         data-theme-grid

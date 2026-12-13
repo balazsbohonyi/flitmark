@@ -159,6 +159,10 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D49: Choices the plan left open (T23)
+
+- **Four columns at most.** The owner's real window showed five cards in a row with eight themes, so the container-query steps above 74rem (five at 93rem up to eight at 150rem) are gone; four columns hold from 74rem on and the cards stay at 20rem, so a wider section leaves empty space at the right. The 4-column step was not changed. The count in the real Tauri window was not looked at; the mock host at a 1700px window gives four.
+
 ### D48: Choices the plan left open (T22)
 
 - **Colors came from the screenshots.** Computer use was not available here, so Fjord (T3 Code's Ocean) and Moss (its Grove) were read by sampling pixels of the owner's two screenshots: Ocean page `#17212b`, panel `#1e2d3b`, selected `#37536a`, blue `#74bbef`, teal `#5bd0d6`; Grove page `#1b2821`, panel `#21362b`, selected `#37604a`, green `#6ed79d`, amber `#e3b34e`. T3's values for tokens a screenshot does not show (syntax colors, diff, warning, git states) were not read; those are mdmate's own, in the hue family.

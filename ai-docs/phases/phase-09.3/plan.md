@@ -133,6 +133,8 @@ The owner sent these after T18 (2026-12-14), and a grilling round settled the op
 
 **T22, New themes.** Fjord (T3 Code's Ocean) and Moss (its Grove), dark only, read from T3 Code's Duplicate panel by computer use if it works, else from the screenshots, mapped onto every mdmate token and held to the contrast contract (deviations from T3's colors are reported). Card order: System, Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss; the theme choice list follows it. Closes ISC-1282 to ISC-1284.
 
+**T23, Four cards at most.** The theme card grid drops its container-query steps above 74rem, so a row holds four cards at most (five at 93rem up to eight at 150rem are gone). Closes ISC-1285.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

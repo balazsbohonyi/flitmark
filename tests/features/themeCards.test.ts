@@ -839,6 +839,7 @@ describe('ISC-1262 to ISC-1264: the gaps, three cards to a row, and New theme in
   const MIN_CARD = 15
   /** What a card may shrink to for a column count of four and more, and for two. */
   const SHRINK_CARD = 16
+  const MAX_COLUMNS = 4
   const GAP = 3
   const PAD = 1
 
@@ -894,13 +895,18 @@ describe('ISC-1262 to ISC-1264: the gaps, three cards to a row, and New theme in
           `${String(section)}rem`,
         ).toBeGreaterThanOrEqual(SHRINK_CARD)
       }
-      // No column count leaves room for one more at 16rem, or for a third at 15rem.
+      // Up to four columns, no column count leaves room for one more at 16rem, or for a third at
+      // 15rem; four is the most there are (ISC-1285), so wider sections leave the space empty.
+      expect(columns, `${String(section)}rem`).toBeLessThanOrEqual(MAX_COLUMNS)
       const more = columns + 1
       const fits = more === 3 ? MIN_CARD : SHRINK_CARD
-      expect(more * fits + (more - 1) * GAP + PAD, `${String(section)}rem`).toBeGreaterThan(section)
+      if (columns < MAX_COLUMNS)
+        expect(more * fits + (more - 1) * GAP + PAD, `${String(section)}rem`).toBeGreaterThan(
+          section,
+        )
       widest = Math.max(widest, columns)
     }
-    expect(widest).toBeGreaterThanOrEqual(6)
+    expect(widest).toBe(MAX_COLUMNS)
     // The case of the owner's screenshot: two 20rem cards, room for most of a third (about 52rem).
     expect(columnsAt(classes, 2 * MAX_CARD + GAP + PAD)).toBe(2)
     expect(columnsAt(classes, 3 * MIN_CARD + 2 * GAP + PAD)).toBe(3)
@@ -909,6 +915,17 @@ describe('ISC-1262 to ISC-1264: the gaps, three cards to a row, and New theme in
     expect(columnsAt(classes, 20)).toBe(1)
     expect(columnsAt(classes, 36)).toBe(2)
     expect(columnsAt(classes, 35.5)).toBe(1)
+  })
+
+  it('never holds more than four cards in a row, however wide the section is (ISC-1285)', async () => {
+    const classes = await gridClasses()
+    const counts = [...classes.matchAll(/grid-cols-\[repeat\((\d+),/g)].map((match) =>
+      Number(match[1]),
+    )
+    expect(Math.max(...counts)).toBe(MAX_COLUMNS)
+    for (const section of [74, 93, 112, 131, 150, 200, 400])
+      expect(columnsAt(classes, section), `${String(section)}rem`).toBe(MAX_COLUMNS)
+    expect(columnsAt(classes, 73.75)).toBe(3)
   })
 
   it('puts New theme in the heading row at the right, before the cards, not under them (ISC-1264)', async () => {
