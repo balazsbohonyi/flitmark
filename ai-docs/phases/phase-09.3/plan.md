@@ -109,6 +109,18 @@ The owner walked the phase in the real window and asked for these (grill-me inte
 
 **Done when:** `pnpm check`, `pnpm test:web` and `pnpm check:rust` are green for each task, which is committed on its own.
 
+## P9.3-T15 to T18: Second list from the owner's walk
+
+The owner sent these after T14 (2026-12-14). Each task is verified in the real browser, reviewed by the advisor and committed on its own.
+
+**T15, Fonts.** The list column goes from 16rem to 24rem. The list box is as tall as 7 rows (one more than 6) at any count, with empty space under fewer rows. The specimen paragraph is longer. The specimen takes `applyDensity(preset, density)`, so Compact shows Compact sizes. The System preset's body size goes from 16 to 17 (Compact follows: 15). Closes ISC-1257 to ISC-1261.
+
+**T16, Themes section.** Card gaps double (the T11 gap was `gap-6`, 1.5rem, so they become 3rem). The grid chooses the number of columns from the pane width: at least 3 whenever 3 cards at the smallest width fit with their gaps, and the cards shrink to make that room rather than leave it empty; they never exceed 20rem. New theme moves out from under the cards into the Themes heading row, right-aligned like the Density toggle. Closes ISC-1262 to ISC-1264.
+
+**T17, Colors.** Dark and Light take Onyx's `--primary` and `--primary-foreground`; System follows because it is those two. The built-in contrast test must still pass. The status bar gets a 1px top border in the color of the split between panes. Closes ISC-1265 and ISC-1266.
+
+**T18, Sheet.** Start from becomes the Select of New preset. Show colors as becomes a toggle group like Comfort and Compact. The Hide contrast warnings switch sits right-aligned on its label's line. The "Based on" text goes. The Filter colors field gets a search icon like the preset filter. Lines go between groups only (one closing each group), and the groups are 4rem apart. Closes ISC-1267 to ISC-1272.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
