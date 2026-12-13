@@ -230,7 +230,8 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     group: 'Theme colors',
     inEditor: true,
     label: 'Show colors as',
-    description: 'How the color editor shows every color. A color you change is written this way.',
+    description:
+      'How the color editor shows colors. Theme files always hold hex, whatever you pick here.',
     control: { kind: 'choice', options: COLOR_FORMAT_OPTIONS },
   },
   {

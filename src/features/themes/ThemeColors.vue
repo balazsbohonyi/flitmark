@@ -5,7 +5,7 @@ import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { BUILT_IN_THEMES } from '@/lib/builtinThemes'
-import { contrast, formatColor, toHexString, tryParseColor } from '@/lib/color'
+import { contrast, formatColor, toHexColor, toHexString, tryParseColor } from '@/lib/color'
 import { settings } from '@/lib/settings'
 import { checkThemeColor } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
@@ -65,10 +65,10 @@ function valueOf(token: string): string {
   return colors.value.get(token) ?? ''
 }
 
-/** The format every color is shown in, and a changed one is written in. */
+/** The format every color is shown in. Only the display: a changed color is always written as hex (ISC-1275). */
 const format = computed(() => settings.themes.colorFormat)
 
-/** A color as the field shows it: in the chosen format, as written when it already is in it. */
+/** A color as the field shows it: in the chosen format, as stored when it already is in it. */
 function displayed(token: string): string {
   return formatColor(valueOf(token), format.value)
 }
@@ -77,7 +77,7 @@ function shownText(token: string): string {
   return drafts[token] ?? displayed(token)
 }
 
-/** What the popover sends: the color in the chosen format, written as it changes. */
+/** What the popover sends: hex (the picker is asked for it), written as it changes. */
 function onPick(token: string, text: string): void {
   delete drafts[token]
   delete refused[token]
@@ -99,9 +99,8 @@ function accept(token: string): void {
   }
   delete drafts[token]
   delete refused[token]
-  // Written in the chosen format, and not at all when it is what the field already showed.
-  const written = formatColor(checked.value, format.value)
-  if (written !== displayed(token)) write(token, written, true)
+  // Typed in any of the four formats, written as hex, and not at all when it is the color the file holds.
+  if (!sameColor(checked.value, valueOf(token))) write(token, toHexColor(checked.value), true)
 }
 
 /** Whether two colors are the same one, whatever format each is written in. */
@@ -125,7 +124,7 @@ function reset(token: string): void {
   if (target === null) return
   delete drafts[token]
   delete refused[token]
-  write(token, formatColor(target, format.value), true)
+  write(token, toHexColor(target), true)
 }
 
 function revert(token: string): void {
@@ -237,7 +236,7 @@ const groups = computed(() =>
           v-if="tryParseColor(valueOf(token.name)) !== null"
           :value="valueOf(token.name)"
           :label="token.label"
-          :format="format"
+          format="hex"
           :swatch="`var(--${token.name})`"
           @pick="(text: string) => onPick(token.name, text)"
           @close="flushThemeColors()"

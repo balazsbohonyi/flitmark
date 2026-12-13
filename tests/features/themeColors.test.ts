@@ -19,6 +19,7 @@ import ThemeColors from '@/features/themes/ThemeColors.vue'
 import {
   contrast,
   formatColor,
+  toHexColor,
   fromHsv,
   parseColor,
   toHexString,
@@ -167,35 +168,51 @@ describe('a user theme: every token, in groups', () => {
   })
 })
 
-describe('ISC-455: typing a color', () => {
-  it.each([
-    ['#ff8800', 'hex', '#ff8800'],
-    ['oklch(0.7 0.1 200)', 'oklch', 'oklch(0.7 0.1 200)'],
-    // Either format can be typed in either mode, and what is written follows the mode (ISC-469).
-    ['oklch(0.7 0.1 200)', 'hex', formatColor('oklch(0.7 0.1 200)', 'hex')],
-    ['#ff8800', 'oklch', formatColor('#ff8800', 'oklch')],
-    // RGB and HSL are typed in either form and written in the chosen format (ISC-1238).
-    ['rgb(255, 136, 0)', 'hex', '#ff8800'],
-    ['rgba(255, 136, 0, 0.5)', 'hex', '#ff880080'],
-    ['hsl(30, 100%, 50%)', 'hex', formatColor('hsl(30, 100%, 50%)', 'hex')],
-    ['hsla(30 100% 50% / 0.5)', 'hex', formatColor('hsla(30 100% 50% / 0.5)', 'hex')],
-    ['#ff8800', 'rgb', 'rgb(255, 136, 0)'],
-    ['#ff880080', 'rgb', 'rgba(255, 136, 0, 0.502)'],
-    ['#ff8800', 'hsl', formatColor('#ff8800', 'hsl')],
-    ['oklch(0.7 0.1 200)', 'rgb', formatColor('oklch(0.7 0.1 200)', 'rgb')],
-    ['oklch(0.7 0.1 200)', 'hsl', formatColor('oklch(0.7 0.1 200)', 'hsl')],
-    ['rgb(255 136 0)', 'rgb', 'rgb(255 136 0)'],
-    ['hsl(30deg 100% 50% / 50%)', 'hsl', 'hsl(30deg 100% 50% / 50%)'],
-    ['hsl(30 100% 50%)', 'oklch', formatColor('hsl(30 100% 50%)', 'oklch')],
-    ['rgb(255, 136, 0)', 'hsl', formatColor('rgb(255, 136, 0)', 'hsl')],
-  ])('writes and applies %s on Enter in %s mode as %s', async (typed, mode, written) => {
-    await mount(withThemes({ colorFormat: mode }))
-    await type('primary', typed)
-    await settledThemes()
-    expect(fileColors('mine').primary).toBe(written)
-    expect(document.documentElement.style.getPropertyValue('--primary')).toBe(written)
-    expect(rowOf('primary').querySelector('[data-theme-error]')).toBeNull()
-  })
+describe('ISC-455, ISC-1275 and ISC-1276: typing a color', () => {
+  // Any of the four formats can be typed in any mode; what is written is always hex (ISC-1275, ISC-1276).
+  const TYPED = [
+    ['#ff8800', '#ff8800'],
+    ['#FF8800', '#ff8800'],
+    ['#ff880080', '#ff880080'],
+    ['rgb(255, 136, 0)', '#ff8800'],
+    ['rgb(255 136 0)', '#ff8800'],
+    ['rgba(255, 136, 0, 0.5)', '#ff880080'],
+    ['hsl(30, 100%, 50%)', '#ff8000'],
+    ['hsl(30deg 100% 50% / 50%)', '#ff800080'],
+    ['hsla(30 100% 50% / 0.5)', '#ff800080'],
+    ['oklch(0.7 0.1 200)', toHexColor('oklch(0.7 0.1 200)')],
+    ['oklch(0.7 0.1 200 / 0.5)', toHexColor('oklch(0.7 0.1 200 / 0.5)')],
+  ] as const
+  const CASES = COLOR_FORMATS.flatMap((mode) =>
+    TYPED.map(([typed, written]) => [typed, mode, written] as const),
+  )
+
+  it.each(CASES)(
+    'writes and applies %s on Enter in %s mode as the hex %s',
+    async (typed, mode, written) => {
+      await mount(withThemes({ colorFormat: mode }))
+      await type('primary', typed)
+      await settledThemes()
+      expect(written).toMatch(/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/)
+      expect(fileColors('mine').primary).toBe(written)
+      expect(document.documentElement.style.getPropertyValue('--primary')).toBe(written)
+      expect(rowOf('primary').querySelector('[data-theme-error]')).toBeNull()
+      // The field shows it in the chosen format afterwards, the file stays hex.
+      expect(fieldOf('primary').value).toBe(formatColor(written, mode))
+    },
+  )
+
+  it.each(['rgb', 'hsl', 'oklch'] as const)(
+    'writes nothing when the typed color is the one the file holds, spelled in %s',
+    async (spelled) => {
+      await mount(SELECT_MINE)
+      const before = host.files.read(themeFile('mine'))
+      expect(fileColors('mine').background).toBe('#101418')
+      await type('background', formatColor('#101418', spelled))
+      await settledThemes()
+      expect(host.files.read(themeFile('mine'))).toBe(before)
+    },
+  )
 
   it('names what an rgb or hsl color is for a shape error, not a number out of range', async () => {
     await mount(SELECT_MINE)
@@ -456,16 +473,15 @@ describe('ISC-480: Reset a color to its palette', () => {
     expect(resetOf('primary')).toBeNull()
   })
 
-  it('writes the palette color back, in the chosen format, and the button goes', async () => {
+  it('writes the palette color back as hex, in any chosen format, and the button goes', async () => {
     await mount(withThemes({ colorFormat: 'oklch' }))
     expect(resetOf('background')).not.toBeNull()
     resetOf('background')?.click()
     await flush()
     await settledThemes()
     await flush()
-    expect(fileColors('mine').background).toBe(
-      formatColor(baseColorOf('dark', 'background') ?? '', 'oklch'),
-    )
+    expect(fileColors('mine').background).toBe(toHexColor(baseColorOf('dark', 'background') ?? ''))
+    expect(fileColors('mine').background).toMatch(/^#[0-9a-f]{6}$/)
     expect(resetOf('background')).toBeNull()
   })
 
@@ -837,7 +853,8 @@ describe('the color picker popover (ISC-492 to ISC-496)', () => {
       expect(pageHex('caret')).toBe(expectedHex(before.h, 1, 1))
       await closeWithEscape()
       await settledThemes()
-      expect(fileColors('mine').caret).toMatch(new RegExp(`^${format}\\(`))
+      // Hex whatever the format shown: the picker is asked for hex (ISC-1275).
+      expect(fileColors('mine').caret).toMatch(/^#[0-9a-f]{6}$/)
       expect(toHexString(parseColor(fileColors('mine').caret ?? ''))).toBe(
         expectedHex(before.h, 1, 1),
       )
@@ -857,18 +874,17 @@ describe('the color picker popover (ISC-492 to ISC-496)', () => {
     expect(fileColors('mine').background).toMatch(/^#[0-9a-f]{6}$/)
   })
 
-  it.each([
-    ['oklch', /^oklch\(.* \/ 0\.5\)$/],
-    ['rgb', /^rgba\(\d+, \d+, \d+, 0\.5\)$/],
-    ['hsl', /^hsla\(.*, 0\.5\)$/],
-  ] as const)('writes the opacity in %s when that is the format', async (format, shape) => {
-    await mount(files({ themes: { colorFormat: format } }))
-    await openPicker('background')
-    await setOpacity('50')
-    await flushThemeColors()
-    await settledThemes()
-    expect(fileColors('mine').background).toMatch(shape)
-  })
+  it.each(['oklch', 'rgb', 'hsl'] as const)(
+    'writes the opacity as an 8-digit hex when %s is shown',
+    async (format) => {
+      await mount(files({ themes: { colorFormat: format } }))
+      await openPicker('background')
+      await setOpacity('50')
+      await flushThemeColors()
+      await settledThemes()
+      expect(fileColors('mine').background).toMatch(/^#[0-9a-f]{6}80$/)
+    },
+  )
 
   it('refuses an opacity outside 0 to 100, or not a number, and puts the shown one back', async () => {
     await mount(files())

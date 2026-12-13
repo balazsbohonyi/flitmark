@@ -304,6 +304,22 @@ describe('ISC-466: Show colors as and Hide contrast warnings are the first rows 
   const chosenFormat = (): string | undefined =>
     formatChoices().find((one) => one.dataset.state === 'on')?.dataset.themeColorFormatChoice
 
+  it('ISC-1277: says the choice is only how colors are shown, and switching it writes no theme file', async () => {
+    await mountScreen('appearance', SELECT_MINE)
+    openThemeSheet()
+    await flush()
+    const hint = row('themes.colorFormat')?.querySelector('p')?.textContent ?? ''
+    expect(hint).toContain('Theme files always hold hex')
+    expect(hint).not.toContain('is written this way')
+    for (const value of ['rgb', 'hsl', 'oklch', 'hex'] as const) {
+      formatChoices()
+        .find((one) => one.dataset.themeColorFormatChoice === value)
+        ?.click()
+      await flush()
+      expect(host.files.read(`${MOCK_THEMES_FOLDER}/mine.json`)).toBe(MINE)
+    }
+  })
+
   it('writes the format choice to settings.json', async () => {
     await mountScreen('appearance', SELECT_MINE)
     openThemeSheet()

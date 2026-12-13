@@ -24,8 +24,8 @@ import {
 } from '@/features/themes/store'
 import { loadSettings, resetSettingsState } from '@/features/settings/store'
 import { BUILT_IN_IDS } from '@/lib/builtinThemes'
-import { formatColor, parseColor, toHex } from '@/lib/color'
-import { COLOR_FORMATS, type ColorFormat, resetSettings, settings } from '@/lib/settings'
+import { formatColor, parseColor, toHex, toHexString } from '@/lib/color'
+import { COLOR_FORMATS, resetSettings, settings } from '@/lib/settings'
 import { parseThemeText } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
 import { THEME_TOKENS } from '@/lib/themeTokens'
@@ -284,23 +284,26 @@ describe('ISC-477: Delete', () => {
 /** The 8-bit color a value paints, whatever format it is written in. */
 const seen = (value: string): string => toHex(parseColor(value))
 
-/** True when every color of the file is written in this format. */
-function allIn(stem: string, format: ColorFormat): string[] {
-  const start = { hex: /^#/, rgb: /^rgba?\(/i, hsl: /^hsla?\(/i, oklch: /^oklch\(/i }[format]
+/** The colors of the file that are not hex (`#rrggbb` or `#rrggbbaa`). */
+function notHex(stem: string): string[] {
   return [...parsed(stem).theme.colors]
-    .filter(([, value]) => !start.test(value))
+    .filter(([, value]) => !/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/.test(value))
     .map(([token, value]) => `${token}=${value}`)
 }
 
-describe('ISC-491: a made theme holds its colors in the chosen format', () => {
+describe('ISC-491 and ISC-1275: a made theme holds its colors as hex, whatever is shown', () => {
   it.each(COLOR_FORMATS)('New theme in %s mode, from every palette', async (format) => {
     await start({ [MOCK_SETTINGS_FILE]: `{ "themes": { "colorFormat": "${format}" } }` })
     for (const id of BUILT_IN_IDS) {
       await createTheme(`Made ${id}`, id)
-      expect(allIn(`Made ${id}`, format), id).toEqual([])
+      expect(notHex(`Made ${id}`), id).toEqual([])
       const palette = effectiveTokens({ palette: id, overrides: new Map() })
-      for (const [token, value] of palette)
-        expect(seen(parsed(`Made ${id}`).theme.colors.get(token) ?? ''), token).toEqual(seen(value))
+      for (const [token, value] of palette) {
+        const written = parsed(`Made ${id}`).theme.colors.get(token) ?? ''
+        expect(seen(written), token).toEqual(seen(value))
+        // A translucent token keeps its alpha, in the eighth and ninth digit.
+        expect(written, token).toBe(toHexString(parseColor(value)))
+      }
     }
   })
 
@@ -313,8 +316,8 @@ describe('ISC-491: a made theme holds its colors in the chosen format', () => {
       })
       expect(await duplicateTheme('dark')).toBe('Dark copy')
       expect(await duplicateTheme('Mine')).toBe('Mine copy')
-      expect(allIn('Dark copy', format)).toEqual([])
-      expect(allIn('Mine copy', format)).toEqual([])
+      expect(notHex('Dark copy')).toEqual([])
+      expect(notHex('Mine copy')).toEqual([])
       expect(seen(parsed('Mine copy').theme.colors.get('background') ?? '')).toBe('#abcdef')
     },
   )

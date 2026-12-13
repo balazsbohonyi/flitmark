@@ -310,8 +310,9 @@ const STARTS: Record<ColorFormat, RegExp> = {
 }
 
 /**
- * A theme color written in `format`: as it is when it already is in that format, converted when it
- * is in another, and unchanged when it cannot be read as a color at all.
+ * A theme color shown in `format`: as it is when it already is in that format, converted when it
+ * is in another, and unchanged when it cannot be read as a color at all. For display only: theme
+ * files hold hex (`toHexColor`, ISC-1275).
  */
 export function formatColor(value: string, format: ColorFormat): string {
   const trimmed = value.trim()
@@ -321,9 +322,19 @@ export function formatColor(value: string, format: ColorFormat): string {
 }
 
 /**
- * The same color with another opacity (0 to 1), written in `format`. What the color editor writes
- * when the picker moves the color of a translucent token, or its opacity field moves the opacity:
- * each keeps what the other set.
+ * A theme color as a theme file holds it: `#rrggbb`, or `#rrggbbaa` when it is not fully opaque,
+ * whatever format it was typed or shown in. Theme files hold hex only (ISC-1275); the format setting
+ * is only how the color editor shows a color. A value that cannot be read as a color comes back as it is.
+ */
+export function toHexColor(value: string): string {
+  const parsed = tryParseColor(value.trim())
+  return parsed === null ? value : toHexString(parsed)
+}
+
+/**
+ * The same color with another opacity (0 to 1), as text in `format`. What the picker sends when it
+ * moves the color of a translucent token, or its opacity field moves the opacity: each keeps what
+ * the other set. The Sheet asks for hex, which is what a theme file holds (ISC-1275).
  */
 export function withOpacity(color: Rgb, alpha: number, format: ColorFormat): string {
   return WRITERS[format]({ linear: color.linear, alpha })

@@ -1,7 +1,7 @@
 import { describe, errorKind } from '@/documents/store'
 import { requestSettingChange } from '@/features/settings/store'
 import { BUILT_IN_THEMES, builtInFor, type BuiltInId } from '@/lib/builtinThemes'
-import { formatColor } from '@/lib/color'
+import { toHexColor } from '@/lib/color'
 import { settings } from '@/lib/settings'
 import type { Checked } from '@/lib/settingsFile'
 import { editThemeColor, editThemeField, newThemeText } from '@/lib/themeFile'
@@ -82,10 +82,9 @@ function sourceOf(value: string): Source | null {
   return null
 }
 
-/** Colors as the file should hold them: in the format chosen in Settings, converted where they were in the other. */
-function inChosenFormat(colors: ReadonlyMap<string, string>): Map<string, string> {
-  const format = settings.themes.colorFormat
-  return new Map([...colors].map(([name, value]) => [name, formatColor(value, format)]))
+/** Colors as the file holds them: hex, whatever the Show colors as choice is (that one is only how the Sheet shows them). */
+function asHex(colors: ReadonlyMap<string, string>): Map<string, string> {
+  return new Map([...colors].map(([name, value]) => [name, toHexColor(value)]))
 }
 
 /**
@@ -104,7 +103,7 @@ function writeNewTheme(
       const taken = new Set(themeFileNames().map(slotKey))
       for (let attempt = 0; attempt < 5; attempt++) {
         const stem = themeStem(label, taken)
-        const text = newThemeText(label, palette, inChosenFormat(colors))
+        const text = newThemeText(label, palette, asHex(colors))
         try {
           await host.themeWrite(stem, text, true)
           noteThemeText(stem, text)

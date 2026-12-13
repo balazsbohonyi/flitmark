@@ -159,6 +159,14 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D46: Choices the plan left open (T20)
+
+- **One conversion, `toHexColor`** (`lib/color.ts`): parse in any of the four formats, write `#rrggbb` or `#rrggbbaa`, lower case; text that is not a color comes back as it is. Every write goes through it: typing in a field (the Sheet), Reset, new and duplicated themes (`customize.ts`, `asHex`), and the picker, which is asked for hex (`format="hex"`; its `format` prop stays, now always hex from the Sheet). Hex typed in capitals or with an alpha goes through it too, so a file never holds `#FF8800`.
+- **A typed color equal to the stored one writes nothing**, spelled in any format (`sameColor` instead of a text comparison with the shown text, which is in the chosen format).
+- **Files that already hold other formats** are left as they are, as agreed. They still load; the color of one that is changed is written as hex, the others in that file stay as they were, so a file can hold a mix until each color is touched.
+- **Precision.** Hex has 8 bits a channel, so an OKLCH color typed in the Sheet comes back as its nearest hex, and the field then shows that hex's OKLCH (`oklch(0.7 0.1 200)` shows `rgb(64, 177, 183)` in RGB mode); out-of-gamut OKLCH colors are clamped into sRGB.
+- **The hint** of Show colors as says "How the color editor shows colors. Theme files always hold hex, whatever you pick here." in the Sheet and in the setting's description (`rows.ts`).
+
 ### D45: Choices the plan left open (T19)
 
 - **An empty line** is a margin of one body line (`size * lineHeight` of the density in force, as px), not an empty element, so it follows the preset and Compact. It sits after the heading, after the first paragraph, after the second, and so before the code block.

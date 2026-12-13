@@ -1292,7 +1292,7 @@ function openFile(): void {
         <SettingRow
           setting-key="themes.colorFormat"
           label="Show colors as"
-          description="How every color is shown. A color you change is written this way."
+          description="How the color editor shows colors. Theme files always hold hex, whatever you pick here."
           :modified="isModified('themes.colorFormat')"
           :error="null"
           :locked="null"

@@ -10,6 +10,7 @@ import {
   fromHsv,
   parseColor,
   toHex,
+  toHexColor,
   toHexString,
   toHsv,
   toOklchString,
@@ -123,6 +124,35 @@ describe('formatColor shows a color in the format asked for', () => {
     expect(formatColor('red', 'hex')).toBe('red')
     expect(formatColor('var(--x)', 'oklch')).toBe('var(--x)')
     expect(formatColor('', 'hex')).toBe('')
+  })
+})
+
+describe('ISC-1275 and ISC-1276: toHexColor is the form a theme file holds', () => {
+  it('writes hex for every format, lower case, with the alpha as two more digits', () => {
+    expect(toHexColor('#FF8800')).toBe('#ff8800')
+    expect(toHexColor(' #ff8800 ')).toBe('#ff8800')
+    expect(toHexColor('rgb(255, 136, 0)')).toBe('#ff8800')
+    expect(toHexColor('rgba(255 136 0 / 0.5)')).toBe('#ff880080')
+    expect(toHexColor('hsl(30 100% 50%)')).toBe('#ff8000')
+    expect(toHexColor('oklch(0.59987 0 0)')).toBe('#808080')
+    expect(toHexColor('oklch(0.59987 0 0 / 50%)')).toBe('#80808080')
+  })
+
+  it('is the color the original was, within one 8-bit step', () => {
+    for (const value of ['oklch(0.7 0.1 200)', 'hsl(183 48% 48%)', 'rgb(64, 177, 183)']) {
+      const first = parseColor(value)
+      const again = parseColor(toHexColor(value))
+      for (const [at, channel] of first.linear.entries()) {
+        const back = again.linear[at] ?? 0
+        expect(Math.abs(channel - back), value).toBeLessThan(0.01)
+      }
+    }
+  })
+
+  it('returns what it cannot read unchanged', () => {
+    expect(toHexColor('red')).toBe('red')
+    expect(toHexColor('var(--x)')).toBe('var(--x)')
+    expect(toHexColor('')).toBe('')
   })
 })
 
