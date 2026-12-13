@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { codeSpans, type CodeSpan } from '@/editor/codeSpans'
 import { applyDensity, type FontDensity, type FontPreset } from '@/lib/fontPresets'
 
@@ -9,8 +9,8 @@ import { applyDensity, type FontDensity, type FontPreset } from '@/lib/fontPrese
  * TypeScript, a third paragraph and a list, set in the preset's own fonts, sizes, line heights and
  * heading scale, with an empty line after the heading and after each block (ISC-1273, ISC-1274), the
  * way the editor sets a document. There is more text than a full HD window shows, so the card is full
- * down to its bottom edge there (ISC-1288). It never scrolls: the text is cut at the bottom edge,
- * which fades out so the cut reads as a fade, and the card keeps its height. It is a document
+ * down to its bottom edge there (ISC-1288), and it scrolls for the rest (ISC-1290): its scrollbar
+ * thumb is hidden at rest and shows only while the text scrolls, like the preset list's. It is a document
  * surface, so its sizes are the preset's pixels: the UI font size (`ui.fontSize`) never reaches it
  * (ISC-1199 and ISC-1213; `ui-text-tokens` in scripts/check-arch.mjs leaves this file out). The code
  * takes the colors of the theme's syntax tokens through the editor's own highlight rules, so a theme
@@ -39,6 +39,23 @@ const STEPS = [
 
 const spans = ref<readonly CodeSpan[]>([{ text: CODE, token: null }])
 
+/** True for a moment after the card scrolls: the scrollbar thumb shows only then (ISC-1290). */
+const scrolling = ref(false)
+let scrollTimer: ReturnType<typeof setTimeout> | undefined
+
+function onScroll(): void {
+  scrolling.value = true
+  if (scrollTimer !== undefined) clearTimeout(scrollTimer)
+  scrollTimer = setTimeout(() => {
+    scrolling.value = false
+    scrollTimer = undefined
+  }, 800)
+}
+
+onBeforeUnmount(() => {
+  if (scrollTimer !== undefined) clearTimeout(scrollTimer)
+})
+
 onMounted(() => {
   void codeSpans(CODE, 'sample.ts').then(
     (found) => {
@@ -63,13 +80,15 @@ const INLINE_CODE =
 
 <template>
   <div
-    class="relative mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-background px-3 py-2.5 text-foreground after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-linear-to-t after:from-background after:to-transparent after:content-['']"
+    class="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md border border-border bg-background px-3 py-2.5 text-foreground"
     :style="{
       fontFamily: preset.body.stack,
       fontSize: px(metrics.size),
       lineHeight: String(metrics.lineHeight),
     }"
+    :data-scrolling="scrolling ? 'true' : undefined"
     data-font-preset-specimen
+    @scroll="onScroll"
   >
     <div
       class="shrink-0 font-semibold text-syntax-heading"

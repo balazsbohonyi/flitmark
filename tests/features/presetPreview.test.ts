@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, h, type App } from 'vue'
+import { createApp, h, nextTick, type App } from 'vue'
 import PresetSpecimen from '@/features/settings/PresetSpecimen.vue'
 import { resetUiFont, updateUiFont } from '@/features/settings/uiFont'
 import {
@@ -104,15 +104,32 @@ describe('ISC-1211 and ISC-1249: what the card says', () => {
     expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(40)
   })
 
-  it('never scrolls: what does not fit is cut at the bottom, and the card keeps its height', () => {
+  it('scrolls inside itself (ISC-1290): what does not fit is reached by scrolling, and the card keeps its height', () => {
     const host = mountSpecimen({ ...FONT_PRESETS.editorial, size: 40, codeSize: 30 })
     const page = host.querySelector<HTMLElement>('[data-font-preset-specimen]')
-    expect(page?.className).toContain('overflow-hidden')
+    expect(page?.className).toContain('overflow-y-auto')
     expect(page?.className).toContain('min-h-0')
-    expect(page?.className).not.toMatch(/overflow-(?:auto|scroll|y-auto|y-scroll)/)
+    expect(page?.className).toContain('flex-1')
+    expect(page?.className).not.toContain('overflow-hidden')
+    // At its end the wheel goes on to the Settings panel, as it does from the preset list.
+    expect(page?.className).not.toContain('overscroll-')
+    // Nothing inside scrolls on its own: there is one scroll container, the card.
     for (const el of page?.querySelectorAll<HTMLElement>('*') ?? []) {
       expect(el.className, el.tagName).not.toMatch(/overflow-(?:auto|scroll|y-auto|y-scroll)/)
     }
+  })
+
+  it('shows its scrollbar only while it scrolls (ISC-1290): data-scrolling is set by a scroll and cleared when idle', async () => {
+    const host = mountSpecimen(FONT_PRESETS.editorial)
+    const page = host.querySelector<HTMLElement>('[data-font-preset-specimen]')
+    if (page === null) throw new Error('no card')
+    expect(page.dataset.scrolling).toBeUndefined()
+    page.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(page.dataset.scrolling).toBe('true')
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    await nextTick()
+    expect(page.dataset.scrolling).toBeUndefined()
   })
 })
 
@@ -343,15 +360,14 @@ describe('ISC-1288: developer text that fills the card down to its bottom edge',
     expect(all).not.toMatch(/coat|oil|workshop|wood/i)
   })
 
-  it('has more text than the card of a maximized full HD window holds, which the bottom edge cuts in a fade', () => {
+  it('has more text than the card of a maximized full HD window holds, which scrolls and has no fade over its end', () => {
     const host = mountSpecimen(FONT_PRESETS.editorial)
     const page = host.querySelector<HTMLElement>('[data-font-preset-specimen]')
-    // The fade is a pseudo-element on the card, over the last lines, which no pointer can hit.
-    expect(page?.className).toContain('after:bottom-0')
-    expect(page?.className).toContain('after:from-background')
-    expect(page?.className).toContain('after:pointer-events-none')
-    expect(page?.className).toContain('overflow-hidden')
-    // A list of six after the code, and a third paragraph before it: the tail the card cuts.
+    // The card scrolls (ISC-1290), so nothing is cut off and nothing needs a fade over the last lines.
+    expect(page?.className).toContain('overflow-y-auto')
+    expect(page?.className).not.toContain('after:')
+    expect(page?.className).not.toContain('overflow-hidden')
+    // A list of six after the code, and a third paragraph before it: the tail below the fold.
     expect(host.querySelectorAll('[data-font-preset-list] li')).toHaveLength(6)
     const third = host.querySelector('[data-font-preset-third]')
     expect(

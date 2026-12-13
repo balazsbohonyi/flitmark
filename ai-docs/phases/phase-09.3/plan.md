@@ -143,6 +143,18 @@ The owner sent these after T18 (2026-12-14), and a grilling round settled the op
 
 **T27, Font combinations.** Research four combinations of three open-source Google Fonts (headings, body, code) and show them in a single-file page under `.docs` so the owner picks three for new presets. Closes ISC-1289; adding the presets is a later task.
 
+## P9.3-T28 to T31: Fifth list from the owner's walk
+
+The owner looked at T24 to T27 ("everything looks great"), closed ISC-1239, picked Almanac, Blueprint and Gazette from the page, and asked for these. Verified in the real browser on the mock host, reviewed by the advisor, committed in one range because the docs hunks are shared.
+
+**T28, Three presets.** Almanac, Blueprint and Gazette join the built-in presets after Journal, at the page's sizes and line heights (18 / 1.65, 17 / 1.6, 18 / 1.6), their nine fonts bundled from Fontsource and their notices in `public/fonts-LICENSE.txt`. Closes ISC-1292 and ISC-1293.
+
+**T29, Preview.** The card scrolls, with its scrollbar shown only while it scrolls, and its title reads "Preset Preview: <name>". Closes ISC-1290 and ISC-1294.
+
+**T30, Row icons.** A gray lock icon after the name of a built-in preset replaces the Built-in label (tooltip Built-in). A built-in row gets the Duplicate icon button of the theme cards and no menu. The user's preset menus and the theme cards' menus use the vertical ellipsis. Closes ISC-1295 to ISC-1297.
+
+**T31, Group order.** The theme cards come before the Window group: Interface, Fonts, Themes, Window. Closes ISC-1291; ISC-1239 is closed on the owner's word.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

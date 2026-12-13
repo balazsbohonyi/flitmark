@@ -288,6 +288,10 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T25: Joined toggle groups get a Button's corner radius (after T24) — closes ISC-1287
 - [x] P9.3-T26: The font preset card shows developer text that fills it on a full HD screen (after T25) — closes ISC-1288
 - [x] P9.3-T27: A page of four font combinations for three new presets (after T26) — closes ISC-1289
+- [x] P9.3-T28: Almanac, Blueprint and Gazette presets with their fonts and licenses (after T27) — closes ISC-1292, ISC-1293
+- [x] P9.3-T29: The preview scrolls, scrollbar only while scrolling, titled "Preset Preview: <name>" (after T28) — closes ISC-1290, ISC-1294
+- [x] P9.3-T30: Lock icon for Built-in, Duplicate icon button on built-in rows, vertical ellipsis menus (after T29) — closes ISC-1295 to ISC-1297
+- [x] P9.3-T31: The theme cards before the Window group on Appearance (after T30) — closes ISC-1291
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

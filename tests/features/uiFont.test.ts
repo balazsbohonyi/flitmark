@@ -112,7 +112,7 @@ describe('ISC-1203: menus, popovers, tooltips, dialogs, toasts and the palette f
   // and each is pinned to the number of times it does, so one more in any of them is seen: tokens.css
   // declares the families, toasts.css points the library's toast at them, ThemeColors draws a token
   // name in monospace, the diagram panel has the diagram's font, the preset specimen and the font
-  // rows draw a sample of a family, the preset stacks name the monospace stack, and settings.ts holds
+  // rows draw a sample of a family, the preset stacks name the monospace stack (one per preset with a code stack of its own), and settings.ts holds
   // the setting's own key.
   const pinned: Readonly<Record<string, number>> = {
     'src/styles/tokens.css': 1,
@@ -122,7 +122,7 @@ describe('ISC-1203: menus, popovers, tooltips, dialogs, toasts and the palette f
     'src/features/settings/PresetSpecimen.vue': 4,
     'src/features/settings/FontPicker.vue': 1,
     'src/features/settings/SettingsView.vue': 1,
-    'src/lib/fontPresets.ts': 5,
+    'src/lib/fontPresets.ts': 8,
     'src/lib/settings.ts': 2,
   }
   const family = /font-family\s*:|\bfontFamily\s*:|\bfont-(?:serif|mono|\[)/g

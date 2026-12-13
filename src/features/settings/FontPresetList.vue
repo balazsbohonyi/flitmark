@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { moveButtonFocus, showStartingCancel } from '@/components/questionKeys'
-import { Ellipsis, Search, X } from '@lucide/vue'
+import { Copy, EllipsisVertical, Lock, Search, X } from '@lucide/vue'
 import {
   computed,
   nextTick,
@@ -564,24 +564,50 @@ async function confirmDelete(): Promise<void> {
                   side="bottom"
                 >
                   <span
-                    class="min-w-0 flex-1 truncate font-medium"
+                    class="min-w-0 truncate font-medium"
                     data-font-preset-label
                   >
                     {{ preset.label }}
                   </span>
                 </HoverHint>
-                <div
-                  class="flex shrink-0 items-center gap-1"
-                  @click.stop
+                <HoverHint
+                  v-if="preset.builtIn && renamingId !== preset.id"
+                  text="Built-in"
                 >
                   <span
-                    v-if="preset.builtIn"
-                    class="rounded-sm bg-muted px-1.5 py-0.5 text-micro font-medium text-muted-foreground"
+                    class="inline-flex shrink-0 text-muted-foreground"
+                    role="img"
+                    aria-label="Built-in"
                     data-font-preset-builtin
                   >
-                    Built-in
+                    <Lock class="size-3" />
                   </span>
-                  <DropdownMenu>
+                </HoverHint>
+                <div
+                  class="ml-auto flex shrink-0 items-center gap-1"
+                  @click.stop
+                >
+                  <HoverHint
+                    v-if="preset.builtIn"
+                    text="Duplicate"
+                  >
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      :aria-label="`Duplicate ${preset.label}`"
+                      data-font-preset-duplicate
+                      @click.stop="
+                        openForm(
+                          { kind: 'duplicate', ofId: preset.id, ofLabel: preset.label },
+                          true,
+                        )
+                      "
+                    >
+                      <Copy class="size-3.5" />
+                    </Button>
+                  </HoverHint>
+                  <DropdownMenu v-else>
                     <DropdownMenuTrigger as-child>
                       <Button
                         type="button"
@@ -591,7 +617,7 @@ async function confirmDelete(): Promise<void> {
                         data-font-preset-menu
                         @click.stop
                       >
-                        <Ellipsis class="size-3.5" />
+                        <EllipsisVertical class="size-3.5" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
@@ -604,13 +630,6 @@ async function confirmDelete(): Promise<void> {
                         @select="onUpdatePreset(preset.id)"
                       >
                         Update from current
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        v-if="preset.builtIn && isActive(preset) && customized"
-                        data-font-preset-action="reset"
-                        @select="emit('select', preset.id)"
-                      >
-                        Reset overrides
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         data-font-preset-action="duplicate"
@@ -713,11 +732,9 @@ async function confirmDelete(): Promise<void> {
       >
         <div class="absolute inset-0 flex flex-col p-3">
           <div class="flex shrink-0 items-center justify-between gap-2">
-            <span
-              class="min-w-0 truncate text-sm font-semibold"
-              data-font-preset-preview-name
-            >
-              {{ activeFontPreset.label }}
+            <span class="min-w-0 truncate text-sm font-semibold">
+              Preset Preview:
+              <span data-font-preset-preview-name>{{ activeFontPreset.label }}</span>
             </span>
             <span
               v-if="customized"

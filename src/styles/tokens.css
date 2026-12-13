@@ -281,8 +281,9 @@ html[data-tree-drag='blocked'] * {
   ::-webkit-scrollbar-thumb {
   background-color: transparent;
 }
-/* Preset list keeps its scrollbar thumb hidden at rest and reveals it only while scrolling (ISC-739). */
-[data-font-preset-list]:not([data-scrolling='true'])::-webkit-scrollbar-thumb {
+/* The preset list and the preset preview keep their scrollbar thumb hidden at rest and reveal it only while scrolling (ISC-739). */
+[data-font-preset-list]:not([data-scrolling='true'])::-webkit-scrollbar-thumb,
+[data-font-preset-specimen]:not([data-scrolling='true'])::-webkit-scrollbar-thumb {
   background-color: transparent;
 }
 ::-webkit-scrollbar-button {

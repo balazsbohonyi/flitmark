@@ -100,9 +100,9 @@ describe('search cancel button and preset grid scroll-only scrollbar (ISC-736, I
     )
   })
 
-  it('ISC-739: hides the preset container scrollbar thumb unless data-scrolling is true', () => {
+  it('ISC-739 and ISC-1290: hides the thumb of the preset list and of the preview unless data-scrolling is true', () => {
     expect(css).toMatch(
-      /\[data-font-preset-list\]:not\(\[data-scrolling='true'\]\)::-webkit-scrollbar-thumb\s*\{[^}]*background-color:\s*transparent/,
+      /\[data-font-preset-list\]:not\(\[data-scrolling='true'\]\)::-webkit-scrollbar-thumb,\s*\[data-font-preset-specimen\]:not\(\[data-scrolling='true'\]\)::-webkit-scrollbar-thumb\s*\{[^}]*background-color:\s*transparent/,
     )
   })
 })

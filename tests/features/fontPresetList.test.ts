@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
  * The font preset list and its preview (P9.1-T40, ISC-732 and ISC-733; P9.3-T5, ISC-1205 to
- * ISC-1209; P9.3-T12, ISC-1247 to ISC-1251): filter box, a list that scrolls inside itself, Built-in badges, contextual Update /
- * Save as new / New toolbar, the row's ellipsis menu (Duplicate, Reset overrides, Update from
- * current, inline Rename, confirmed Delete) without applying the row, the preview of the active
+ * ISC-1209; P9.3-T12, ISC-1247 to ISC-1251): filter box, a list that scrolls inside itself, the Built-in lock icon, contextual Update /
+ * Save as new / New toolbar, the vertical-ellipsis menu of a user's preset (Update from current,
+ * Duplicate, inline Rename, Open folder, confirmed Delete) and the Duplicate button of a built-in
+ * (P9.3-T30, ISC-1295 to ISC-1297), neither applying the row, the title of the preview (ISC-1294), the preview of the active
  * preset beside the list, the creation form in the list column and the active row kept in view.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -85,8 +86,8 @@ afterEach(() => {
   setHost(undefined)
 })
 
-describe('ISC-732: filter, scrollable list, Built-in badges and toolbar', () => {
-  it('renders a capped scrollable list, Built-in badges on built-ins only, and filters by name or font', async () => {
+describe('ISC-732: filter, scrollable list, Built-in icons and toolbar', () => {
+  it('renders a capped scrollable list, Built-in icons on built-ins only, and filters by name or font', async () => {
     const customText = serializeFontPreset({
       name: 'Nordic Note',
       heading: 'Georgia',
@@ -172,15 +173,27 @@ describe('ISC-732: filter, scrollable list, Built-in badges and toolbar', () => 
 })
 
 describe('ISC-733: the row menu does not apply the row and exposes built-in vs custom actions', () => {
-  it('clicking the ellipsis trigger does not emit select', async () => {
-    await mountList()
+  it('clicking the ellipsis trigger of a custom preset does not emit select', async () => {
+    await mountList({ [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio') })
     const trigger = document.querySelector<HTMLButtonElement>(
-      '[data-font-preset-row="editorial"] [data-font-preset-menu]',
+      '[data-font-preset-row="Studio"] [data-font-preset-menu]',
     )
     expect(trigger).not.toBeNull()
     trigger?.click()
     await nextTick()
     expect(selected).toEqual([])
+  })
+
+  it('clicking Duplicate on a built-in opens the form and does not emit select', async () => {
+    await mountList()
+    const button = document.querySelector<HTMLButtonElement>(
+      '[data-font-preset-row="editorial"] [data-font-preset-duplicate]',
+    )
+    expect(button).not.toBeNull()
+    button?.click()
+    await flush()
+    expect(selected).toEqual([])
+    expect(document.querySelector('[data-font-preset-form]')).not.toBeNull()
   })
 
   it('creates a new custom preset via the inline form and validates built-in name collisions', async () => {
@@ -333,7 +346,7 @@ describe('ISC-739: the list shows its scrollbar only while it scrolls', () => {
 })
 
 describe('ISC-740: the layout does not depend on how many presets there are', () => {
-  it('is the same list and preview with the five built-ins as with a dozen more, and has no grid of cards', async () => {
+  it('is the same list and preview with the eight built-ins as with a dozen more, and has no grid of cards', async () => {
     const layoutOf = (): string =>
       document.querySelector('[data-font-presets-layout]')?.className ?? ''
     const listOf = (): string => document.querySelector('[data-font-preset-list]')?.className ?? ''
@@ -345,7 +358,7 @@ describe('ISC-740: the layout does not depend on how many presets there are', ()
       files[`${MOCK_FONT_PRESETS_FOLDER}/${name}.json`] = presetJson(name)
     }
     await mountList(files)
-    expect(document.querySelectorAll('[data-font-preset-row]').length).toBe(17)
+    expect(document.querySelectorAll('[data-font-preset-row]').length).toBe(20)
     expect([layoutOf(), listOf()]).toEqual(few)
     expect(document.querySelector('[data-font-presets]')?.outerHTML).not.toMatch(/grid-cols-3/)
   })
@@ -391,7 +404,7 @@ describe('ISC-1205: the list and the preview are two columns, stacked when narro
   })
 })
 
-describe('ISC-1206: a row is the name, a Built-in badge and a menu; the active row is selected', () => {
+describe('ISC-1206: a row is the name, a Built-in lock icon and Duplicate or a menu; the active row is selected', () => {
   it('shows each, with the actions the card menu had, and marks only the active row', async () => {
     await mountList({
       [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio'),
@@ -400,11 +413,28 @@ describe('ISC-1206: a row is the name, a Built-in badge and a menu; the active r
     const rows = [...document.querySelectorAll<HTMLElement>('[data-font-preset-row]')]
     expect(
       rows.map((row) => row.querySelector('[data-font-preset-label]')?.textContent.trim()),
-    ).toEqual(['System', 'System Monospace', 'Editorial', 'Modern', 'Journal', 'Studio'])
+    ).toEqual([
+      'System',
+      'System Monospace',
+      'Editorial',
+      'Modern',
+      'Journal',
+      'Almanac',
+      'Blueprint',
+      'Gazette',
+      'Studio',
+    ])
     for (const row of rows) {
       const builtIn = row.querySelector('[data-font-preset-builtin]') !== null
       expect(builtIn, row.dataset.fontPresetRow).toBe(row.dataset.fontPresetRow !== 'Studio')
-      expect(row.querySelector('[data-font-preset-menu]'), row.dataset.fontPresetRow).not.toBeNull()
+      // A built-in has only Duplicate, as an icon button; a preset of the user's has the menu.
+      expect(
+        row.querySelector('[data-font-preset-duplicate]') !== null,
+        row.dataset.fontPresetRow,
+      ).toBe(builtIn)
+      expect(row.querySelector('[data-font-preset-menu]') !== null, row.dataset.fontPresetRow).toBe(
+        !builtIn,
+      )
     }
     const active = rows.filter((row) => row.dataset.active === 'true')
     expect(active.map((row) => row.dataset.fontPresetRow)).toEqual(['modern'])
@@ -438,8 +468,13 @@ describe('ISC-1206: a row is the name, a Built-in badge and a menu; the active r
       await flush()
       return actions
     }
-    // A built-in has no Open folder: the folder holds the user's presets, which a built-in is not.
-    expect(await open('journal')).toEqual(['duplicate'])
+    // A built-in has no menu at all, only the Duplicate button: the folder holds the user's presets.
+    expect(
+      document.querySelector('[data-font-preset-row="journal"] [data-font-preset-menu]'),
+    ).toBeNull()
+    expect(
+      document.querySelector('[data-font-preset-row="journal"] [data-font-preset-duplicate]'),
+    ).not.toBeNull()
     // Open folder shows the font-presets folder, from the row of a preset of the user's.
     const trigger = document.querySelector<HTMLElement>(
       '[data-font-preset-row="Studio"] [data-font-preset-menu]',
@@ -470,8 +505,8 @@ describe('ISC-1207: a click or Enter on a row applies the preset', () => {
     row('editorial').dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
     await nextTick()
     expect(selected).toEqual(['modern', 'journal', 'editorial'])
-    // The menu on a row is not the row: it applies nothing.
-    row('modern').querySelector<HTMLElement>('[data-font-preset-menu]')?.click()
+    // The Duplicate button on a row is not the row: it applies nothing.
+    row('modern').querySelector<HTMLElement>('[data-font-preset-duplicate]')?.click()
     await nextTick()
     expect(selected).toEqual(['modern', 'journal', 'editorial'])
   })
@@ -529,7 +564,7 @@ describe('ISC-1208: New preset puts its form in the list column in place of the 
 describe('ISC-1248 and ISC-1258: a row has two lines, and the list is seven rows tall', () => {
   const FONTS = 'Montserrat · Lora · JetBrains Mono'
 
-  it('puts the name, the Built-in badge and the menu on line 1, and the fonts and the size on line 2', async () => {
+  it('puts the name, the Built-in lock icon and Duplicate on line 1, and the fonts and the size on line 2', async () => {
     await mountList({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'editorial' } }) })
     const row = document.querySelector<HTMLElement>('[data-font-preset-row="editorial"]')
     const lines = [...(row?.children ?? [])]
@@ -537,7 +572,8 @@ describe('ISC-1248 and ISC-1258: a row has two lines, and the list is seven rows
     const [first, second] = lines
     expect(first?.querySelector('[data-font-preset-label]')?.textContent.trim()).toBe('Editorial')
     expect(first?.querySelector('[data-font-preset-builtin]')).not.toBeNull()
-    expect(first?.querySelector('[data-font-preset-menu]')).not.toBeNull()
+    expect(first?.querySelector('[data-font-preset-duplicate]')).not.toBeNull()
+    expect(first?.querySelector('[data-font-preset-menu]')).toBeNull()
     expect(first?.querySelector('[data-font-preset-fonts], [data-font-preset-size]')).toBeNull()
     const fonts = second?.querySelector<HTMLElement>('[data-font-preset-fonts]')
     const size = second?.querySelector<HTMLElement>('[data-font-preset-size]')
@@ -621,13 +657,13 @@ describe('ISC-1248 and ISC-1258: a row has two lines, and the list is seven rows
     }
     const heightOf = (list: HTMLElement | null): RegExpExecArray | null =>
       /(?:^|\s)h-\[calc\((\d+(?:\.\d+)?)rem\+(\d+)px\)\](?:\s|$)/.exec(list?.className ?? '')
-    // With the five built-in presets and with fourteen the box has the same class: it is not a cap.
+    // With the eight built-in presets and with fourteen the box has the same class: it is not a cap.
     const classes: string[] = []
     for (const files of [{}, many]) {
       await mountList(files)
       const list = document.querySelector<HTMLElement>('[data-font-preset-list]')
       const rows = [...document.querySelectorAll<HTMLElement>('[data-font-preset-row]')]
-      expect(rows).toHaveLength(Object.keys(files).length + 5)
+      expect(rows).toHaveLength(Object.keys(files).length + 8)
       classes.push(list?.className ?? '')
       const rowH = rem(rows[0]?.className ?? '', 'h')
       const gap = rem(list?.className ?? '', 'gap')
@@ -763,3 +799,106 @@ describe('ISC-1209: the list scrolls inside itself and keeps the active row in v
     expect(inView(settings.fonts.preset)).toBe(true)
   })
 })
+
+describe('ISC-1294 to ISC-1297: the preview title, the Built-in icon, Duplicate and the vertical ellipsis', () => {
+  it('ISC-1294: titles the preview "Preset Preview:" followed by the name of the preset in use', async () => {
+    await mountList({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'almanac' } }) })
+    const preview = document.querySelector('[data-font-preset-preview]')
+    const name = preview?.querySelector('[data-font-preset-preview-name]')
+    expect(name?.textContent.trim()).toBe('Almanac')
+    expect(name?.parentElement?.textContent.replace(/\s+/g, ' ').trim()).toBe(
+      'Preset Preview: Almanac',
+    )
+  })
+
+  it('ISC-1295: marks a built-in with a grayed icon next to its name, which says Built-in in a tooltip', async () => {
+    await mountList({ [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio') })
+    for (const id of ['system', 'journal', 'gazette']) {
+      const row = document.querySelector<HTMLElement>(`[data-font-preset-row="${id}"]`)
+      const mark = row?.querySelector<HTMLElement>('[data-font-preset-builtin]')
+      expect(mark, id).not.toBeNull()
+      expect(mark?.getAttribute('role')).toBe('img')
+      expect(mark?.getAttribute('aria-label')).toBe('Built-in')
+      expect(mark?.className).toContain('text-muted-foreground')
+      expect(mark?.querySelector('svg')).not.toBeNull()
+      // The icon is the next thing after the name, and there is no text badge any more.
+      expect(mark?.previousElementSibling?.matches('[data-font-preset-label]'), id).toBe(true)
+      expect(mark?.textContent.trim()).toBe('')
+    }
+    expect(
+      document.querySelector('[data-font-preset-row="Studio"] [data-font-preset-builtin]'),
+    ).toBeNull()
+    const mark = document.querySelector<HTMLElement>(
+      '[data-font-preset-row="modern"] [data-font-preset-builtin]',
+    )
+    if (mark === null) throw new Error('no mark')
+    mark.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    mark.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    expect(hintTextOf()).toContain('Built-in')
+    expect(document.querySelector('[data-font-preset-list] [title]')).toBeNull()
+  })
+
+  it('ISC-1296: a built-in has a Duplicate icon button, and a custom preset a menu with a vertical ellipsis', async () => {
+    await mountList({ [`${MOCK_FONT_PRESETS_FOLDER}/Studio.json`]: presetJson('Studio') })
+    const duplicate = document.querySelector<HTMLElement>(
+      '[data-font-preset-row="editorial"] [data-font-preset-duplicate]',
+    )
+    expect(duplicate?.getAttribute('aria-label')).toBe('Duplicate Editorial')
+    expect(duplicate?.querySelector('svg.lucide-copy')).not.toBeNull()
+    // It says Duplicate in a tooltip, as the copy icon of a theme card does.
+    duplicate?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    duplicate?.dispatchEvent(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }),
+    )
+    await flush()
+    expect(hintTextOf()).toContain('Duplicate')
+    expect(
+      document.querySelector('[data-font-preset-row="editorial"] [data-font-preset-menu]'),
+    ).toBeNull()
+    const menu = document.querySelector<HTMLElement>(
+      '[data-font-preset-row="Studio"] [data-font-preset-menu]',
+    )
+    expect(menu?.querySelector('svg.lucide-ellipsis-vertical')).not.toBeNull()
+    expect(menu?.querySelector('svg.lucide-ellipsis')).toBeNull()
+    expect(
+      document.querySelector('[data-font-preset-row="Studio"] [data-font-preset-duplicate]'),
+    ).toBeNull()
+  })
+
+  it('ISC-1297: Enter or Space pressed on the Duplicate button does not apply the row', async () => {
+    await mountList()
+    const button = document.querySelector<HTMLElement>(
+      '[data-font-preset-row="gazette"] [data-font-preset-duplicate]',
+    )
+    if (button === null) throw new Error('no button')
+    for (const key of ['Enter', ' ']) {
+      button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await nextTick()
+    }
+    expect(selected).toEqual([])
+  })
+
+  it('a click on the row in use still applies it, which drops the overrides', async () => {
+    await mountList({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'editorial' } }) })
+    document.querySelector<HTMLElement>('[data-font-preset-row="editorial"]')?.click()
+    await nextTick()
+    expect(selected).toEqual(['editorial'])
+  })
+
+  it('ISC-1297: the Duplicate button of a built-in opens the duplicate form named after it', async () => {
+    await mountList()
+    document
+      .querySelector<HTMLElement>('[data-font-preset-row="gazette"] [data-font-preset-duplicate]')
+      ?.click()
+    await flush()
+    const input = document.querySelector<HTMLInputElement>('[data-font-preset-name-input]')
+    expect(input).not.toBeNull()
+    expect(input?.value).toContain('Gazette')
+    expect(selected).toEqual([])
+  })
+})
+
+function hintTextOf(): string {
+  return [...document.querySelectorAll('[data-hover-hint]')][0]?.textContent.trim() ?? ''
+}

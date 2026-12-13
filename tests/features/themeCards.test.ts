@@ -472,6 +472,9 @@ describe('ISC-1219: the footer of a card', () => {
     expect(trigger?.getAttribute('aria-label')).toBe('More actions for Zed')
     expect(trigger?.textContent.trim()).toBe('')
     expect(trigger?.querySelector('svg')).not.toBeNull()
+    // The ellipsis is the vertical one, as in the font preset list (ISC-1296).
+    expect(trigger?.querySelector('svg.lucide-ellipsis-vertical')).not.toBeNull()
+    expect(trigger?.querySelector('svg.lucide-ellipsis')).toBeNull()
     // No border and no background of its own, not even under the pointer.
     expect(trigger?.className).toContain('hover:bg-transparent')
     expect(trigger?.className).toContain('aria-expanded:bg-transparent')

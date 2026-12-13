@@ -20,10 +20,19 @@ import {
   resolveFontMetrics,
 } from '@/lib/fontPresets'
 
-describe('ISC-715: font presets (two System presets + three bundled Google Font pairings)', () => {
-  it('defines System (default), System Monospace, Editorial, Modern and Journal with the agreed pairings', () => {
+describe('ISC-715: font presets (two System presets + six bundled Google Font pairings)', () => {
+  it('defines System (default), System Monospace, Editorial, Modern, Journal, Almanac, Blueprint and Gazette with the agreed pairings', () => {
     expect(DEFAULT_FONT_PRESET).toBe('system')
-    expect(FONT_PRESET_IDS).toEqual(['system', 'system-mono', 'editorial', 'modern', 'journal'])
+    expect(FONT_PRESET_IDS).toEqual([
+      'system',
+      'system-mono',
+      'editorial',
+      'modern',
+      'journal',
+      'almanac',
+      'blueprint',
+      'gazette',
+    ])
 
     // ISC-1192: System is set in the operating system's own fonts.
     expect(FONT_PRESETS.system.label).toBe('System')
@@ -58,20 +67,53 @@ describe('ISC-715: font presets (two System presets + three bundled Google Font 
     expect(FONT_PRESETS.journal.body.name).toBe('Merriweather')
     expect(FONT_PRESETS.journal.code.name).toBe('IBM Plex Mono')
     expect(FONT_PRESETS.journal.inlineCodeScale).toBe(0.9)
+
+    // ISC-1292: the three pairings of the font artifact, each three Google Fonts.
+    expect(FONT_PRESETS.almanac.label).toBe('Almanac')
+    expect(FONT_PRESETS.almanac.heading.name).toBe('Fraunces')
+    expect(FONT_PRESETS.almanac.body.name).toBe('Literata')
+    expect(FONT_PRESETS.almanac.code.name).toBe('Red Hat Mono')
+    expect(FONT_PRESETS.blueprint.label).toBe('Blueprint')
+    expect(FONT_PRESETS.blueprint.heading.name).toBe('Space Grotesk')
+    expect(FONT_PRESETS.blueprint.body.name).toBe('IBM Plex Sans')
+    expect(FONT_PRESETS.blueprint.code.name).toBe('Geist Mono')
+    expect(FONT_PRESETS.gazette.label).toBe('Gazette')
+    expect(FONT_PRESETS.gazette.heading.name).toBe('Playfair Display')
+    expect(FONT_PRESETS.gazette.body.name).toBe('Source Sans 3')
+    expect(FONT_PRESETS.gazette.code.name).toBe('Source Code Pro')
+    for (const id of ['almanac', 'blueprint', 'gazette'] as const) {
+      const preset = FONT_PRESETS[id]
+      expect(preset.inlineCodeScale, id).toBe(0.9)
+      // Each stack names the bundled variable face first, then the plain name, then a fallback.
+      for (const font of [preset.heading, preset.body, preset.code]) {
+        expect(font.stack.startsWith(`"${font.name} Variable", "${font.name}"`), font.name).toBe(
+          true,
+        )
+      }
+    }
   })
 
   it('lists all bundled font display names A to Z', () => {
     expect(BUNDLED_FONT_NAMES).toEqual([
       'Fira Code',
+      'Fraunces',
+      'Geist Mono',
       'IBM Plex Mono',
+      'IBM Plex Sans',
       'Inter',
       'JetBrains Mono',
+      'Literata',
       'Lora',
       'Merriweather',
       'Montserrat',
       'Open Sans',
       'Oswald',
+      'Playfair Display',
       'Raleway',
+      'Red Hat Mono',
+      'Source Code Pro',
+      'Source Sans 3',
+      'Space Grotesk',
     ])
   })
 
@@ -83,6 +125,11 @@ describe('ISC-715: font presets (two System presets + three bundled Google Font 
       'JetBrains Mono',
     ])
     expect(expandBundledFamily('Inter')).toEqual(['Inter Variable', 'Inter'])
+    expect(expandBundledFamily('source sans 3')).toEqual([
+      'Source Sans 3 Variable',
+      'Source Sans 3',
+    ])
+    expect(expandBundledFamily('Red Hat Mono')).toEqual(['Red Hat Mono Variable', 'Red Hat Mono'])
     // Static bundled fonts keep their exact family name.
     expect(expandBundledFamily('IBM Plex Mono')).toEqual(['IBM Plex Mono'])
     // System fonts are left untouched.
@@ -95,13 +142,16 @@ describe('ISC-715: font presets (two System presets + three bundled Google Font 
     expect(inlineCodeScaleFor('editorial', '')).toBe(0.9)
     expect(inlineCodeScaleFor('modern', '')).toBe(0.9)
     expect(inlineCodeScaleFor('journal', '')).toBe(0.9)
+    expect(inlineCodeScaleFor('almanac', '')).toBe(0.9)
+    expect(inlineCodeScaleFor('blueprint', '')).toBe(0.9)
+    expect(inlineCodeScaleFor('gazette', '')).toBe(0.9)
     expect(inlineCodeScaleFor('editorial', 'monospace')).toBe(0.82)
     expect(inlineCodeScaleFor('modern', 'Lora')).toBe(0.9)
     expect(inlineCodeScaleFor('editorial', 'Open Sans, sans-serif')).toBe(0.9)
     expect(inlineCodeScaleFor('editorial', 'Georgia')).toBe(0.9)
   })
 
-  it('ships local @fontsource imports and OFL-1.1 license notices for Inter and all 9 document fonts', () => {
+  it('ships local @fontsource imports and OFL-1.1 license notices for Inter and all 18 document fonts', () => {
     const fontsCss = readFileSync('src/styles/fonts.css', 'utf8')
     const tokensCss = readFileSync('src/styles/tokens.css', 'utf8')
     expect(tokensCss).toContain("@import './fonts.css';")
@@ -115,6 +165,16 @@ describe('ISC-715: font presets (two System presets + three bundled Google Font 
       '@fontsource-variable/jetbrains-mono',
       '@fontsource-variable/fira-code',
       '@fontsource/ibm-plex-mono',
+      // ISC-1293: the fonts of Almanac, Blueprint and Gazette.
+      '@fontsource-variable/fraunces',
+      '@fontsource-variable/literata',
+      '@fontsource-variable/red-hat-mono',
+      '@fontsource-variable/space-grotesk',
+      '@fontsource-variable/ibm-plex-sans',
+      '@fontsource-variable/geist-mono',
+      '@fontsource-variable/playfair-display',
+      '@fontsource-variable/source-sans-3',
+      '@fontsource-variable/source-code-pro',
     ]) {
       expect(fontsCss, pkg).toContain(pkg)
     }
@@ -129,7 +189,7 @@ describe('ISC-715: font presets (two System presets + three bundled Google Font 
 })
 
 describe('ISC-722: per-preset default typography metrics', () => {
-  it('assigns tuned default text/code sizes, line heights and heading scales to all four presets', () => {
+  it('assigns tuned default text/code sizes, line heights and heading scales to every built-in preset', () => {
     const scale = [1.7, 1.45, 1.25, 1.1, 1, 0.95]
 
     expect(FONT_PRESETS.system).toMatchObject({
@@ -165,6 +225,31 @@ describe('ISC-722: per-preset default typography metrics', () => {
       headingScale: scale,
     })
     expect(FONT_PRESETS.journal).toMatchObject({
+      builtIn: true,
+      size: 18,
+      lineHeight: 1.6,
+      codeSize: 14,
+      codeLineHeight: 1.5,
+      headingScale: scale,
+    })
+    // ISC-1292: the sizes and line heights the artifact suggests.
+    expect(FONT_PRESETS.almanac).toMatchObject({
+      builtIn: true,
+      size: 18,
+      lineHeight: 1.65,
+      codeSize: 14,
+      codeLineHeight: 1.5,
+      headingScale: scale,
+    })
+    expect(FONT_PRESETS.blueprint).toMatchObject({
+      builtIn: true,
+      size: 17,
+      lineHeight: 1.6,
+      codeSize: 14,
+      codeLineHeight: 1.5,
+      headingScale: scale,
+    })
+    expect(FONT_PRESETS.gazette).toMatchObject({
       builtIn: true,
       size: 18,
       lineHeight: 1.6,

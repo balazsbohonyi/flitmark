@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { moveButtonFocus, showStartingCancel } from '@/components/questionKeys'
-import { Copy, Ellipsis } from '@lucide/vue'
+import { Copy, EllipsisVertical } from '@lucide/vue'
 import { computed, nextTick, reactive, ref } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import {
@@ -428,7 +428,7 @@ const select = (row: Row): void => {
                   :aria-label="`More actions for ${row.label}`"
                   data-theme-menu
                 >
-                  <Ellipsis />
+                  <EllipsisVertical />
                 </Button>
               </DropdownMenuTrigger>
               <!-- An item that opens a field takes the focus itself; the menu must not hand it back to its button. -->

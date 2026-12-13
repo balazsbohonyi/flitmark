@@ -5,7 +5,15 @@
  * one source of truth.
  */
 
-export type BuiltInFontPresetId = 'system' | 'system-mono' | 'editorial' | 'modern' | 'journal'
+export type BuiltInFontPresetId =
+  | 'system'
+  | 'system-mono'
+  | 'editorial'
+  | 'modern'
+  | 'journal'
+  | 'almanac'
+  | 'blueprint'
+  | 'gazette'
 
 /** Built-in or custom font preset id (`system`, `system-mono`, `editorial`, `modern`, `journal`, or file stem). */
 export type FontPresetId = string
@@ -17,6 +25,9 @@ export const FONT_PRESET_IDS: readonly BuiltInFontPresetId[] = [
   'editorial',
   'modern',
   'journal',
+  'almanac',
+  'blueprint',
+  'gazette',
 ]
 
 /**
@@ -180,6 +191,75 @@ export const FONT_PRESETS: Readonly<Record<BuiltInFontPresetId, FontPreset>> = {
     headingScale: PRESET_HEADING_SCALE,
     inlineCodeScale: 0.9,
   },
+  almanac: {
+    id: 'almanac',
+    label: 'Almanac',
+    builtIn: true,
+    heading: {
+      name: 'Fraunces',
+      stack: '"Fraunces Variable", "Fraunces", Georgia, serif',
+    },
+    body: {
+      name: 'Literata',
+      stack: '"Literata Variable", "Literata", Georgia, serif',
+    },
+    code: {
+      name: 'Red Hat Mono',
+      stack: '"Red Hat Mono Variable", "Red Hat Mono", var(--font-mono)',
+    },
+    size: 18,
+    lineHeight: 1.65,
+    codeSize: 14,
+    codeLineHeight: 1.5,
+    headingScale: PRESET_HEADING_SCALE,
+    inlineCodeScale: 0.9,
+  },
+  blueprint: {
+    id: 'blueprint',
+    label: 'Blueprint',
+    builtIn: true,
+    heading: {
+      name: 'Space Grotesk',
+      stack: '"Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif',
+    },
+    body: {
+      name: 'IBM Plex Sans',
+      stack: '"IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif',
+    },
+    code: {
+      name: 'Geist Mono',
+      stack: '"Geist Mono Variable", "Geist Mono", var(--font-mono)',
+    },
+    size: 17,
+    lineHeight: 1.6,
+    codeSize: 14,
+    codeLineHeight: 1.5,
+    headingScale: PRESET_HEADING_SCALE,
+    inlineCodeScale: 0.9,
+  },
+  gazette: {
+    id: 'gazette',
+    label: 'Gazette',
+    builtIn: true,
+    heading: {
+      name: 'Playfair Display',
+      stack: '"Playfair Display Variable", "Playfair Display", Georgia, serif',
+    },
+    body: {
+      name: 'Source Sans 3',
+      stack: '"Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif',
+    },
+    code: {
+      name: 'Source Code Pro',
+      stack: '"Source Code Pro Variable", "Source Code Pro", var(--font-mono)',
+    },
+    size: 18,
+    lineHeight: 1.6,
+    codeSize: 14,
+    codeLineHeight: 1.5,
+    headingScale: PRESET_HEADING_SCALE,
+    inlineCodeScale: 0.9,
+  },
 }
 
 /**
@@ -197,20 +277,38 @@ const BUNDLED_VARIABLE_FACES: ReadonlyMap<string, readonly [string, string]> = n
   ['merriweather', ['Merriweather Variable', 'Merriweather']],
   ['jetbrains mono', ['JetBrains Mono Variable', 'JetBrains Mono']],
   ['fira code', ['Fira Code Variable', 'Fira Code']],
+  ['fraunces', ['Fraunces Variable', 'Fraunces']],
+  ['literata', ['Literata Variable', 'Literata']],
+  ['red hat mono', ['Red Hat Mono Variable', 'Red Hat Mono']],
+  ['space grotesk', ['Space Grotesk Variable', 'Space Grotesk']],
+  ['ibm plex sans', ['IBM Plex Sans Variable', 'IBM Plex Sans']],
+  ['geist mono', ['Geist Mono Variable', 'Geist Mono']],
+  ['playfair display', ['Playfair Display Variable', 'Playfair Display']],
+  ['source sans 3', ['Source Sans 3 Variable', 'Source Sans 3']],
+  ['source code pro', ['Source Code Pro Variable', 'Source Code Pro']],
 ])
 
 /** All bundled font display names, sorted A to Z, merged into the Settings FontPicker list. */
 export const BUNDLED_FONT_NAMES: readonly string[] = [
   'Fira Code',
+  'Fraunces',
+  'Geist Mono',
   'IBM Plex Mono',
+  'IBM Plex Sans',
   'Inter',
   'JetBrains Mono',
+  'Literata',
   'Lora',
   'Merriweather',
   'Montserrat',
   'Open Sans',
   'Oswald',
+  'Playfair Display',
   'Raleway',
+  'Red Hat Mono',
+  'Source Code Pro',
+  'Source Sans 3',
+  'Space Grotesk',
 ]
 
 /** Expands a bundled variable display name into `[variableName, displayName]`, else `[name]`. */
