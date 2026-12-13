@@ -134,7 +134,7 @@ describe('ISC-722: per-preset default typography metrics', () => {
 
     expect(FONT_PRESETS.system).toMatchObject({
       builtIn: true,
-      size: 16,
+      size: 17,
       lineHeight: 1.6,
       codeSize: 14,
       codeLineHeight: 1.5,
@@ -280,5 +280,19 @@ describe('ISC-1255: inline code is no larger than the text around it', () => {
       expect(FONT_PRESETS[id].inlineCodeScale).toBe(FONT_PRESETS.system.inlineCodeScale)
     }
     expect(FONT_PRESETS.system.inlineCodeScale).toBeLessThan(0.95)
+  })
+})
+
+describe('ISC-1261: the System preset sets its text at 17px', () => {
+  it('has a body size of 17px, 15px in Compact, and the rest as it was', () => {
+    expect(FONT_PRESETS.system.size).toBe(17)
+    expect(compactSize(FONT_PRESETS.system.size)).toBe(15)
+    expect(applyDensity(FONT_PRESETS.system, 'compact').size).toBe(15)
+    expect(FONT_PRESETS.system).toMatchObject({
+      lineHeight: 1.6,
+      codeSize: 14,
+      codeLineHeight: 1.5,
+      inlineCodeScale: 0.9,
+    })
   })
 })

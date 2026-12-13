@@ -102,7 +102,7 @@ describe('ISC-732: filter, scrollable list, Built-in badges and toolbar', () => 
 
     const grid = document.querySelector<HTMLElement>('[data-font-preset-list]')
     expect(grid?.className).toContain('overflow-y-auto')
-    expect(grid?.className).toContain('max-h-')
+    expect(grid?.className).toContain('h-[calc(')
 
     for (const id of ['system', 'editorial', 'modern', 'journal']) {
       expect(
@@ -352,11 +352,11 @@ describe('ISC-740: the layout does not depend on how many presets there are', ()
 })
 
 describe('ISC-1205: the list and the preview are two columns, stacked when narrow', () => {
-  it('lays them out in a container-query grid: a list of 16rem and the preview, one column below 640px', async () => {
+  it('lays them out in a container-query grid: a list of 24rem and the preview, one column below 56rem', async () => {
     await mountList()
     const layout = document.querySelector<HTMLElement>('[data-font-presets-layout]')
     expect(layout?.className).toContain('grid-cols-1')
-    expect(layout?.className).toContain('@[40rem]:grid-cols-[16rem_minmax(0,1fr)]')
+    expect(layout?.className).toContain('@[56rem]:grid-cols-[24rem_minmax(0,1fr)]')
     expect(document.querySelector('[data-font-presets]')?.className).toContain('@container')
     // The list is the first column, the preview of the active preset the second.
     const [first, second] = [...(layout?.children ?? [])]
@@ -526,7 +526,7 @@ describe('ISC-1208: New preset puts its form in the list column in place of the 
   })
 })
 
-describe('ISC-1248: a row has two lines, and the list shows six rows', () => {
+describe('ISC-1248 and ISC-1258: a row has two lines, and the list is seven rows tall', () => {
   const FONTS = 'Montserrat · Lora · JetBrains Mono'
 
   it('puts the name, the Built-in badge and the menu on line 1, and the fonts and the size on line 2', async () => {
@@ -606,16 +606,12 @@ describe('ISC-1248: a row has two lines, and the list shows six rows', () => {
     expect(hintText()).toContain(name)
   })
 
-  it('caps the list at six rows: the cap is six rows, five gaps and the padding', async () => {
+  it('is as tall as seven rows at any count: seven rows, six gaps, the padding and the border', async () => {
     const many: Record<string, string> = {}
     for (let at = 1; at <= 9; at += 1) {
       const name = `P${String(at)}`
       many[`${MOCK_FONT_PRESETS_FOLDER}/${name}.json`] = presetJson(name)
     }
-    await mountList(many)
-    const list = document.querySelector<HTMLElement>('[data-font-preset-list]')
-    const rows = [...document.querySelectorAll<HTMLElement>('[data-font-preset-row]')]
-    expect(rows).toHaveLength(14)
     // Read the sizes from the classes themselves: a row is h-12 (3rem), the gap gap-2 (0.5rem), the
     // padding p-2 (0.5rem) and the border 1px a side.
     const rem = (cls: string, prefix: string): number => {
@@ -623,18 +619,31 @@ describe('ISC-1248: a row has two lines, and the list shows six rows', () => {
       if (step === undefined) throw new Error(`no ${prefix}-N in "${cls}"`)
       return Number(step) / 4
     }
-    const rowH = rem(rows[0]?.className ?? '', 'h')
-    const gap = rem(list?.className ?? '', 'gap')
-    const pad = rem(list?.className ?? '', 'p')
-    const cap = /max-h-\[calc\((\d+(?:\.\d+)?)rem\+(\d+)px\)\]/.exec(list?.className ?? '')
-    expect(cap, 'a max-h of N rem plus the border').not.toBeNull()
-    expect(Number(cap?.[1])).toBeCloseTo(6 * rowH + 5 * gap + 2 * pad, 5)
-    expect(Number(cap?.[2])).toBe(2)
-    // Every row has that height, so the cap shows six and no part of a seventh.
-    for (const row of rows) expect(row.className).toContain('h-12')
-    // And the outline, 2px thick at a 2px offset, has the padding and the gap to sit in.
-    expect(pad * 16).toBeGreaterThanOrEqual(4)
-    expect(gap * 16).toBeGreaterThanOrEqual(2 * 4)
+    const heightOf = (list: HTMLElement | null): RegExpExecArray | null =>
+      /(?:^|\s)h-\[calc\((\d+(?:\.\d+)?)rem\+(\d+)px\)\](?:\s|$)/.exec(list?.className ?? '')
+    // With the five built-in presets and with fourteen the box has the same class: it is not a cap.
+    const classes: string[] = []
+    for (const files of [{}, many]) {
+      await mountList(files)
+      const list = document.querySelector<HTMLElement>('[data-font-preset-list]')
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-font-preset-row]')]
+      expect(rows).toHaveLength(Object.keys(files).length + 5)
+      classes.push(list?.className ?? '')
+      const rowH = rem(rows[0]?.className ?? '', 'h')
+      const gap = rem(list?.className ?? '', 'gap')
+      const pad = rem(list?.className ?? '', 'p')
+      const height = heightOf(list)
+      expect(height, 'an h of N rem plus the border').not.toBeNull()
+      expect(Number(height?.[1])).toBeCloseTo(7 * rowH + 6 * gap + 2 * pad, 5)
+      expect(Number(height?.[2])).toBe(2)
+      expect(list?.className).not.toMatch(/(?:^|\s)(?:max-h|min-h)-/)
+      // Every row has that height, so the box shows seven and no part of an eighth.
+      for (const row of rows) expect(row.className).toContain('h-12')
+      // And the outline, 2px thick at a 2px offset, has the padding and the gap to sit in.
+      expect(pad * 16).toBeGreaterThanOrEqual(4)
+      expect(gap * 16).toBeGreaterThanOrEqual(2 * 4)
+    }
+    expect(classes[0]).toBe(classes[1])
   })
 })
 
@@ -695,14 +704,13 @@ describe('ISC-1209: the list scrolls inside itself and keeps the active row in v
     await mountList()
     const list = listEl()
     expect(list.className).toContain('overflow-y-auto')
-    expect(list.className).toContain('min-h-0')
     // The column sets the height of the row; the card is filled from its own edges, so it takes
     // the column's height, whatever it holds.
     const column = document.querySelector('[data-font-preset-list-column]')
     expect(column?.className).not.toMatch(/absolute|relative/)
     const card = document.querySelector<HTMLElement>('[data-font-preset-preview]')
     expect(card?.className).toContain('relative')
-    expect(card?.className).toContain('@[40rem]:h-auto')
+    expect(card?.className).toContain('@[56rem]:h-auto')
     expect(card?.firstElementChild?.className).toContain('absolute')
     expect(card?.firstElementChild?.className).toContain('inset-0')
   })

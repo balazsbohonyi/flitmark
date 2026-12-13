@@ -342,7 +342,7 @@ describe('ISC-1194: the System and System Monospace presets', () => {
     expect(activeFontPreset.value.id).toBe('system')
     expect(fontPresetProblem.value).toBeNull()
     expect(bodyVariable()).toBe('system-ui')
-    expect(document.documentElement.style.getPropertyValue('--doc-size')).toBe('16px')
+    expect(document.documentElement.style.getPropertyValue('--doc-size')).toBe('17px')
     expect(document.documentElement.style.getPropertyValue('--doc-line-height')).toBe('1.6')
   })
 

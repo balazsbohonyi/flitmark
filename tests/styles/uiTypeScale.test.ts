@@ -83,7 +83,7 @@ describe('the document keeps its sizes (ISC-1199)', () => {
       expect(documentFontVariables()).toEqual(before)
     }
     document.documentElement.style.removeProperty('--ui-font-size')
-    expect(before['--doc-size']).toBe('16px')
+    expect(before['--doc-size']).toBe('17px')
   })
 
   it('has no editor file that reads the UI size or a size of the scale', () => {
@@ -107,7 +107,9 @@ describe('the document keeps its sizes (ISC-1199)', () => {
   it("draws the preset preview in the preset's own pixels, not the interface scale", () => {
     const host = document.createElement('div')
     document.body.append(host)
-    const app = createApp({ render: () => h(PresetSpecimen, { preset: FONT_PRESETS.editorial }) })
+    const app = createApp({
+      render: () => h(PresetSpecimen, { preset: FONT_PRESETS.editorial, density: 'comfort' }),
+    })
     app.mount(host)
     const size = (selector: string): string =>
       host.querySelector<HTMLElement>(selector)?.style.fontSize ?? ''

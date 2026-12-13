@@ -101,7 +101,7 @@ export const previewTheme = EditorView.baseTheme({
   },
   '.cm-line.cm-md-html-source-line': {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * 1em)',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * 1em)',
     lineHeight: 'var(--doc-code-line-height, 1.5)',
   },
   '.cm-md-html-source-line .cm-md-html-source, .cm-md-html-source-line .cm-md-html-comment': {

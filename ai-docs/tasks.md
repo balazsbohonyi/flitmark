@@ -275,7 +275,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T12: Fonts section polish: narrow list with two-line rows, the old-style preview card, outline, the selected preset in view (after T11) — closes ISC-1247 to ISC-1251
 - [x] P9.3-T13: Sheet polish: Preview keeps the Sheet open, right-aligned token names, space between groups (after T12) — closes ISC-1252 and ISC-1253
 - [x] P9.3-T14: Action button contrast, System inline code, Comfort and Compact centering (after T13) — closes ISC-1254 to ISC-1256. ISC-1239 stays the owner's: they walk the phase as they go and say when it is done
-- [ ] P9.3-T15: Fonts section: wider list that fits a seventh row, longer specimen paragraph, the card follows Compact, System body 17px (after T14) — closes ISC-1257 to ISC-1261
+- [x] P9.3-T15: Fonts section: wider list that fits a seventh row, longer specimen paragraph, the card follows Compact, System body 17px (after T14) — closes ISC-1257 to ISC-1261
 - [ ] P9.3-T16: Themes section: doubled card gaps, at least three cards per row, New theme in the heading row (after T15) — closes ISC-1262 to ISC-1264
 - [ ] P9.3-T17: Onyx blue as the primary of Dark and Light, a status bar top border (after T16) — closes ISC-1265 and ISC-1266
 - [ ] P9.3-T18: Sheet: Start from as a Select, Show colors as a toggle group, the switch on its label's line, no Based on text, search icon, separators only between groups (after T17) — closes ISC-1267 to ISC-1272

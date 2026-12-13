@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { codeSpans, type CodeSpan } from '@/editor/codeSpans'
-import type { FontPreset } from '@/lib/fontPresets'
+import { applyDensity, type FontDensity, type FontPreset } from '@/lib/fontPresets'
 
 /**
  * What a font preset looks like, as a small card: a heading, a short paragraph with a piece of inline
@@ -11,8 +11,12 @@ import type { FontPreset } from '@/lib/fontPresets'
  * the preset's pixels: the UI font size (`ui.fontSize`) never reaches it (ISC-1199 and ISC-1213;
  * `ui-text-tokens` in scripts/check-arch.mjs leaves this file out). The code takes the colors of the
  * theme's syntax tokens through the editor's own highlight rules, so a theme switch recolors it at once.
+ * The sizes and line heights are those of the density in force, from `applyDensity` as the editor takes
+ * them, so Compact shows the Compact card (ISC-1260).
  */
-const props = defineProps<{ preset: FontPreset }>()
+const props = defineProps<{ preset: FontPreset; density: FontDensity }>()
+
+const metrics = computed(() => applyDensity(props.preset, props.density))
 
 /** A TypeScript sample of 5 lines, none longer than 40 characters. */
 const CODE = `function drying(coats: number): string {
@@ -34,7 +38,7 @@ onMounted(() => {
 
 const px = (value: number): string => `${String(Math.round(value * 100) / 100)}px`
 const heading = (level: number): string =>
-  px(props.preset.size * (props.preset.headingScale[level - 1] ?? 1))
+  px(metrics.value.size * (props.preset.headingScale[level - 1] ?? 1))
 const inlineCode = computed(() => ({
   fontFamily: props.preset.code.stack,
   fontSize: `${String(props.preset.inlineCodeScale)}em`,
@@ -48,8 +52,8 @@ const INLINE_CODE =
     class="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-background px-3 py-2.5 text-foreground"
     :style="{
       fontFamily: preset.body.stack,
-      fontSize: px(preset.size),
-      lineHeight: String(preset.lineHeight),
+      fontSize: px(metrics.size),
+      lineHeight: String(metrics.lineHeight),
     }"
     data-font-preset-specimen
   >
@@ -72,14 +76,16 @@ const INLINE_CODE =
         data-font-preset-inline-code
         >wait(20)</code
       >
-      would have been enough.
+      would have been enough, but patience pays off: the grain deepens with every layer, and a
+      rushed finish shows. Come back tomorrow, sand it lightly by hand, and lay the next coat on the
+      same way.
     </p>
     <pre
       class="mt-2 shrink-0 rounded-sm border border-syntax-code-border bg-syntax-code-background px-3 py-2 break-words whitespace-pre-wrap text-syntax-code"
       :style="{
         fontFamily: preset.code.stack,
-        fontSize: px(preset.codeSize),
-        lineHeight: String(preset.codeLineHeight),
+        fontSize: px(metrics.codeSize),
+        lineHeight: String(metrics.codeLineHeight),
       }"
       data-font-preset-code-block
     ><code><template v-for="(span, at) in spans" :key="at"><span v-if="span.token !== null" :class="span.token === 'syntax-comment' ? 'italic' : ''" :style="{ color: `var(--${span.token})` }" :data-token="span.token">{{ span.text }}</span><template v-else>{{ span.text }}</template></template></code></pre>

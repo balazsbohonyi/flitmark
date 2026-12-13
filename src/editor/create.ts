@@ -80,7 +80,7 @@ const frame = EditorView.theme({
     // the defaults, for the moment before the file is read or when it cannot be (a test keeps them
     // equal to DEFAULT_SETTINGS).
     fontFamily: `var(--doc-font-body, ${BUILT_IN_BODY_FAMILY})`,
-    fontSize: 'var(--doc-size, 16px)',
+    fontSize: 'var(--doc-size, 17px)',
     // One line height for everything in the text (headings, lists, quotes, tables inherit it);
     // code blocks and source mode have their own.
     lineHeight: 'var(--doc-line-height, 1.6)',
@@ -89,7 +89,7 @@ const frame = EditorView.theme({
   // the code size and line height, rather than the proportional Markdown body font (P9.1-T38).
   [`&.${SOURCE_MODE_CLASS} .cm-content`]: {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px))',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px))',
     lineHeight: 'var(--doc-code-line-height, 1.5)',
   },
   // Without wrapping there is no column to keep: a long line runs out of it, so the limit waits for
@@ -113,16 +113,16 @@ const frame = EditorView.theme({
     border: 'none',
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
     // 0.9 times the code size (`fonts.codeSize` as a ratio of the text size, times the text size).
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px) * 0.9)',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px) * 0.9)',
     // The height of one line of body text, as a length: a number sits on the middle of the line it
     // names at any line height, however small the number's own size is.
-    lineHeight: 'calc(var(--doc-line-height, 1.6) * var(--doc-size, 16px))',
+    lineHeight: 'calc(var(--doc-line-height, 1.6) * var(--doc-size, 17px))',
     userSelect: 'none',
   },
   // In plain-source and Raw Mode, each line is `codeLineHeight * codeSize`, so the gutter matches.
   [`&.cm-lineNumbersOn.${SOURCE_MODE_CLASS} .cm-gutters`]: {
     lineHeight:
-      'calc(var(--doc-code-line-height, 1.5) * var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px))',
+      'calc(var(--doc-code-line-height, 1.5) * var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px))',
   },
   // The same room on both sides of the digits (CodeMirror's own is 5px on the left and 3px on the
   // right, and the numbers are right-aligned).

@@ -367,13 +367,13 @@ describe('the look of the gutter (ISC-632, ISC-669)', () => {
   it('draws the numbers at 0.9 times the code size, which is the code ratio times the text size', () => {
     markdown('a\nb')
     expect(valuesOf(GUTTERS, 'font-size')).toEqual([
-      'calc(var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px) * 0.9)',
+      'calc(var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px) * 0.9)',
     ])
   })
 
   it('has the fallback of the size equal to 0.9 of the default code size', () => {
-    // 14 / 16 of a 16 px text is the 14 px default code size; 0.9 of it is 12.6 px.
-    expect(FONT_PRESETS.system.codeSize / FONT_PRESETS.system.size).toBeCloseTo(14 / 16, 10)
+    // 14 / 17 of a 17 px text is the 14 px default code size; 0.9 of it is 12.6 px.
+    expect(FONT_PRESETS.system.codeSize / FONT_PRESETS.system.size).toBeCloseTo(14 / 17, 10)
     expect(FONT_PRESETS.system.codeSize * 0.9).toBeCloseTo(12.6, 10)
   })
 

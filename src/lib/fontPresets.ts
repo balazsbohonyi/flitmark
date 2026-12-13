@@ -81,7 +81,7 @@ export const FONT_PRESETS: Readonly<Record<BuiltInFontPresetId, FontPreset>> = {
       name: 'System Code',
       stack: 'var(--font-mono)',
     },
-    size: 16,
+    size: 17,
     lineHeight: 1.6,
     codeSize: 14,
     codeLineHeight: 1.5,

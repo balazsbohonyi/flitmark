@@ -152,9 +152,9 @@ describe('ISC-362 & ISC-716: the size and each heading level follow the settings
     }
   })
 
-  it('has default size 16px, lineHeight 1.6 and the six heading multiples until the file changes them', () => {
+  it('has default size 17px, lineHeight 1.6 and the six heading multiples until the file changes them', () => {
     updateDocumentFonts()
-    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('16px')
+    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('17px')
     expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.6')
     expect(
       [1, 2, 3, 4, 5, 6].map((level) =>
@@ -263,8 +263,8 @@ describe('ISC-581: code text uses the code font from the settings', () => {
 describe('ISC-363: the code size is its own setting', () => {
   it('sets the code size as a multiple of the text size and leaves the text size alone', () => {
     load({ codeSize: 18 })
-    expect(Number(root().getPropertyValue(FONT_VARIABLES.codeRatio)) * 16).toBeCloseTo(18, 10)
-    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('16px')
+    expect(Number(root().getPropertyValue(FONT_VARIABLES.codeRatio)) * 17).toBeCloseTo(18, 10)
+    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('17px')
   })
 
   it('keeps the code at its own size when the text size changes', () => {

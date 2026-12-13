@@ -137,7 +137,7 @@ describe('ISC-626: the body, lists, quotes, tables and every heading take the bo
   it('keeps the gutter numbers on the lines they number, at any line height', () => {
     open()
     expect(lineHeightOf('.cm-lineNumbersOn .cm-gutters')).toEqual([
-      `calc(var(${FONT_VARIABLES.lineHeight}, 1.6) * var(--doc-size, 16px))`,
+      `calc(var(${FONT_VARIABLES.lineHeight}, 1.6) * var(--doc-size, 17px))`,
     ])
   })
 

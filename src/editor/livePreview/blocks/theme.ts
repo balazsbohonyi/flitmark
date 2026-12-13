@@ -336,7 +336,7 @@ export const blockTheme = EditorView.baseTheme({
   '.cm-md-image-label': {
     overflowWrap: 'anywhere',
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * 1em)',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * 1em)',
   },
   // A selected image: an outline on the picture and, once it has loaded, a handle at its corner, both
   // in --handle-active (one color whether or not the pointer is on the handle).

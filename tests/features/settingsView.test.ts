@@ -166,7 +166,7 @@ describe('ISC-350: the default takes the key out', () => {
     await start(HAND_WRITTEN)
     await changeSetting('fonts.size', 20)
     expect(isModified('fonts.size')).toBe(true)
-    await changeSetting('fonts.size', 16)
+    await changeSetting('fonts.size', 17)
     expect(fileObject()).toEqual({
       theme: 'light',
       fonts: { body: 'Georgia', futureKey: [1, 2] },
@@ -194,7 +194,7 @@ describe('ISC-350: the default takes the key out', () => {
 
   it('does not write a file when a default is set on a file that is not there', async () => {
     await start()
-    await changeSetting('fonts.size', 16)
+    await changeSetting('fonts.size', 17)
     expect(host.files.has(MOCK_SETTINGS_FILE)).toBe(false)
   })
 
@@ -738,8 +738,8 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     await mountScreen('appearance')
     await typeAndLeave(inputOf('fonts.codeSize'), '18')
     expect(fileObject()).toEqual({ fonts: { codeSize: 18 } })
-    expect(Number(rootVar('--doc-code-ratio')) * 16).toBeCloseTo(18, 10)
-    expect(rootVar('--doc-size')).toBe('16px')
+    expect(Number(rootVar('--doc-code-ratio')) * 17).toBeCloseTo(18, 10)
+    expect(rootVar('--doc-size')).toBe('17px')
   })
 
   it('ISC-362: six boxes write the heading scale as one value, and reset takes it out', async () => {
@@ -893,7 +893,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
 
     // Comfort is active by default; the row of the preset in use shows its Comfort text size / lh.
     expect(document.querySelector('[data-font-density-effective]')).toBeNull()
-    expect(previewMeta()).toContain('16px / 1.6')
+    expect(previewMeta()).toContain('17px / 1.6')
     await click(card('modern'))
     expect(previewMeta()).toContain('17px / 1.6')
 
@@ -935,7 +935,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
 
 describe('ISC-628: the sizes and their line heights share a row', () => {
   const PAIRS = [
-    { host: 'fonts.size', second: 'fonts.lineHeight', word: 'Text', size: 16, lineHeight: '1.6' },
+    { host: 'fonts.size', second: 'fonts.lineHeight', word: 'Text', size: 17, lineHeight: '1.6' },
     {
       host: 'fonts.codeSize',
       second: 'fonts.codeLineHeight',
@@ -1019,7 +1019,7 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     await typeAndLeave(fieldOf('fonts.codeLineHeight'), '1.6')
     expect(fileObject()).toEqual({ note: 'mine', fonts: { lineHeight: 1.8, codeLineHeight: 1.6 } })
     expect(rootVar('--doc-code-line-height')).toBe('1.6')
-    expect(fieldOf('fonts.size').value).toBe('16')
+    expect(fieldOf('fonts.size').value).toBe('17')
   })
 
   it('writes the size beside it with no change to the line height', async () => {
@@ -1065,10 +1065,10 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     expect(resetOf('fonts.lineHeight')).not.toBeNull()
     expect(resetOf('fonts.size')).toBeNull()
     expect(resetOf('fonts.codeLineHeight')).toBeNull()
-    await typeAndLeave(fieldOf('fonts.size'), '17')
+    await typeAndLeave(fieldOf('fonts.size'), '18')
     expect(resetOf('fonts.size')).not.toBeNull()
     await click(resetOf('fonts.lineHeight'))
-    expect(fileObject()).toEqual({ fonts: { size: 17 } })
+    expect(fileObject()).toEqual({ fonts: { size: 18 } })
     expect(fieldOf('fonts.lineHeight').value).toBe('1.6')
     expect(resetOf('fonts.lineHeight')).toBeNull()
     expect(resetOf('fonts.size')).not.toBeNull()

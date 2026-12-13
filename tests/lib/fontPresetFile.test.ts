@@ -88,7 +88,7 @@ describe('ISC-729: parseFontPresetText & serializeFontPreset', () => {
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
     expect(parsed.preset.lineHeight).toBe(1.6)
-    expect(parsed.preset.size).toBe(16)
+    expect(parsed.preset.size).toBe(17)
     expect(parsed.preset.problems.length).toBeGreaterThanOrEqual(3)
   })
 

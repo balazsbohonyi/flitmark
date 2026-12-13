@@ -11,16 +11,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, type App } from 'vue'
 import PresetSpecimen from '@/features/settings/PresetSpecimen.vue'
 import { resetUiFont, updateUiFont } from '@/features/settings/uiFont'
-import { FONT_PRESET_IDS, FONT_PRESETS, type FontPreset } from '@/lib/fontPresets'
+import {
+  applyDensity,
+  FONT_PRESET_IDS,
+  FONT_PRESETS,
+  type FontDensity,
+  type FontPreset,
+} from '@/lib/fontPresets'
 import { resetSettings, settings } from '@/lib/settings'
 
 const root = resolve(import.meta.dirname, '../..')
 const mounted: { app: App; host: HTMLElement }[] = []
 
-function mountSpecimen(preset: FontPreset): HTMLElement {
+function mountSpecimen(preset: FontPreset, density: FontDensity = 'comfort'): HTMLElement {
   const host = document.createElement('div')
   document.body.append(host)
-  const app = createApp({ render: () => h(PresetSpecimen, { preset }) })
+  const app = createApp({ render: () => h(PresetSpecimen, { preset, density }) })
   app.mount(host)
   mounted.push({ app, host })
   return host
@@ -69,6 +75,18 @@ describe('ISC-1211 and ISC-1249: what the card says', () => {
       expect(all).not.toContain(name)
     }
     expect(all).not.toMatch(/\d+px/)
+  })
+
+  it('has a paragraph of at least three sentences with the inline code in it (ISC-1259)', () => {
+    for (const id of FONT_PRESET_IDS) {
+      const host = mountSpecimen(FONT_PRESETS[id])
+      const paragraph = host.querySelector('[data-font-preset-body]')
+      expect(paragraph?.querySelector('[data-font-preset-inline-code]'), id).not.toBeNull()
+      const sentences = text(paragraph)
+        .split(/(?<=[.!?])\s+/)
+        .filter((s) => s !== '')
+      expect(sentences.length, id).toBeGreaterThanOrEqual(3)
+    }
   })
 
   it('has a TypeScript function of three to eight lines, none too long for a narrow card', () => {
@@ -188,6 +206,24 @@ describe('ISC-1213: the preset sets the page, the UI settings do not', () => {
       expect(m.codeLine).toBe(String(preset.codeLineHeight))
       expect(m.codeFamily).toContain(preset.code.stack.split(',')[0]?.replace(/["']/g, '') ?? '')
       expect(m.inlineScale).toBe(`${String(preset.inlineCodeScale)}em`)
+    }
+  })
+
+  it("sets the Compact sizes and line heights with Compact on, and the preset's own with Comfort (ISC-1260)", () => {
+    for (const id of FONT_PRESET_IDS) {
+      const preset = FONT_PRESETS[id]
+      const compact = applyDensity(preset, 'compact')
+      expect(compact.size, id).toBeLessThan(preset.size)
+      const round = (value: number): string => `${String(Math.round(value * 100) / 100)}px`
+      const m = metrics(mountSpecimen(preset, 'compact'))
+      expect(m.pageSize, id).toBe(`${String(compact.size)}px`)
+      expect(m.pageLine, id).toBe(String(compact.lineHeight))
+      expect(m.h3, id).toBe(round(compact.size * (preset.headingScale[2] ?? 1)))
+      expect(m.codeSize, id).toBe(`${String(compact.codeSize)}px`)
+      expect(m.codeLine, id).toBe(String(compact.codeLineHeight))
+      const comfort = metrics(mountSpecimen(preset, 'comfort'))
+      expect(comfort.pageSize, id).toBe(`${String(preset.size)}px`)
+      expect(comfort.codeSize, id).toBe(`${String(preset.codeSize)}px`)
     }
   })
 

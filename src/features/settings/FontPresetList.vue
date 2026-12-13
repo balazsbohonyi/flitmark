@@ -62,13 +62,13 @@ import {
 } from '@/lib/fontPresets'
 
 /**
- * The font presets as a list beside the preview of the active one (P9.1-T38 to T40, P9.3-T5, T12). The
- * left column, 16rem wide, holds a filter and New preset (or the creation form in their place), and a
- * list that shows six rows and scrolls past them. A row has two lines: the preset's name, a Built-in
+ * The font presets as a list beside the preview of the active one (P9.1-T38 to T40, P9.3-T5, T12, T15).
+ * The left column, 24rem wide, holds a filter and New preset (or the creation form in their place), and
+ * a list box as tall as seven rows whatever the count (empty space under fewer), which scrolls past them. A row has two lines: the preset's name, a Built-in
  * badge and an ellipsis menu (Duplicate, Reset overrides, Update from current, inline Rename, Open
  * folder and Delete to Recycle Bin on a preset of the user's); then its fonts, cut short with an
  * ellipsis when they do not fit, and its size. A click or Enter applies it, and the right column, a
- * small card as tall as the left one, shows it. Below 640 px of width the columns stack. Only design
+ * small card as tall as the left one, shows it. Below 56rem of width the columns stack. Only design
  * tokens are used.
  */
 const { modelValue, customized, density } = defineProps<{
@@ -337,7 +337,7 @@ async function confirmDelete(): Promise<void> {
     data-font-presets
   >
     <div
-      class="grid grid-cols-1 gap-4 @[40rem]:min-h-[20rem] @[40rem]:grid-cols-[16rem_minmax(0,1fr)]"
+      class="grid grid-cols-1 gap-4 @[56rem]:min-h-[20rem] @[56rem]:grid-cols-[24rem_minmax(0,1fr)]"
       data-font-presets-layout
     >
       <div
@@ -505,7 +505,7 @@ async function confirmDelete(): Promise<void> {
             ref="listEl"
             role="radiogroup"
             aria-label="Font preset"
-            class="flex max-h-[calc(21.5rem+2px)] min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-card p-2 text-card-foreground"
+            class="flex h-[calc(25rem+2px)] shrink-0 flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-card p-2 text-card-foreground"
             :data-scrolling="scrolling ? 'true' : undefined"
             data-font-preset-list
             @scroll="onListScroll"
@@ -707,7 +707,7 @@ async function confirmDelete(): Promise<void> {
       </div>
 
       <section
-        class="relative h-72 min-w-0 rounded-lg border border-border bg-card text-card-foreground @[40rem]:h-auto"
+        class="relative h-[26rem] min-w-0 rounded-lg border border-border bg-card text-card-foreground @[56rem]:h-auto"
         :data-font-preset-preview="activeFontPreset.id"
         aria-label="Preview of the active font preset"
       >
@@ -727,7 +727,10 @@ async function confirmDelete(): Promise<void> {
               Customized
             </span>
           </div>
-          <PresetSpecimen :preset="activeFontPreset" />
+          <PresetSpecimen
+            :preset="activeFontPreset"
+            :density="density"
+          />
         </div>
       </section>
     </div>

@@ -74,7 +74,7 @@ const GAP = 'var(--box-gap)'
 /** One line of body text: the gap below a list that ends in a container (listLayout.ts). */
 const BELOW_LIST = LIST_GAP
 /** How far in a container in a list item starts: the item's columns, in spaces of the body text. */
-const BOX_LEFT = 'calc(var(--box-columns, 0) * var(--md-space, calc(var(--doc-size, 16px) * 0.55)))'
+const BOX_LEFT = 'calc(var(--box-columns, 0) * var(--md-space, calc(var(--doc-size, 17px) * 0.55)))'
 /** Where its text starts. In px terms, so it is the same in the code font and in the body font. */
 const TEXT_LEFT = 'calc(var(--box-left) + var(--box-inset))'
 
@@ -148,14 +148,14 @@ export const boxTheme = EditorView.baseTheme({
     visibility: 'hidden',
     pointerEvents: 'none',
     fontFamily: `var(--doc-font-body, ${BUILT_IN_BODY_FAMILY})`,
-    fontSize: 'var(--doc-size, 16px)',
+    fontSize: 'var(--doc-size, 17px)',
   },
   // A container in a list item starts at the item's indent. The typed blanks before the code stay
   // in the line and are pulled back out of it, so the code starts at the container's own inside edge
   // and a wrapped row starts there too.
   '.cm-line.cm-md-box-nested': {
     '--box-left': BOX_LEFT,
-    '--box-inset': 'calc(var(--doc-size, 16px) * 0.875)',
+    '--box-inset': 'calc(var(--doc-size, 17px) * 0.875)',
     paddingLeft: TEXT_LEFT,
     textIndent: 'calc(var(--box-lead, 0) * -1ch)',
   },
@@ -173,7 +173,7 @@ export const boxTheme = EditorView.baseTheme({
     textIndent: '0',
     whiteSpace: 'pre',
     fontFamily: `var(--doc-font-body, ${BUILT_IN_BODY_FAMILY})`,
-    fontSize: 'var(--doc-size, 16px)',
+    fontSize: 'var(--doc-size, 17px)',
   },
   // A list that ends in a container: one line of body text below the panel, in place of its gap.
   '.cm-line.cm-md-box-last.cm-md-list-end, .cm-line.cm-md-box-only.cm-md-list-end': {
@@ -185,7 +185,7 @@ export const boxTheme = EditorView.baseTheme({
   '.cm-md-box-code': {
     '--box-border': 'var(--syntax-code-border)',
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * 1em)',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * 1em)',
     // Its own line height (`fonts.codeLineHeight`); the label above stays on a fixed 1.4, since it
     // is out of the flow of the lines and only its own height depends on it.
     lineHeight: 'var(--doc-code-line-height, 1.5)',

@@ -53,12 +53,12 @@ export abstract class BlockWidget extends WidgetType {
 }
 
 /**
- * Height of one body row of a table in px, at the default fonts (16 px text, line height 1.6): the
+ * Height of one body row of a table in px, at the default fonts (17 px text, line height 1.6): the
  * table's text is 0.95em, a body cell has 0.5em of padding above and below, and its bottom border
- * is 1px. Measured 40.5 px in Chrome. It does not follow the font settings; CodeMirror measures
+ * is 1px. Measured 42.97 px in Chrome at 17 px (16 px text, the default until P9.3-T15, drew 40.5 px). It does not follow the font settings; CodeMirror measures
  * the real height after the first draw (ISC-804, tests/editor/tableStyle.test.ts).
  */
-export const ROW_HEIGHT = 40.5
+export const ROW_HEIGHT = 43
 /**
  * A table with more body rows than this is drawn in two steps: these rows at once, so the first
  * screen is cheap, and the rest after the frame. Laying out a table of 2,900 cells took about 35 ms
@@ -73,16 +73,16 @@ const wrapOf = new WeakMap<HTMLElement, HTMLElement>()
 const TABLE_PADDING = 16
 /**
  * What the header row is taller than a body row, in px, at the default fonts: its cells have 0.55em
- * of padding above and below where a body cell has 0.5em, which is 0.1em of the table's 15.2 px
+ * of padding above and below where a body cell has 0.5em, which is 0.1em of the table's 16.15 px
  * text, and it has a top border of 1px that a body row lacks (the theme in `theme.ts`). The header
- * is 43.03 px against 40.5 px, measured in Chrome.
+ * is 45.59 px against 42.97 px, measured in Chrome.
  */
-export const HEADER_EXTRA = 2.5
+export const HEADER_EXTRA = 2.6
 /**
- * What the gap below a list adds to a table that ends one, in px: a body line (25.6 px at the default
+ * What the gap below a list adds to a table that ends one, in px: a body line (27.2 px at the default
  * text) in place of the 0.45em the table has below it.
  */
-export const LIST_GAP_EXTRA = 19
+export const LIST_GAP_EXTRA = 20
 
 /** Builds `runs` into `parent` as DOM nodes: text nodes and elements only, never markup strings. */
 function appendRuns(parent: HTMLElement, runs: readonly Inline[], view: EditorView): void {
