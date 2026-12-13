@@ -34,6 +34,13 @@ describe('the status bar (UAT round 2)', () => {
     return root
   }
 
+  it('has a line over it in the color of the split between panes (ISC-1266)', async () => {
+    const root = await mountBar()
+    const bar = root.querySelector('footer')
+    expect(bar?.classList.contains('border-t')).toBe(true)
+    expect(bar?.classList.contains('border-handle')).toBe(true)
+  })
+
   it('holds one text and no operating system name', async () => {
     const root = await mountBar()
     expect([...root.querySelectorAll('footer > *')]).toHaveLength(1)

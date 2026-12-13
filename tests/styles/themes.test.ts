@@ -343,3 +343,56 @@ describe('the strip under a large file (ISC-892)', () => {
     expect(CONTRAST_PAIRS).toContainEqual(['warning-strip-foreground', 'warning-strip', 4.5])
   })
 })
+
+describe('the blue of Dark and Light is Onyx’s (ISC-1265)', () => {
+  const onyx = parsed.get('onyx') ?? new Map<string, string>()
+  const light = parsed.get('light') ?? new Map<string, string>()
+  const oklchOf = (value: string | undefined): number[] =>
+    [...(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(value ?? '') ?? [])].slice(1).map(Number)
+
+  it('gives Dark exactly the primary and primary-foreground of Onyx, with the caret and drop mark to match', () => {
+    expect(onyx.get('--primary')).toBe('oklch(0.68 0.17 255)')
+    expect(dark.get('--primary')).toBe(onyx.get('--primary'))
+    expect(dark.get('--primary-foreground')).toBe(onyx.get('--primary-foreground'))
+    expect(dark.get('--caret')).toBe(onyx.get('--caret'))
+    expect(dark.get('--drop-preview')).toBe(onyx.get('--drop-preview'))
+  })
+
+  it('gives Light the hue and chroma of Onyx’s blue, as light as the page lets it be', () => {
+    const [lightness, chroma, hue] = oklchOf(light.get('--primary'))
+    const [, onyxChroma, onyxHue] = oklchOf(onyx.get('--primary'))
+    expect([chroma, hue]).toEqual([onyxChroma, onyxHue])
+    // Onyx's own 0.68 is under 3:1 on the paper page; the lightness is what the contrast pairs allow.
+    expect(lightness).toBeLessThan(0.68)
+    const page = parseColor(resolveToken(light, '--background'))
+    const blue = parseColor(resolveToken(light, '--primary'))
+    if (page === null || blue === null) throw new Error('unreadable colors')
+    expect(contrast(blue, page)).toBeGreaterThanOrEqual(4.5)
+    expect(inGamut(blue)).toBe(true)
+    expect(light.get('--primary-foreground')).toMatch(/^oklch\(0\.985 /)
+  })
+
+  it('leaves no token at the old teal hues, 182 and 188, in the two files', () => {
+    for (const name of ['dark', 'light']) {
+      const teal = [...(parsed.get(name) ?? new Map<string, string>())].filter(([, value]) =>
+        /oklch\([\d.]+ [\d.]+ (182|188)\b/.test(value),
+      )
+      expect(teal, name).toEqual([])
+    }
+  })
+})
+
+describe('the status bar has a line over it in the color of the split between panes (ISC-1266)', () => {
+  it('is the handle token in every theme, a pixel wide', () => {
+    for (const [name, theme] of parsed) expect(theme.get('--handle'), name).toBeDefined()
+    const bar = readFileSync(resolve(root, 'src/shell/StatusBar.vue'), 'utf8')
+    const footer = /<footer[\s\S]*?class="([^"]+)"/.exec(bar)?.[1] ?? ''
+    expect(footer.split(/\s+/)).toEqual(expect.arrayContaining(['border-t', 'border-handle']))
+    // The pane split draws its line with the same token.
+    const split = readFileSync(resolve(root, 'src/workbench/SplitNodeView.vue'), 'utf8')
+    expect(split).toMatch(/\bbg-handle\b/)
+    // The miniature app of the Theme preview has the same line.
+    const mini = readFileSync(resolve(root, 'src/features/themes/preview/MiniApp.vue'), 'utf8')
+    expect(mini).toMatch(/h-statusbar[^"]*border-t border-handle/)
+  })
+})

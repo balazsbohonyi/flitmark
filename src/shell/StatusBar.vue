@@ -50,7 +50,7 @@ const facts = computed(() => {
 
 <template>
   <footer
-    class="flex h-statusbar shrink-0 items-center gap-4 overflow-hidden bg-statusbar px-3 text-xs text-statusbar-foreground select-none"
+    class="flex h-statusbar shrink-0 items-center gap-4 overflow-hidden border-t border-handle bg-statusbar px-3 text-xs text-statusbar-foreground select-none"
   >
     <!-- Of the repository that holds the focused file. In a narrow window a long name is cut
          before the position is. -->
