@@ -121,6 +121,18 @@ The owner sent these after T14 (2026-12-14). Each task is verified in the real b
 
 **T18, Sheet.** Start from becomes the Select of New preset. Show colors as becomes a toggle group like Comfort and Compact. The Hide contrast warnings switch sits right-aligned on its label's line. The "Based on" text goes. The Filter colors field gets a search icon like the preset filter. Lines go between groups only (one closing each group), and the groups are 4rem apart. Closes ISC-1267 to ISC-1272.
 
+## P9.3-T19 to T22: Third list from the owner's walk
+
+The owner sent these after T18 (2026-12-14), and a grilling round settled the open questions. Each task is verified in the real browser, reviewed by the advisor and committed on its own.
+
+**T19, Font preview.** An empty line after the heading and after the paragraph. If room is left under the code block: one more paragraph, and a link inside one of the paragraphs. If the stacked card clips, the code sample is cut, not the paragraphs. Closes ISC-1273 and ISC-1274.
+
+**T20, Hex only.** Theme files always get hex (`#rrggbbaa` with transparency), whatever `themes.colorFormat` says. A color typed into the Sheet in any of the four formats is converted on save. Files that already hold other formats are left alone. The Show colors as hint says it is display only. Closes ISC-1275 to ISC-1277.
+
+**T21, Colors and bars.** Dark's primary goes from lightness 0.68 to about 0.74; Light's to the lightest value that keeps 4.5:1 on its page (about 0.56); Onyx is untouched. The status bar gets 3px of padding above and below (24px to 30px). Onyx's shared code tokens (inline code and blocks) go lighter, about 0.25 for the background and 0.38 for the border. Onyx's tab strip goes lighter so the selected tab (the page color) stands out. Closes ISC-1278 to ISC-1281.
+
+**T22, New themes.** Fjord (T3 Code's Ocean) and Moss (its Grove), dark only, read from T3 Code's Duplicate panel by computer use if it works, else from the screenshots, mapped onto every mdmate token and held to the contrast contract (deviations from T3's colors are reported). Card order: System, Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss; the theme choice list follows it. Closes ISC-1282 to ISC-1284.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
