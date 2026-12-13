@@ -198,11 +198,12 @@ describe('ISC-478 and ISC-1215: a card for every theme', () => {
   it('is a wrapping grid of cards at most 20rem wide with room for the outline, and no select, table or "In use"', async () => {
     await mountScreen(TWO)
     const grid = document.querySelector<HTMLElement>('[data-theme-grid]')
-    // A card is 13rem to 20rem wide (about 30% under the 463px a full pane gave before), however many fit.
-    expect(grid?.className).toContain('grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),20rem))]')
-    // The outline sits 4px off its card and is 2px thick: the gaps (1.5rem) and the grid's own padding
-    // (0.5rem) are both wider than that, so nothing around it clips or touches it.
-    expect(grid?.className).toContain('gap-6')
+    // A card is 20rem wide at most (about 30% under the 463px a full pane gave before): every column
+    // track is `minmax(0,20rem)`, and how many there are is the test of ISC-1263 below.
+    expect(grid?.className).toMatch(/(?:^|\s)grid-cols-\[minmax\(0,20rem\)\](?:\s|$)/)
+    // The outline sits 4px off its card and is 2px thick: the gaps (3rem since T16) and the grid's own
+    // padding (0.5rem) are both wider than that, so nothing around it clips or touches it.
+    expect(grid?.className).toContain('gap-12')
     expect(grid?.className).toContain('p-2')
     expect(grid?.closest('[data-theme-list]')?.className).toContain('@container')
     expect(grid?.children).toHaveLength(8)
@@ -817,5 +818,102 @@ describe('ISC-488 and ISC-489: the form for a new theme or a copy', () => {
     expect(label?.textContent?.trim()).toBe('Name')
     expect(label?.children[1]).toBe(document.querySelector('[data-theme-new-name]'))
     expect(document.body.textContent).not.toContain('Name of the copy')
+  })
+})
+
+describe('ISC-1262 to ISC-1264: the gaps, three cards to a row, and New theme in the heading row', () => {
+  const REM = 16
+  const MAX_CARD = 20
+  const MIN_CARD = 15
+  /** What a card may shrink to for a column count of four and more, and for two. */
+  const SHRINK_CARD = 16
+  const GAP = 3
+  const PAD = 1
+
+  const gridClasses = async (): Promise<string> => {
+    await mountScreen(TWO)
+    return document.querySelector<HTMLElement>('[data-theme-grid]')?.className ?? ''
+  }
+
+  /** The number of columns the grid's classes give a section of this width in rem, as CSS would. */
+  const columnsAt = (classes: string, width: number): number => {
+    let columns = Number(
+      /(?:^|\s)grid-cols-\[(?:repeat\((\d+),)?minmax\(0,20rem\)/.exec(classes)?.[1] ?? 1,
+    )
+    let from = -1
+    for (const match of classes.matchAll(
+      /(?:^|\s)@\[(\d+(?:\.\d+)?)rem\]:grid-cols-\[repeat\((\d+),minmax\(0,20rem\)\)\]/g,
+    )) {
+      const start = Number(match[1])
+      if (start <= width && start > from) {
+        from = start
+        columns = Number(match[2])
+      }
+    }
+    return columns
+  }
+
+  it('has gaps of 3rem across and down, twice the 1.5rem of T11, and room for the outline (ISC-1262)', async () => {
+    const classes = await gridClasses()
+    expect(classes).toMatch(/(?:^|\s)gap-12(?:\s|$)/)
+    expect(classes).not.toMatch(/(?:^|\s)gap-(?:x|y)-/)
+    // 3rem is 48px: 12 * 4 = 48 against the 6px the outline reaches (4px offset, 2px thick).
+    expect(12 * 4).toBe(2 * 1.5 * REM)
+    expect(classes).toMatch(/(?:^|\s)p-2(?:\s|$)/)
+  })
+
+  it('shows at least three cards whenever three at 15rem fit, and shrinks the cards to make the room (ISC-1263)', async () => {
+    const classes = await gridClasses()
+    let widest = 0
+    for (let section = 15; section <= 160; section += 0.25) {
+      const columns = columnsAt(classes, section)
+      const room = section - PAD
+      const card = Math.min(MAX_CARD, (room - (columns - 1) * GAP) / columns)
+      // Never wider than 20rem, never narrower than 15rem unless the pane is.
+      expect(card, `${String(section)}rem`).toBeLessThanOrEqual(MAX_CARD)
+      if (room >= MIN_CARD) expect(card, `${String(section)}rem`).toBeGreaterThanOrEqual(MIN_CARD)
+      // Three at 15rem fit from 52rem: from there on a row holds three or more.
+      if (section >= 3 * MIN_CARD + 2 * GAP + PAD)
+        expect(columns, `${String(section)}rem`).toBeGreaterThanOrEqual(3)
+      // A column count that needs cards under 16rem is only the third.
+      if (columns !== 3 && columns > 1 && room >= 0) {
+        expect(
+          (room - (columns - 1) * GAP) / columns,
+          `${String(section)}rem`,
+        ).toBeGreaterThanOrEqual(SHRINK_CARD)
+      }
+      // No column count leaves room for one more at 16rem, or for a third at 15rem.
+      const more = columns + 1
+      const fits = more === 3 ? MIN_CARD : SHRINK_CARD
+      expect(more * fits + (more - 1) * GAP + PAD, `${String(section)}rem`).toBeGreaterThan(section)
+      widest = Math.max(widest, columns)
+    }
+    expect(widest).toBeGreaterThanOrEqual(6)
+    // The case of the owner's screenshot: two 20rem cards, room for most of a third (about 52rem).
+    expect(columnsAt(classes, 2 * MAX_CARD + GAP + PAD)).toBe(2)
+    expect(columnsAt(classes, 3 * MIN_CARD + 2 * GAP + PAD)).toBe(3)
+    expect(columnsAt(classes, 52)).toBe(3)
+    // The widths the grid had before: one at a phone's width, two as soon as 16rem cards do fit.
+    expect(columnsAt(classes, 20)).toBe(1)
+    expect(columnsAt(classes, 36)).toBe(2)
+    expect(columnsAt(classes, 35.5)).toBe(1)
+  })
+
+  it('puts New theme in the heading row at the right, before the cards, not under them (ISC-1264)', async () => {
+    await mountScreen(TWO)
+    const header = document.querySelector<HTMLElement>('[data-theme-header]')
+    const heading = header?.querySelector('[data-settings-themes-heading]')
+    const button = header?.querySelector('[data-theme-new]')
+    expect(heading?.textContent.trim()).toBe('Themes')
+    expect(button).not.toBeNull()
+    // The heading first, the button last, spread apart: the same arrangement as a setting row.
+    expect(header?.firstElementChild).toBe(heading)
+    expect(header?.lastElementChild).toBe(button)
+    expect(header?.className).toContain('justify-between')
+    expect(document.querySelectorAll('[data-theme-new]')).toHaveLength(1)
+    const grid = document.querySelector('[data-theme-grid]') as Node
+    expect(header?.compareDocumentPosition(grid)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    // It is not in the section the cards are in, which a draft in the Sheet dims.
+    expect(document.querySelector('[data-theme-list] [data-theme-new]')).toBeNull()
   })
 })

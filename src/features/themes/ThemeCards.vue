@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { requestSettingChange } from '@/features/settings/store'
+import SubGroupHeading from '@/features/settings/SubGroupHeading.vue'
 import ThemeCardArt from './ThemeCardArt.vue'
 import { BUILT_IN_THEMES, type BuiltInId } from '@/lib/builtinThemes'
 import { settings } from '@/lib/settings'
@@ -37,12 +38,22 @@ import { themeDraft, themeSlots } from './store'
  * a card of the user's has a menu: Edit colors, Duplicate, Rename, Delete and Show in folder. New theme
  * and Duplicate open the theme Sheet as a draft, so a click on a card does nothing while one is
  * open. Loaded with the Settings screen (settings-lazy).
+ *
+ * New theme is in the heading row, at the right as the Density toggle is in its row; with `heading` off
+ * (a search shows the cards under its own results) the row holds the button alone. The grid takes its
+ * number of columns from the width of the section (P9.3-T16): see `GRID_COLUMNS` in the template's
+ * classes and the test that holds them to the rules in `tests/features/themeCards.test.ts`.
  */
 
-defineProps<{
-  /** Why the theme setting is not in force as written (a missing or refused theme), if it is not. */
-  problem: string | null
-}>()
+withDefaults(
+  defineProps<{
+    /** Why the theme setting is not in force as written (a missing or refused theme), if it is not. */
+    problem: string | null
+    /** Draws the Themes heading at the left of the row that holds New theme. */
+    heading?: boolean
+  }>(),
+  { heading: false },
+)
 
 interface Row {
   /** What the theme setting holds to select it. */
@@ -249,234 +260,249 @@ const select = (row: Row): void => {
 </script>
 
 <template>
-  <section
-    aria-label="Themes"
-    class="@container"
-    :class="drafting ? 'opacity-60' : undefined"
-    :inert="drafting || undefined"
-    :data-theme-drafting="drafting ? 'true' : undefined"
-    data-theme-list
-  >
-    <p class="mt-2 text-chrome text-muted-foreground">
-      Select a theme to use it, or make your own: a new theme starts from a palette you pick, and
-      its colors are yours to change in the Sheet.
-    </p>
-
-    <p
-      v-if="problem !== null"
-      class="mt-2 text-sm text-destructive"
-      role="alert"
-      data-theme-problem
-    >
-      {{ problem }}
-    </p>
-
+  <div data-theme-area>
     <div
-      class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),20rem))] justify-start gap-6 p-2"
-      role="radiogroup"
-      aria-label="Themes"
-      data-theme-grid
+      class="flex items-center gap-3"
+      :class="heading ? 'mt-10 mb-1 justify-between' : 'mt-2 justify-end'"
+      data-theme-header
     >
-      <div
-        v-for="row in rows"
-        :key="row.id"
-        class="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
-        :class="inUse(row) ? 'outline-2 outline-offset-4 outline-ring' : undefined"
-        :data-theme-item="row.id"
-        :data-theme-in-use="inUse(row) ? 'true' : undefined"
-        :data-theme-kind="row.kind"
+      <SubGroupHeading
+        v-if="heading"
+        flush
+        data-settings-themes-heading
       >
-        <button
-          v-if="row.kind !== 'broken'"
-          type="button"
-          role="radio"
-          class="relative block aspect-[8/5] w-full cursor-pointer overflow-hidden border-b border-border outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          :aria-checked="inUse(row)"
-          :aria-label="row.label"
-          data-theme-select
-          @click="select(row)"
-          @keydown.enter.prevent="select(row)"
-        >
-          <template v-if="row.colors !== null">
-            <ThemeCardArt
-              v-if="row.light !== null"
-              :colors="row.light"
-              half="left"
-            />
-            <ThemeCardArt
-              :colors="row.colors"
-              :half="row.light !== null ? 'right' : undefined"
-            />
-          </template>
-        </button>
+        Themes
+      </SubGroupHeading>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        class="shrink-0"
+        :disabled="drafting"
+        data-theme-new
+        @click="startThemeDraft({ kind: 'new' })"
+      >
+        New theme
+      </Button>
+    </div>
+    <section
+      aria-label="Themes"
+      class="@container"
+      :class="drafting ? 'opacity-60' : undefined"
+      :inert="drafting || undefined"
+      :data-theme-drafting="drafting ? 'true' : undefined"
+      data-theme-list
+    >
+      <p class="mt-2 text-chrome text-muted-foreground">
+        Select a theme to use it, or make your own: a new theme starts from a palette you pick, and
+        its colors are yours to change in the Sheet.
+      </p>
+
+      <p
+        v-if="problem !== null"
+        class="mt-2 text-sm text-destructive"
+        role="alert"
+        data-theme-problem
+      >
+        {{ problem }}
+      </p>
+
+      <div
+        class="mt-3 grid grid-cols-[minmax(0,20rem)] justify-start gap-12 p-2 @[36rem]:grid-cols-[repeat(2,minmax(0,20rem))] @[52rem]:grid-cols-[repeat(3,minmax(0,20rem))] @[74rem]:grid-cols-[repeat(4,minmax(0,20rem))] @[93rem]:grid-cols-[repeat(5,minmax(0,20rem))] @[112rem]:grid-cols-[repeat(6,minmax(0,20rem))] @[131rem]:grid-cols-[repeat(7,minmax(0,20rem))] @[150rem]:grid-cols-[repeat(8,minmax(0,20rem))]"
+        role="radiogroup"
+        aria-label="Themes"
+        data-theme-grid
+      >
         <div
-          v-else
-          class="flex aspect-[8/5] w-full items-center justify-center border-b border-border bg-muted p-3 text-center text-xs text-muted-foreground"
-          data-theme-broken
+          v-for="row in rows"
+          :key="row.id"
+          class="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
+          :class="inUse(row) ? 'outline-2 outline-offset-4 outline-ring' : undefined"
+          :data-theme-item="row.id"
+          :data-theme-in-use="inUse(row) ? 'true' : undefined"
+          :data-theme-kind="row.kind"
         >
-          {{ row.problem }}
-        </div>
-        <div class="flex min-h-9 items-center gap-1 px-2.5 py-1">
-          <div class="min-w-0 flex-1">
-            <template v-if="renaming === row.id">
-              <Input
-                :ref="setRenameField"
-                v-model="renameText"
-                aria-label="Theme name"
-                :aria-invalid="renameError !== null ? true : undefined"
-                data-theme-rename-input
-                @keydown.enter.prevent="commitRename(row)"
-                @keydown.escape.stop="cancelRename"
-                @blur="commitRename(row)"
+          <button
+            v-if="row.kind !== 'broken'"
+            type="button"
+            role="radio"
+            class="relative block aspect-[8/5] w-full cursor-pointer overflow-hidden border-b border-border outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            :aria-checked="inUse(row)"
+            :aria-label="row.label"
+            data-theme-select
+            @click="select(row)"
+            @keydown.enter.prevent="select(row)"
+          >
+            <template v-if="row.colors !== null">
+              <ThemeCardArt
+                v-if="row.light !== null"
+                :colors="row.light"
+                half="left"
               />
-              <p
-                v-if="renameError !== null"
-                class="mt-1 text-sm text-destructive"
-                role="alert"
-                data-theme-rename-error
-              >
-                {{ renameError }}
-              </p>
+              <ThemeCardArt
+                :colors="row.colors"
+                :half="row.light !== null ? 'right' : undefined"
+              />
             </template>
-            <div
-              v-else
-              class="flex min-w-0 items-center gap-2"
-            >
-              <span
-                class="min-w-0 truncate text-chrome font-medium text-foreground"
-                data-theme-name
-                @click="row.kind !== 'broken' && select(row)"
-              >
-                {{ row.label }}
-              </span>
-              <span
-                v-if="row.kind !== 'broken'"
-                class="flex shrink-0 items-center gap-1"
-                aria-hidden="true"
-                data-theme-swatches
+          </button>
+          <div
+            v-else
+            class="flex aspect-[8/5] w-full items-center justify-center border-b border-border bg-muted p-3 text-center text-xs text-muted-foreground"
+            data-theme-broken
+          >
+            {{ row.problem }}
+          </div>
+          <div class="flex min-h-9 items-center gap-1 px-2.5 py-1">
+            <div class="min-w-0 flex-1">
+              <template v-if="renaming === row.id">
+                <Input
+                  :ref="setRenameField"
+                  v-model="renameText"
+                  aria-label="Theme name"
+                  :aria-invalid="renameError !== null ? true : undefined"
+                  data-theme-rename-input
+                  @keydown.enter.prevent="commitRename(row)"
+                  @keydown.escape.stop="cancelRename"
+                  @blur="commitRename(row)"
+                />
+                <p
+                  v-if="renameError !== null"
+                  class="mt-1 text-sm text-destructive"
+                  role="alert"
+                  data-theme-rename-error
+                >
+                  {{ renameError }}
+                </p>
+              </template>
+              <div
+                v-else
+                class="flex min-w-0 items-center gap-2"
               >
                 <span
-                  v-for="(swatch, at) in swatchesOf(row)"
-                  :key="at"
-                  class="size-3 rounded-[3px] border border-border"
-                  :style="{ backgroundColor: swatch.color }"
-                  :data-theme-swatch="swatch.token"
-                />
-              </span>
+                  class="min-w-0 truncate text-chrome font-medium text-foreground"
+                  data-theme-name
+                  @click="row.kind !== 'broken' && select(row)"
+                >
+                  {{ row.label }}
+                </span>
+                <span
+                  v-if="row.kind !== 'broken'"
+                  class="flex shrink-0 items-center gap-1"
+                  aria-hidden="true"
+                  data-theme-swatches
+                >
+                  <span
+                    v-for="(swatch, at) in swatchesOf(row)"
+                    :key="at"
+                    class="size-3 rounded-[3px] border border-border"
+                    :style="{ backgroundColor: swatch.color }"
+                    :data-theme-swatch="swatch.token"
+                  />
+                </span>
+              </div>
             </div>
-          </div>
-          <HoverHint
-            v-if="row.kind === 'builtin' || row.kind === 'system'"
-            text="Duplicate"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              :aria-label="`Duplicate ${row.label}`"
-              data-theme-copy
-              @click="duplicate(row)"
+            <HoverHint
+              v-if="row.kind === 'builtin' || row.kind === 'system'"
+              text="Duplicate"
             >
-              <Copy />
-            </Button>
-          </HoverHint>
-          <DropdownMenu v-else>
-            <DropdownMenuTrigger as-child>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                class="hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
-                :aria-label="`More actions for ${row.label}`"
-                data-theme-menu
+                :aria-label="`Duplicate ${row.label}`"
+                data-theme-copy
+                @click="duplicate(row)"
               >
-                <Ellipsis />
+                <Copy />
               </Button>
-            </DropdownMenuTrigger>
-            <!-- An item that opens a field takes the focus itself; the menu must not hand it back to its button. -->
-            <DropdownMenuContent
-              align="end"
-              data-theme-menu-content
-              @close-auto-focus="keepMenuAway"
-            >
-              <DropdownMenuItem
-                v-if="row.kind === 'user'"
-                data-theme-edit
-                @select="editTheme(row.id)"
+            </HoverHint>
+            <DropdownMenu v-else>
+              <DropdownMenuTrigger as-child>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  class="hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
+                  :aria-label="`More actions for ${row.label}`"
+                  data-theme-menu
+                >
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <!-- An item that opens a field takes the focus itself; the menu must not hand it back to its button. -->
+              <DropdownMenuContent
+                align="end"
+                data-theme-menu-content
+                @close-auto-focus="keepMenuAway"
               >
-                Edit colors
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                v-if="row.kind === 'user'"
-                data-theme-duplicate
-                @select="duplicateFromMenu(row)"
-              >
-                Duplicate
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                v-if="row.kind === 'user'"
-                data-theme-rename
-                @select="renameFromMenu(row)"
-              >
-                Rename
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                variant="destructive"
-                data-theme-delete
-                @select="askDelete(row)"
-              >
-                Delete
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                v-if="row.kind === 'user'"
-                data-theme-show-folder
-                @select="showInFolder"
-              >
-                Show in folder
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuItem
+                  v-if="row.kind === 'user'"
+                  data-theme-edit
+                  @select="editTheme(row.id)"
+                >
+                  Edit colors
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  v-if="row.kind === 'user'"
+                  data-theme-duplicate
+                  @select="duplicateFromMenu(row)"
+                >
+                  Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  v-if="row.kind === 'user'"
+                  data-theme-rename
+                  @select="renameFromMenu(row)"
+                >
+                  Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  data-theme-delete
+                  @select="askDelete(row)"
+                >
+                  Delete
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  v-if="row.kind === 'user'"
+                  data-theme-show-folder
+                  @select="showInFolder"
+                >
+                  Show in folder
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
-    </div>
 
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      class="mt-3"
-      data-theme-new
-      @click="startThemeDraft({ kind: 'new' })"
-    >
-      New theme
-    </Button>
-
-    <AlertDialog v-model:open="deleteOpen">
-      <AlertDialogContent
-        data-theme-delete-dialog
-        class="sm:max-w-sm"
-        @open-auto-focus="showStartingCancel"
-      >
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete {{ deleting?.label }}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            The theme file goes to the Recycle Bin, so you can get it back from there.
-            <template v-if="deleting !== null && inUse(deleting)">
-              It is the theme in use, so Dark is used instead.
-            </template>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter @keydown="moveButtonFocus">
-          <AlertDialogCancel data-theme-delete-cancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            data-theme-delete-confirm
-            @click="confirmDelete"
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  </section>
+      <AlertDialog v-model:open="deleteOpen">
+        <AlertDialogContent
+          data-theme-delete-dialog
+          class="sm:max-w-sm"
+          @open-auto-focus="showStartingCancel"
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {{ deleting?.label }}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The theme file goes to the Recycle Bin, so you can get it back from there.
+              <template v-if="deleting !== null && inUse(deleting)">
+                It is the theme in use, so Dark is used instead.
+              </template>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter @keydown="moveButtonFocus">
+            <AlertDialogCancel data-theme-delete-cancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              data-theme-delete-confirm
+              @click="confirmDelete"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  </div>
 </template>

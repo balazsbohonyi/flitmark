@@ -1271,8 +1271,10 @@ function openFile(): void {
             </div>
           </SettingRow>
           <template v-if="!searching && showsCards">
-            <SubGroupHeading data-settings-themes-heading>Themes</SubGroupHeading>
-            <ThemeCards :problem="errorOf('theme')" />
+            <ThemeCards
+              heading
+              :problem="errorOf('theme')"
+            />
           </template>
           <p
             v-if="shown.length === 0 && !showsActions && !(searching && showsCards)"

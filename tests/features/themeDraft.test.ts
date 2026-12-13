@@ -242,11 +242,12 @@ describe('ISC-1230: Duplicate opens the Sheet as a draft', () => {
 })
 
 describe('ISC-1231: New theme opens the Sheet as a draft', () => {
-  it('sits below the cards, and opens the form with Name and Start from above the colors', async () => {
+  it('sits above the cards, in the Themes heading row, and opens the form with Name and Start from above the colors', async () => {
     await mountScreen()
     const button = q('[data-theme-new]')
     const grid = q('[data-theme-grid]')
-    expect(grid?.compareDocumentPosition(button as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(button?.compareDocumentPosition(grid as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(button?.closest('[data-theme-header]')).not.toBeNull()
     const before = filesNow()
     await startNew()
     expect(sheetMode()).toBe('draft')
@@ -605,10 +606,14 @@ describe('ISC-1234: cards do nothing while a draft is open', () => {
   it('marks the cards inert only while a draft is open, and not otherwise', async () => {
     await mountScreen()
     expect(q('[data-theme-list]')?.hasAttribute('inert')).toBe(false)
+    // New theme is in the heading row, outside the section that goes inert, so it is disabled itself.
+    expect(q<HTMLButtonElement>('[data-theme-new]')?.disabled).toBe(false)
     await startNew()
     expect(q('[data-theme-list]')?.hasAttribute('inert')).toBe(true)
+    expect(q<HTMLButtonElement>('[data-theme-new]')?.disabled).toBe(true)
     await press(q('[data-theme-new-cancel]'))
     expect(q('[data-theme-list]')?.hasAttribute('inert')).toBe(false)
+    expect(q<HTMLButtonElement>('[data-theme-new]')?.disabled).toBe(false)
   })
 
   it('a click on a picture, a name, the copy icon and New theme changes nothing', async () => {
