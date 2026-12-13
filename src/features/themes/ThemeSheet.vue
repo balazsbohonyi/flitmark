@@ -19,13 +19,15 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { BUILT_IN_IDS, BUILT_IN_THEMES } from '@/lib/builtinThemes'
+import { BUILT_IN_CHOICES } from '@/lib/themes'
 import { openThemePreviewTab, settingsTabIsShown } from '@/workbench/store'
 import ThemeColors from './ThemeColors.vue'
 import { cancelThemeDraft, createFromDraft, setDraftFrom, type StartFrom } from './customize'
 import {
   closeThemeSheet,
   currentTheme,
+  START_FROM_USER,
+  themeChoices,
   themeDraft,
   themeSheetOpen,
   updateThemeDraft,
@@ -67,12 +69,21 @@ const name = computed({
   },
 })
 
-const FROM_CHOICES: readonly { readonly value: StartFrom; readonly label: string }[] = [
-  ...BUILT_IN_IDS.map((id) => ({ value: id, label: BUILT_IN_THEMES[id].label })),
-  { value: 'current', label: 'The theme in use' },
-]
+/** The theme in use first, then every theme by name: the built-in ones, System and the user's. */
+const fromChoices = computed<readonly { readonly value: StartFrom; readonly label: string }[]>(
+  () => {
+    const builtIn = new Set(BUILT_IN_CHOICES.map((choice) => choice.value))
+    const themes = themeChoices.value
+      .map((choice) => ({
+        value: builtIn.has(choice.value) ? choice.value : START_FROM_USER + choice.value,
+        label: choice.label,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
+    return [{ value: 'current', label: 'The theme in use' }, ...themes]
+  },
+)
 const from = computed({
-  get: (): StartFrom => draft.value?.from ?? 'dark',
+  get: (): StartFrom => draft.value?.from ?? 'current',
   set: (value: StartFrom) => {
     error.value = null
     setDraftFrom(value)
@@ -266,7 +277,7 @@ function onOpenChange(open: boolean): void {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem
-                  v-for="choice in FROM_CHOICES"
+                  v-for="choice in fromChoices"
                   :key="choice.value"
                   :value="choice.value"
                   :data-theme-new-from-option="choice.value"

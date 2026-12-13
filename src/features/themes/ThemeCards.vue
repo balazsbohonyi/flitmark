@@ -319,7 +319,7 @@ const select = (row: Row): void => {
         <div
           v-for="row in rows"
           :key="row.id"
-          class="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
+          class="@container relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-card-foreground"
           :class="inUse(row) ? 'outline-3 outline-offset-4 outline-ring' : undefined"
           :data-theme-item="row.id"
           :data-theme-in-use="inUse(row) ? 'true' : undefined"
@@ -355,8 +355,22 @@ const select = (row: Row): void => {
           >
             {{ row.problem }}
           </div>
-          <div class="flex min-h-9 items-center gap-1 px-2.5 py-1">
-            <div class="min-w-0 flex-1">
+          <!-- Name and lock to the left, the action to the right, the swatches between them (ISC-1308 to ISC-1310),
+               by the width of the card. From 19rem two equal outer columns put the swatches at the middle of the card.
+               From 14rem, the width at which the longest built-in name, the swatches and the action fit, the swatches
+               are centered in the room the name leaves, and the name is what gives way: a built-in name is whole at
+               every width and a longer one is cut with an ellipsis, its full text on hover. Narrower than that the
+               swatches are hidden. -->
+          <div
+            class="grid min-h-9 grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-2 py-1"
+            :class="
+              renaming !== row.id && row.kind !== 'broken'
+                ? '@[14rem]:grid-cols-[minmax(0,max-content)_minmax(min-content,1fr)_auto] @[19rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
+                : undefined
+            "
+            data-theme-footer
+          >
+            <div class="min-w-0">
               <template v-if="renaming === row.id">
                 <Input
                   :ref="setRenameField"
@@ -379,15 +393,21 @@ const select = (row: Row): void => {
               </template>
               <div
                 v-else
-                class="flex min-w-0 items-center gap-2"
+                class="flex min-w-0 items-center gap-1.5"
               >
-                <span
-                  class="min-w-0 truncate text-chrome font-medium text-foreground"
-                  data-theme-name
-                  @click="row.kind !== 'broken' && select(row)"
+                <HoverHint
+                  :text="row.label"
+                  when-truncated
+                  side="bottom"
                 >
-                  {{ row.label }}
-                </span>
+                  <span
+                    class="min-w-0 truncate text-chrome font-medium text-foreground"
+                    data-theme-name
+                    @click="row.kind !== 'broken' && select(row)"
+                  >
+                    {{ row.label }}
+                  </span>
+                </HoverHint>
                 <HoverHint
                   v-if="row.kind === 'builtin' || row.kind === 'system'"
                   text="Built-in"
@@ -401,22 +421,22 @@ const select = (row: Row): void => {
                     <Lock class="size-3" />
                   </span>
                 </HoverHint>
-                <span
-                  v-if="row.kind !== 'broken'"
-                  class="flex shrink-0 items-center gap-1"
-                  aria-hidden="true"
-                  data-theme-swatches
-                >
-                  <span
-                    v-for="(swatch, at) in swatchesOf(row)"
-                    :key="at"
-                    class="size-3 rounded-[3px] border border-border"
-                    :style="{ backgroundColor: swatch.color }"
-                    :data-theme-swatch="swatch.token"
-                  />
-                </span>
               </div>
             </div>
+            <span
+              v-if="renaming !== row.id && row.kind !== 'broken'"
+              class="col-start-2 hidden items-center gap-[3px] justify-self-center @[14rem]:flex"
+              aria-hidden="true"
+              data-theme-swatches
+            >
+              <span
+                v-for="(swatch, at) in swatchesOf(row)"
+                :key="at"
+                class="size-3 rounded-[3px] border border-border"
+                :style="{ backgroundColor: swatch.color }"
+                :data-theme-swatch="swatch.token"
+              />
+            </span>
             <HoverHint
               v-if="row.kind === 'builtin' || row.kind === 'system'"
               text="Duplicate"
@@ -425,6 +445,7 @@ const select = (row: Row): void => {
                 type="button"
                 variant="ghost"
                 size="icon-xs"
+                class="-col-start-2 justify-self-end"
                 :aria-label="`Duplicate ${row.label}`"
                 data-theme-copy
                 @click="duplicate(row)"
@@ -438,7 +459,7 @@ const select = (row: Row): void => {
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  class="hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
+                  class="-col-start-2 justify-self-end hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent"
                   :aria-label="`More actions for ${row.label}`"
                   data-theme-menu
                 >

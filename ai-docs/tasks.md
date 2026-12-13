@@ -296,6 +296,8 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T33: The lock on built-in theme cards (after T32) — closes ISC-1302
 - [x] P9.3-T34: Zoom moves to Interface and is renamed ui.zoom (after T33) — closes ISC-1303
 - [x] P9.3-T35: A 3px selection outline on presets and cards (after T34) — closes ISC-1304
+- [x] P9.3-T36: Start from begins on the theme in use, then every theme by name (after T35) — closes ISC-1305 to ISC-1307
+- [x] P9.3-T37: Theme card footer: centered squares, name with ellipsis and tooltip (after T36) — closes ISC-1308 to ISC-1310
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

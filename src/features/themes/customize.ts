@@ -19,6 +19,7 @@ import {
   openThemeSheet,
   previewThemeColor,
   setThemeDraft,
+  START_FROM_USER,
   systemIsDark,
   themeDraft,
   themeFileNames,
@@ -133,8 +134,14 @@ async function selectAndShow(id: string): Promise<void> {
 
 /** The palette and colors a new theme starts from: a built-in, or what is shown now. */
 function startOf(from: StartFrom): Source {
-  const source = sourceOf(from === 'current' ? currentTheme.value.setting : from)
   const shown = currentTheme.value
+  const source = sourceOf(
+    from === 'current'
+      ? shown.setting
+      : from.startsWith(START_FROM_USER)
+        ? from.slice(START_FROM_USER.length)
+        : from,
+  )
   if (from === 'current' && source === null)
     return { label: shown.label, palette: shown.palette, colors: effectiveTokens(shown) }
   return (
@@ -200,7 +207,7 @@ export function copyTheme(value: string | undefined, rawName: string): Promise<C
 }
 
 /**
- * Opens the Sheet on a draft: a new theme (starting from Dark), or a copy of a theme (the one in
+ * Opens the Sheet on a draft: a new theme (starting from the theme in use), or a copy of a theme (the one in
  * force when none is named), with its colors on the page. Nothing is written and the `theme`
  * setting stays as it is until `createFromDraft`. A color of the theme being edited that is still
  * waiting to be written goes to its file first.
@@ -214,14 +221,14 @@ export async function startThemeDraft(
   await flushThemeColors()
   if (themeDraft.value !== null) return
   if (request.kind === 'new') {
-    const start = startOf('dark')
+    const start = startOf('current')
     setThemeDraft({
       kind: 'new',
       sourceLabel: '',
       name: '',
       palette: start.palette,
       colors: new Map(start.colors),
-      from: 'dark',
+      from: 'current',
     })
     return
   }

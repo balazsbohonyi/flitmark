@@ -260,7 +260,7 @@ describe('ISC-1230: Duplicate opens the Sheet as a draft', () => {
   })
 })
 
-describe('ISC-1231: New theme opens the Sheet as a draft', () => {
+describe('ISC-1231 and ISC-1305: New theme opens the Sheet as a draft', () => {
   it('sits above the cards, in the Themes heading row, and opens the form with Name and Start from above the colors', async () => {
     await mountScreen()
     const button = q('[data-theme-new]')
@@ -274,7 +274,8 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
     expect(q('[data-theme-new-form]')?.dataset.themeFormKind).toBe('new')
     expect(nameField().value).toBe('')
     expect(q('[data-theme-copy-of]')).toBeNull()
-    expect(q('[data-theme-new-from]')?.textContent.trim()).toBe('Dark')
+    expect(q('[data-theme-new-from]')?.textContent.trim()).toBe('The theme in use')
+    expect(themeDraft.value?.from).toBe('current')
     const form = q('[data-theme-new-form]')
     expect(form?.compareDocumentPosition(q('[data-theme-group="core"]') as Node)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -282,7 +283,7 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
     expect(filesNow()).toEqual(before)
   })
 
-  it('has Start from as a Select like the one of New preset, with the label beside it (ISC-1267)', async () => {
+  it('has Start from as a Select like the one of New preset, the theme in use first, then every theme by name (ISC-1267, ISC-1305)', async () => {
     await mountScreen()
     await startNew()
     const trigger = q('[data-theme-new-from]')
@@ -296,7 +297,7 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
     const nameLabel = q('[data-theme-new-form] label')?.firstElementChild
     expect(nameLabel?.className).toContain('w-20')
     expect(line?.firstElementChild?.className).toContain('w-20')
-    // Dark, Light, Sepia, Monochrome, Onyx and the theme in use.
+    // The theme in use first, then every theme by name: built-in, System and the user's.
     trigger?.dispatchEvent(
       new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' }),
     )
@@ -306,7 +307,45 @@ describe('ISC-1231: New theme opens the Sheet as a draft', () => {
       [...document.querySelectorAll<HTMLElement>('[role="option"]')].map((one) =>
         one.textContent.trim(),
       ),
-    ).toEqual(['Dark', 'Light', 'Onyx', 'Monochrome', 'Sepia', 'Fjord', 'Moss', 'The theme in use'])
+    ).toEqual([
+      'The theme in use',
+      'alpha',
+      'Dark',
+      'Fjord',
+      'Light',
+      'Monochrome',
+      'Moss',
+      'Onyx',
+      'Sepia',
+      'System',
+      'Zed',
+    ])
+  })
+
+  it('starts from the colors of the theme in use, not from Dark (ISC-1305)', async () => {
+    await mountScreen({ ...TWO, [MOCK_SETTINGS_FILE]: '{ "theme": "Zed" }' })
+    await startNew()
+    expect(themeDraft.value?.from).toBe('current')
+    expect(themeDraft.value?.palette).toBe('light')
+    expect(themeDraft.value?.colors.get('background')).toBe('#abcdef')
+    expect(rootColor('background')).toBe('#abcdef')
+    expect(q('[data-theme-new-from]')?.textContent.trim()).toBe('The theme in use')
+  })
+
+  it('starts from a theme of the user, from System, and a user theme named "current" is not the theme in use (ISC-1306 and ISC-1307)', async () => {
+    await mountScreen({ ...TWO, [themeFile('current')]: DARK_ONE.replace('alpha', 'current') })
+    await startNew()
+    await chooseStartFrom('user:Zed')
+    expect(themeDraft.value?.from).toBe('user:Zed')
+    expect(themeDraft.value?.palette).toBe('light')
+    expect(themeDraft.value?.colors.get('background')).toBe('#abcdef')
+    await chooseStartFrom('system')
+    expect(themeDraft.value?.from).toBe('system')
+    expect(q('[data-theme-new-from]')?.textContent.trim()).toBe('System')
+    await chooseStartFrom('user:current')
+    expect(themeDraft.value?.from).toBe('user:current')
+    expect(q('[data-theme-new-from]')?.textContent.trim()).toBe('current')
+    expect(themeDraft.value?.from).not.toBe('current')
   })
 
   it('shows every token of the palette it starts from, and another Start from replaces them', async () => {

@@ -98,8 +98,15 @@ export function whenUserThemeIs(id: string, ms = 3000): Promise<boolean> {
   })
 }
 
-/** What a new theme can start from: a built-in palette, or what is shown now. */
-export type StartFrom = BuiltInId | 'current'
+/**
+ * What a new theme can start from: `current` (the theme in use), a built-in id or `system`, or
+ * `user:` and the file name of a theme of the user's (the prefix keeps a user theme from being
+ * mistaken for `current` or a built-in).
+ */
+export type StartFrom = string
+
+/** What a `StartFrom` of a user's theme starts with. */
+export const START_FROM_USER = 'user:'
 
 /**
  * A theme being made in the Sheet (New theme, or a copy of one): its name and every color, kept in

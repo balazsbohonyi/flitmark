@@ -523,17 +523,18 @@ describe('ISC-1245 and ISC-1246: the dirty dot and the swatches', () => {
   })
 
   it.each(['dark', 'light', 'onyx', 'monochrome', 'sepia', 'fjord', 'moss'] as const)(
-    'shows five swatches of %s after its name: background, card, foreground, primary, accent',
+    'shows five swatches of %s beside its name: background, card, foreground, primary, accent',
     async (id) => {
       await mountScreen(TWO)
       const tokens = effectiveTokens({ palette: id, overrides: new Map() })
       expect(swatches(id)).toEqual(
         FIVE.map((token) => ({ token, paint: asStyle(tokens.get(token)) })),
       )
-      const footer = card(id).querySelector('[data-theme-name]')?.parentElement
+      const footer = card(id).querySelector('[data-theme-footer]')
       expect(footer?.querySelector('[data-theme-swatches]')).not.toBeNull()
-      // The name comes first, the squares after it, and they are for the eye only.
-      expect(footer?.firstElementChild?.matches('[data-theme-name]')).toBe(true)
+      // The name's cell comes first, the squares after it, and they are for the eye only.
+      expect(footer?.firstElementChild?.querySelector('[data-theme-name]')).not.toBeNull()
+      expect(footer?.children[1]?.matches('[data-theme-swatches]')).toBe(true)
       expect(card(id).querySelector('[data-theme-swatches]')?.getAttribute('aria-hidden')).toBe(
         'true',
       )
@@ -558,6 +559,84 @@ describe('ISC-1245 and ISC-1246: the dirty dot and the swatches', () => {
     )
     expect(swatches('Zed')).toHaveLength(5)
     expect(swatches('Broken')).toEqual([])
+  })
+})
+
+describe('ISC-1308 to ISC-1310: the footer of a card centers the swatches, and a built-in name is never cut', () => {
+  const footerOf = (id: string): HTMLElement => {
+    const footer = card(id).querySelector<HTMLElement>('[data-theme-footer]')
+    if (footer === null) throw new Error(`no footer for ${id}`)
+    return footer
+  }
+  // From 19rem the outer columns are equal, so the squares are at the middle of the card; from 14rem the
+  // squares take the room the name leaves and the name is the track that shrinks.
+  const EXACT_MIDDLE = '@[19rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
+  const IN_THE_ROOM = '@[14rem]:grid-cols-[minmax(0,max-content)_minmax(min-content,1fr)_auto]'
+
+  it('has the name at the left, the swatches in the middle column and the action in the last (ISC-1308)', async () => {
+    await mountScreen(TWO)
+    for (const id of ['system', 'dark', 'moss', 'Zed']) {
+      const footer = footerOf(id)
+      expect(footer.className, id).toContain('grid')
+      expect(footer.className, id).toContain(EXACT_MIDDLE)
+      expect(footer.className, id).toContain(IN_THE_ROOM)
+      expect(footer.children, id).toHaveLength(3)
+      const [name, swatches, action] = [...footer.children] as HTMLElement[]
+      expect(name?.querySelector('[data-theme-name]'), id).not.toBeNull()
+      expect(swatches?.matches('[data-theme-swatches]'), id).toBe(true)
+      expect(swatches?.className, id).toContain('col-start-2')
+      // The action takes the last column whichever number of columns the footer has.
+      expect(action?.className, id).toContain('-col-start-2')
+      expect(action?.className, id).toContain('justify-self-end')
+    }
+    // The card is the container the footer asks about.
+    expect(card('dark').className).toContain('@container')
+  })
+
+  it('says the whole name in a tooltip when it is cut off, and in no native title (ISC-1309)', async () => {
+    await mountScreen(TWO)
+    const name = card('Zed').querySelector<HTMLElement>('[data-theme-name]')
+    if (name === null) throw new Error('no name')
+    expect(name.className).toContain('truncate')
+    expect(card('Zed').querySelector('[title]')).toBeNull()
+    const hints = (): string[] =>
+      [...document.querySelectorAll('[data-hover-hint]')].map((hint) => hint.textContent.trim())
+    // Not cut off: nothing to say.
+    name.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    name.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    expect(hints()).toEqual([])
+    name.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }))
+    await flush()
+    // Cut off: the tooltip carries all of it. jsdom measures nothing, so the sizes are set.
+    Object.defineProperty(name, 'scrollWidth', { configurable: true, value: 300 })
+    Object.defineProperty(name, 'clientWidth', { configurable: true, value: 100 })
+    name.dispatchEvent(new MouseEvent('pointerenter', { bubbles: true }))
+    name.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 5, clientY: 5 }))
+    await flush()
+    expect(hints().join(' ')).toContain('Zed')
+  })
+
+  it('hides the swatches under 14rem, where the names would no longer fit, and drops them while renaming or when broken (ISC-1310)', async () => {
+    await mountScreen({ ...TWO, [themeFile('Broken')]: '{ nope' })
+    const swatches = card('dark').querySelector<HTMLElement>('[data-theme-swatches]')
+    // Hidden until the card is 14rem wide, so a narrower card keeps two columns and the whole name; between
+    // 14rem and 19rem they are centered in the room the name leaves.
+    expect(swatches?.className).toContain('hidden')
+    expect(swatches?.className).toContain('@[14rem]:flex')
+    expect(swatches?.className).toContain('justify-self-center')
+    expect(footerOf('dark').className).toMatch(/(^| )grid-cols-\[minmax\(0,1fr\)_auto\]( |$)/)
+    // A card that cannot be read has no squares and no third column.
+    expect(card('Broken').querySelector('[data-theme-swatches]')).toBeNull()
+    expect(footerOf('Broken').className).not.toContain(EXACT_MIDDLE)
+    expect(footerOf('Broken').className).not.toContain(IN_THE_ROOM)
+    // The name field has the whole footer while a theme is renamed.
+    await pressMenu('Zed', 'rename')
+    await flush()
+    expect(card('Zed').querySelector('[data-theme-rename-input]')).not.toBeNull()
+    expect(card('Zed').querySelector('[data-theme-swatches]')).toBeNull()
+    expect(footerOf('Zed').className).not.toContain(EXACT_MIDDLE)
+    expect(footerOf('Zed').className).not.toContain(IN_THE_ROOM)
   })
 })
 
@@ -803,13 +882,13 @@ describe('ISC-488 and ISC-489: the form for a new theme or a copy', () => {
     return form
   }
 
-  it('has "Start from" as one select with Dark chosen, and moving it moves the choice', async () => {
+  it('has "Start from" as one select with the theme in use chosen, and moving it moves the choice', async () => {
     const form = await openNew()
     const trigger = form.querySelector<HTMLElement>('[data-theme-new-from]')
     expect(trigger?.getAttribute('role')).toBe('combobox')
     expect(trigger?.getAttribute('aria-label')).toBe('Start from')
     expect(form.querySelector('[data-slot="toggle-group"]')).toBeNull()
-    expect(trigger?.textContent.trim()).toBe('Dark')
+    expect(trigger?.textContent.trim()).toBe('The theme in use')
     await chooseStartFrom('sepia')
     expect(trigger?.textContent.trim()).toBe('Sepia')
     await chooseStartFrom('sepia')

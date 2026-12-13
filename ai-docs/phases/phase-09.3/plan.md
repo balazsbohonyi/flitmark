@@ -167,6 +167,14 @@ The owner walked T28 to T31 ("everything looks great") and sent these. Verified 
 
 **T35, Outline.** 3px on the preset row and the card in use. Closes ISC-1304.
 
+## P9.3-T36 to T37: Seventh list from the owner's walk
+
+The owner walked T32 to T35 ("all look good") and sent these. Verified in the real browser on the mock host, reviewed by the advisor and committed in one range.
+
+**T36, Start from.** A new theme starts on "The theme in use", the first option, and the rest are every theme by name, System and the user's included. Closes ISC-1305 to ISC-1307.
+
+**T37, Theme card footer.** The squares are centered in the footer, a name too long for its half is cut with an ellipsis and shows whole on hover, and a card too narrow for the squares drops them. Closes ISC-1308 to ISC-1310.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
