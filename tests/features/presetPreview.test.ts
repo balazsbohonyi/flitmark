@@ -46,19 +46,22 @@ afterEach(() => {
 const text = (el: Element | null): string => el?.textContent.replace(/\s+/g, ' ').trim() ?? ''
 
 describe('ISC-1211 and ISC-1249: what the card says', () => {
-  it('has one heading, two paragraphs (the first with inline code), a link and a TypeScript block, and nothing else', () => {
+  it('has one heading, three paragraphs (the first with inline code), a link, a TypeScript block and a list, and nothing else (ISC-1288)', () => {
     const host = mountSpecimen(FONT_PRESETS.editorial)
     const page = host.querySelector('[data-font-preset-specimen]')
     expect(page).not.toBeNull()
     expect(page?.querySelectorAll('[data-sample]')).toHaveLength(1)
     expect(page?.querySelectorAll('[data-sample="h3"]')).toHaveLength(1)
-    expect(page?.querySelectorAll('p')).toHaveLength(2)
+    expect(page?.querySelectorAll('p')).toHaveLength(3)
     expect(page?.querySelector('p code')).not.toBeNull()
     expect(page?.querySelectorAll('pre')).toHaveLength(1)
-    expect(page?.querySelectorAll('ul, ol, li, blockquote, a, img, table')).toHaveLength(0)
-    // The heading, the paragraph, then the code.
+    expect(page?.querySelectorAll('ul')).toHaveLength(1)
+    expect(page?.querySelectorAll('li')).toHaveLength(6)
+    expect(page?.querySelectorAll('ol, blockquote, a, img, table')).toHaveLength(0)
+    // The heading, two paragraphs, the code, a third paragraph, then the list: the tail is what the
+    // bottom edge cuts, so the code is always above it.
     const order = [...(page?.children ?? [])].map((el) => el.tagName)
-    expect(order).toEqual(['DIV', 'P', 'P', 'PRE'])
+    expect(order).toEqual(['DIV', 'P', 'P', 'PRE', 'P', 'UL'])
     // The settings page has its own headings: the sample's are not headings of it.
     expect(page?.querySelectorAll('h1, h2, h3, h4, h5, h6')).toHaveLength(0)
   })
@@ -69,7 +72,7 @@ describe('ISC-1211 and ISC-1249: what the card says', () => {
     expect(prose).not.toMatch(/lorem|ipsum|dolor/i)
     const words = prose.split(' ').filter((word) => /^[A-Za-z]{3,}$/.test(word))
     expect(words.length).toBeGreaterThan(10)
-    for (const common of ['the', 'then', 'have']) expect(words).toContain(common)
+    for (const common of ['the', 'and', 'that']) expect(words).toContain(common)
     // What the preset's fonts and size are is said in the list rows, not in the card.
     const all = text(host)
     for (const name of [FONT_PRESETS.modern.heading.name, FONT_PRESETS.modern.body.name]) {
@@ -97,7 +100,7 @@ describe('ISC-1211 and ISC-1249: what the card says', () => {
     expect(lines.length).toBeLessThanOrEqual(8)
     // Four lines: with the empty lines and the second paragraph a fifth pushes Editorial and Journal off the card.
     expect(lines.length).toBeLessThanOrEqual(4)
-    expect(lines.join('\n')).toContain('function drying(')
+    expect(lines.join('\n')).toContain('async function load(')
     expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(40)
   })
 
@@ -138,6 +141,13 @@ describe('ISC-1273 and ISC-1274: the empty lines, the second paragraph and the l
           `${String(line)}px`,
         )
         expect(gapOf(page?.querySelector('[data-font-preset-code-block]')), label).toBe(
+          `${String(line)}px`,
+        )
+        // The third paragraph and the list follow the code and the paragraph the same way (ISC-1288).
+        expect(gapOf(page?.querySelector('[data-font-preset-third]')), label).toBe(
+          `${String(line)}px`,
+        )
+        expect(gapOf(page?.querySelector('[data-font-preset-list]')), label).toBe(
           `${String(line)}px`,
         )
         // The heading itself has no margin of its own, and no paragraph carries a class margin besides.
@@ -322,5 +332,30 @@ describe('ISC-1213: the preset sets the page, the UI settings do not', () => {
     expect(before).not.toMatch(
       /--ui-font-size|--font-sans|text-(xs|sm|base|lg|chrome|micro|compact)\b/,
     )
+  })
+})
+
+describe('ISC-1288: developer text that fills the card down to its bottom edge', () => {
+  it('writes about code and a build, not about oil', () => {
+    const host = mountSpecimen(FONT_PRESETS.editorial)
+    const all = text(host)
+    for (const word of ['test', 'commit', 'log']) expect(all).toContain(word)
+    expect(all).not.toMatch(/coat|oil|workshop|wood/i)
+  })
+
+  it('has more text than the card of a maximized full HD window holds, which the bottom edge cuts in a fade', () => {
+    const host = mountSpecimen(FONT_PRESETS.editorial)
+    const page = host.querySelector<HTMLElement>('[data-font-preset-specimen]')
+    // The fade is a pseudo-element on the card, over the last lines, which no pointer can hit.
+    expect(page?.className).toContain('after:bottom-0')
+    expect(page?.className).toContain('after:from-background')
+    expect(page?.className).toContain('after:pointer-events-none')
+    expect(page?.className).toContain('overflow-hidden')
+    // A list of six after the code, and a third paragraph before it: the tail the card cuts.
+    expect(host.querySelectorAll('[data-font-preset-list] li')).toHaveLength(6)
+    const third = host.querySelector('[data-font-preset-third]')
+    expect(
+      third?.compareDocumentPosition(host.querySelector('[data-font-preset-code-block]') as Node),
+    ).toBe(Node.DOCUMENT_POSITION_PRECEDING)
   })
 })

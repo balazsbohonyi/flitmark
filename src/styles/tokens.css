@@ -82,6 +82,9 @@
   /* The Outline's row: 30 px. OUTLINE_ROW_HEIGHT in features/outline/layout.ts is the same number. */
   --spacing-outline-row: 1.875rem;
   --spacing-sidebar: 15rem;
+  /* The widest the Settings content grows: four theme cards of 20rem, their three 3rem gaps and the
+     grid's 1rem of padding (P9.3-T24). */
+  --spacing-settings: 90rem;
   --spacing-handle: 0.25rem;
 }
 

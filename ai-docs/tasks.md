@@ -284,6 +284,10 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T21: Lighter primary blue, a taller status bar, Onyx code and tab strip (after T20) — closes ISC-1278 to ISC-1281
 - [x] P9.3-T22: Fjord and Moss themes, the new card order (after T21) — closes ISC-1282 to ISC-1284
 - [x] P9.3-T23: At most four theme cards in a row (after T22) — closes ISC-1285
+- [x] P9.3-T24: The Settings content is no wider than four theme cards (after T23) — closes ISC-1286
+- [x] P9.3-T25: Joined toggle groups get a Button's corner radius (after T24) — closes ISC-1287
+- [x] P9.3-T26: The font preset card shows developer text that fills it on a full HD screen (after T25) — closes ISC-1288
+- [x] P9.3-T27: A page of four font combinations for three new presets (after T26) — closes ISC-1289
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

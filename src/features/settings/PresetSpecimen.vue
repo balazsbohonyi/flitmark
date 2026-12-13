@@ -4,26 +4,38 @@ import { codeSpans, type CodeSpan } from '@/editor/codeSpans'
 import { applyDensity, type FontDensity, type FontPreset } from '@/lib/fontPresets'
 
 /**
- * What a font preset looks like, as a small card: a heading, a short paragraph with a piece of inline
- * code, a second one with a link in it, and a short TypeScript function, set in the preset's own
- * fonts, sizes, line heights and heading scale, with an empty line after the heading and after each
- * paragraph (ISC-1273, ISC-1274), the way the editor sets a document. It never scrolls: a preset big enough to push the code off
- * the bottom is cut there, and the card keeps its height. It is a document surface, so its sizes are
- * the preset's pixels: the UI font size (`ui.fontSize`) never reaches it (ISC-1199 and ISC-1213;
- * `ui-text-tokens` in scripts/check-arch.mjs leaves this file out). The code takes the colors of the
- * theme's syntax tokens through the editor's own highlight rules, so a theme switch recolors it at once.
- * The sizes and line heights are those of the density in force, from `applyDensity` as the editor takes
- * them, so Compact shows the Compact card (ISC-1260).
+ * What a font preset looks like, as a small card, with the kind of text a developer writes: a heading,
+ * a paragraph with a piece of inline code, a second one with a link in it, a short test in
+ * TypeScript, a third paragraph and a list, set in the preset's own fonts, sizes, line heights and
+ * heading scale, with an empty line after the heading and after each block (ISC-1273, ISC-1274), the
+ * way the editor sets a document. There is more text than a full HD window shows, so the card is full
+ * down to its bottom edge there (ISC-1288). It never scrolls: the text is cut at the bottom edge,
+ * which fades out so the cut reads as a fade, and the card keeps its height. It is a document
+ * surface, so its sizes are the preset's pixels: the UI font size (`ui.fontSize`) never reaches it
+ * (ISC-1199 and ISC-1213; `ui-text-tokens` in scripts/check-arch.mjs leaves this file out). The code
+ * takes the colors of the theme's syntax tokens through the editor's own highlight rules, so a theme
+ * switch recolors it at once. The sizes and line heights are those of the density in force, from
+ * `applyDensity` as the editor takes them, so Compact shows the Compact card (ISC-1260).
  */
 const props = defineProps<{ preset: FontPreset; density: FontDensity }>()
 
 const metrics = computed(() => applyDensity(props.preset, props.density))
 
 /** A TypeScript sample of 4 lines, none longer than 40 characters. */
-const CODE = `function drying(coats: number): string {
-  // Minutes the oil needs to dry.
-  return \`\${coats * 20} min\`
+const CODE = `async function load(id: number) {
+  // Retries twice before it gives up.
+  return await fetchOk('/users', id, 3)
 }`
+
+/** The items of the list at the end. */
+const STEPS = [
+  'Read the first error, not the last',
+  'Change one thing at a time',
+  'Delete the debug logging before you push',
+  'Run the whole suite once more',
+  'Ask for a second pair of eyes',
+  'Write the test before the fix',
+]
 
 const spans = ref<readonly CodeSpan[]>([{ text: CODE, token: null }])
 
@@ -51,7 +63,7 @@ const INLINE_CODE =
 
 <template>
   <div
-    class="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-background px-3 py-2.5 text-foreground"
+    class="relative mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border bg-background px-3 py-2.5 text-foreground after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-linear-to-t after:from-background after:to-transparent after:content-['']"
     :style="{
       fontFamily: preset.body.stack,
       fontSize: px(metrics.size),
@@ -65,34 +77,32 @@ const INLINE_CODE =
       data-font-preset-heading
       data-sample="h3"
     >
-      Notes from the Workshop
+      Debugging a flaky test
     </div>
     <p
       class="shrink-0"
       :style="{ marginTop: gap }"
       data-font-preset-body
     >
-      One coat of oil, then wait. A call to
+      A test that fails one run in twenty is worth fixing today. Skipping it teaches the team to
+      ignore a red build. Loop it with
       <code
         :class="INLINE_CODE"
         :style="inlineCode"
         data-font-preset-inline-code
-        >wait(20)</code
-      >
-      would have been enough, but patience pays off: the grain deepens with every layer, and a
-      rushed finish shows. Come back tomorrow, sand it lightly by hand, and lay the next coat on the
-      same way.
+        >--repeat 50</code
+      >, and read the first error.
     </p>
     <p
       class="shrink-0"
       :style="{ marginTop: gap }"
       data-font-preset-second
     >
-      Keep a log of every coat in the
+      Keep the notes in the
       <span
         class="text-syntax-link underline decoration-1 underline-offset-2"
         data-font-preset-link
-        >workshop notes</span
+        >issue thread</span
       >.
     </p>
     <pre
@@ -105,5 +115,25 @@ const INLINE_CODE =
       }"
       data-font-preset-code-block
     ><code><template v-for="(span, at) in spans" :key="at"><span v-if="span.token !== null" :class="span.token === 'syntax-comment' ? 'italic' : ''" :style="{ color: `var(--${span.token})` }" :data-token="span.token">{{ span.text }}</span><template v-else>{{ span.text }}</template></template></code></pre>
+    <p
+      class="shrink-0"
+      :style="{ marginTop: gap }"
+      data-font-preset-third
+    >
+      A fix is done when the test fails before the change and passes after it. Keep the commit
+      small, and say why in the message, not what.
+    </p>
+    <ul
+      class="shrink-0 list-disc pl-6"
+      :style="{ marginTop: gap }"
+      data-font-preset-list
+    >
+      <li
+        v-for="step in STEPS"
+        :key="step"
+      >
+        {{ step }}
+      </li>
+    </ul>
   </div>
 </template>

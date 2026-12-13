@@ -135,6 +135,14 @@ The owner sent these after T18 (2026-12-14), and a grilling round settled the op
 
 **T23, Four cards at most.** The theme card grid drops its container-query steps above 74rem, so a row holds four cards at most (five at 93rem up to eight at 150rem are gone). Closes ISC-1285.
 
+**T24, Settings width.** The content of every Settings category sits in one wrapper no wider than four theme cards in a row (token `--spacing-settings`, 90rem). Closes ISC-1286.
+
+**T25, Toggle-group corners.** The outer corners of Comfort/Compact, Hex/RGB/HSL/OKLCH and the like get the radius of a Button of the same size. Closes ISC-1287.
+
+**T26, Font preview text.** Developer-focused text, the code block as short as it is, enough of it that the card is full on a maximized full HD window. Closes ISC-1288.
+
+**T27, Font combinations.** Research four combinations of three open-source Google Fonts (headings, body, code) and show them in a single-file page under `.docs` so the owner picks three for new presets. Closes ISC-1289; adding the presets is a later task.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
