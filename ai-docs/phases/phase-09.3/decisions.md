@@ -159,6 +159,13 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D45: Choices the plan left open (T19)
+
+- **An empty line** is a margin of one body line (`size * lineHeight` of the density in force, as px), not an empty element, so it follows the preset and Compact. It sits after the heading, after the first paragraph, after the second, and so before the code block.
+- **The second paragraph and the link.** The owner said to add a paragraph if room was left. With the empty lines the System card had 81px free, enough for one short line plus its gap. The link is a `span` styled as the editor draws a link (`--syntax-link`, underline), not an `a`: nothing in a preview may navigate.
+- **The code sample lost a line.** With the second paragraph Editorial and Journal clipped the code by 14px at a 666px card, so the sample went from five lines to four (the `const minutes` line folded into the return), the fallback agreed with the owner. Measured free space then: 7px for Editorial and Journal, 21 for Modern, 48 for System, in Comfort.
+- **Narrow cards clip more than before.** Measured (Comfort): in the wide layout, which starts at a 56rem container with a card of 476px, Editorial and Journal clip the code by 23px, System and Modern by 8px; all five fit from a 566px card (a container of 62rem). In the stacked layout they fit from a 766px card (a 48rem container); at 716px Editorial and Journal clip 21px, at 466px up to 49px. Before T19 nothing clipped down to 466px, so this is a loss of ISC-1259's no-clipping at the narrow end, the price of the empty lines (two lines of 27px) and the second paragraph. Not changed: the breakpoint, the card height and the paragraph lengths are as agreed in T15; the owner can choose between a higher breakpoint, showing the second paragraph only when it fits, or accepting the cut.
+
 ### D44: Choices the plan left open (T18)
 
 - **Start from.** A Select like the one of New preset (`SelectTrigger` with the choice's name, a list of options), the label at the left in a 5rem column shared with Name, so the two fields line up. The options are the same six as the buttons were; the first is still Dark and "The theme in use" is last. Choosing writes nothing, it only sets which palette the draft starts from.

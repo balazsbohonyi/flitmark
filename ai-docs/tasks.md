@@ -279,7 +279,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T16: Themes section: doubled card gaps, at least three cards per row, New theme in the heading row (after T15) — closes ISC-1262 to ISC-1264
 - [x] P9.3-T17: Onyx blue as the primary of Dark and Light, a status bar top border (after T16) — closes ISC-1265 and ISC-1266
 - [x] P9.3-T18: Sheet: Start from as a Select, Show colors as a toggle group, the switch on its label's line, no Based on text, search icon, separators only between groups (after T17) — closes ISC-1267 to ISC-1272
-- [ ] P9.3-T19: Font preview: blank lines, a second paragraph and a link (after T18) — closes ISC-1273 and ISC-1274
+- [x] P9.3-T19: Font preview: blank lines, a second paragraph and a link (after T18) — closes ISC-1273 and ISC-1274
 - [ ] P9.3-T20: Theme files hold hex only; Show colors as is display only (after T19) — closes ISC-1275 to ISC-1277
 - [ ] P9.3-T21: Lighter primary blue, a taller status bar, Onyx code and tab strip (after T20) — closes ISC-1278 to ISC-1281
 - [ ] P9.3-T22: Fjord and Moss themes, the new card order (after T21) — closes ISC-1282 to ISC-1284

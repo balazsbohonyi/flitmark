@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
  * The preview of a font preset (P9.3-T6 and T12, ISC-1211 to ISC-1213, ISC-1249): a small card with a
- * heading, a short paragraph with inline code and a short TypeScript function, set in the preset's own
- * fonts, sizes, line heights and heading scale, with its code colored by the theme's syntax tokens. How it looks in the real window is the
- * owner's (ISC-1214); the real-browser colors in two themes are in the ISA Verification.
+ * heading, a paragraph with inline code, a second one with a link, and a short TypeScript function, set
+ * in the preset's own fonts, sizes, line heights and heading scale, with its code colored by the
+ * theme's syntax tokens, and an empty line after the heading and each paragraph (T19). How it looks in
+ * the real window is the owner's (ISC-1214); the real-browser colors in two themes are in the ISA Verification.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -45,19 +46,19 @@ afterEach(() => {
 const text = (el: Element | null): string => el?.textContent.replace(/\s+/g, ' ').trim() ?? ''
 
 describe('ISC-1211 and ISC-1249: what the card says', () => {
-  it('has one heading, one paragraph with inline code and a TypeScript block, and nothing else', () => {
+  it('has one heading, two paragraphs (the first with inline code), a link and a TypeScript block, and nothing else', () => {
     const host = mountSpecimen(FONT_PRESETS.editorial)
     const page = host.querySelector('[data-font-preset-specimen]')
     expect(page).not.toBeNull()
     expect(page?.querySelectorAll('[data-sample]')).toHaveLength(1)
     expect(page?.querySelectorAll('[data-sample="h3"]')).toHaveLength(1)
-    expect(page?.querySelectorAll('p')).toHaveLength(1)
+    expect(page?.querySelectorAll('p')).toHaveLength(2)
     expect(page?.querySelector('p code')).not.toBeNull()
     expect(page?.querySelectorAll('pre')).toHaveLength(1)
     expect(page?.querySelectorAll('ul, ol, li, blockquote, a, img, table')).toHaveLength(0)
     // The heading, the paragraph, then the code.
     const order = [...(page?.children ?? [])].map((el) => el.tagName)
-    expect(order).toEqual(['DIV', 'P', 'PRE'])
+    expect(order).toEqual(['DIV', 'P', 'P', 'PRE'])
     // The settings page has its own headings: the sample's are not headings of it.
     expect(page?.querySelectorAll('h1, h2, h3, h4, h5, h6')).toHaveLength(0)
   })
@@ -94,6 +95,8 @@ describe('ISC-1211 and ISC-1249: what the card says', () => {
     const lines = text0(host.querySelector('[data-font-preset-code-block]')).split('\n')
     expect(lines.length).toBeGreaterThanOrEqual(3)
     expect(lines.length).toBeLessThanOrEqual(8)
+    // Four lines: with the empty lines and the second paragraph a fifth pushes Editorial and Journal off the card.
+    expect(lines.length).toBeLessThanOrEqual(4)
     expect(lines.join('\n')).toContain('function drying(')
     expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(40)
   })
@@ -112,6 +115,61 @@ describe('ISC-1211 and ISC-1249: what the card says', () => {
 
 /** The text exactly as written, with line breaks kept (`text()` folds them). */
 const text0 = (el: Element | null): string => el?.textContent ?? ''
+
+describe('ISC-1273 and ISC-1274: the empty lines, the second paragraph and the link', () => {
+  const gapOf = (el: Element | null | undefined): string =>
+    (el as HTMLElement | null)?.style.marginTop ?? ''
+
+  it('leaves one empty body line after the heading and after each paragraph, in every preset and both densities', () => {
+    for (const id of FONT_PRESET_IDS) {
+      for (const density of ['comfort', 'compact'] as const) {
+        const preset = FONT_PRESETS[id]
+        const host = mountSpecimen(preset, density)
+        const metrics = applyDensity(preset, density)
+        const line = Math.round(metrics.size * metrics.lineHeight * 100) / 100
+        const page = host.querySelector('[data-font-preset-specimen]')
+        const label = id + ' ' + density
+        expect(line, label).toBeGreaterThan(10)
+        // The first paragraph sits one line under the heading, the second one under the first, the code under the second.
+        expect(gapOf(page?.querySelector('[data-font-preset-body]')), label).toBe(
+          `${String(line)}px`,
+        )
+        expect(gapOf(page?.querySelector('[data-font-preset-second]')), label).toBe(
+          `${String(line)}px`,
+        )
+        expect(gapOf(page?.querySelector('[data-font-preset-code-block]')), label).toBe(
+          `${String(line)}px`,
+        )
+        // The heading itself has no margin of its own, and no paragraph carries a class margin besides.
+        expect(gapOf(page?.querySelector('[data-font-preset-heading]')), label).toBe('')
+        for (const p of page?.querySelectorAll('p') ?? [])
+          expect(p.className, label).not.toMatch(/\bm[tby]?-/)
+      }
+    }
+  })
+
+  it('follows the density: Compact leaves a smaller empty line than Comfort', () => {
+    const comfort = mountSpecimen(FONT_PRESETS.system, 'comfort')
+    const compact = mountSpecimen(FONT_PRESETS.system, 'compact')
+    const of = (host: HTMLElement): number =>
+      Number.parseFloat(gapOf(host.querySelector('[data-font-preset-body]')))
+    expect(of(compact)).toBeLessThan(of(comfort))
+  })
+
+  it('has a second paragraph with a link-looking span in it, and no real link', () => {
+    const host = mountSpecimen(FONT_PRESETS.modern)
+    const second = host.querySelector('[data-font-preset-second]')
+    const link = second?.querySelector('[data-font-preset-link]')
+    expect(second?.tagName).toBe('P')
+    expect(link).not.toBeNull()
+    expect(text(link ?? null).length).toBeGreaterThan(3)
+    expect(link?.className).toContain('text-syntax-link')
+    expect(link?.className).toContain('underline')
+    // The preview must not navigate anywhere: the link is drawn, not made.
+    expect(host.querySelectorAll('a, [href]')).toHaveLength(0)
+    expect(link?.parentElement).toBe(second)
+  })
+})
 
 describe('ISC-1212: the code takes the theme colors', () => {
   const themeFiles = readdirSync(resolve(root, 'src/styles/themes')).filter((f) =>
