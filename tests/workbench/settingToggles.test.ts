@@ -160,6 +160,24 @@ describe('ISC-370: a toggle shows its state in the palette and the menu', () => 
     expect(fileObject()).toEqual({})
   })
 
+  it('toggles the sidebar auto-reveal from the palette only, On by default, with no shortcut', async () => {
+    await start()
+    const id = COMMAND_IDS.toggleAutoReveal
+    expect(getCommand(id)?.title).toBe('Toggle Reveal Active File in Sidebar')
+    expect(getCommand(id)?.group).toBe('View')
+    expect(getCommand(id)?.keybinding).toBeUndefined()
+    expect(paletteState(id)).toBe(true)
+    expect(menuState(id)).toBeUndefined()
+    expect(commandRows('reveal sidebar').map((row) => row.key)).toContain(id)
+    expect(await runCommand(id)).toBe(true)
+    expect(settings.workspace.autoReveal).toBe(false)
+    expect(fileObject()).toEqual({ workspace: { autoReveal: false } })
+    expect(paletteState(id)).toBe(false)
+    await runCommand(id)
+    expect(settings.workspace.autoReveal).toBe(true)
+    expect(fileObject()).toEqual({})
+  })
+
   it('toggles line numbers from the palette, Off by default, with no shortcut (ISC-612)', async () => {
     await start()
     expect(paletteState(COMMAND_IDS.toggleLineNumbers)).toBe(false)

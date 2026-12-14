@@ -89,6 +89,7 @@ export const COMMAND_IDS = {
   toggleCenterDiagrams: 'view.toggleCenterDiagrams',
   toggleHtml: 'view.toggleHtml',
   toggleContentWidth: 'view.toggleContentWidth',
+  toggleAutoReveal: 'view.toggleAutoReveal',
   switchTheme: 'view.switchTheme',
   zoomIn: 'view.zoomIn',
   zoomOut: 'view.zoomOut',
@@ -412,6 +413,16 @@ export function registerDefaultCommands(): () => void {
       state: () => isToggleOn('editor.limitContentWidth'),
       run: async () => {
         await flipSetting('editor.limitContentWidth')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.toggleAutoReveal,
+      group: 'View',
+      // The words of the setting's label, in its order, so a search for either finds it.
+      title: 'Toggle Reveal Active File in Sidebar',
+      state: () => isToggleOn('workspace.autoReveal'),
+      run: async () => {
+        await flipSetting('workspace.autoReveal')
       },
     }),
     registerCommand({
