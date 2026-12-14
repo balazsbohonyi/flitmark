@@ -175,6 +175,20 @@ The owner walked T32 to T35 ("all look good") and sent these. Verified in the re
 
 **T37, Theme card footer.** The squares are centered in the footer, a name too long for its half is cut with an ellipsis and shows whole on hover, and a card too narrow for the squares drops them. Closes ISC-1308 to ISC-1310.
 
+## P9.3-T38: Reveal the active tab in the sidebar
+
+The owner asked for the equivalent of Reveal in Sidebar on every tab selection, with a setting that is on by default, as in VS Code (`explorer.autoReveal`, default true; it also takes `false` and `focusNoScroll`, which ours leaves out). Settled with the owner before any code; the choices are in `ISA.md` (2026-12-14, T38) and D54.
+
+**T38, Auto-reveal.** Closes ISC-1311 to ISC-1319.
+
+- **Setting.** `workspace.autoReveal`, boolean, default true, a switch in Files right after Hidden names ("Reveal the active file in the sidebar": "Select the file of the active tab in the file tree and open the folders above it."). Added to the settings schema, the defaults, the settings.json template and the row list, with the check that a file leaving it out reads true.
+- **When.** Whenever the active file of the focused pane changes: a tab click, Ctrl+Tab, opening a file, closing the tab in front of it, moving focus to another pane, and a restored session once the tree has listed its folders. One watcher on the focused pane's active tab path in the workbench, calling a new `autoRevealPath()` beside `revealPath` in `features/tree/store.ts`.
+- **What it does.** Opens the folders above the file, selects its row (replacing any selection) and scrolls it into view. It leaves other open folders open.
+- **What it never does.** Show or switch the sidebar, move the keyboard focus, warn, or act on a file outside every open folder, hidden by name or untitled. It skips while a rename box or a drag is open in the tree.
+- **The menu item stays as it is.** `revealTabInSidebar` still shows the sidebar and warns for a hidden file, and works with the setting off.
+- **Watch.** `revealPath` asks the tree to scroll through `requestScroll`, and the tree has to be on the page to hear it (see `showFolderInSidebar`). With the sidebar on Outline or Search the tree is not mounted, so the request must be kept until Folders is shown (ISC-1314); the first thing to check is what `requestScroll` does when nothing is listening. A restored session must wait for the folders to be listed (ISC-1313).
+- **Tests.** `tests/features/autoReveal.test.ts` for the nine claims, `tests/lib/settingsFile.test.ts` and `tests/features/settingsRows.test.ts` for the key and row, `tests/workbench/tabMenu.test.ts` for the menu item unchanged; each claim gets a break test. Real browser on the mock host: switch tabs between files in nested folders, with the sidebar on Folders, on Outline and hidden.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

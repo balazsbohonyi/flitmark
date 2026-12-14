@@ -159,6 +159,17 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D54: Auto-reveal of the active tab (T38, planned)
+
+Decided with the owner in an interview before any code.
+
+- **Model.** VS Code's `explorer.autoReveal` is on by default (`true`; `false` and `focusNoScroll` also exist). Ours is a switch, `workspace.autoReveal`, default on. A no-scroll value is left out until someone asks for it.
+- **Triggers.** Every change of the active file in the focused pane, a restored session included, so the tree is already on the file when the sidebar is opened.
+- **Quiet.** It never shows or switches the sidebar and never takes keyboard focus. It says nothing for a file with no row (outside the folders, hidden by name, untitled): a tab click did not ask for a reveal, unlike the menu item, which keeps its warning.
+- **Tree state.** It opens only the folders above the file, replaces the tree selection and skips during a rename or a drag. It does not collapse other folders (VS Code has a separate setting for that).
+- **Not verified.** What VS Code does when its Explorer is hidden was not checked in its source; the choice above is ours.
+- **Open risk.** The scroll request needs the tree on the page, so with the sidebar on Outline or Search the request has to wait for Folders (ISC-1314). To check first when building.
+
 ### D53: Choices the plan left open (T36 and T37)
 
 - **Start from (T36).** The values are `current`, a built-in id or `system`, and `user:` plus the file name for a user's theme (`START_FROM_USER` in `store.ts`), so a user theme called "current" cannot be taken for the theme in use. `StartFrom` is a plain string now. The list is "The theme in use" and then every theme from `themeChoices` sorted by name, ignoring case, so System and the user's themes are in it (they were not before: only the seven built-ins were). A new theme starts from the colors the theme in force shows, which is Dark only while Dark is in force; a theme that cannot be read falls back to what is on screen, as "The theme in use" always did.
