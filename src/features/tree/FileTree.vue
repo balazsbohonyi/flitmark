@@ -78,11 +78,15 @@ import {
   selectedPlaces,
   selectedRoot,
   selectRangeTo,
+  setTreeDrawn,
   takeTreeFocusRequest,
+  takeUnheardScroll,
   toggleFolder,
   toggleSelected,
+  treeDragging,
   treeFocusRequest,
   treeRows,
+  type ScrollRequest,
   type TreeFocusRequest,
 } from './store'
 
@@ -106,8 +110,12 @@ onMounted(() => {
 // A request made while the tree was not drawn (Focus Sidebar with the sidebar hidden) is met here.
 onMounted(() => {
   applyFocusRequest(takeTreeFocusRequest())
+  // The same for a row to bring into view: the active tab's file, while the sidebar was elsewhere.
+  setTreeDrawn(true)
+  void scrollToRequest(takeUnheardScroll())
 })
 onBeforeUnmount(() => {
+  setTreeDrawn(false)
   observer?.disconnect()
   stopDrag()
 })
@@ -129,7 +137,9 @@ function onScroll(): void {
 // ---- bringing a row into view ----
 
 /** Scrolls just far enough for the requested row to show, after the rows have been laid out. */
-watch(scrollRequest, async (request) => {
+watch(scrollRequest, (request) => void scrollToRequest(request))
+
+async function scrollToRequest(request: ScrollRequest | null): Promise<void> {
   if (request === null) return
   await nextTick()
   const element = scroller.value
@@ -156,7 +166,7 @@ watch(scrollRequest, async (request) => {
   else if (bottom > next + height) next = bottom - height
   if (next !== element.scrollTop) element.scrollTop = next
   scrollTop.value = next
-})
+}
 
 // ---- the context menu ----
 
@@ -469,6 +479,7 @@ function onPointerMove(event: PointerEvent): void {
     // Dragging a row that is not selected takes that row alone; dragging a selected one takes them all.
     if (!isSelectedPlace(press.root, press.path)) select(press.path, press.root)
     dragged.value = selectedPlaces.value
+    treeDragging.value = true
     dragPaths = selectedTargets().paths
     if (dragPaths.length === 0) dragPaths = [press.path]
     dragFiles = [...selectedFiles.value]
@@ -537,6 +548,7 @@ function onDragKey(event: KeyboardEvent): void {
 
 function stopDrag(): void {
   press = undefined
+  treeDragging.value = false
   dragged.value = []
   dragPaths = []
   dragFiles = []

@@ -407,6 +407,18 @@ describe('the value rules', () => {
       expect(BUILT_IN_HIDDEN_NAMES).not.toContain(name)
   })
 
+  it('ISC-1311: workspace.autoReveal is a boolean that defaults to true, and a file that leaves it out reads true', () => {
+    expect(DEFAULT_SETTINGS.workspace.autoReveal).toBe(true)
+    expect(SETTING_DEFS['workspace.autoReveal'].default).toBe(true)
+    expect(SETTING_DEFS['workspace.autoReveal'].check(false).ok).toBe(true)
+    expect(SETTING_DEFS['workspace.autoReveal'].check('yes').ok).toBe(false)
+    const off = cloneSettings(DEFAULT_SETTINGS)
+    off.workspace.autoReveal = false
+    expect(settingsAfter(off, parseSettingsText('{}')).workspace.autoReveal).toBe(true)
+    const parsed = parseSettingsText('{ "workspace": { "autoReveal": false } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).workspace.autoReveal).toBe(false)
+  })
+
   it('ISC-645: takes a list of names, drops blanks and repeats whatever the case, refuses the rest', () => {
     expect(
       SETTING_DEFS['workspace.hiddenNames'].check([

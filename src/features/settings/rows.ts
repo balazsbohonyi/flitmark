@@ -406,6 +406,14 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     control: { kind: 'folders' },
   },
   {
+    key: 'workspace.autoReveal',
+    category: 'files',
+    label: 'Reveal the active file in the sidebar',
+    description:
+      'Select the file of the active tab in the file tree and open the folders above it.',
+    control: { kind: 'switch' },
+  },
+  {
     key: 'git.enabled',
     category: 'files',
     label: 'Use git',

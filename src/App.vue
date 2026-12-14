@@ -13,6 +13,7 @@ import { reportWindowShown } from '@/lib/lifecycle'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getHost } from '@/platform'
 import AppShell from '@/shell/AppShell.vue'
+import { startAutoReveal } from '@/workbench/autoReveal'
 
 /** Resolves after the browser has painted the current frame. */
 function afterPaint(): Promise<void> {
@@ -42,6 +43,7 @@ onMounted(async () => {
   await loadKeybindings()
   // Before the first paint, so the window opens with the tabs the last run left.
   const restored = await restoreOnStart()
+  startAutoReveal()
   await afterPaint()
   await host.showWindow()
   reportWindowShown()

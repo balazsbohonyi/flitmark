@@ -186,11 +186,11 @@ The owner asked for the equivalent of Reveal in Sidebar on every tab selection, 
 - **What it does.** Opens the folders above the file, selects its row (replacing any selection) and scrolls it into view. It leaves other open folders open.
 - **What it never does.** Show or switch the sidebar, move the keyboard focus, warn, or act on a file outside every open folder, hidden by name or untitled. It skips while a rename box or a drag is open in the tree.
 - **The menu item stays as it is.** `revealTabInSidebar` still shows the sidebar and warns for a hidden file, and works with the setting off.
-- **Watch.** `revealPath` asks the tree to scroll through `requestScroll`, and the tree has to be on the page to hear it (see `showFolderInSidebar`). With the sidebar on Outline or Search the tree is not mounted, so the request must be kept until Folders is shown (ISC-1314); the first thing to check is what `requestScroll` does when nothing is listening. A restored session must wait for the folders to be listed (ISC-1313).
+- **Watch (settled).** `requestScroll` was heard only by a tree that was drawn, and the sidebar draws no tree while it is hidden or on Outline or Search. The tree now tells the store when it is drawn (`setTreeDrawn`), the store keeps the last request made while it was not (`takeUnheardScroll`) and the tree meets it as it is drawn. A restored session is met by watching the open folders as well as the active file (ISC-1313).
 - **Tests.** `tests/features/autoReveal.test.ts` for the nine claims, `tests/lib/settingsFile.test.ts` and `tests/features/settingsRows.test.ts` for the key and row, `tests/workbench/tabMenu.test.ts` for the menu item unchanged; each claim gets a break test. Real browser on the mock host: switch tabs between files in nested folders, with the sidebar on Folders, on Outline and hidden.
 
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
 - **Structure:** `ui-text-tokens` in `check-arch.mjs`; the native-title scan; ISA check.
-- **Speed:** Settings is not on the startup or typing path. Rerun `pnpm perf` startup once at phase end to confirm nothing moved (ISC-4).
+- **Speed:** Settings is not on the startup or typing path, but the auto-reveal watcher (T38) runs once at start and lists the folders above the active file. Rerun `pnpm perf` startup once at phase end to confirm nothing moved (ISC-4).

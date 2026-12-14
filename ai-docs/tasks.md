@@ -298,7 +298,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T35: A 3px selection outline on presets and cards (after T34) — closes ISC-1304
 - [x] P9.3-T36: Start from begins on the theme in use, then every theme by name (after T35) — closes ISC-1305 to ISC-1307
 - [x] P9.3-T37: Theme card footer: centered squares, name with ellipsis and tooltip (after T36) — closes ISC-1308 to ISC-1310
-- [ ] P9.3-T38: Reveal the file of the active tab in the sidebar, with the setting workspace.autoReveal on by default (after T37) — closes ISC-1311 to ISC-1319
+- [x] P9.3-T38: Reveal the file of the active tab in the sidebar, with the setting workspace.autoReveal on by default (after T37) — closes ISC-1311 to ISC-1319
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

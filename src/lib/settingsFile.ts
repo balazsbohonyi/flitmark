@@ -58,6 +58,7 @@ export interface SettingValueMap {
   'recent.folders': number
   'workspace.excludedFolders': readonly string[]
   'workspace.hiddenNames': readonly string[]
+  'workspace.autoReveal': boolean
   'git.enabled': boolean
   'git.path': string
   'themes.hideContrastWarnings': boolean
@@ -577,6 +578,13 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
         a.map((name) => name.toLowerCase()).sort(),
         b.map((name) => name.toLowerCase()).sort(),
       ),
+  },
+  'workspace.autoReveal': {
+    key: 'workspace.autoReveal',
+    path: ['workspace', 'autoReveal'],
+    default: DEFAULT_SETTINGS.workspace.autoReveal,
+    check: isBoolean,
+    equals: same,
   },
   'git.enabled': {
     key: 'git.enabled',

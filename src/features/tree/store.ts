@@ -62,8 +62,12 @@ export const selectedRoot = computed<string | null>(() => {
   return rootOf(path) ?? null
 })
 
+/** Counts every choice of a row and every reveal, so an auto-reveal still listing folders can tell it is out of date. */
+let autoRevealCount = 0
+
 /** Selects a row on its own: its path, and the root it sits under when it is known. */
 export function select(path: string | null, root: string | null = null): void {
+  autoRevealCount++
   selectedPath.value = path
   selectedUnder.value = path === null ? null : root
   selection.value = new Map()
@@ -201,7 +205,27 @@ export function requestScroll(
   root?: string | null,
 ): void {
   scrollRequest.value = { path, root: root ?? undefined, kind, n: ++scrollCount }
+  // The tree is not drawn while the sidebar is hidden or on another panel; it meets the request then.
+  if (!treeDrawn) unheard = scrollRequest.value
 }
+
+let treeDrawn = false
+let unheard: ScrollRequest | null = null
+
+/** The tree tells whether it is on the page, as it is drawn and taken away. */
+export function setTreeDrawn(drawn: boolean): void {
+  treeDrawn = drawn
+}
+
+/** The last request made while the tree was not drawn, once: the tree meets it as it is drawn. */
+export function takeUnheardScroll(): ScrollRequest | null {
+  const request = unheard
+  unheard = null
+  return request
+}
+
+/** True while a row is dragged in the tree. The tree sets it. */
+export const treeDragging = shallowRef(false)
 
 /**
  * Which names the tree hides (`workspace.hiddenNames`). Read here and not when a folder is
@@ -358,6 +382,28 @@ export async function revealPath(path: string): Promise<void> {
   if (!(await openFoldersAbove(path, root))) return
   select(path, root)
   requestScroll(path, 'row', root)
+}
+
+/**
+ * What the active tab asks of the tree when `workspace.autoReveal` is on: the file's row is selected
+ * (in place of any selection), in view, with the folders above it open and every other folder as it
+ * was. It does nothing, and says nothing, for a file with no row, and waits out a rename or a drag.
+ * It never shows the sidebar or takes the keyboard. A newer call ends an older one that is still
+ * opening folders.
+ */
+export async function autoRevealPath(path: string | null): Promise<void> {
+  const ticket = ++autoRevealCount
+  if (path === null || !settings.workspace.autoReveal) return
+  const root = rootOf(path)
+  if (root === undefined || isHiddenByName(path, root) || treeBusy()) return
+  if (!(await openFoldersAbove(path, root))) return
+  if (ticket !== autoRevealCount || treeBusy()) return
+  select(path, root)
+  requestScroll(path, 'row', root)
+}
+
+function treeBusy(): boolean {
+  return naming.value !== null || treeDragging.value
 }
 
 /** Opens the root and every folder between it and `path`; false when the path is not below it. */
@@ -811,6 +857,9 @@ export function resetTree(): void {
   select(null)
   naming.value = null
   scrollRequest.value = null
+  unheard = null
+  treeDragging.value = false
+  autoRevealCount++
   focusRequest.value = null
   opening = Promise.resolve()
   for (const listener of resetListeners) listener()

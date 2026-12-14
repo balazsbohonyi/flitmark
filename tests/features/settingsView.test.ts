@@ -1505,11 +1505,22 @@ describe('ISC-653: the Git rows on Files and workspace', () => {
     await mountScreen('files')
     const keys = rowKeys()
     expect(keys.slice(-2)).toEqual(['git.enabled', 'git.path'])
-    expect(keys.indexOf('git.enabled')).toBe(keys.indexOf('workspace.hiddenNames') + 1)
+    // The auto-reveal switch (ISC-1311) sits between the hidden names and the Git group.
+    expect(keys.indexOf('workspace.autoReveal')).toBe(keys.indexOf('workspace.hiddenNames') + 1)
+    expect(keys.indexOf('git.enabled')).toBe(keys.indexOf('workspace.autoReveal') + 1)
     const heading = document.querySelector('[data-sub-group-heading]')
     expect(heading?.textContent.trim()).toBe('Git')
     expect(switchOf('git.enabled').getAttribute('aria-checked')).toBe('true')
     expect(inputOf('git.path').value).toBe('')
+  })
+
+  it('ISC-1311: the auto-reveal row is a switch, on by default, that writes its key and tells the host nothing', async () => {
+    await mountScreen('files')
+    expect(switchOf('workspace.autoReveal').getAttribute('aria-checked')).toBe('true')
+    expect(document.body.textContent).toContain('Reveal the active file in the sidebar')
+    await click(switchOf('workspace.autoReveal'))
+    expect(fileObject()).toEqual({ workspace: { autoReveal: false } })
+    expect(settings.workspace.autoReveal).toBe(false)
   })
 
   it('turning git off writes the key and tells the host', async () => {

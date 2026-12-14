@@ -191,6 +191,8 @@ export interface Settings {
     excludedFolders: readonly string[]
     /** The file and folder names the tree does not show, whatever the case. Only the tree reads it. */
     hiddenNames: readonly string[]
+    /** Whether the tree selects the file of the active tab and opens the folders above it. */
+    autoReveal: boolean
   }
   git: {
     /** Whether the tree reads git for the colors of changed, new and ignored files. */
@@ -251,7 +253,11 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   images: { pasteFolder: 'assets' },
   links: { onRename: 'never' },
   recent: { files: 10, folders: 5 },
-  workspace: { excludedFolders: BUILT_IN_EXCLUDED_FOLDERS, hiddenNames: BUILT_IN_HIDDEN_NAMES },
+  workspace: {
+    excludedFolders: BUILT_IN_EXCLUDED_FOLDERS,
+    hiddenNames: BUILT_IN_HIDDEN_NAMES,
+    autoReveal: true,
+  },
   git: { enabled: true, path: '' },
   themes: { hideContrastWarnings: true, colorFormat: 'hex' },
   ui: { fontFamily: '', fontSize: 13, zoom: 100 },
@@ -273,6 +279,7 @@ export function cloneSettings(from: Readonly<Settings>): Settings {
     workspace: {
       excludedFolders: [...from.workspace.excludedFolders],
       hiddenNames: [...from.workspace.hiddenNames],
+      autoReveal: from.workspace.autoReveal,
     },
     git: { ...from.git },
     themes: { ...from.themes },

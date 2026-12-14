@@ -126,6 +126,7 @@ function assignSettings(next: typeof settings): void {
   Object.assign(settings.ui, next.ui)
   settings.workspace.excludedFolders = next.workspace.excludedFolders
   settings.workspace.hiddenNames = next.workspace.hiddenNames
+  settings.workspace.autoReveal = next.workspace.autoReveal
   settings.devtools = next.devtools
 }
 

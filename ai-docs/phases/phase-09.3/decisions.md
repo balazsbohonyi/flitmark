@@ -159,16 +159,22 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
-### D54: Auto-reveal of the active tab (T38, planned)
+### D54: Auto-reveal of the active tab (T38)
 
-Decided with the owner in an interview before any code.
+Decided with the owner in an interview before any code; built and closed after.
 
 - **Model.** VS Code's `explorer.autoReveal` is on by default (`true`; `false` and `focusNoScroll` also exist). Ours is a switch, `workspace.autoReveal`, default on. A no-scroll value is left out until someone asks for it.
 - **Triggers.** Every change of the active file in the focused pane, a restored session included, so the tree is already on the file when the sidebar is opened.
 - **Quiet.** It never shows or switches the sidebar and never takes keyboard focus. It says nothing for a file with no row (outside the folders, hidden by name, untitled): a tab click did not ask for a reveal, unlike the menu item, which keeps its warning.
 - **Tree state.** It opens only the folders above the file, replaces the tree selection and skips during a rename or a drag. It does not collapse other folders (VS Code has a separate setting for that).
 - **Not verified.** What VS Code does when its Explorer is hidden was not checked in its source; the choice above is ours.
-- **Open risk.** The scroll request needs the tree on the page, so with the sidebar on Outline or Search the request has to wait for Folders (ISC-1314). To check first when building.
+- **The scroll request (built).** It was heard only by a drawn tree, and the sidebar draws none while hidden or on Outline or Search, so the store keeps the last request made then and the tree meets it as it is drawn. The older callers, which wait a tick after showing the sidebar, are unchanged.
+- **Race (built).** Each reveal takes a ticket and a later one ends an earlier one still listing folders, so two quick switches end on the second file. A rename box or drag that begins during the listing also ends it.
+- **Turning the setting on (built).** It reveals nothing until the next change of tab; the watcher reads the setting when it runs and does not watch it.
+- **Where it lives (built).** `workbench/autoReveal.ts` is the watcher, started in `App.vue` after the session is restored; `autoRevealPath` is in `features/tree/store.ts` beside `revealPath`. It is not `revealPath`, which the menu items use and which shows the sidebar and warns.
+- **A choice in the tree ends a pending reveal (built).** The ticket is also bumped by `select`, so a row the user chooses, or a menu Reveal, while an auto-reveal is still listing folders is not overwritten when the listing ends. Found by the advisor review.
+- **Startup (built).** The watcher runs once at start, after the session is restored, and lists the folders above the active file. It is on the startup path, which the phase's "Settings is not on the startup path" note does not cover: rerun `pnpm perf` startup at phase end (ISC-4).
+- **Break tests (built).** Fifteen mutations each failed a test and were put back: the setting ignored, the rename and drag guards, the ticket, the kept scroll, the selection added to and not replaced, the roots not watched, hidden files revealed, the sidebar shown, the default off, the tree not meeting the missed scroll, not saying it is drawn or gone, a drag not reported or its end not reported, and a user choice not ending a pending reveal. The first quick-switch test did not catch the ticket taken out, since the folders were already listed; a switch to a file with unlisted folders does. The first tests drove the store only, so the three `FileTree.vue` hooks passed when removed; `autoRevealTree.test.ts` mounts the tree and catches them.
 
 ### D53: Choices the plan left open (T36 and T37)
 
