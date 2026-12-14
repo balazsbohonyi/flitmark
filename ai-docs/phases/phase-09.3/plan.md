@@ -189,6 +189,28 @@ The owner asked for the equivalent of Reveal in Sidebar on every tab selection, 
 - **Watch (settled).** `requestScroll` was heard only by a tree that was drawn, and the sidebar draws no tree while it is hidden or on Outline or Search. The tree now tells the store when it is drawn (`setTreeDrawn`), the store keeps the last request made while it was not (`takeUnheardScroll`) and the tree meets it as it is drawn. A restored session is met by watching the open folders as well as the active file (ISC-1313).
 - **Tests.** `tests/features/autoReveal.test.ts` for the nine claims, `tests/lib/settingsFile.test.ts` and `tests/features/settingsRows.test.ts` for the key and row, `tests/workbench/tabMenu.test.ts` for the menu item unchanged; each claim gets a break test. Real browser on the mock host: switch tabs between files in nested folders, with the sidebar on Folders, on Outline and hidden.
 
+## P9.3-T39: Toggle command for the auto-reveal
+
+The owner found no toggle command for `workspace.autoReveal` after T38. **T39.** Closes ISC-1320.
+
+- **Command.** `view.toggleAutoReveal`, "Toggle Reveal Active File in Sidebar" (the words of the setting's label, in its order, so the palette search finds it by either), View group, no key, state is `workspace.autoReveal`. Built like Toggle Center Diagrams: `ToggleKey` in `src/features/settings/quick.ts` gains the key, so the flip goes through the Settings screen's own path.
+- **Not in the app menu**, by the owner's word.
+- **Tests.** `tests/workbench/settingToggles.test.ts` for the claim; the pinned counts in `defaultCommands.test.ts` and `keyboardGroups.test.ts` move by one.
+
+## P9.3-T40 and T41: The Pierre file icons, and file icons in tabs
+
+The owner asked for the file icons of T3 Code in the sidebar and for the same icon before the name on a tab, switchable, on by default. Settled with the owner in a grill before any code; the choices are in `ISA.md` (2026-12-15, T40) and D55.
+
+**T40, Pierre icons.** Closes ISC-1321 to ISC-1324; refines ISC-576 and ISC-577.
+
+- **Sprite.** `scripts/build-file-icons.mjs` takes the unpacked `@pierre/trees` package (not a dependency) and packs the symbols `fileIcons.ts` lists, with the T3 Code drawings of `scripts/file-icons-extra.svg` for the types Pierre lacks. Every symbol paints with `currentColor`.
+- **Map.** `fileIcons.ts` starts from the Pierre and T3 Code name and extension tables; ids are Pierre tokens. Tables are `Map`s, so `a.constructor` is not an icon.
+- **Colors.** `fileIconHue(id)` and `styles/fileIcons.css`: 13 hues, each a `light-dark()` token, read from the `color-scheme` of the theme. Monochrome keeps its grayscale filter.
+- **Folders.** The tree shows a folder as its chevron alone, as T3 Code does; a file's icon sits in the chevron's 16 px column. `FolderIcon.vue` (Pierre's `folder`, in the text color) is for Ctrl+P only.
+- **Licences.** `public/file-icons-LICENSE.txt` names Pierre (Apache-2.0 package, MIT artwork), T3 Code (MIT), Lucide (ISC) and Simple Icons (CC0).
+
+**T41, Tab icons.** Closes ISC-1325 to ISC-1328. `ui.tabFileIcons` (switch, on, Appearance, Interface, after Zoom, "Show file icons in tabs"). `TabStripItem.vue` draws a `FileIcon` before the label for a markdown, text or image tab and none for Settings or the Theme preview; the pin, dot, link icon and close button are untouched.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

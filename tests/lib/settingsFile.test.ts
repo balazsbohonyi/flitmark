@@ -419,6 +419,18 @@ describe('the value rules', () => {
     expect(settingsAfter(DEFAULT_SETTINGS, parsed).workspace.autoReveal).toBe(false)
   })
 
+  it('ISC-1325: ui.tabFileIcons is a boolean that defaults to true, and a file that leaves it out reads true', () => {
+    expect(DEFAULT_SETTINGS.ui.tabFileIcons).toBe(true)
+    expect(SETTING_DEFS['ui.tabFileIcons'].default).toBe(true)
+    expect(SETTING_DEFS['ui.tabFileIcons'].check(false).ok).toBe(true)
+    expect(SETTING_DEFS['ui.tabFileIcons'].check('yes').ok).toBe(false)
+    const off = cloneSettings(DEFAULT_SETTINGS)
+    off.ui.tabFileIcons = false
+    expect(settingsAfter(off, parseSettingsText('{}')).ui.tabFileIcons).toBe(true)
+    const parsed = parseSettingsText('{ "ui": { "tabFileIcons": false } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.tabFileIcons).toBe(false)
+  })
+
   it('ISC-645: takes a list of names, drops blanks and repeats whatever the case, refuses the rest', () => {
     expect(
       SETTING_DEFS['workspace.hiddenNames'].check([

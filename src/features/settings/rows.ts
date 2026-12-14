@@ -118,6 +118,14 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     control: { kind: 'number' },
   },
   {
+    key: 'ui.tabFileIcons',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Show file icons in tabs',
+    description: 'Show the icon of the file type before the name on the tab of a file.',
+    control: { kind: 'switch' },
+  },
+  {
     key: 'fonts.preset',
     category: 'appearance',
     group: 'Fonts',

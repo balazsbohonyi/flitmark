@@ -213,6 +213,8 @@ export interface Settings {
     fontSize: number
     /** The zoom of the whole window, in percent (`lib/zoom.ts`). */
     zoom: number
+    /** The tab of a file shows the icon of its file type before its name. */
+    tabFileIcons: boolean
   }
   devtools: boolean
 }
@@ -260,7 +262,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   },
   git: { enabled: true, path: '' },
   themes: { hideContrastWarnings: true, colorFormat: 'hex' },
-  ui: { fontFamily: '', fontSize: 13, zoom: 100 },
+  ui: { fontFamily: '', fontSize: 13, zoom: 100, tabFileIcons: true },
   devtools: false,
 }
 

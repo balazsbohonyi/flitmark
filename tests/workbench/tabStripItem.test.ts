@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, type App } from 'vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { fileIconFor } from '@/features/tree/fileIcons'
+import { resetSettings, settings } from '@/lib/settings'
 import TabStripItem from '@/workbench/TabStripItem.vue'
 import type { TabInfo } from '@/workbench/tabs'
 
@@ -30,6 +32,7 @@ afterEach(() => {
   mounted?.app.unmount()
   mounted?.root.remove()
   mounted = undefined
+  resetSettings()
 })
 
 const tab = (dirty: boolean): TabInfo => ({ id: 't', kind: 'markdown', title: 'a.md', dirty })
@@ -218,5 +221,87 @@ describe('the pin of a pinned tab (ISC-571)', () => {
     expect(presses).toEqual([])
     item.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }))
     expect(presses).toEqual(['press'])
+  })
+})
+
+describe('the file icon in a tab (ISC-1326, ISC-1327, ISC-1328)', () => {
+  const file = (title: string, kind: TabInfo['kind'] = 'markdown'): TabInfo => ({
+    id: title,
+    kind,
+    title,
+    dirty: false,
+  })
+  const iconOf = (item: Element): Element | null => item.querySelector('[data-file-icon]')
+
+  it('shows the icon of the file name before the name, the one the sidebar row of that name has', () => {
+    for (const [title, kind] of [
+      ['notes.md', 'markdown'],
+      ['main.ts', 'text'],
+      ['logo.png', 'image'],
+      ['Cargo.toml', 'text'],
+    ] as const) {
+      const item = mount(file(title, kind))
+      const icon = iconOf(item)
+      expect(icon?.getAttribute('data-file-icon'), title).toBe(fileIconFor(title))
+      const label = item.querySelector('[data-tab-label]')
+      expect(icon !== null && label !== null).toBe(true)
+      // The icon comes first in the tab, then the label.
+      expect(
+        icon !== null &&
+          label !== null &&
+          Boolean(icon.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true)
+      mounted?.app.unmount()
+      mounted?.root.remove()
+    }
+  })
+
+  it('is on by default', () => {
+    expect(settings.ui.tabFileIcons).toBe(true)
+    expect(iconOf(mount(file('a.md')))).not.toBeNull()
+  })
+
+  it('shows none on the Settings screen and the Theme preview, with the setting on', () => {
+    for (const [title, kind] of [
+      ['Settings', 'settings'],
+      ['Theme preview', 'themePreview'],
+    ] as const) {
+      expect(iconOf(mount(file(title, kind))), title).toBeNull()
+      mounted?.app.unmount()
+      mounted?.root.remove()
+    }
+  })
+
+  it('shows none in any tab with the setting off', () => {
+    settings.ui.tabFileIcons = false
+    for (const [title, kind] of [
+      ['notes.md', 'markdown'],
+      ['main.ts', 'text'],
+      ['logo.png', 'image'],
+    ] as const) {
+      expect(iconOf(mount(file(title, kind))), title).toBeNull()
+      mounted?.app.unmount()
+      mounted?.root.remove()
+    }
+  })
+
+  it('leaves the dot, the pin, the link icon and the close button where they were', () => {
+    const parts = (item: Element): string[] =>
+      [...item.children]
+        .filter((child) => !child.hasAttribute('data-file-icon'))
+        .map((child) => `${child.tagName}:${[...child.attributes].map((a) => a.name).join(',')}`)
+    for (const extra of [{}, { dirty: true }, { pinned: true }, { linked: true }]) {
+      const tabInfo: TabInfo = { ...file('notes.md'), ...extra }
+      settings.ui.tabFileIcons = false
+      const without = parts(mount(tabInfo))
+      mounted?.app.unmount()
+      mounted?.root.remove()
+      settings.ui.tabFileIcons = true
+      const item = mount(tabInfo)
+      expect(parts(item), JSON.stringify(extra)).toEqual(without)
+      expect(iconOf(item)).not.toBeNull()
+      mounted?.app.unmount()
+      mounted?.root.remove()
+    }
   })
 })

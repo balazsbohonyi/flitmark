@@ -1264,6 +1264,20 @@ describe('ISC-1202: the interface font and size rows', () => {
     await flush()
   }
 
+  it('ISC-1325: the tab icons row is a switch, on by default, under Interface after Zoom, that writes its key', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    expect(keys.indexOf('ui.tabFileIcons')).toBe(keys.indexOf('ui.zoom') + 1)
+    expect(keys.indexOf('ui.tabFileIcons')).toBeLessThan(keys.indexOf('fonts.preset'))
+    expect(switchOf('ui.tabFileIcons').getAttribute('aria-checked')).toBe('true')
+    expect(document.body.textContent).toContain('Show file icons in tabs')
+    await click(switchOf('ui.tabFileIcons'))
+    expect(fileObject()).toEqual({ ui: { tabFileIcons: false } })
+    expect(settings.ui.tabFileIcons).toBe(false)
+    await click(switchOf('ui.tabFileIcons'))
+    expect(fileObject()).toEqual({})
+  })
+
   it('puts the family, with the font combobox, and the size under Interface above Fonts', async () => {
     await mountScreen('appearance')
     const keys = rowKeys()

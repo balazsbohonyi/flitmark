@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen } from '@lucide/vue'
+import { ChevronDown, ChevronRight, FileText } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ContextMenu,
@@ -710,25 +710,24 @@ function rowHint(row: TreeRow): string | null {
               @dblclick="onRowDoubleClick($event, row)"
             >
               <template v-if="row.kind === 'root' || row.kind === 'folder'">
+                <!-- A folder has only its chevron, in the 16 px column where a file has its icon. -->
                 <component
                   :is="row.expanded ? ChevronDown : ChevronRight"
-                  class="size-3.5 shrink-0 text-muted-foreground"
-                  :stroke-width="1.5"
-                />
-                <component
-                  :is="row.expanded ? FolderOpen : Folder"
                   class="size-4 shrink-0 text-muted-foreground"
                   :stroke-width="1.5"
                 />
               </template>
               <template v-else-if="row.kind === 'file'">
-                <span class="size-3.5 shrink-0" />
                 <FileIcon :name="row.name" />
               </template>
               <template v-else-if="row.kind === 'new'">
-                <span class="size-3.5 shrink-0" />
-                <component
-                  :is="row.creates === 'folder' ? Folder : FileText"
+                <ChevronRight
+                  v-if="row.creates === 'folder'"
+                  class="size-4 shrink-0 text-muted-foreground"
+                  :stroke-width="1.5"
+                />
+                <FileText
+                  v-else
                   class="size-4 shrink-0 text-muted-foreground"
                   :stroke-width="1.5"
                 />

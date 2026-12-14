@@ -1,0 +1,63 @@
+/*
+ * The colors of the file-type icons (ISC-1321). The sprite paints every icon with `currentColor`, and
+ * an icon says which hue it is in (`data-file-hue`, from `fileIconHue` in features/tree/fileIcons.ts).
+ * Each hue has a light and a dark value, the ones T3 Code gives the Pierre icons, and `light-dark()`
+ * picks by the `color-scheme` that every theme sets on the root, so a theme needs nothing more. The
+ * Monochrome theme grays them with a filter (themes/monochrome.css). They live here and not in a
+ * theme file because they are the file type's colors and not the theme's: no theme changes them.
+ */
+:root {
+  --file-icon-gray: light-dark(#84848a, #adadb1);
+  --file-icon-blue: light-dark(#1a85d4, #69b1ff);
+  --file-icon-sky: light-dark(#1ca1c7, #68cdf2);
+  --file-icon-teal: light-dark(#17a5af, #64d1db);
+  --file-icon-green: light-dark(#199f43, #5ecc71);
+  --file-icon-yellow: light-dark(#d5a910, #ffd452);
+  --file-icon-orange: light-dark(#d47628, #ffa359);
+  --file-icon-red: light-dark(#d52c36, #ff6762);
+  --file-icon-pink: light-dark(#d32a61, #ff678d);
+  --file-icon-purple: light-dark(#693acf, #9d6afb);
+  --file-icon-magenta: light-dark(#a631be, #d568ea);
+  --file-icon-vermilion: light-dark(#d5512f, #ff8c5b);
+  --file-icon-brown: light-dark(#594c5b, #79697b);
+}
+
+[data-file-hue='gray'] {
+  color: var(--file-icon-gray);
+}
+[data-file-hue='blue'] {
+  color: var(--file-icon-blue);
+}
+[data-file-hue='sky'] {
+  color: var(--file-icon-sky);
+}
+[data-file-hue='teal'] {
+  color: var(--file-icon-teal);
+}
+[data-file-hue='green'] {
+  color: var(--file-icon-green);
+}
+[data-file-hue='yellow'] {
+  color: var(--file-icon-yellow);
+}
+[data-file-hue='orange'] {
+  color: var(--file-icon-orange);
+}
+[data-file-hue='red'] {
+  color: var(--file-icon-red);
+}
+[data-file-hue='pink'] {
+  color: var(--file-icon-pink);
+}
+[data-file-hue='purple'] {
+  color: var(--file-icon-purple);
+}
+[data-file-hue='magenta'] {
+  color: var(--file-icon-magenta);
+}
+[data-file-hue='vermilion'] {
+  color: var(--file-icon-vermilion);
+}
+[data-file-hue='brown'] {
+  color: var(--file-icon-brown);
+}

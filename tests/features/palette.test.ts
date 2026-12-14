@@ -997,6 +997,10 @@ describe('folders in Ctrl+P (ISC-914, ISC-918 to ISC-921)', () => {
     expect(rowElements().map(isFolder)).toEqual([true, false, false])
     expect(rowsText()).toEqual(['phases ai-docs', 'phases.md secret', 'plan.md ai-docs/phases'])
     expect(selectedText()).toBe('phases ai-docs')
+    // The folder icon is the folder symbol of the file icon sprite (ISC-1323).
+    expect(
+      document.querySelector('[data-palette-row] [data-folder-icon] use')?.getAttribute('href'),
+    ).toMatch(/^\/?file-icons\.svg#folder$/)
   })
 
   it('lists a folder named with a closing slash, then what is inside it, then files', async () => {

@@ -213,6 +213,7 @@ describe('file icons (ISC-801)', () => {
     expect(holding(/import FileIcon from/).sort()).toEqual([
       'features/palette/PaletteHost.vue',
       'features/tree/FileTree.vue',
+      'workbench/TabStripItem.vue',
     ])
   })
 })

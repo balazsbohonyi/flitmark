@@ -159,6 +159,19 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D55: The Pierre file icons and the tab icons (T40, T41)
+
+Decided with the owner in a grill before any code.
+
+- **Source.** T3 Code draws its file icons with `@pierre/trees` ("complete" set, Pierre VS Code Icons) and colors them by a table of light and dark values. We take the same drawings, once, into the committed sprite; the package is a tool for the script and not a dependency (it needs Preact at run time).
+- **No switch between sets.** Material is replaced. Git is the way back.
+- **Folders.** The first look at the package said it had no folder drawing; it has `folder` and `folder-open`. The owner's rule was to use them if they exist, so folder rows got them. After seeing them the owner took them out of the sidebar (the chevron alone, as in T3 Code) and kept the folder icon in Ctrl+P. The tree rows then lost the spacer before a file icon, so the icon sits in the chevron's column and names line up; the chevron is 16 px like the icons. `folder-open` is no longer in the sprite.
+- **Light and dark.** There is no per-theme flag to add: every theme sets `color-scheme` on the root, so `light-dark()` does it, and a custom theme gets the scheme of its base palette.
+- **Hues.** 13 named hues, from the colors T3 Code uses. T3 Code lists the git icon with the lighter orange first, where every other icon lists light then dark, so it looks swapped (not checked against its source); we use the vermilion pair of the other icons of that color.
+- **Types with no icon.** Audio, `.exe`, `.dll`, `.lock` and plain config files get the default icon. The video extensions are our own list (T3 Code takes its list from a shared module we do not have).
+- **Tab icons.** Only a tab of a file has one; icons stay in color on tabs that are not active; the key is `ui.tabFileIcons` because there is no `tabs.*` group.
+- **A slip.** Running `vitest` through `pnpm test:web -- <file>` runs the whole suite; use `npx vitest run <file>` for one.
+
 ### D54: Auto-reveal of the active tab (T38)
 
 Decided with the owner in an interview before any code; built and closed after.

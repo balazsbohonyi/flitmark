@@ -1,16 +1,24 @@
 // @vitest-environment jsdom
 /**
- * File-type icons in the sidebar (ISC-576, ISC-577): the name-to-icon map, the local sprite it
- * points into, and the rows that carry the icon. The look on screen is checked in a browser.
+ * File-type icons in the sidebar (ISC-576, ISC-577, ISC-1321, ISC-1323, ISC-1324): the name-to-icon map,
+ * the local sprite it points into, its hues, and the rows that carry the icon. The look on screen is
+ * checked in a browser.
  */
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick, type App } from 'vue'
 import { tooltipApp } from '../helpers/tooltips'
 import { resetDocuments } from '@/documents/store'
-import { allFileIconIds, DEFAULT_FILE_ICON, fileIconFor } from '@/features/tree/fileIcons'
+import {
+  allFileIconIds,
+  DEFAULT_FILE_ICON,
+  FILE_ICON_HUES,
+  fileIconFor,
+  fileIconHue,
+  FOLDER_ICON,
+} from '@/features/tree/fileIcons'
 import FileTree from '@/features/tree/FileTree.vue'
-import { resetTree, restoreWorkspace } from '@/features/tree/store'
+import { resetTree, restoreWorkspace, toggleFolder } from '@/features/tree/store'
 import { setHost } from '@/platform'
 import { createMockHost } from '@/platform/mock'
 import { resetSidebar } from '@/workbench/sidebar'
@@ -20,10 +28,10 @@ describe('the icon a file name gets (ISC-576)', () => {
   it('maps common extensions to their icon', () => {
     const cases: [string, string][] = [
       ['notes.md', 'markdown'],
-      ['a.txt', 'document'],
+      ['a.txt', 'text'],
       ['data.json', 'json'],
-      ['ci.yml', 'yaml'],
-      ['ci.yaml', 'yaml'],
+      ['ci.yml', 'yml'],
+      ['ci.yaml', 'yml'],
       ['Cargo.toml', 'rust'],
       ['main.rs', 'rust'],
       ['app.ts', 'typescript'],
@@ -31,7 +39,7 @@ describe('the icon a file name gets (ISC-576)', () => {
       ['App.vue', 'vue'],
       ['index.html', 'html'],
       ['site.css', 'css'],
-      ['run.sh', 'console'],
+      ['run.sh', 'bash'],
       ['logo.png', 'image'],
       ['photo.JPG', 'image'],
       ['logo.svg', 'svg'],
@@ -45,37 +53,38 @@ describe('the icon a file name gets (ISC-576)', () => {
   it('is case-insensitive', () => {
     expect(fileIconFor('README.MD')).toBe(fileIconFor('readme.md'))
     expect(fileIconFor('Notes.MD')).toBe('markdown')
-    expect(fileIconFor('PACKAGE.JSON')).toBe('nodejs')
+    expect(fileIconFor('PACKAGE.JSON')).toBe('npm')
     expect(fileIconFor('DOCKERFILE')).toBe('docker')
   })
 
   it('reads the longest known extension of a double extension', () => {
-    expect(fileIconFor('types.d.ts')).toBe('typescript-def')
-    expect(fileIconFor('a.test.d.ts')).toBe('typescript-def')
-    expect(fileIconFor('a.test.ts')).toBe('typescript')
+    expect(fileIconFor('types.d.ts')).toBe('typescript')
+    expect(fileIconFor('a.test.d.ts')).toBe('typescript')
+    expect(fileIconFor('a.test.ts')).toBe('typescript-test')
     expect(fileIconFor('bundle.tar.gz')).toBe('zip')
     expect(fileIconFor('x.config.json')).toBe('json')
     expect(fileIconFor('a.b.c.md')).toBe('markdown')
   })
 
   it('lets a file name beat its extension', () => {
-    expect(fileIconFor('package.json')).toBe('nodejs')
-    expect(fileIconFor('tsconfig.json')).toBe('tsconfig')
+    expect(fileIconFor('package.json')).toBe('npm')
+    expect(fileIconFor('tsconfig.json')).toBe('typescript')
     expect(fileIconFor('pnpm-lock.yaml')).toBe('pnpm')
     expect(fileIconFor('vite.config.ts')).toBe('vite')
-    expect(fileIconFor('readme.md')).toBe('readme')
+    expect(fileIconFor('AGENTS.md')).toBe('agents')
+    expect(fileIconFor('CLAUDE.md')).toBe('claude')
     expect(fileIconFor('Cargo.lock')).toBe('rust')
     expect(fileIconFor('.gitignore')).toBe('git')
-    expect(fileIconFor('LICENSE')).toBe('license')
+    expect(fileIconFor('LICENSE')).toBe('text')
     // The same extension without the special name keeps the type icon.
     expect(fileIconFor('other.json')).toBe('json')
     expect(fileIconFor('notes.md')).toBe('markdown')
   })
 
   it('treats a leading dot as part of the name, and knows the .env family', () => {
-    expect(fileIconFor('.env')).toBe('tune')
-    expect(fileIconFor('.env.local')).toBe('tune')
-    expect(fileIconFor('.env.production')).toBe('tune')
+    expect(fileIconFor('.env')).toBe('text')
+    expect(fileIconFor('.env.local')).toBe('text')
+    expect(fileIconFor('.env.production')).toBe('text')
     expect(fileIconFor('.hidden')).toBe(DEFAULT_FILE_ICON)
     expect(fileIconFor('.hidden.json')).toBe('json')
   })
@@ -84,6 +93,29 @@ describe('the icon a file name gets (ISC-576)', () => {
     for (const name of ['unknown.xyz', 'README', 'noextension', 'a.', '.', '', 'archive.']) {
       expect([name, fileIconFor(name)]).toEqual([name, DEFAULT_FILE_ICON])
     }
+  })
+
+  it('knows no name that only the prototype of an object knows', () => {
+    for (const name of ['a.constructor', 'a.toString', 'constructor', 'a.__proto__', '__proto__']) {
+      expect([name, fileIconFor(name)]).toEqual([name, DEFAULT_FILE_ICON])
+    }
+  })
+
+  it('draws the types that have no Pierre icon with the drawings of T3 Code', () => {
+    const cases: [string, string][] = [
+      ['paper.pdf', 'pdf'],
+      ['letter.docx', 'word'],
+      ['sheet.xlsx', 'spreadsheet'],
+      ['data.csv', 'spreadsheet'],
+      ['deck.pptx', 'slides'],
+      ['clip.mp4', 'video'],
+      ['fix.patch', 'diff'],
+      ['feed.xml', 'xml'],
+      ['Cargo.toml', 'rust'],
+      ['rules.toml', 'toml'],
+      ['run.ps1', 'powershell'],
+    ]
+    for (const [name, icon] of cases) expect([name, fileIconFor(name)]).toEqual([name, icon])
   })
 
   it('returns only ids the map lists', () => {
@@ -100,6 +132,22 @@ describe('the icon a file name gets (ISC-576)', () => {
       expect(ids.has(fileIconFor(name))).toBe(true)
     }
     expect(ids.has(DEFAULT_FILE_ICON)).toBe(true)
+    expect(ids.has(FOLDER_ICON)).toBe(true)
+  })
+})
+
+describe('the hue of an icon (ISC-1321)', () => {
+  it('gives a type the color of its language, and a type with none gray', () => {
+    expect(fileIconHue('typescript')).toBe('blue')
+    expect(fileIconHue('markdown')).toBe('green')
+    expect(fileIconHue('json')).toBe('orange')
+    expect(fileIconHue('javascript')).toBe('yellow')
+    expect(fileIconHue(DEFAULT_FILE_ICON)).toBe('gray')
+    expect(fileIconHue('no-such-icon')).toBe('gray')
+  })
+
+  it('only uses hues the list names', () => {
+    for (const id of allFileIconIds()) expect(FILE_ICON_HUES).toContain(fileIconHue(id))
   })
 })
 
@@ -114,6 +162,20 @@ describe('the sprite the icons come from (ISC-577)', () => {
 
   it('gives each symbol a viewBox, so it scales to the 16 px slot', () => {
     expect(sprite.match(/<symbol id="[^"]+" viewBox="[-\d. ]+">/g)?.length).toBe(symbolIds.length)
+  })
+
+  it('paints with currentColor only, so the hue comes from the stylesheet (ISC-1321)', () => {
+    const paints = [...sprite.matchAll(/\b(fill|stroke|stop-color)="([^"]*)"/g)].map(
+      (match) => match[2] ?? '',
+    )
+    expect(paints.length).toBeGreaterThan(0)
+    const odd = paints.filter(
+      (paint) =>
+        !['currentColor', 'currentcolor', 'none'].includes(paint) && !paint.startsWith('url(#'),
+    )
+    expect(odd).toEqual([])
+    expect(sprite).not.toMatch(/#[0-9a-f]{3,8}\b(?![^<]*>[^<]*<\/)/i)
+    expect(sprite).not.toMatch(/\bstyle="/)
   })
 
   it('paints no background box: no symbol has an unfilled path that covers its view box (ISC-662)', () => {
@@ -152,8 +214,18 @@ describe('the sprite the icons come from (ISC-577)', () => {
 
   it('ships the licence of the icons beside the sprite', () => {
     const licence = readFileSync('public/file-icons-LICENSE.txt', 'utf8')
-    expect(licence).toContain('The MIT License')
-    expect(licence).toContain('Material Extensions')
+    for (const word of [
+      'Apache License, Version 2.0',
+      'Pierre',
+      'MIT License',
+      'T3 Code',
+      'ISC License',
+      'Lucide',
+      'CC0',
+      'Simple Icons',
+    ]) {
+      expect(licence).toContain(word)
+    }
   })
 })
 
@@ -221,10 +293,36 @@ describe('a file row in the tree (ISC-576)', () => {
     expect(use?.getAttribute('href')).toMatch(/^\/?file-icons\.svg#markdown$/)
   })
 
-  it('has no icon on a folder row, which keeps its own', () => {
-    const folder = document.body.querySelector('[data-row-path="/work/sub"]')
-    expect(folder).not.toBeNull()
-    expect(folder?.querySelector('[data-file-icon]')).toBeNull()
-    expect(folder?.querySelector('svg')).not.toBeNull()
+  it('gives the icon the hue of its type', () => {
+    const hue = (name: string): string | null | undefined =>
+      document.body
+        .querySelector(`[data-row-path="/work/${name}"] [data-file-icon]`)
+        ?.getAttribute('data-file-hue')
+    expect(hue('a.md')).toBe('green')
+    expect(hue('lib.rs')).toBe('orange')
+    expect(hue('mystery.xyz')).toBe('gray')
+  })
+
+  it('has only the chevron on a folder row, closed or open: no file icon and no folder icon (ISC-1323)', async () => {
+    const folder = (): Element | null => document.body.querySelector('[data-row-path="/work/sub"]')
+    expect(folder()).not.toBeNull()
+    for (const open of [false, true]) {
+      if (open) {
+        await toggleFolder('/work/sub', '/work')
+        await flush()
+      }
+      expect(folder()?.querySelector('[data-file-icon]')).toBeNull()
+      expect(folder()?.querySelector('[data-folder-icon]')).toBeNull()
+      expect(folder()?.querySelectorAll('svg')).toHaveLength(1)
+      expect(folder()?.querySelector('svg')?.getAttribute('class')).toMatch(/lucide-chevron-/)
+    }
+  })
+
+  it('puts the icon of a file in the column of the chevron, so a file name and a folder name line up', () => {
+    const lead = (path: string): Element | null | undefined =>
+      document.body.querySelector(`[data-row-path="${path}"]`)?.firstElementChild
+    expect(lead('/work/a.md')?.getAttribute('data-file-icon')).toBe('markdown')
+    expect(lead('/work/sub')?.getAttribute('class')).toContain('size-4')
+    expect(lead('/work/a.md')?.getAttribute('class')).toContain('size-4')
   })
 })

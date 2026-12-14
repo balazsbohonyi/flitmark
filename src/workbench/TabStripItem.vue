@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Link, Pin, PinOff, Unlink, X } from '@lucide/vue'
+import { computed } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import { SLOW_HINT_DELAY } from '@/components/hintDelay'
+import FileIcon from '@/features/tree/FileIcon.vue'
+import { settings } from '@/lib/settings'
 import { LINK_HINT } from './tabLinks'
 import type { TabInfo } from './tabs'
 
@@ -27,6 +30,16 @@ const emit = defineEmits<{
   /** A double-click on the tab, not on one of its buttons. */
   maximize: []
 }>()
+
+/**
+ * The icon of the file type before the name (`ui.tabFileIcons`, ISC-1326). Only the tab of a file has
+ * one: the Settings screen and the Theme preview are not files (ISC-1327).
+ */
+const showFileIcon = computed(
+  () =>
+    settings.ui.tabFileIcons &&
+    (tab.kind === 'markdown' || tab.kind === 'text' || tab.kind === 'image'),
+)
 
 /** The buttons in a tab (close, pin, unlink) are clicked twice in a row by a fast hand and do nothing here. */
 function onDoubleClick(event: MouseEvent): void {
@@ -69,6 +82,10 @@ function onPointerDown(event: PointerEvent): void {
     @click="emit('select')"
     @dblclick="onDoubleClick"
   >
+    <FileIcon
+      v-if="showFileIcon"
+      :name="tab.title"
+    />
     <!-- The hint is on the label, not on the tab, so the tab's context menu never meets it (ISC-223). -->
     <HoverHint
       :text="tab.title"

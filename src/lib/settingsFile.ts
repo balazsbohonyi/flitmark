@@ -66,6 +66,7 @@ export interface SettingValueMap {
   'ui.fontFamily': string
   'ui.fontSize': number
   'ui.zoom': number
+  'ui.tabFileIcons': boolean
   devtools: boolean
 }
 
@@ -633,6 +634,13 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     path: ['ui', 'zoom'],
     default: DEFAULT_SETTINGS.ui.zoom,
     check: numberIn(ZOOM_MIN, ZOOM_MAX, true),
+    equals: same,
+  },
+  'ui.tabFileIcons': {
+    key: 'ui.tabFileIcons',
+    path: ['ui', 'tabFileIcons'],
+    default: DEFAULT_SETTINGS.ui.tabFileIcons,
+    check: isBoolean,
     equals: same,
   },
   devtools: {
