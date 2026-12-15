@@ -54,7 +54,7 @@ export async function typingLinkedPair(
 
   const pair = ctx.params.pair !== 0
   if (pair) {
-    const partner = links.openOtherView(tab)
+    const partner = links.openOtherView(tab, 'reading')
     if (partner === undefined) throw new Error('no partner tab was made')
     await waitUntil(
       () => {

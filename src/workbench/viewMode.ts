@@ -48,6 +48,49 @@ export function showTabView(tabId: string, view: TabView): void {
   setTabView(tabId, view)
 }
 
+/** True for a tab of a file above the size limit, which is drawn plain until it is asked to render. */
+function isLargeTab(tabId: string): boolean {
+  return documentOfTab(tabId)?.renderable === true
+}
+
+/**
+ * The view the switcher shows a tab in. A tab above the size limit is never in the view `source`:
+ * its source is the plain text it starts as, which is the view `live` that is not rendered, so that
+ * state counts as source here (ISC-1337). Every other tab is in the view it has.
+ */
+export function switcherView(tabId: string): TabView {
+  const view = tabView(tabId)
+  return view === 'live' && isLargeTab(tabId) && !isTabRendered(tabId) ? 'source' : view
+}
+
+/**
+ * Puts a tab in a view the way the switcher names it, with nothing remembered for Toggle Reading
+ * View. On a tab above the size limit source is the plain text, and live and reading are drawn
+ * rendered, which parses the whole text behind the progress bar (ISC-1337).
+ */
+export function applyView(tabId: string, view: TabView): void {
+  if (isLargeTab(tabId)) {
+    if (view === 'source') {
+      setTabRendered(tabId, false)
+      setTabView(tabId, 'live')
+      return
+    }
+    if (!isTabRendered(tabId)) setTabRendered(tabId, true)
+  }
+  setTabView(tabId, view)
+}
+
+/**
+ * A click on an icon of the switcher. The tab's current view does nothing. Reading goes through
+ * Toggle Reading View, so the tab remembers the view to go back to; live and source are set
+ * directly, from any view.
+ */
+export function pickView(tabId: string, view: TabView): void {
+  if (switcherView(tabId) === view) return
+  if (view === 'reading') toggleReading(tabId)
+  else applyView(tabId, view)
+}
+
 /**
  * What Toggle Raw Markdown does to a tab above the size limit: it turns the tab between rendered
  * and plain source, as before. From reading it goes to the plain source, and the next press renders

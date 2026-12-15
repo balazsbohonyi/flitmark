@@ -33,7 +33,7 @@ const offset = computed(() => (minimap > 0 ? right - SIZE / 2 : right + GAP))
 function press(event: MouseEvent): void {
   // Ctrl+click is the other action of the button: open the other view to the right, or show the
   // partner the tab has. It never switches this tab.
-  if (event.ctrlKey || event.metaKey) openLinkedView(tabId)
+  if (event.ctrlKey || event.metaKey) openLinkedView(tabId, reading.value ? 'live' : 'reading')
   else toggleReading(tabId)
 }
 </script>

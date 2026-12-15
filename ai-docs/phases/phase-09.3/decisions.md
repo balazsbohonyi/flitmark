@@ -170,6 +170,7 @@ Decided with the owner in a grill before any code.
 - **Large files.** Unrendered text above the size limit counts as source; live renders it as Ctrl+E does.
 - **Keys.** Ctrl+R and Ctrl+E unchanged; no new shortcut for live. Hints show the key that reaches each view from where the tab is, and none when no single key does (reading that came from source, to live).
 - **Shown on** Markdown tabs only, in every pane.
+- **Built (T44).** A large file is never in the view `source`: its source is live not rendered, as Toggle Raw Source leaves it, so `switcherView` reads that as source and `applyView` sets it (live renders it, source unrenders it), and Ctrl+E from a picked source renders, as before. Ctrl+click on the current view's icon opens nothing on an unlinked tab, so ISC-1334's probe row, which asked the source icon of an unrendered large tab to open a source tab, was changed to the icons that are not current (a refined: row in `ISA.md`). The new tab of a Ctrl+click is put in its view by `applyView`, which remembers nothing for Ctrl+R, as the old code did; only a click on the reading icon goes through Toggle Reading View. The interim view button (until T45) passes the other of live and reading.
 
 ### D56: The rule on the caret line, and the height of a changed row (T42, T43, planned)
 

@@ -4,6 +4,7 @@ import { watch } from 'vue'
 import { partnerOf, openOtherView } from './tabLinks'
 import type { PaneEditor } from './paneEditor'
 import type { TabId } from './splitTree'
+import type { TabView } from './tabs'
 
 /**
  * Linked tabs scrolling together (P9.2-T32). The line on top of one tab's page is put on top of its
@@ -167,12 +168,12 @@ export function alignPartnerOf(tabId: TabId): void {
 }
 
 /**
- * The other action of the view button: a linked tab shows its partner, and a tab without one opens
- * its other view to the right at the line it is on.
+ * The other action of the view switcher: a linked tab shows its partner, in the clicked view, and a
+ * tab without one opens that view to the right at the line it is on.
  */
-export function openLinkedView(tabId: TabId): void {
+export function openLinkedView(tabId: TabId, view: TabView): void {
   const had = partnerOf(tabId) !== undefined
-  openOtherView(tabId)
+  openOtherView(tabId, view)
   if (!had) alignPartnerOf(tabId)
 }
 

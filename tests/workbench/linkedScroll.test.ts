@@ -95,7 +95,7 @@ async function pair(
 ): Promise<[Rig, Rig]> {
   setHost(createMockHost({ files: { '/n/a.md': TEXT } }))
   const a = await openPath('/n/a.md')
-  const b = openOtherView(a)
+  const b = openOtherView(a, 'reading')
   if (b === undefined) throw new Error('not opened')
   const one = rig(a, first[0], first[1])
   const two = rig(b, second[0], second[1], whole)
@@ -341,7 +341,7 @@ describe('ISC-1131: a partner that is not shown catches up when it is', () => {
     await sleep(SHOWN)
     scrollTo(one, 24 * 70)
     await sleep(60)
-    const b = openOtherView(a)
+    const b = openOtherView(a, 'reading')
     if (b === undefined) throw new Error('not opened')
     alignPartnerOf(a)
 
@@ -429,7 +429,7 @@ describe('the first view opened to the right', () => {
     scrollTo(one, 20 * 70)
     await sleep(60)
     const { openLinkedView } = await import('@/workbench/linkedScroll')
-    openLinkedView(a)
+    openLinkedView(a, 'reading')
     const b = partnerOf(a)
     if (b === undefined) throw new Error('not opened')
     const two = rig(b, 30, 'reading')

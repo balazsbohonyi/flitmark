@@ -21,7 +21,7 @@ import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommand
 import PaneView from '@/workbench/PaneView.vue'
 import { isReading } from '@/editor/readingView'
 import { openOtherView, partnerOf } from '@/workbench/tabLinks'
-import { isRawTab, showTabView, toggleReading } from '@/workbench/viewMode'
+import { isRawTab, pickView, showTabView, switcherView, toggleReading } from '@/workbench/viewMode'
 import { allTabs, panesOf } from '@/workbench/splitTree'
 import {
   closeTabById,
@@ -353,7 +353,7 @@ describe('ISC-1119: the view button on a tab above the limit', () => {
 describe('ISC-1122: Ctrl+click on the view button of a tab above the limit', () => {
   it('renders the new tab behind the bar and shows it in reading; the first tab stays plain source', async () => {
     const tab = await openLarge()
-    const opened = openOtherView(tab)
+    const opened = openOtherView(tab, 'reading')
     if (opened === undefined) throw new Error('nothing opened')
     expect(partnerOf(tab)).toBe(opened)
     expect(tabView(opened)).toBe('reading')
@@ -362,6 +362,107 @@ describe('ISC-1122: Ctrl+click on the view button of a tab above the limit', () 
     expect(partial).toBe(0)
     expect(isTabRendered(tab)).toBe(false)
     expect(plain(viewOf(0))).toBe(true)
+  })
+})
+
+describe('ISC-1337: the switcher on a tab above the limit', () => {
+  it('counts the plain text as source and the rendered tab as live, and never sets the view source', async () => {
+    const tab = await openLarge()
+    expect(switcherView(tab)).toBe('source')
+    expect(tabView(tab)).toBe('live')
+
+    pickView(tab, 'live')
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('live')
+    await until(() => rendered(viewOf()))
+    expect(partial).toBe(0)
+
+    pickView(tab, 'source')
+    expect(isTabRendered(tab)).toBe(false)
+    expect(tabView(tab)).toBe('live')
+    expect(switcherView(tab)).toBe('source')
+    await until(() => plain(viewOf()))
+  })
+
+  it('does what Toggle Raw Source does: after a pick of source, Ctrl+E renders, and after live it unrenders', async () => {
+    const tab = await openLarge()
+    pickView(tab, 'live')
+    await until(() => rendered(viewOf()))
+    pickView(tab, 'source')
+    await until(() => plain(viewOf()))
+    await toggle()
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('live')
+    await until(() => rendered(viewOf()))
+    await toggle()
+    expect(switcherView(tab)).toBe('source')
+    await until(() => plain(viewOf()))
+  })
+
+  it('goes from reading to source as plain text and from reading to live as it is', async () => {
+    const tab = await openLarge()
+    pickView(tab, 'reading')
+    await until(() => rendered(viewOf()) && isReading(viewOf().state))
+    pickView(tab, 'live')
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('live')
+    await until(() => rendered(viewOf()) && !isReading(viewOf().state))
+
+    pickView(tab, 'reading')
+    await until(() => isReading(viewOf().state))
+    pickView(tab, 'source')
+    expect(isTabRendered(tab)).toBe(false)
+    expect(switcherView(tab)).toBe('source')
+    await until(() => plain(viewOf()))
+    expect(partial).toBe(0)
+  })
+})
+
+describe('ISC-1334: Ctrl+click on the icons of a tab above the limit', () => {
+  it('opens live rendered behind the bar from plain source, and leaves the first tab plain', async () => {
+    const tab = await openLarge()
+    const opened = openOtherView(tab, 'live')
+    if (opened === undefined) throw new Error('nothing opened')
+    expect(isTabRendered(opened)).toBe(true)
+    expect(switcherView(opened)).toBe('live')
+    expect(isTabRendered(tab)).toBe(false)
+    await until(() => rendered(viewOf(1)) && !isReading(viewOf(1).state))
+    expect(partial).toBe(0)
+    expect(plain(viewOf(0))).toBe(true)
+  })
+
+  it('opens source as plain text from a rendered tab, which stays rendered', async () => {
+    const tab = await openLarge()
+    pickView(tab, 'live')
+    await until(() => rendered(viewOf()))
+    const opened = openOtherView(tab, 'source')
+    if (opened === undefined) throw new Error('nothing opened')
+    expect(isTabRendered(opened)).toBe(false)
+    expect(switcherView(opened)).toBe('source')
+    expect(tabView(opened)).toBe('live')
+    expect(isTabRendered(tab)).toBe(true)
+    await until(() => plain(viewOf(1)))
+    expect(rendered(viewOf(0))).toBe(true)
+  })
+
+  it('opens nothing on the icon of the view the tab is in', async () => {
+    const tab = await openLarge()
+    expect(openOtherView(tab, 'source')).toBeUndefined()
+    expect(panesOf(workbenchLayout.value)).toHaveLength(1)
+  })
+
+  it('switches the partner of a tab: live from the plain partner renders it', async () => {
+    const tab = await openLarge()
+    const opened = openOtherView(tab, 'reading')
+    if (opened === undefined) throw new Error('nothing opened')
+    await until(() => isReading(viewOf(1).state))
+    selectTab(tab)
+    expect(openOtherView(tab, 'live')).toBe(opened)
+    expect(switcherView(opened)).toBe('live')
+    expect(isTabRendered(opened)).toBe(true)
+    expect(isTabRendered(tab)).toBe(false)
+    await until(() => rendered(viewOf(1)) && !isReading(viewOf(1).state))
+    expect(partial).toBe(0)
   })
 })
 
@@ -466,7 +567,7 @@ describe('ISC-884: a restart with a rendered tab above the limit', () => {
 describe('ISC-1133, ISC-1134: reading view of a tab above the limit, and a restart', () => {
   it('comes back in reading view, rendered to the end, and its link comes back too', async () => {
     const tab = await openLarge()
-    const opened = openOtherView(tab)
+    const opened = openOtherView(tab, 'reading')
     if (opened === undefined) throw new Error('nothing opened')
     await until(() => rendered(viewOf(1)) && isReading(viewOf(1).state))
     await flushSession()
