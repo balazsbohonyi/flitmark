@@ -159,6 +159,18 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D57: The Markdown view switcher (T44, T45, planned)
+
+Decided with the owner in a grill before any code.
+
+- **Three views in the UI.** Live, reading and source each get an icon (Pencil, Glasses, CodeXml), so raw source is no longer reachable only by Ctrl+E and the palette.
+- **Place.** By default in each pane's tab strip, before `+` and `∨` with a subtle separator: it never covers text, the minimap or sticky headings. The floating place of today stays as an option (`ui.markdownViewSwitcher`, "Markdown view switcher", Tab strip / Floating). Floating in the minimap's top area was not taken.
+- **Look.** Tab strip: all three icons always, no chrome, the size of `+`, the current in the primary color, hover changes only the icon color. Floating: the owner's hover-expand idea, a rounded filled pill with the current icon that grows to the left; showing all three there would cover more text. The 35 px circle goes.
+- **Ctrl+click.** Works for all three views. On a linked tab it switches the partner to the clicked view and focuses it, so links stay one to one; on the current view's icon it only shows the partner. A click on the current icon does nothing.
+- **Large files.** Unrendered text above the size limit counts as source; live renders it as Ctrl+E does.
+- **Keys.** Ctrl+R and Ctrl+E unchanged; no new shortcut for live. Hints show the key that reaches each view from where the tab is, and none when no single key does (reading that came from source, to live).
+- **Shown on** Markdown tabs only, in every pane.
+
 ### D56: The rule on the caret line, and the height of a changed row (T42, T43, planned)
 
 Decided with the owner in a grill before any code.

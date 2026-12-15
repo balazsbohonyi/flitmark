@@ -304,6 +304,8 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T41: File icons in tabs, with the setting ui.tabFileIcons on by default (after T40) — closes ISC-1325 to ISC-1328
 - [x] P9.3-T42: A horizontal rule shows its source alone, no line, while the caret is on it (owner request, after T41) — closes ISC-1329, ISC-1330, refines ISC-56
 - [x] P9.3-T43: A changed setting row is as tall as an unchanged one (owner request, after T42) — closes ISC-1331 to ISC-1333
+- [ ] P9.3-T44: Three-view model behind the view switcher: Ctrl+click opens live, reading or source to the side, and on a linked tab switches the partner's view (owner request, after T43) — closes ISC-1334 to ISC-1338, refines ISC-1122, ISC-1125
+- [ ] P9.3-T45: Markdown view switcher: three icons in the tab strip by default, or a floating pill that expands on hover, with the setting ui.markdownViewSwitcher (after T44) — closes ISC-1339 to ISC-1344, refines ISC-1117, ISC-1118, ISC-1144, ISC-1145
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

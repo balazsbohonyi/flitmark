@@ -230,6 +230,28 @@ Two owner findings, settled in a grill before any code.
 - **Other reset icons.** Measure `FontPresetList.vue` and `ThemeColors.vue` (both `icon-xs`) before and after in the browser; fix a shift there in the same task with its own test (ISC-1333).
 - **Tests.** jsdom has no layout, so the new `settingRowHeight.test.ts` pins the classes in the three layouts (margin on the button, the label line the same in both states), and `themeColors.test.ts` the theme color Reset. The height itself is read in `pnpm dev` with `getBoundingClientRect()` before and after (ISC-1332).
 
+## P9.3-T44 and T45: The Markdown view switcher
+
+The view button (`ViewToggle.vue`) toggles live and reading only; source is reached by Ctrl+E and the palette. Settled with the owner in a grill (D57).
+
+**T44, three-view model.** Closes ISC-1334 to ISC-1338; refines ISC-1122, ISC-1125.
+
+- **Current view.** A helper in `viewMode.ts` gives the switcher's view: `tabView`, except a renderable tab that is not rendered counts as `source` (ISC-1337). Its live icon renders the tab, the same path as `toggleRenderedTab`.
+- **Pick.** `pickView(tabId, view)`: the current view does nothing; reading goes through `toggleReading`, so Ctrl+R still knows the view to go back to; live or source from any view is set directly with `showTabView` (live on an unrendered large tab renders it first, source on one keeps it plain).
+- **Ctrl+click.** `otherView` goes; `openOtherView(tabId, view)` and `openLinkedView(tabId, view)` take the target. Unlinked: new pane to the right in that view, linked (as now). Linked: `showTabView` on the partner, then select and focus it (ISC-1335). On the current view: show the partner if any (ISC-1336).
+- **Keys unchanged.** `toggleReading`, `toggleRaw`, `toggleRenderedTab` keep their behaviour; `viewMode.test.ts` pins all four start states (ISC-1338).
+- **Tests.** `tabLinks.test.ts`, `largeRender.test.ts`, new `viewSwitcher.test.ts` for the helper and pick logic.
+
+**T45, the switcher.** Closes ISC-1339 to ISC-1344; refines ISC-1117, ISC-1118, ISC-1144, ISC-1145.
+
+- **Setting.** `ui.markdownViewSwitcher: 'tabStrip' | 'floating'`, default `tabStrip`, in `settingsFile.ts` and `features/settings/rows.ts`: group Interface, after Show file icons in tabs, label "Markdown view switcher", a ChoiceGroup with Tab strip / Floating.
+- **One component.** `ViewSwitcher.vue` replaces `ViewToggle.vue`, with a `variant` prop. Icons: Pencil (live), Glasses (reading), CodeXml (source), in that order.
+- **Tab strip.** `TabStrip.vue` draws it before `+` and `∨` for its pane's active tab when that tab is Markdown, then a subtle vertical separator (a border token). Buttons `size-6`, icons `size-4`, no background, border or hover background; the current one `text-primary` with `aria-pressed`, the others `text-tab-foreground` that brighten on hover. `EditorHost.vue` draws nothing in this mode.
+- **Floating.** `EditorHost.vue` keeps today's place (the offset over the minimap's left edge). A rounded control with the toggle-group radius, `bg-tabstrip`, a border, the current icon only; on hover or `focus-within` it shows the other two with separators, growing to the left (anchored right) in a short width/opacity transition, none under `prefers-reduced-motion`. Keyboard: Tab reaches it and focus expands it.
+- **Hints.** HoverHint per icon: line 1 the view name, or `Current view: <name>`; line 2 the key that reaches it in one press, read from the current bindings of `view.toggleReadingView` and `view.toggleRawSource`: reading Ctrl+R, source Ctrl+E, live Ctrl+R when reading came from live, Ctrl+E from source, none when reading came from source; line 3 `Ctrl+click to open to the right`. No `title` attribute (the scan test).
+- **Tests.** `viewSwitcher.test.ts` (both variants, the hint table, aria), `tabStrip.test.ts` (place, separator, none for other tabs and empty panes), `settingsView.test.ts`. The old `viewToggle.test.ts` is rewritten for the floating variant.
+- **Real browser.** `pnpm dev` on a port other than 1420: two panes, a light and a dark theme, both settings, hover, Ctrl+click (ISC-1343); then the owner's look in the real window (ISC-1344). Update the view-button paragraph of `architecture.md`.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
