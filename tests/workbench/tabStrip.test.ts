@@ -88,19 +88,19 @@ afterEach(() => {
 })
 
 describe('ISC-1340: the switcher is in the tab strip of a Markdown tab', () => {
-  it('has the pencil, the glasses and the code icon, in that order, before + and the tab list', async () => {
+  it('has the code, the pencil and the glasses icon, source first, before + and the tab list', async () => {
     await start()
-    expect(icons().map((icon) => icon.dataset.viewIcon)).toEqual(['live', 'reading', 'source'])
+    expect(icons().map((icon) => icon.dataset.viewIcon)).toEqual(['source', 'live', 'reading'])
     expect(icons().map((icon) => icon.querySelector('svg')?.getAttribute('class'))).toEqual([
+      expect.stringContaining('lucide-code-xml'),
       expect.stringContaining('lucide-pencil'),
       expect.stringContaining('lucide-glasses'),
-      expect.stringContaining('lucide-code-xml'),
     ])
     const actions = strip()?.querySelector('[data-tab-actions]') ?? null
     expect(actions?.contains(switcher())).toBe(true)
     const plus = strip()?.querySelector('[data-new-tab]') ?? null
     const list = strip()?.querySelector('[data-tab-list]') ?? null
-    const last = icons()[2] ?? null
+    const last = icons()[2] ?? null // reading, the last of the three
     expect(follows(last, plus)).toBe(true)
     expect(follows(plus, list)).toBe(true)
   })
@@ -139,23 +139,23 @@ describe('ISC-1340: the switcher is in the tab strip of a Markdown tab', () => {
         const color = names.includes('text-primary') ? 'primary' : 'muted'
         return `${icon.dataset.viewIcon}:${color}:${String(icon.getAttribute('aria-pressed'))}`
       })
-    expect(state()).toEqual(['live:primary:true', 'reading:muted:false', 'source:muted:false'])
+    expect(state()).toEqual(['source:muted:false', 'live:primary:true', 'reading:muted:false'])
 
     setTabView(a, 'reading')
     await settle()
-    expect(state()).toEqual(['live:muted:false', 'reading:primary:true', 'source:muted:false'])
+    expect(state()).toEqual(['source:muted:false', 'live:muted:false', 'reading:primary:true'])
 
     setTabView(a, 'source')
     await settle()
-    expect(state()).toEqual(['live:muted:false', 'reading:muted:false', 'source:primary:true'])
+    expect(state()).toEqual(['source:primary:true', 'live:muted:false', 'reading:muted:false'])
 
     // One text color on each: the current one carries no muted color, as two would be settled by
     // the order of the style sheet (the current icon was drawn muted by it in the real page).
-    const current = icons()[2]
+    const current = icons()[0]
     expect(current?.classList.contains('text-primary')).toBe(true)
     expect(current?.classList.contains('text-tab-foreground')).toBe(false)
     // The others change color on hover and in nothing else, and never carry the primary color.
-    const other = icons()[0]
+    const other = icons()[1]
     expect(other?.classList.contains('text-tab-foreground')).toBe(true)
     expect(other?.classList.contains('hover:text-foreground')).toBe(true)
     expect(other?.classList.contains('text-primary')).toBe(false)

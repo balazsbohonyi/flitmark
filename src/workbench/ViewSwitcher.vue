@@ -12,7 +12,7 @@ import type { TabView } from './tabs'
 import { pickView, SWITCHER_VIEWS, switcherView, viewIconHint, viewKeyFor } from './viewMode'
 
 /**
- * The three views of a Markdown tab as three icons: live (pencil), reading (glasses) and source
+ * The three views of a Markdown tab as three icons: source (code), live (pencil) and reading (glasses)
  * (code). A click puts this tab in the view; a Ctrl+click opens the view to the right, or puts the
  * linked partner in it (ISC-1334 to ISC-1336). Two places, by `variant`:
  *

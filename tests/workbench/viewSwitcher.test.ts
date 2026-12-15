@@ -444,6 +444,8 @@ describe('ISC-1341: the floating switcher', () => {
     const classesOf = (view: TabView): string[] => [...icon(a, view).classList]
     const folded = (view: TabView): boolean => classesOf(view).includes('max-w-0')
     expect([folded('live'), folded('reading'), folded('source')]).toEqual([false, true, true])
+    // Source is the first button of the pill, as it is in the strip, when it is shown.
+    expect(floating()?.querySelector('button')?.getAttribute('data-view-icon')).toBe('source')
 
     for (const view of ['live', 'reading', 'source'] as const) {
       const names = classesOf(view)
@@ -458,9 +460,9 @@ describe('ISC-1341: the floating switcher', () => {
     expect(floating()?.classList.contains('group/switcher')).toBe(true)
 
     // Separators show with the pill open, on every icon but the first.
-    expect(classesOf('live')).not.toContain('group-hover/switcher:border-l')
-    expect(classesOf('reading')).toContain('group-hover/switcher:border-l')
-    expect(classesOf('source')).toContain('group-focus-within/switcher:border-l')
+    expect(classesOf('source')).not.toContain('group-hover/switcher:border-l')
+    expect(classesOf('live')).toContain('group-hover/switcher:border-l')
+    expect(classesOf('reading')).toContain('group-focus-within/switcher:border-l')
 
     await click(icon(a, 'source'))
     expect([folded('live'), folded('reading'), folded('source')]).toEqual([true, true, false])

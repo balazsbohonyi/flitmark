@@ -124,8 +124,8 @@ export function toggleReading(tabId: string): TabView {
   return 'reading'
 }
 
-/** The three views the switcher names, in the order of its icons. */
-export const SWITCHER_VIEWS: readonly TabView[] = ['live', 'reading', 'source']
+/** The three views the switcher names, in the order of its icons: source is always the first. */
+export const SWITCHER_VIEWS: readonly TabView[] = ['source', 'live', 'reading']
 
 /** What the switcher calls each view. */
 export const VIEW_NAMES: Readonly<Record<TabView, string>> = {
