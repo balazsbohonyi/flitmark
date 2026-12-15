@@ -306,6 +306,8 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T43: A changed setting row is as tall as an unchanged one (owner request, after T42) — closes ISC-1331 to ISC-1333
 - [x] P9.3-T44: Three-view model behind the view switcher: Ctrl+click opens live, reading or source to the side, and on a linked tab switches the partner's view (owner request, after T43) — closes ISC-1334 to ISC-1338, refines ISC-1122, ISC-1125
 - [x] P9.3-T45: Markdown view switcher: three icons in the tab strip by default, or a floating pill that expands on hover, with the setting ui.markdownViewSwitcher (after T44) — closes ISC-1339 to ISC-1344, refines ISC-1117, ISC-1118, ISC-1144, ISC-1145
+- [x] P9.3-T46: View switcher look: no primary color on the current icon (the tab text color, the others at half strength), stronger separators, the floating border in the pane dividers' color, no hover background on `+` and `∨` (owner request, after T45) — closes ISC-1345, refines ISC-1144, ISC-1340
+- [x] P9.3-T47: Auto-reveal waits 100 ms for the active file to stay put, so a held Ctrl+PageDown with the sidebar open no longer lags (owner report, after T46) — closes ISC-1346
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

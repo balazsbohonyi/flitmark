@@ -159,6 +159,17 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D58: Switcher look and a slow reveal (T46, T47)
+
+Owner findings after T45.
+
+- **Colors.** The current view icon is the tab text color, the same as `+` and `∨`; the others are that color at half strength (`text-tab-foreground/50`) and go to `text-foreground` on hover. No icon is primary. Half strength is a first value: the owner can change one class.
+- **Separators.** The strip's and the open pill's use `tab-separator`, the token the tabs' own separators use: 0.44 against the border's 0.33 in Dark, 0.8 against 0.88 in Light, so lighter on dark themes and darker on light ones with no new token.
+- **Pill border.** `border-handle`, the pane dividers' color, as asked. In Dark it is 0.37 against the pill fill's 0.36, so it shows against the editor around the pill, not against the pill itself.
+- **`+` and `∨`.** No hover background and none while the menu is open; a text color change to `foreground` instead, as the view icons have. The `∨` button keeps that color while its menu is open.
+- **Slow Ctrl+PageDown with the sidebar open (T47).** Measured, not guessed: in the mock host with the sidebar open, a step cost 8 ms more at the median and 20 ms more at p95 with auto-reveal on than off, up to 64 ms; a held key steps every 33 ms, so on a real tree and a slower WebView the steps queue. The reveal (select, scroll request, redraw of the rows) is the cost, and every step ran it. `startAutoReveal(delayMs = 100)` now waits for the active file (or the open folders) to stay put for 100 ms and reveals once; 0 reveals at once, as the older tests do. Debounce, not a fixed delay: a fixed delay would still run one reveal per step. Pure trailing, not leading plus trailing: a leading reveal would put its cost on the first step of the run. A tab click shows its row 100 ms later. Not measured in the real window.
+- **Not done.** Making the reveal itself cheaper (a scroll request that scans every row with `samePath`, a new selection map per step) is left alone: with the wait it runs once per stop, and an owner who still sees lag on a very large tree should say so.
+
 ### D57: The Markdown view switcher (T44, T45)
 
 Decided with the owner in a grill before any code.

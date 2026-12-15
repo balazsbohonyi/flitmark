@@ -252,6 +252,12 @@ The view button (`ViewToggle.vue`) toggles live and reading only; source is reac
 - **Tests.** `viewSwitcher.test.ts` (both variants, the hint table, aria), `tabStrip.test.ts` (place, separator, none for other tabs and empty panes), `settingsView.test.ts`. The old `viewToggle.test.ts` is rewritten for the floating variant.
 - **Real browser.** `pnpm dev` on a port other than 1420: two panes, a light and a dark theme, both settings, hover, Ctrl+click (ISC-1343); then the owner's look in the real window (ISC-1344). Update the view-button paragraph of `architecture.md`.
 
+## P9.3-T46 and T47: Switcher look and a slow reveal
+
+**T46.** Closes ISC-1345; refines ISC-1144, ISC-1340. `ViewSwitcher.vue`: the current icon `text-tab-foreground`, the others `text-tab-foreground/50 hover:text-foreground`; separators `bg-tab-separator` (strip) and `border-tab-separator` (pill); the pill `border-handle`. `TabStrip.vue`: `+` and `∨` lose `hover:bg-accent` and `data-[state=open]:bg-accent`. Tests in `tabStrip.test.ts` and `viewSwitcher.test.ts`.
+
+**T47.** Closes ISC-1346. `workbench/autoReveal.ts`: the watcher waits `AUTO_REVEAL_DELAY_MS` (100) for the next change; `startAutoReveal(delayMs)` takes 0 to reveal at once. Tests in `autoReveal.test.ts`. See D58.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
