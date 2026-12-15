@@ -73,8 +73,8 @@ function press(view: TabView, event: MouseEvent): void {
 /** The colors are chosen apart: two text colors on one element would be settled by the style sheet's order. */
 const stripButton =
   'flex size-6 items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-const STRIP_CURRENT = 'text-primary'
-const STRIP_OTHER = 'text-tab-foreground hover:text-foreground'
+const STRIP_CURRENT = 'text-tab-foreground'
+const STRIP_OTHER = 'text-tab-foreground/50 hover:text-foreground'
 
 /**
  * A button of the pill. The one that is not current folds away until the pill is hovered or has the
@@ -82,15 +82,15 @@ const STRIP_OTHER = 'text-tab-foreground hover:text-foreground'
  */
 function pillButton(view: TabView): string {
   const shared =
-    'flex h-full w-7 shrink-0 items-center justify-center overflow-hidden border-border transition-[max-width,opacity,border-width] duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none motion-reduce:transition-none'
+    'flex h-full w-7 shrink-0 items-center justify-center overflow-hidden border-tab-separator transition-[max-width,opacity,border-width] duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none motion-reduce:transition-none'
   const separator =
     view === SWITCHER_VIEWS[0]
       ? ''
       : 'group-hover/switcher:border-l group-focus-within/switcher:border-l'
   const open = `group-hover/switcher:max-w-7 group-hover/switcher:opacity-100 group-focus-within/switcher:max-w-7 group-focus-within/switcher:opacity-100 ${separator}`
   return view === current.value
-    ? `${shared} max-w-7 text-primary ${open}`
-    : `${shared} max-w-0 text-tab-foreground opacity-0 hover:text-foreground ${open}`
+    ? `${shared} max-w-7 text-tab-foreground ${open}`
+    : `${shared} max-w-0 text-tab-foreground/50 opacity-0 hover:text-foreground ${open}`
 }
 </script>
 
@@ -127,7 +127,7 @@ function pillButton(view: TabView): string {
     <span
       data-view-separator
       aria-hidden="true"
-      class="mx-1 h-4 w-px bg-border"
+      class="mx-1 h-4 w-px bg-tab-separator"
     />
   </div>
   <div
@@ -135,7 +135,7 @@ function pillButton(view: TabView): string {
     role="group"
     aria-label="Markdown view"
     data-view-switcher="floating"
-    class="group/switcher absolute top-1.5 z-10 flex h-7 items-center overflow-hidden rounded-[min(var(--radius-md),10px)] border border-border bg-tabstrip text-tab-foreground"
+    class="group/switcher absolute top-1.5 z-10 flex h-7 items-center overflow-hidden rounded-[min(var(--radius-md),10px)] border border-handle bg-tabstrip text-tab-foreground"
     :style="{ right: `${String(offset)}px` }"
   >
     <HoverHint

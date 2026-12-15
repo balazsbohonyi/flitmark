@@ -432,7 +432,7 @@ describe('ISC-1341: the floating switcher', () => {
     expect(names).toEqual(
       expect.arrayContaining(['absolute', 'top-1.5', 'rounded-[min(var(--radius-md),10px)]']),
     )
-    expect(names).toEqual(expect.arrayContaining(['border', 'border-border', 'bg-tabstrip']))
+    expect(names).toEqual(expect.arrayContaining(['border', 'border-handle', 'bg-tabstrip']))
     expect(pill?.style.right).toMatch(/^\d+(\.\d+)?px$/)
     expect(pill?.parentElement?.contains(document.querySelector('.cm-editor'))).toBe(true)
     expect(document.querySelectorAll('[data-tab-strip] [data-view-icon]')).toHaveLength(0)
@@ -461,6 +461,13 @@ describe('ISC-1341: the floating switcher', () => {
 
     // Separators show with the pill open, on every icon but the first.
     expect(classesOf('source')).not.toContain('group-hover/switcher:border-l')
+    expect(classesOf('live')).toContain('border-tab-separator')
+    // No icon of the pill is primary: the current one has the strip's text color, the rest half of it.
+    expect(classesOf('live')).toContain('text-tab-foreground')
+    expect(classesOf('reading')).toContain('text-tab-foreground/50')
+    for (const view of ['live', 'reading', 'source'] as const) {
+      expect(classesOf(view)).not.toContain('text-primary')
+    }
     expect(classesOf('live')).toContain('group-hover/switcher:border-l')
     expect(classesOf('reading')).toContain('group-focus-within/switcher:border-l')
 
