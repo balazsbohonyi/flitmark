@@ -262,6 +262,8 @@ export const previewTheme = EditorView.baseTheme({
   '.cm-md-math': { cursor: 'text' },
   '.cm-md-math-pending': { color: 'var(--syntax-marker)' },
   '.cm-md-math-error': { color: 'var(--destructive)' },
-  // A rule is an empty line with a bottom border; its `---` shows over it only on the caret line.
+  // A rule is an empty line with a bottom border. On the caret line the `---` shows and the line does
+  // not; the border stays, transparent, so the text below does not move by 1px as the caret comes and goes.
   '.cm-md-hr': { borderBottom: '1px solid var(--border)' },
+  '.cm-md-hr-source': { borderBottom: '1px solid transparent' },
 })
