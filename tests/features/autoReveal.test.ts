@@ -26,7 +26,7 @@ import {
 import { resetSettings, settings } from '@/lib/settings'
 import { setHost } from '@/platform'
 import { createMockHost } from '@/platform/mock'
-import { startAutoReveal } from '@/workbench/autoReveal'
+import { AUTO_REVEAL_DELAY_MS, startAutoReveal } from '@/workbench/autoReveal'
 import {
   resetSidebar,
   showSidebar,
@@ -71,7 +71,7 @@ async function start(): Promise<void> {
   setHost(createMockHost({ files: FILES, roots: ['/work'] }))
   await restoreWorkspace([])
   await flush()
-  stop = startAutoReveal()
+  stop = startAutoReveal(0)
   await flush()
 }
 
@@ -189,7 +189,7 @@ describe('ISC-1313: a restored session', () => {
     await openPath('/work/deep/er/d.md')
     await flush()
     expect(selectedPath.value).toBeNull()
-    stop = startAutoReveal()
+    stop = startAutoReveal(0)
     await flush()
     expect(selectedPath.value).toBeNull()
     await restoreWorkspace([])
@@ -354,5 +354,72 @@ describe('ISC-1319: the setting off', () => {
     selectTab(a)
     await flush()
     expect(selectedPath.value).toBe('/work/a.md')
+  })
+})
+
+describe('ISC-1346: tabs stepped through quickly reveal once', () => {
+  const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function startDelayed(delayMs: number): Promise<Record<'a' | 'b' | 'd' | 'z', string>> {
+    setHost(createMockHost({ files: FILES, roots: ['/work'] }))
+    await restoreWorkspace([])
+    await flush()
+    stop = startAutoReveal(delayMs)
+    await flush()
+    const a = await openPath('/work/a.md')
+    const b = await openPath('/work/b.md')
+    const d = await openPath('/work/deep/er/d.md')
+    const z = await openPath('/work/other/z.md')
+    await pause(delayMs + 40)
+    await flush()
+    return { a, b, d, z }
+  }
+
+  it('is 100 ms, longer than a held key takes between two steps', () => {
+    expect(AUTO_REVEAL_DELAY_MS).toBe(100)
+  })
+
+  it('a run of steps closer together than the delay reveals the file it stops on, once', async () => {
+    const { a, b, d, z } = await startDelayed(150)
+    expect(selectedPath.value).toBe('/work/other/z.md')
+    const before = scrollRequest.value?.n ?? 0
+    for (const id of [a, b, d, a, b, d, z, a, b]) {
+      selectTab(id)
+      await nextTick()
+      await pause(5)
+    }
+    // Nothing has been revealed while the steps go on.
+    expect(selectedPath.value).toBe('/work/other/z.md')
+    expect(scrollRequest.value?.n ?? 0).toBe(before)
+    await pause(300)
+    await flush()
+    expect(selectedPath.value).toBe('/work/b.md')
+    expect(scrollRequest.value?.n ?? 0).toBe(before + 1)
+  })
+
+  it('a step that waits longer than the delay is revealed, each one', async () => {
+    const { a, b } = await startDelayed(30)
+    const before = scrollRequest.value?.n ?? 0
+    selectTab(a)
+    await pause(90)
+    await flush()
+    expect(selectedPath.value).toBe('/work/a.md')
+    selectTab(b)
+    await pause(90)
+    await flush()
+    expect(selectedPath.value).toBe('/work/b.md')
+    expect(scrollRequest.value?.n ?? 0).toBe(before + 2)
+  })
+
+  it('stopping the watcher drops a reveal that is waiting', async () => {
+    const { a } = await startDelayed(80)
+    const before = scrollRequest.value?.n ?? 0
+    selectTab(a)
+    await nextTick()
+    stop?.()
+    stop = undefined
+    await pause(200)
+    await flush()
+    expect(scrollRequest.value?.n ?? 0).toBe(before)
   })
 })
