@@ -134,14 +134,15 @@ export function setTabView(id: TabId, view: TabView): void {
   tabRecordsVersion.value++
 }
 
-/** What a tab showed before it went to reading, for the view button to take it back to. */
+/** What a tab showed before it went to reading, for the view switcher to take it back to. */
 export interface BeforeReading {
   readonly view: Exclude<TabView, 'reading'>
   /** True when the tab is of a file above the size limit and was plain source until then. */
   readonly plain: boolean
 }
 
-const beforeReading = new Map<TabId, BeforeReading>()
+// Reactive, so a hint that names the key back to live follows what the tab last came from (ISC-1342).
+const beforeReading = shallowReactive(new Map<TabId, BeforeReading>())
 
 export function rememberBeforeReading(id: TabId, before: BeforeReading): void {
   beforeReading.set(id, before)

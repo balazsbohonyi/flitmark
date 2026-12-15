@@ -33,7 +33,12 @@ export type RowControl =
       readonly second: SettingKey
       readonly labels: readonly [string, string]
     }
-  | { readonly kind: 'choice'; readonly options: readonly { value: string; label: string }[] }
+  | {
+      readonly kind: 'choice'
+      readonly options: readonly { value: string; label: string }[]
+      /** Drawn as a group of buttons side by side, for two or three short choices. */
+      readonly segmented?: true
+    }
   | { readonly kind: 'folders' }
   /** File extensions as chips, added by picking a language from a searchable list. */
   | { readonly kind: 'extensions' }
@@ -124,6 +129,22 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     label: 'Show file icons in tabs',
     description: 'Show the icon of the file type before the name on the tab of a file.',
     control: { kind: 'switch' },
+  },
+  {
+    key: 'ui.markdownViewSwitcher',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Markdown view switcher',
+    description:
+      'Where the live, reading and source buttons of a Markdown tab are: in the tab strip beside the + button, or in a small button over the top right of the text that opens on hover.',
+    control: {
+      kind: 'choice',
+      segmented: true,
+      options: [
+        { value: 'tabStrip', label: 'Tab strip' },
+        { value: 'floating', label: 'Floating' },
+      ],
+    },
   },
   {
     key: 'fonts.preset',

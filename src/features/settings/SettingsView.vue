@@ -983,6 +983,14 @@ function openFile(): void {
                     />
                   </label>
                 </div>
+                <ChoiceGroup
+                  v-else-if="spec.control.kind === 'choice' && spec.control.segmented === true"
+                  :model-value="choiceValue(spec)"
+                  :options="optionsOf(spec)"
+                  :label="spec.label"
+                  :item-attr="`data-choice-${spec.key}`"
+                  @update:model-value="(value: string) => set(spec.key as 'theme', value)"
+                />
                 <Select
                   v-else-if="spec.control.kind === 'choice'"
                   :model-value="choiceValue(spec)"

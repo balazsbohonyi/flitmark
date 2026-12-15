@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { followerOfTab } from '@/documents/store'
+import { settings } from '@/lib/settings'
 import { rowsVersion, searchMarksShown } from '@/features/search/store'
 import { syncSearchTicks } from '@/features/search/ticks'
 import { editorFocusRequest, isEditorFocusHeld } from './focus'
@@ -9,7 +10,7 @@ import { PaneEditor } from './paneEditor'
 import { tabRecord } from './store'
 import type { TabView } from './tabs'
 import ParseProgress from './ParseProgress.vue'
-import ViewToggle from './ViewToggle.vue'
+import ViewSwitcher from './ViewSwitcher.vue'
 
 const { tabId, active, view, rendered } = defineProps<{
   tabId: string
@@ -26,11 +27,11 @@ const host = useTemplateRef<HTMLElement>('host')
 let editor: PaneEditor | undefined
 /** How far the parse of a tab that is not drawn yet is, once the wait is long enough to say. */
 const progress = ref<number | null>(null)
-/** How far the minimap and the scrollbar reach in from the right edge, for the view button. */
+/** How far the minimap and the scrollbar reach in from the right edge, for the floating switcher. */
 const room = ref(0)
 /** The minimap's share of `room`, 0 when there is none. */
 const minimap = ref(0)
-/** Only a Markdown tab has a view to switch. */
+/** Only a Markdown tab has a view to switch; where its switcher is, is `ui.markdownViewSwitcher`. */
 const switchable = computed(() => tabRecord(tabId)?.kind === 'markdown')
 
 /** Takes the tab off the link's scrolling when another one is shown here. */
@@ -98,10 +99,10 @@ onBeforeUnmount(() => {
       ref="host"
       class="h-full min-h-0 w-full min-w-0"
     />
-    <ViewToggle
-      v-if="switchable"
+    <ViewSwitcher
+      v-if="switchable && settings.ui.markdownViewSwitcher === 'floating'"
       :tab-id="tabId"
-      :view="view"
+      variant="floating"
       :right="room"
       :minimap="minimap"
     />

@@ -1278,6 +1278,38 @@ describe('ISC-1202: the interface font and size rows', () => {
     expect(fileObject()).toEqual({})
   })
 
+  it('ISC-1339: the view switcher row is a choice of Tab strip and Floating after the tab icons, that writes its key and is found by search', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    expect(keys.indexOf('ui.markdownViewSwitcher')).toBe(keys.indexOf('ui.tabFileIcons') + 1)
+    expect(keys.indexOf('ui.markdownViewSwitcher')).toBeLessThan(keys.indexOf('fonts.preset'))
+    const group = document.querySelector(
+      '[data-setting-row="ui.markdownViewSwitcher"] [data-choice-group]',
+    )
+    expect(group?.getAttribute('aria-label')).toBe('Markdown view switcher')
+    const choice = (value: string): HTMLElement | null =>
+      document.querySelector(`[data-choice-ui\\.markdownViewSwitcher="${value}"]`)
+    expect([
+      choice('tabStrip')?.textContent?.trim(),
+      choice('floating')?.textContent?.trim(),
+    ]).toEqual(['Tab strip', 'Floating'])
+    expect(choice('tabStrip')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('floating'))
+    expect(fileObject()).toEqual({ ui: { markdownViewSwitcher: 'floating' } })
+    expect(settings.ui.markdownViewSwitcher).toBe('floating')
+    expect(choice('floating')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('tabStrip'))
+    expect(fileObject()).toEqual({})
+    expect(settings.ui.markdownViewSwitcher).toBe('tabStrip')
+
+    // The words of the label find it from any category.
+    await click(document.querySelector('[data-settings-category="editor"]'))
+    await find('view switcher')
+    expect(rowKeys()).toEqual(['ui.markdownViewSwitcher'])
+  })
+
   it('puts the family, with the font combobox, and the size under Interface above Fonts', async () => {
     await mountScreen('appearance')
     const keys = rowKeys()

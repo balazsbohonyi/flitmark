@@ -28,6 +28,15 @@ export type DiagramFont = 'code' | 'body' | 'system'
 /** The values, for checking what comes from outside the page. */
 export const DIAGRAM_FONTS: readonly DiagramFont[] = ['code', 'body', 'system']
 
+/**
+ * Where the view switcher of a Markdown tab is (`ui.markdownViewSwitcher`): `tabStrip`, three
+ * icons in the pane's tab strip, or `floating`, a pill over the top right of the text.
+ */
+export type MarkdownViewSwitcher = 'tabStrip' | 'floating'
+
+/** The values, for checking what comes from outside the page. */
+export const MARKDOWN_VIEW_SWITCHERS: readonly MarkdownViewSwitcher[] = ['tabStrip', 'floating']
+
 /** How the theme color editor writes and shows a color. */
 export type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'oklch'
 
@@ -215,6 +224,8 @@ export interface Settings {
     zoom: number
     /** The tab of a file shows the icon of its file type before its name. */
     tabFileIcons: boolean
+    /** Where the view switcher of a Markdown tab is: in the tab strip or floating over the text. */
+    markdownViewSwitcher: MarkdownViewSwitcher
   }
   devtools: boolean
 }
@@ -262,7 +273,13 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   },
   git: { enabled: true, path: '' },
   themes: { hideContrastWarnings: true, colorFormat: 'hex' },
-  ui: { fontFamily: '', fontSize: 13, zoom: 100, tabFileIcons: true },
+  ui: {
+    fontFamily: '',
+    fontSize: 13,
+    zoom: 100,
+    tabFileIcons: true,
+    markdownViewSwitcher: 'tabStrip',
+  },
   devtools: false,
 }
 

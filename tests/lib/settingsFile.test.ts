@@ -431,6 +431,26 @@ describe('the value rules', () => {
     expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.tabFileIcons).toBe(false)
   })
 
+  it('ISC-1339: ui.markdownViewSwitcher is tabStrip or floating, defaults to tabStrip, and a file that leaves it out reads tabStrip', () => {
+    expect(DEFAULT_SETTINGS.ui.markdownViewSwitcher).toBe('tabStrip')
+    expect(SETTING_DEFS['ui.markdownViewSwitcher'].default).toBe('tabStrip')
+    expect(SETTING_DEFS['ui.markdownViewSwitcher'].check('floating').ok).toBe(true)
+    expect(SETTING_DEFS['ui.markdownViewSwitcher'].check('tabStrip').ok).toBe(true)
+    for (const wrong of ['left', 'Floating', '', true, 1, null]) {
+      expect(SETTING_DEFS['ui.markdownViewSwitcher'].check(wrong).ok, String(wrong)).toBe(false)
+    }
+    const floating = cloneSettings(DEFAULT_SETTINGS)
+    floating.ui.markdownViewSwitcher = 'floating'
+    expect(settingsAfter(floating, parseSettingsText('{}')).ui.markdownViewSwitcher).toBe(
+      'tabStrip',
+    )
+    const parsed = parseSettingsText('{ "ui": { "markdownViewSwitcher": "floating" } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.markdownViewSwitcher).toBe('floating')
+    // A wrong value keeps the last good one and is flagged.
+    const bad = parseSettingsText('{ "ui": { "markdownViewSwitcher": "left" } }')
+    expect(settingsAfter(floating, bad).ui.markdownViewSwitcher).toBe('floating')
+  })
+
   it('ISC-645: takes a list of names, drops blanks and repeats whatever the case, refuses the rest', () => {
     expect(
       SETTING_DEFS['workspace.hiddenNames'].check([

@@ -106,7 +106,7 @@ export function toggleRenderedTab(tabId: string): void {
 }
 
 /**
- * The view button and Toggle Reading View: from reading back to what the tab showed before, from
+ * The reading icon and Toggle Reading View: from reading back to what the tab showed before, from
  * either editing view to reading. A tab above the size limit that was plain source goes back to it,
  * as Toggle Raw Markdown does from reading. Only the tab's own view changes. Returns the new view.
  */
@@ -124,12 +124,56 @@ export function toggleReading(tabId: string): TabView {
   return 'reading'
 }
 
-/** The three lines of the view button's hint for a tab in this view (ISC-1118). */
-export function viewButtonHint(view: TabView): string {
-  const reading = view === 'reading'
-  return [
-    `Current view: ${reading ? 'reading' : 'editing'}`,
-    `Click to ${reading ? 'edit' : 'read'}`,
-    'Ctrl+click to open to the right',
-  ].join('\n')
+/** The three views the switcher names, in the order of its icons. */
+export const SWITCHER_VIEWS: readonly TabView[] = ['live', 'reading', 'source']
+
+/** What the switcher calls each view. */
+export const VIEW_NAMES: Readonly<Record<TabView, string>> = {
+  live: 'Live preview',
+  reading: 'Reading view',
+  source: 'Source',
+}
+
+/** The two commands that change a tab's view with one key: Toggle Reading View and Toggle Raw Source. */
+export type ViewKey = 'reading' | 'raw'
+
+/**
+ * The key that puts a tab in `target` with one press, from where it is now, or null when none does
+ * (ISC-1342). `current` is the switcher's view of the tab and `before` what it showed before reading.
+ * Reading is one press of its key from live and source; source is one press of the raw key from live
+ * and reading; live is one press of the raw key from source, and from reading one press of the
+ * reading key only when reading came from rendered live. A tab's own view has no key.
+ */
+export function viewKeyFor(
+  current: TabView,
+  before: { readonly view: TabView; readonly plain: boolean },
+  target: TabView,
+): ViewKey | null {
+  if (target === current) return null
+  if (target === 'reading') return 'reading'
+  if (target === 'source') return 'raw'
+  if (current === 'source') return 'raw'
+  return before.view === 'live' && !before.plain ? 'reading' : null
+}
+
+/**
+ * The hint of one icon of the switcher: its name, or `Current view: <name>`; the key that reaches it
+ * (`key` is that key as the bindings show it, left out when none does); and what a Ctrl+click on it
+ * does, which is nothing for the view the tab is in when it has no partner (ISC-1342).
+ */
+export function viewIconHint(
+  view: TabView,
+  current: boolean,
+  key: string | undefined,
+  linked: boolean,
+): string {
+  const name = VIEW_NAMES[view]
+  const lines = [current ? `Current view: ${name}` : name]
+  if (key !== undefined) lines.push(`Press ${key}`)
+  if (linked)
+    lines.push(
+      current ? 'Ctrl+click to show the linked tab' : 'Ctrl+click to show it in the linked tab',
+    )
+  else if (!current) lines.push('Ctrl+click to open to the right')
+  return lines.join('\n')
 }

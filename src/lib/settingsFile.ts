@@ -11,6 +11,8 @@ import {
   type DiagramFont,
   DIAGRAM_FONTS,
   type LinksOnRename,
+  MARKDOWN_VIEW_SWITCHERS,
+  type MarkdownViewSwitcher,
   type Settings,
 } from './settings'
 import { ZOOM_MAX, ZOOM_MIN } from './zoom'
@@ -67,6 +69,7 @@ export interface SettingValueMap {
   'ui.fontSize': number
   'ui.zoom': number
   'ui.tabFileIcons': boolean
+  'ui.markdownViewSwitcher': MarkdownViewSwitcher
   devtools: boolean
 }
 
@@ -194,6 +197,11 @@ function checkLinksOnRename(value: unknown): Checked<LinksOnRename> {
 function checkDiagramFont(value: unknown): Checked<DiagramFont> {
   const found = DIAGRAM_FONTS.find((font) => font === value)
   return found === undefined ? bad('Use "code", "body" or "system".') : good(found)
+}
+
+function checkMarkdownViewSwitcher(value: unknown): Checked<MarkdownViewSwitcher> {
+  const found = MARKDOWN_VIEW_SWITCHERS.find((place) => place === value)
+  return found === undefined ? bad('Use "tabStrip" or "floating".') : good(found)
 }
 
 function checkColorFormat(value: unknown): Checked<ColorFormat> {
@@ -641,6 +649,13 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     path: ['ui', 'tabFileIcons'],
     default: DEFAULT_SETTINGS.ui.tabFileIcons,
     check: isBoolean,
+    equals: same,
+  },
+  'ui.markdownViewSwitcher': {
+    key: 'ui.markdownViewSwitcher',
+    path: ['ui', 'markdownViewSwitcher'],
+    default: DEFAULT_SETTINGS.ui.markdownViewSwitcher,
+    check: checkMarkdownViewSwitcher,
     equals: same,
   },
   devtools: {
