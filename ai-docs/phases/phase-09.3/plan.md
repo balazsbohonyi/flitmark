@@ -211,6 +211,25 @@ The owner asked for the file icons of T3 Code in the sidebar and for the same ic
 
 **T41, Tab icons.** Closes ISC-1325 to ISC-1328. `ui.tabFileIcons` (switch, on, Appearance, Interface, after Zoom, "Show file icons in tabs"). `TabStripItem.vue` draws a `FileIcon` before the label for a markdown, text or image tab and none for Settings or the Theme preview; the pin, dot, link icon and close button are untouched.
 
+## P9.3-T42 and T43: The rule on the caret line, and the height of a changed row
+
+Two owner findings, settled in a grill before any code.
+
+**T42, rule source.** Closes ISC-1329, ISC-1330; refines ISC-56.
+
+- **Cause.** `livePreview/scan.ts` (`HorizontalRule`) pushes the `cm-md-hr` line class for every rule and hides the text only when the selection does not touch the line, so the caret line has both the source and the line.
+- **Fix.** A touched rule line gets a second class, `cm-md-hr-source` (a name next to `classes.rule`), instead of `cm-md-hr`, and its text stays. Touch is the same `touched(selection, line.from, line.to)` as now: caret at either end or a selection across it.
+- **No jump.** `cm-md-hr` has a 1px bottom border; `cm-md-hr-source` has the same border, transparent, so the line below does not move by 1px when the caret comes and goes. Both in `livePreview/theme.ts`, whose comment ("its `---` shows over it") is corrected.
+- **Tests.** `tests/editor/rules.test.ts`: the caret line has the source class and no rule class, for `---`, `***`, `___`, `- - -`; the rest still have the rule class and hidden text. Mutation: put the rule class back on the caret line, and the test must fail.
+- **Look at, not assume.** Setext underlines, frontmatter fences and rules inside lists or block quotes (the line class and the quote prefix) are not changed; check them in the browser.
+
+**T43, row height.** Closes ISC-1331 to ISC-1333.
+
+- **Cause.** In `SettingRow.vue` the label line is `text-sm` (20px line) and the reset button is `icon-xs` (`size-6`, 24px), so a changed row is about 4px taller in all three layouts (grid, stacked, inline).
+- **Fix.** The button keeps `size-6` and gets `-my-0.5` (the 4px taken back), so the click target stays 24px; the label line is `items-center`, so nothing else moves. Same classes in all layouts since the header line is shared.
+- **Other reset icons.** Measure `FontPresetList.vue` and `ThemeColors.vue` (both `icon-xs`) before and after in the browser; fix a shift there in the same task with its own test (ISC-1333).
+- **Tests.** jsdom has no layout, so `settingsView.test.ts` pins the classes (margin on the button, the label line the same in both states). The height itself is read in `pnpm dev` with `getBoundingClientRect()` before and after (ISC-1332).
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

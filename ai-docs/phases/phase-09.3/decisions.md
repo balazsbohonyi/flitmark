@@ -159,6 +159,16 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D56: The rule on the caret line, and the height of a changed row (T42, T43, planned)
+
+Decided with the owner in a grill before any code.
+
+- **Rule source.** With the caret or a selection on a horizontal rule's line, the source shows alone: no rule line under it. Other rules are unchanged.
+- **1px.** The caret line keeps a transparent 1px bottom border, so the text below does not move by 1px as the caret comes and goes.
+- **Reset icon.** It keeps its 24px click target and takes back the 4px it is taller than the label line with a negative vertical margin. Shrinking the button to 20px was the other choice and was not taken.
+- **Scope.** `SettingRow.vue` first, which covers the theme Sheet rows; then the font preset and theme color reset icons are measured, and fixed in the same task if they shift too.
+- **Checks.** jsdom has no layout, so tests pin the classes; the heights are read in a real browser before and after.
+
 ### D55: The Pierre file icons and the tab icons (T40, T41)
 
 Decided with the owner in a grill before any code.
