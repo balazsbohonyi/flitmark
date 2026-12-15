@@ -168,6 +168,7 @@ Decided with the owner in a grill before any code.
 - **Reset icon.** It keeps its 24px click target and takes back the 4px it is taller than the label line with a negative vertical margin. Shrinking the button to 20px was the other choice and was not taken.
 - **Scope.** `SettingRow.vue` first, which covers the theme Sheet rows; then the font preset and theme color reset icons are measured, and fixed in the same task if they shift too.
 - **Checks.** jsdom has no layout, so tests pin the classes; the heights are read in a real browser before and after.
+- **Result (built).** The rule: `cm-md-hr-source`, the same 28.19px as the rule line in the page. The row: 85px, 89px changed, 85px after the fix. The theme Sheet's color row (`ThemeColors.vue`) had the same 4px (72px, 76px with its Reset) and got the same `-my-0.5`; the font preset rows have no conditional reset icon, and the two-field row in `SettingsView.vue` already has a fixed `h-6` line. The inline row (Sheet switch) was 105px in every state. The rule line is also drawn in the minimap (`minimapPreview.ts`), through the same class, so it drops with the caret there too (read from the code: `scanPreview` takes the selection; not looked at in the browser).
 
 ### D55: The Pierre file icons and the tab icons (T40, T41)
 

@@ -545,6 +545,15 @@ describe('ISC-1253 and ISC-1272: the token name, the lines between colors and th
     }
   })
 
+  // ISC-1333: the 24px icon takes back the 4px it is taller than the 20px label line, so a color
+  // with a Reset is as tall as one without (72px against 76px in the real page before the fix).
+  it('gives the Reset button a negative margin so the color row keeps its height', async () => {
+    await mount(SELECT_MINE)
+    const reset = document.querySelector('[data-theme-reset]')
+    expect(reset?.classList.contains('size-6')).toBe(true)
+    expect(reset?.classList.contains('-my-0.5')).toBe(true)
+  })
+
   it('keeps the name on the right when a color has a Reset button', async () => {
     await mount(SELECT_MINE)
     const withReset = document.querySelector<HTMLElement>(

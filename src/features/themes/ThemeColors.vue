@@ -213,6 +213,7 @@ const groups = computed(() =>
               type="button"
               variant="ghost"
               size="icon-xs"
+              class="-my-0.5"
               :aria-label="`Reset ${token.label}`"
               data-theme-reset
               @click="reset(token.name)"

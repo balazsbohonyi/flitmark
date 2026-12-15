@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button'
  * on the right (the slot), the JSON key in muted text, and, only while the value differs from the
  * default, a dot and a reset icon. An error from the control or from the file shows under the
  * control. A locked row says why it cannot be changed. Loaded with the screen (settings-lazy).
+ *
+ * The reset icon is 24px on a 20px label line; its `-my-0.5` takes the 4px back, so a changed row is
+ * as tall as an unchanged one (the icon keeps its 24px target).
  */
 const {
   settingKey,
@@ -83,6 +86,7 @@ const emit = defineEmits<{ reset: [] }>()
             type="button"
             variant="ghost"
             size="icon-xs"
+            class="-my-0.5"
             :aria-label="`Reset ${label}`"
             data-setting-reset
             @click="emit('reset')"

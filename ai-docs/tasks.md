@@ -302,8 +302,8 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T39: Toggle command for the auto-reveal setting, command launcher only (owner request, after T38) — closes ISC-1320
 - [x] P9.3-T40: The Pierre file icon set (the one T3 Code uses) replaces Material Icon Theme in the tree and Ctrl+P, in hue tokens, with its folder icons (owner request, after T39) — closes ISC-1321 to ISC-1324, refines ISC-576 and ISC-577
 - [x] P9.3-T41: File icons in tabs, with the setting ui.tabFileIcons on by default (after T40) — closes ISC-1325 to ISC-1328
-- [ ] P9.3-T42: A horizontal rule shows its source alone, no line, while the caret is on it (owner request, after T41) — closes ISC-1329, ISC-1330, refines ISC-56
-- [ ] P9.3-T43: A changed setting row is as tall as an unchanged one (owner request, after T42) — closes ISC-1331 to ISC-1333
+- [x] P9.3-T42: A horizontal rule shows its source alone, no line, while the caret is on it (owner request, after T41) — closes ISC-1329, ISC-1330, refines ISC-56
+- [x] P9.3-T43: A changed setting row is as tall as an unchanged one (owner request, after T42) — closes ISC-1331 to ISC-1333
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

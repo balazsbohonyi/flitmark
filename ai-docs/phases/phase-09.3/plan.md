@@ -228,7 +228,7 @@ Two owner findings, settled in a grill before any code.
 - **Cause.** In `SettingRow.vue` the label line is `text-sm` (20px line) and the reset button is `icon-xs` (`size-6`, 24px), so a changed row is about 4px taller in all three layouts (grid, stacked, inline).
 - **Fix.** The button keeps `size-6` and gets `-my-0.5` (the 4px taken back), so the click target stays 24px; the label line is `items-center`, so nothing else moves. Same classes in all layouts since the header line is shared.
 - **Other reset icons.** Measure `FontPresetList.vue` and `ThemeColors.vue` (both `icon-xs`) before and after in the browser; fix a shift there in the same task with its own test (ISC-1333).
-- **Tests.** jsdom has no layout, so `settingsView.test.ts` pins the classes (margin on the button, the label line the same in both states). The height itself is read in `pnpm dev` with `getBoundingClientRect()` before and after (ISC-1332).
+- **Tests.** jsdom has no layout, so the new `settingRowHeight.test.ts` pins the classes in the three layouts (margin on the button, the label line the same in both states), and `themeColors.test.ts` the theme color Reset. The height itself is read in `pnpm dev` with `getBoundingClientRect()` before and after (ISC-1332).
 
 ## Checks for the phase
 
