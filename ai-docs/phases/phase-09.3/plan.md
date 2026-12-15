@@ -258,6 +258,60 @@ The view button (`ViewToggle.vue`) toggles live and reading only; source is reac
 
 **T47.** Closes ISC-1346. `workbench/autoReveal.ts`: the watcher waits `AUTO_REVEAL_DELAY_MS` (100) for the next change; `startAutoReveal(delayMs)` takes 0 to reveal at once. Tests in `autoReveal.test.ts`. See D58.
 
+## P9.3-T48 to T53: The menu bar
+
+The app menu (`TitleBarMenu.vue`, a dropdown from the hamburger) has 28 entries and 7 separators and fills a full HD laptop screen, yet holds less than half the commands. Settled with the owner in a grill (D59): a horizontal menu bar of eight menus, WebStorm-style in the title bar by default, Sublime-style as a row with a setting.
+
+**T48, Edit commands.** Closes ISC-1347 to ISC-1350; ISC-1351 is the owner's.
+
+- **Group.** `COMMAND_GROUPS` gains `Edit` after `File`; the Keyboard page shows it there.
+- **Commands.** `edit.undo` (Mod+Z), `edit.redo` (Mod+Y, the key `sync.ts` and CM6 use on Windows today), `edit.cut` (Mod+X), `edit.copy` (Mod+C), `edit.paste` (Mod+V), `edit.selectAll` (Mod+A). Each acts on the active tab's editor (the one that last had focus, since a menu click moves the focus). Undo and Redo go through the follower link (`link.undo()`, `link.redo()` in `sync.ts`), so linked tabs share one history as with the keys. Enabled with an active editor tab; Undo and Redo also by the document's undo and redo depth.
+- **Keys stay native (owner, D59).** The six keys keep going to the editor's keymap and the browser's `copy`, `cut` and `paste` events: `editor/paste.ts` handles pasted images and text there, and `readingView.ts` and `imageSelect.ts` write the clipboard in `copy`. The registry shows the keys as labels but does not take them, so the commands run only from the menu and the palette, the Keyboard page lists the six with fixed keys, and a text box keeps its own Ctrl+V.
+- **Spike first: paste.** `navigator.clipboard.readText` in WebView2 may prompt or be refused; if it is, paste reads the clipboard through a Rust command (`clipboard_read_text`, behind the platform trait). The spike records which one and why in decisions. Pasted text goes through the same code as a Ctrl+V of text in `paste.ts` (line-endings field updated, byte-exact rules unchanged). An image on the clipboard is out of scope for the command; Ctrl+V still pastes it.
+- **Tests.** `tests/workbench/editCommands.test.ts` (registry, enabled state, each command on a mounted editor, keys in a text box), `keyboardGroups.test.ts`. Real window: Paste from the palette on CRLF and Unicode text matches Ctrl+V byte for byte (ISC-1350).
+
+**T49, Help commands.** Closes ISC-1352 to ISC-1354; ISC-1355 is the owner's.
+
+- **Group.** `COMMAND_GROUPS` gains `Help`, last.
+- **Keyboard Shortcuts** (`help.keyboardShortcuts`): opens the Settings tab at the Keyboard category, the same path as a click on that category.
+- **Open Config Folder** (`help.openConfigFolder`): shows the folder of `settings.json` in Explorer through the host call the theme card's Show in folder uses.
+- **About mdmate** (`help.about`): a shadcn Dialog with the name, the version (Tauri app version through the host; the mock host gives the `package.json` version), the license name, and a GitHub link opened in the default browser through the host. Only that fixed URL is opened; no Markdown content reaches the call. Escape and Close shut it and the focus goes back.
+- **Tests.** `tests/features/helpCommands.test.ts`; `pnpm dev` screenshot of the dialog in a dark and a light theme (ISC-1354).
+
+**T50, menu model.** Closes ISC-1356 to ISC-1360.
+
+- **The tree.** `menuEntries.ts` becomes `menuModel.ts`: `MENU_BAR` is a list of eight menus, each `{ label, mnemonic, items }`, items as today (command id, `'-'`, a submenu). The layout is D59's table. Open Recent is built as now; Rendering is a static submenu.
+- **Coverage.** `MENU_EXCEPTIONS = [app.openMenu, tabs.cycle, tabs.cycleBack]`, each with a comment. A test lists every registered command and fails when one is in no menu and not an exception, in two menus, or when a layout id names no command.
+- **Titles.** `Command` gains an optional `menuTitle`; the menu shows it, else `title`. Toggles get a `menuTitle` without "Toggle" ("Word Wrap", "Minimap", "Math"), and the item a checkmark from `commandState` instead of On/Off. The palette keeps `title` and On/Off.
+- **Mnemonics.** Top level F, E, i (Find), V, G, o (Format), T, H. Items: the first letter of the label not taken in its dropdown, unless the layout overrides it (Save S, Save As A, Exit x, Paste P, Copy C). The letter must be in the label. A test checks uniqueness per dropdown and per bar.
+- **Live.** Labels, shortcuts, enabled and checked state are read from the registry when the menu opens and on rebind (ISC-411).
+- **Tests.** `tests/shell/menuModel.test.ts` replaces `menuEntries.test.ts`; `recent.test.ts`, `devtools.test.ts`, `settingToggles.test.ts`, `readingToggle.test.ts`, `keybindings.test.ts` move to the new model.
+
+**T51, compact bar.** Closes ISC-1361 to ISC-1367; ISC-1368 is the owner's.
+
+- **Component.** shadcn-vue Menubar (Reka `MenubarRoot`), added with `pnpm dlx shadcn-vue@latest add menubar` (never `init`), with its `ts-nocheck` line and reason. Check the generated classes against the dropdown's tokens and the `text-[length:...]` rule in AGENTS.md.
+- **Swap.** `MenuBar.vue` draws the eight menus. In compact mode the title bar shows the hamburger; a click or Ctrl+. hides the sidebar button and the file name and shows the bar in their place, with File open. The gear and the window controls stay. The hamburger stays at the left, pressed, and a click on it closes the bar.
+- **Closing.** Escape at the top level, a pick, a click outside, or the window losing focus closes the menu and the bar; the title bar comes back as it was. Focus goes back by `menuState.ts`'s rules (ISC-1041). After a pick by mouse the focus goes where the command puts it, or else to the active editor, never to the hidden hamburger (the dropdown today gives it back to its trigger).
+- **Keys.** Left and Right move between menus and wrap; Up, Down, Enter, Right into a submenu, Left out of it. Once a menu is open, hovering another name opens it. Mnemonic letters are underlined whenever the bar is shown; a letter picks the item in the open dropdown. Alt+F, Alt+E, Alt+I, Alt+V, Alt+G, Alt+O, Alt+T, Alt+H reveal the bar with that menu open; other Alt+letter presses stay with the page. A lone Alt does nothing. The handler requires no Ctrl and no Meta: AltGr arrives as Ctrl+Alt on Romanian and Hungarian layouts, and Ctrl+Alt+letter must keep typing its character. Reka's typeahead in menu content (a letter moves to the first matching item) conflicts with item mnemonics; turn it off or route it to the mnemonic (look up the option in the Reka docs during T51).
+- **Items.** A checkmark column for toggles, the label with its underlined letter, the shortcut right-aligned (the existing `menuShortcutAlign` baseline rule), disabled items muted, a hint on recent items as today.
+- **Removed.** The dropdown in `TitleBarMenu.vue` and the On/Off column; `buildMenuEntries` callers move to the model.
+- **Tests.** `tests/shell/menuBar.test.ts` (swap, close paths, keys, hover switch, mnemonics, Alt+letter, checkmarks), `titleBar.test.ts`, `menuShortcutAlign.test.ts`. Real browser: `pnpm dev` on a port other than 1420, both themes, every menu and both submenus (ISC-1367).
+
+**T52, visible row.** Closes ISC-1369 to ISC-1371; ISC-1372 is the owner's.
+
+- **Setting.** `ui.menuBar: 'compact' | 'visible'`, default `compact`, in `settingsFile.ts` and `features/settings/rows.ts`: group Interface, label "Menu bar", a ChoiceGroup with Compact / Always visible. Applied live.
+- **Row.** In `visible` mode `AppShell.vue` draws `MenuBar.vue` as a row under the title bar, across the full window width, above the sidebar and the panes, at a height token (`--spacing-menubar`). The hamburger is gone and the title bar keeps the sidebar button and the file name. Ctrl+. and Alt+letters open a menu in the row; Escape closes the menu and the row stays.
+- **Tests.** `menuBar.test.ts`, `settingsView.test.ts`, `settingsFile.test.ts`; `pnpm dev` screenshots in both modes (ISC-1371).
+
+**T53, overflow.** Closes ISC-1373 to ISC-1375; ISC-1376 is the owner's.
+
+- **Fit.** A `ResizeObserver` measures the bar; menus from the right that do not fit move into a trailing `…` menu, which lists them as submenus in bar order. Widths are measured once per font and zoom change, so a resize does not lay the bar out twice.
+- **Keys.** Alt+letter of a folded menu opens `…` with that submenu open; Left and Right treat `…` as one menu.
+- **Narrowest window.** At 480 px wide in compact mode the gear and the window controls stay whole and at least File and `…` show.
+- **Tests.** `menuBar.test.ts` with a stubbed width; `pnpm dev` and the real window at 480 px in both modes (ISC-1375).
+
+**Docs.** Update the title bar and menu paragraphs of `architecture.md` in T51 and T52.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

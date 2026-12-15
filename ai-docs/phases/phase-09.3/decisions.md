@@ -159,6 +159,30 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D59: The menu bar (T48 to T53)
+
+Decided with the owner in a grill on 2026-12-16, before any code. The owner showed two recordings: WebStorm's hamburger that turns into a menu bar in the title bar, and Sublime Text's menu row that is always on.
+
+- **WebStorm style by default.** It costs no height and the title bar already has the room (its only flexible content is the file name). Sublime's row is the setting `ui.menuBar: "visible"`, drawn below the title bar and above the pane strips. The old dropdown goes.
+- **Everything is in a menu.** Every registered command sits in exactly one menu, enforced by a test. Exceptions: Open Menu, Cycle Tabs and Cycle Tabs Backward (the last two need the held modifier). Show Command Palette is in Tools.
+- **Edit basics become commands.** Undo, Redo, Cut, Copy, Paste and Select All get registry entries, so the menu, the palette and the Keyboard page show them.
+- **Help.** Keyboard Shortcuts, Open Config Folder and About mdmate (version, GitHub link, license). Check for Updates waits for Phase 10.
+- **Layout.** `—` is a separator.
+  - File: New File, Open…, Open Folder…, Open Recent ▸ (Clear Recent inside) — Save, Save As…, Revert File, Rename… — Close Tab, Close All — Exit
+  - Edit: Undo, Redo — Cut, Copy, Paste — Select All
+  - Find: Find…, Replace…, Find Next, Find Previous — Search in Folders…, Find File References
+  - View: Sidebar, Outline — Reading View, Raw Source — Split Right, Split Down — Word Wrap, Line Numbers, Minimap, Sticky Headings, Limit Content Width, Reveal Active File — Rendering ▸ (Math, Mermaid, Mermaid Live Preview, Center Diagrams, HTML) — Zoom In, Zoom Out, Reset Zoom — Switch Theme…
+  - Go: Go to File…, Go to Line… — Back, Forward — Next Tab, Previous Tab — Focus Sidebar
+  - Format: Bold, Italic, Strikethrough, Inline Code, Insert Link — Raise Heading, Lower Heading
+  - Tools: Command Palette…, Settings, settings.json, keybindings.json — Developer Tools
+  - Help: Keyboard Shortcuts, Open Config Folder — About mdmate
+- **Toggles.** A checkmark and a menu title without "Toggle"; the palette keeps "Toggle …" and On/Off.
+- **Keys.** Ctrl+. opens the bar with File open. Alt+F, E, I, V, G, O, T, H open their menu (Find is f**i**nd and Format is f**o**rmat, as Sublime does for Find). Left and Right move between menus, and hover switches once one is open. Mnemonic letters are underlined whenever the bar shows, as WebStorm does (the owner corrected my "only while Alt is held"). Items get letters too: the first free letter of the label, with overrides where a standard one exists (Save S, Save As A, Exit x).
+- **Narrow windows.** Menus that do not fit fold into a trailing `…` menu, in both modes. The window can be 480 px wide.
+- **Owner checks.** Each task but T50 ends with one `manual` claim in the real window.
+- **Chosen while drafting, approved by the owner.** A click on the hamburger opens the bar with File open, the same as Ctrl+. (WebStorm shows the bar with no menu open; one click fewer here). The hamburger stays at the left, pressed, while the bar shows.
+- **Found while drafting, approved by the owner the same day.** Today the editor's keys feed the browser's `paste` and `copy` events (`editor/paste.ts` pastes images and text there). If the registry took Ctrl+V, those events would never fire. Drafted as: the six keys stay native and the commands run from the menu and the palette only, so the Keyboard page shows them with fixed keys. This narrows the "rebindable" of Q3. Redo is Ctrl+Y, the key the editor uses on Windows today, not Ctrl+Shift+Z.
+
 ### D58: Switcher look and a slow reveal (T46, T47)
 
 Owner findings after T45.
