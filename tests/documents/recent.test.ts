@@ -125,7 +125,9 @@ describe('Open Recent', () => {
       'Clear Recent',
     ])
     const entry = findMenuItem(buildMenuBar('other'), 'recent.file:C:/work/docs/c.md')
-    expect(entry?.detail).toBe('C:/work/docs')
+    // A Windows path shows with Windows separators only, in the row and in its hint (ISC-1378).
+    expect(entry?.detail).toBe('C:\\work\\docs')
+    expect(entry?.hint).toBe('C:\\work\\docs\\c.md')
   })
 
   it('clears both lists from the menu item', async () => {

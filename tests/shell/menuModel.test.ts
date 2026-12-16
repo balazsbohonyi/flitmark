@@ -19,6 +19,7 @@ import {
   menuCoverage,
   type Menu,
   type MenuEntry,
+  withOsSeparators,
 } from '@/shell/menuModel'
 import {
   clearCommands,
@@ -445,6 +446,29 @@ describe('ISC-1359: the letters', () => {
     const item = findMenuItem(buildMenuBar('other'), 'recent.file:C:/work/docs/a.md')
     expect(item?.label).toBe('a.md')
     expect(item?.mnemonic).toBeUndefined()
+    recentLists.value = { files: [], folders: [] }
+  })
+
+  it('ISC-1378: shows a recent path with one kind of separator, the OS’s', async () => {
+    await start()
+    const { recentLists } = await import('@/documents/recent')
+    recentLists.value = {
+      files: ['D:\\develop/docs\\a.md', '/home/me/notes/b.md', '\\\\server\\share/c.md'],
+      folders: ['D:\\develop/obsidian-vault', '/home/me/vault'],
+    }
+    const bar = buildMenuBar('other')
+    const hintOf = (id: string) => findMenuItem(bar, id)?.hint
+    const detailOf = (id: string) => findMenuItem(bar, id)?.detail
+    expect(hintOf('recent.folder:D:\\develop/obsidian-vault')).toBe('D:\\develop\\obsidian-vault')
+    expect(detailOf('recent.folder:D:\\develop/obsidian-vault')).toBe('D:\\develop')
+    expect(hintOf('recent.file:D:\\develop/docs\\a.md')).toBe('D:\\develop\\docs\\a.md')
+    expect(hintOf('recent.file:\\\\server\\share/c.md')).toBe('\\\\server\\share\\c.md')
+    expect(hintOf('recent.file:/home/me/notes/b.md')).toBe('/home/me/notes/b.md')
+    expect(hintOf('recent.folder:/home/me/vault')).toBe('/home/me/vault')
+    // The row and its tooltip agree on the folder and the name.
+    expect(detailOf('recent.file:/home/me/notes/b.md')).toBe('/home/me/notes')
+    expect(withOsSeparators('C:/a/b')).toBe('C:\\a\\b')
+    expect(withOsSeparators('/a/b\\c')).toBe('/a/b\\c')
     recentLists.value = { files: [], folders: [] }
   })
 })

@@ -30,6 +30,8 @@ export interface MenuItem {
   readonly shortcut?: string
   /** Smaller text after the label, such as the folder of a recent file. */
   readonly detail?: string
+  /** A tooltip for the row, such as the whole path of a recent file. */
+  readonly hint?: string
   readonly disabled?: boolean
   /** For a toggle: whether it is on, shown as a checkmark. Absent for every other item. */
   readonly checked?: boolean
@@ -323,12 +325,21 @@ function assignLetters(
   return out
 }
 
-/** The last part of a path, and the folder before it. */
-function splitPath(path: string): { name: string; folder: string } {
-  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+/**
+ * A path with one kind of separator: the one the OS wrote it with. A drive letter or a UNC prefix
+ * makes it a Windows path (every `/` becomes `\`); any other path is left as it is.
+ */
+export function withOsSeparators(path: string): string {
+  return /^(?:[A-Za-z]:[\\/]|\\\\)/.test(path) ? path.replaceAll('/', '\\') : path
+}
+
+/** The last part of a path, the folder before it, and the whole path, all in the OS's separator. */
+function splitPath(path: string): { name: string; folder: string; full: string } {
+  const full = withOsSeparators(path)
+  const cut = Math.max(full.lastIndexOf('/'), full.lastIndexOf('\\'))
   return cut === -1
-    ? { name: path, folder: '' }
-    : { name: path.slice(cut + 1), folder: path.slice(0, cut) }
+    ? { name: full, folder: '', full }
+    : { name: full.slice(cut + 1), folder: full.slice(0, cut), full }
 }
 
 /** What an item of a command shows right now, read from the registry. */
@@ -356,24 +367,26 @@ function recentSubmenu(platform: Platform): SubmenuEntry {
   }
   if (files.length > 0) items.push({ kind: 'heading', label: 'Files' })
   for (const path of files) {
-    const { name, folder } = splitPath(path)
+    const { name, folder, full } = splitPath(path)
     items.push({
       kind: 'item',
       id: `recent.file:${path}`,
       label: name,
       detail: folder,
+      hint: full,
       run: () => openRecentFile(path),
     })
   }
   if (files.length > 0 && folders.length > 0) items.push({ kind: 'separator' })
   if (folders.length > 0) items.push({ kind: 'heading', label: 'Folders' })
   for (const path of folders) {
-    const { name, folder } = splitPath(path)
+    const { name, folder, full } = splitPath(path)
     items.push({
       kind: 'item',
       id: `recent.folder:${path}`,
       label: name,
       detail: folder,
+      hint: full,
       run: () => openRecentFolder(path),
     })
   }

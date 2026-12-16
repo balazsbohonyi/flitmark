@@ -59,10 +59,10 @@ const reserve = computed(() =>
         />
       </MenubarSubContent>
     </MenubarSub>
-    <!-- Only a recent file has a hint (its folder), so only its row carries a tooltip. -->
+    <!-- Only a recent file or folder has a hint (its whole path), so only its row carries a tooltip. -->
     <HoverHint
-      v-else-if="entry.detail"
-      :text="`${entry.detail}/${entry.label}`"
+      v-else-if="entry.hint"
+      :text="entry.hint"
       side="right"
     >
       <MenuRow

@@ -483,3 +483,30 @@ describe('the Alt letters and the menus agree', () => {
     expect(new Set(ALT_MENUS.map((menu) => menu.letter)).size).toBe(ALT_MENUS.length)
   })
 })
+
+describe('ISC-1378: the hint of a recent item shows one kind of separator', () => {
+  it('shows the whole Windows path with backslashes only in the tooltip', async () => {
+    const { recentLists } = await import('@/documents/recent')
+    recentLists.value = { files: [], folders: ['D:\\develop\\obsidian-vault'] }
+    await mountBar()
+    toggleMenu()
+    await settle()
+    const sub = document.querySelector<HTMLElement>('[data-menu-sub="Open Recent"]')
+    if (sub === null) throw new Error('no Open Recent submenu')
+    sub.focus()
+    press(sub, 'ArrowRight')
+    await settle()
+    // A backslash in an attribute selector is an escape, so the row is found by comparing.
+    const recent = [...document.querySelectorAll<HTMLElement>('[data-menu-item]')].find(
+      (item) => item.dataset.menuItem === 'recent.folder:D:\\develop\\obsidian-vault',
+    )
+    if (recent === undefined) throw new Error('no recent folder row')
+    recent.focus()
+    recent.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }))
+    await settle()
+    const tip = document.querySelector('[role="tooltip"]')
+    expect(tip?.textContent.trim()).toBe('D:\\develop\\obsidian-vault')
+    expect(tip?.textContent).not.toContain('/')
+    recentLists.value = { files: [], folders: [] }
+  })
+})
