@@ -143,16 +143,23 @@ describe('the default commands', () => {
       [COMMAND_IDS.headingUp]: 'Ctrl+Shift+ArrowUp',
       [COMMAND_IDS.headingDown]: 'Ctrl+Shift+ArrowDown',
       [COMMAND_IDS.exit]: undefined,
+      // The Edit commands show the keys the editor and the browser keep for themselves.
+      [COMMAND_IDS.undo]: 'Ctrl+Z',
+      [COMMAND_IDS.redo]: 'Ctrl+Y',
+      [COMMAND_IDS.cut]: 'Ctrl+X',
+      [COMMAND_IDS.copy]: 'Ctrl+C',
+      [COMMAND_IDS.paste]: 'Ctrl+V',
+      [COMMAND_IDS.selectAll]: 'Ctrl+A',
     })
   })
 
   it('can be registered a second time before the first is removed, as hot reload does', () => {
     const removeOld = removeCommands
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(60)
+    expect(listCommands()).toHaveLength(66)
     // The old shell unmounts after the new one has mounted, and removes what it registered.
     removeOld()
-    expect(listCommands()).toHaveLength(60)
+    expect(listCommands()).toHaveLength(66)
     expect(shortcutLabel(COMMAND_IDS.toggleSidebar, 'other')).toBe('Ctrl+Shift+B')
   })
 
@@ -160,7 +167,7 @@ describe('the default commands', () => {
     removeCommands()
     expect(listCommands()).toEqual([])
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(60)
+    expect(listCommands()).toHaveLength(66)
   })
 })
 
@@ -431,7 +438,7 @@ describe('keys that are not shortcuts', () => {
   })
 })
 
-describe('ISC-412: every command is in one of the six groups', () => {
+describe('ISC-412: every command is in one of the seven groups', () => {
   it('splits the built-in commands as the owner agreed, by id', () => {
     const byGroup: Record<string, string[]> = {}
     for (const command of listCommands()) (byGroup[command.group] ??= []).push(command.id)
@@ -453,6 +460,7 @@ describe('ISC-412: every command is in one of the six groups', () => {
         'findReferences',
         'clearRecent',
       ),
+      Edit: ids('undo', 'redo', 'cut', 'copy', 'paste', 'selectAll'),
       Find: ids('find', 'replace', 'findNext', 'findPrevious', 'findInFolders'),
       Formatting: ids(
         'bold',
@@ -509,9 +517,9 @@ describe('ISC-412: every command is in one of the six groups', () => {
       ),
     })
     expect(Object.values(byGroup).map((list) => list.length)).toEqual(
-      expect.arrayContaining([10, 5, 7, 21, 11, 7]),
+      expect.arrayContaining([10, 6, 5, 7, 21, 11, 6]),
     )
-    expect(listCommands()).toHaveLength(60)
+    expect(listCommands()).toHaveLength(66)
   })
 
   it('has a group for every id the table names, so none is left out of the page', () => {

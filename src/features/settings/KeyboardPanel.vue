@@ -7,6 +7,7 @@ import { keybindingsFileState, requestKeybindingChange } from '@/features/keybin
 import {
   commandHolding,
   defaultShortcutLabel,
+  hasNativeKey,
   isRebound,
   keybindingProblems,
   listCommands,
@@ -139,6 +140,7 @@ function openFile(): void {
 }
 
 function describeDefault(command: Command): string {
+  if (hasNativeKey(command.id)) return 'Fixed: the editor handles this key itself.'
   const first = defaultShortcutLabel(command.id, platform)
   return first === undefined ? 'No default shortcut.' : `Default: ${first}.`
 }
@@ -203,7 +205,15 @@ function buttonText(command: Command): string {
           :locked="null"
           @reset="reset(command)"
         >
+          <span
+            v-if="hasNativeKey(command.id)"
+            class="text-chrome text-muted-foreground"
+            data-shortcut-fixed
+          >
+            {{ buttonText(command) }}
+          </span>
           <Button
+            v-else
             type="button"
             variant="outline"
             size="sm"
@@ -231,11 +241,13 @@ function buttonText(command: Command): string {
               class="text-warning"
               data-shortcut-conflict-message
             >
-              {{ formatKeybinding(conflict.binding, platform) }} is used by
-              {{ conflict.other.title }}.
+              {{ formatKeybinding(conflict.binding, platform) }} is used by {{ conflict.other.title
+              }}<template v-if="hasNativeKey(conflict.other.id)">, which cannot give it up</template
+              >.
             </span>
             <span class="flex gap-1">
               <Button
+                v-if="!hasNativeKey(conflict.other.id)"
                 type="button"
                 variant="outline"
                 size="xs"

@@ -37,6 +37,7 @@ import {
   clearCommands,
   commandForEvent,
   getCommand,
+  hasNativeKey,
   keybindingProblems,
   listCommands,
   registerCommand,
@@ -391,9 +392,11 @@ describe('ISC-372: the Keyboard category lists every command with its shortcut',
       const row = rowOf(command.id)
       expect(row.textContent).toContain(command.title)
       expect(row.querySelector('[data-setting-key]')?.textContent.trim()).toBe(command.id)
-      expect(buttonOf(command.id).textContent.trim()).toBe(
-        shortcutLabel(command.id, 'other') ?? 'Not set',
-      )
+      // The Edit commands' keys are fixed: the row shows the key as text, with no button to record.
+      const shown = hasNativeKey(command.id)
+        ? row.querySelector('[data-shortcut-fixed]')
+        : buttonOf(command.id)
+      expect(shown?.textContent.trim()).toBe(shortcutLabel(command.id, 'other') ?? 'Not set')
     }
     expect(buttonOf(COMMAND_IDS.newFile).textContent.trim()).toBe('Ctrl+N')
     expect(buttonOf(COMMAND_IDS.revert).textContent.trim()).toBe('Not set')

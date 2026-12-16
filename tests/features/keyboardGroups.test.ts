@@ -118,6 +118,7 @@ describe('ISC-414: the Keyboard category is grouped', () => {
     }
     expect(all.map((title) => title.length > 0)).not.toContain(false)
     expect(titlesIn('File')).toHaveLength(10)
+    expect(titlesIn('Edit')).toHaveLength(6)
     expect(titlesIn('Find')).toHaveLength(5)
     expect(titlesIn('Formatting')).toHaveLength(7)
     expect(titlesIn('View')).toHaveLength(21)
@@ -325,5 +326,36 @@ describe('ISC-550: the content width toggle is in the Keyboard category', () => 
       .filter((label): label is string => label !== undefined)
     expect(keys.filter((key) => key === 'Alt+Shift+W')).toHaveLength(1)
     expect(new Set(keys).size).toBe(keys.length)
+  })
+})
+
+describe('ISC-1347: the Edit commands on the Keyboard page', () => {
+  it('lists the six under Edit with their keys as fixed text, and finds them by key', async () => {
+    await mount()
+    expect(headings()[1]).toBe('Edit')
+    const row = document.querySelector(`[data-setting-row="${COMMAND_IDS.copy}"]`)
+    expect(row?.querySelector('[data-shortcut-fixed]')?.textContent.trim()).toBe('Ctrl+C')
+    expect(row?.querySelector('[data-shortcut-button]')).toBeNull()
+    expect(row?.textContent).toContain('Fixed')
+    await type('ctrl+v')
+    expect(rowIds()).toEqual([COMMAND_IDS.paste])
+  })
+
+  it('says a fixed key cannot be taken, with no way to replace it', async () => {
+    await mount()
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-setting-row="${COMMAND_IDS.newFile}"] [data-shortcut-button]`,
+    )
+    if (button === null) throw new Error('no shortcut button')
+    button.click()
+    await flush()
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', ctrlKey: true, cancelable: true }),
+    )
+    await flush()
+    const conflict = document.querySelector('[data-shortcut-conflict]')
+    expect(conflict?.textContent).toContain('Ctrl+C is used by Copy, which cannot give it up')
+    expect(conflict?.querySelector('[data-shortcut-replace]')).toBeNull()
+    expect(shortcutLabel(COMMAND_IDS.newFile, 'other')).toBe('Ctrl+N')
   })
 })

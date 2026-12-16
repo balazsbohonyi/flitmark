@@ -1,7 +1,7 @@
 import { headingSource } from '@/editor/stickyHeadings'
 import { scanHeadings } from './outlineRequest'
 import type { OutlineAnswer, OutlineRequest } from '@/platform'
-import { redo, undo } from '@codemirror/commands'
+import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import {
   ChangeSet,
   Compartment,
@@ -475,6 +475,16 @@ export class Document implements FollowerHost {
   /** The line ending of every break, as the file had them. Followers hold `\n` only. */
   endings(): Endings {
     return endingsOf(this.#master)
+  }
+
+  /** Whether there is an edit to undo. */
+  canUndo(): boolean {
+    return undoDepth(this.#master) > 0
+  }
+
+  /** Whether there is an undone edit to redo. */
+  canRedo(): boolean {
+    return redoDepth(this.#master) > 0
   }
 
   undo(origin: Follower): boolean {

@@ -40,6 +40,7 @@ import { getHost } from '@/platform'
 import { toggleMenu } from '@/shell/menuState'
 import { reportError } from '@/shell/toasts'
 import { registerCommand, removeCommand } from './commands'
+import { EDIT_COMMAND_IDS, registerEditCommands } from './editCommands'
 import { canFind, openFind, stepFind } from './find'
 import { findPane } from './splitTree'
 import { openSettingsTab, splitActivePane, tabRecord, tabView, workbenchLayout } from './store'
@@ -110,6 +111,7 @@ export const COMMAND_IDS = {
   openSettingsFile: 'tools.openSettingsFile',
   openKeybindingsFile: 'tools.openKeybindingsFile',
   exit: 'app.exit',
+  ...EDIT_COMMAND_IDS,
 } as const
 
 /** The active tab of the active pane, or null when there is none. */
@@ -184,6 +186,7 @@ const FORMATS = [
 export function registerDefaultCommands(): () => void {
   for (const id of Object.values(COMMAND_IDS)) removeCommand(id)
   const disposers = [
+    registerEditCommands(),
     registerCommand({
       id: COMMAND_IDS.newFile,
       group: 'File',
