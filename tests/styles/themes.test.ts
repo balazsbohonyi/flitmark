@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { contrast, inGamut, parseColor, toOklchString } from '@/lib/color'
+import { contrast, inGamut, luminance, parseColor, toOklchString } from '@/lib/color'
 import { CONTRAST_PAIRS, THEME_TOKEN_NAMES } from '@/lib/themeTokens'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -314,6 +314,17 @@ describe.each([...parsed])('%s theme colors', (name, theme) => {
   })
 })
 
+describe.each([...parsed])('%s theme: the visible menu row (ISC-1381)', (name, theme) => {
+  it('is set apart from the title bar and from the tab strip by its popover color', () => {
+    const popover = parseColor(resolveToken(theme, '--popover'))
+    for (const other of ['--titlebar', '--tabstrip']) {
+      const ratio = contrast(popover, parseColor(resolveToken(theme, other)))
+      // Onyx is the closest at 1.046; a theme with the same color in both places would be 1.
+      expect(ratio, `${name}: --popover against ${other}`).toBeGreaterThanOrEqual(1.04)
+    }
+  })
+})
+
 describe('the Sepia theme (ISC-446)', () => {
   const sepia = parsed.get('sepia') ?? new Map<string, string>()
   const others = [parsed.get('dark'), parsed.get('light')]
@@ -333,6 +344,21 @@ describe('the Sepia theme (ISC-446)', () => {
     for (const token of ['--warning', '--syntax-keyword', '--syntax-string', '--syntax-comment']) {
       expect(sepia.get(token), token).toMatch(/^(#|oklch\()/)
     }
+  })
+
+  it('draws menus, dialogs and selects on a surface between the page and the sidebar, not white (ISC-1382)', () => {
+    const lightness = (token: string): number => luminance(parseColor(resolveToken(sepia, token)))
+    const popover = lightness('--popover')
+    expect(popover).toBeLessThan(lightness('--background'))
+    expect(popover).toBeGreaterThan(lightness('--sidebar'))
+    // The old white-ish surface, `#fffaf0`, was lighter than the page itself.
+    expect(popover).toBeLessThan(lightness('--card'))
+    expect(
+      contrast(
+        parseColor(resolveToken(sepia, '--popover-foreground')),
+        parseColor(resolveToken(sepia, '--popover')),
+      ),
+    ).toBeGreaterThanOrEqual(7)
   })
 })
 

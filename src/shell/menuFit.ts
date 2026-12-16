@@ -9,7 +9,7 @@ export const MORE_MENU = '…'
 
 /** The classes of a menu name in the bar. The hidden ruler uses them too, so it measures the same box. */
 export const MENU_TRIGGER_CLASS =
-  'rounded-none px-2.5 py-0 text-[length:var(--text-chrome)] font-normal text-titlebar-foreground'
+  'rounded-none px-2.5 py-0 text-[length:var(--text-chrome)] font-normal'
 
 /**
  * How many of the menus stay in the bar. All of them when they fit, or when nothing has been

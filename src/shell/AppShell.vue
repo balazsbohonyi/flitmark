@@ -102,7 +102,7 @@ onUnmounted(() => {
     <div
       v-if="menuBarVisible"
       data-menu-row
-      class="flex h-menubar shrink-0 items-stretch bg-titlebar text-titlebar-foreground select-none"
+      class="flex h-menubar shrink-0 items-stretch bg-popover text-popover-foreground select-none"
     >
       <MenuBar
         :menus="menus"

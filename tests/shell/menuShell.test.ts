@@ -108,6 +108,23 @@ describe('ISC-1370: the menu bar that is always visible', () => {
     expect(expanded()).toEqual([])
   })
 
+  it('ISC-1381: is in the popover color, and the title bar stays in its own', async () => {
+    settings.ui.menuBar = 'visible'
+    await mountShell()
+    const row = document.querySelector('[data-menu-row]')
+    expect(row?.classList.contains('bg-popover')).toBe(true)
+    expect(row?.classList.contains('text-popover-foreground')).toBe(true)
+    expect(row?.classList.contains('bg-titlebar')).toBe(false)
+    expect(document.querySelector('header')?.classList.contains('bg-titlebar')).toBe(true)
+  })
+
+  it('ISC-1381: the compact bar keeps the title bar color', async () => {
+    settings.ui.menuBar = 'compact'
+    await mountShell()
+    expect(document.querySelector('[data-menu-row]')).toBeNull()
+    expect(document.querySelector('header')?.classList.contains('bg-titlebar')).toBe(true)
+  })
+
   it('opens File with Ctrl+. and Go with Alt+G, and Escape puts the menu away but not the row', async () => {
     settings.ui.menuBar = 'visible'
     await mountShell()
