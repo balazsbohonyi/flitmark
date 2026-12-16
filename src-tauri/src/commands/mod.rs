@@ -1610,6 +1610,13 @@ pub(crate) fn open_project_page() -> Result<(), AppError> {
     crate::links::PlatformOpener.open(&crate::links::guard::Approved::project_page())
 }
 
+/// Opens an address from the Licenses dialog in the default browser, when the list built into this
+/// binary holds that exact `https` address. Any other text is refused with `not-allowed`.
+#[tauri::command]
+pub(crate) fn open_license_link(url: String) -> Result<(), AppError> {
+    crate::links::licenses::open_listed(&crate::links::PlatformOpener, &url)
+}
+
 /// The text on the system clipboard, or null when it holds none. The page cannot read it itself:
 /// the web view refuses `navigator.clipboard.readText()`.
 #[tauri::command]

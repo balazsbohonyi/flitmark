@@ -467,6 +467,9 @@ export const tauriHost: Host = {
   async openProjectPage() {
     await invoke('open_project_page')
   },
+  async openLicenseLink(url) {
+    await invoke('open_license_link', { url })
+  },
   async copyClashes(into, paths) {
     return parseClashes(await invoke<unknown>('copy_clashes', { into, paths }))
   },

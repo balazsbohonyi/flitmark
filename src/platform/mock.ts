@@ -176,6 +176,8 @@ export interface MockHost extends Host {
   clipboardText: string | null
   /** How many times the page asked to open the project page in the browser. */
   readonly projectPageOpened: { value: number }
+  /** The Licenses dialog addresses the page asked to open, in order. Only `https` ones are kept. */
+  readonly licenseLinksOpened: string[]
   /** What the host would offer in Open Recent, newest first, with no check that the entries exist. */
   readonly recent: { files: string[]; folders: string[] }
   /** The hints the save dialog was shown, in order. */
@@ -574,6 +576,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const draggedOut: string[][] = []
   const clipboard: string[] = []
   const projectPageOpened = { value: 0 }
+  const licenseLinksOpened: string[] = []
   const pastedImages: { path: string; bytes: Uint8Array }[] = []
   const copiedImages: string[] = []
   const sweeps: number[][] = []
@@ -955,6 +958,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     clipboard,
     clipboardText: null,
     projectPageOpened,
+    licenseLinksOpened,
     recent,
     saveDialogs,
     pastedImages,
@@ -1666,6 +1670,13 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     },
     openProjectPage() {
       projectPageOpened.value += 1
+      return Promise.resolve()
+    },
+    openLicenseLink(url) {
+      if (!url.startsWith('https://')) {
+        return Promise.reject(hostError('not-allowed', `${url} is not an address the app may open`))
+      }
+      licenseLinksOpened.push(url)
       return Promise.resolve()
     },
     copyClashes(into, paths) {

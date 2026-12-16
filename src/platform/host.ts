@@ -688,6 +688,12 @@ export interface Host {
    */
   openProjectPage(): Promise<void>
   /**
+   * Opens an address of the Licenses dialog in the default browser. The host opens it only when
+   * that exact `https` address is in the list built into the app, and rejects with `not-allowed`
+   * for any other text, so the page cannot be made to open anything it did not ship with.
+   */
+  openLicenseLink(url: string): Promise<void>
+  /**
    * Which names of a drop already exist in a folder, so the page can ask what to do about them,
    * each with why Replace would be refused where it would. Changes nothing. Rejects with
    * `not-allowed` unless a native drop delivered every path.

@@ -132,6 +132,12 @@ impl Approved {
         Self(PROJECT_PAGE.to_owned())
     }
 
+    /// An `https` address the Licenses list holds, for the browser. Only [`super::licenses`] calls
+    /// this, after it found the exact text in the list built into the binary.
+    pub(super) fn listed(address: &str) -> Self {
+        Self(address.to_owned())
+    }
+
     /// A file the guard resolved, for its default app. Only [`super`] calls this, with a path that
     /// came out of [`resolve`] as an image or a file the user confirmed.
     pub(super) fn file(path: &Path) -> Self {
