@@ -7,11 +7,13 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick, type App } from 'vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { recentLists } from '@/documents/recent'
+import { settings } from '@/lib/settings'
 import { resetDocuments } from '@/documents/store'
 import { setHost } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
 import AppShell from '@/shell/AppShell.vue'
 import { menuOpen, openMenuByAlt, openMenuName, toggleMenu } from '@/shell/menuState'
+import { editorFocusRequest } from '@/workbench/focus'
 import { resetWorkbench } from '@/workbench/store'
 
 beforeAll(() => {
@@ -25,6 +27,7 @@ let mounted: { app: App; root: HTMLElement } | undefined
 let host: MockHost
 
 afterEach(() => {
+  settings.ui.menuBar = 'compact'
   openMenuName.value = ''
   mounted?.app.unmount()
   mounted?.root.remove()
@@ -79,5 +82,130 @@ describe('the menus are looked at again on every way in', () => {
     open()
     await settle()
     expect(recentLists.value.files).toEqual(['/w/a.md'])
+  })
+})
+
+const expanded = (): string[] =>
+  [...document.querySelectorAll('[data-menu-trigger][aria-expanded="true"]')].map((trigger) =>
+    trigger.textContent.trim(),
+  )
+
+describe('ISC-1370: the menu bar that is always visible', () => {
+  it('is a row under the title bar, above the sidebar and the panes, with no hamburger', async () => {
+    settings.ui.menuBar = 'visible'
+    await mountShell()
+    const row = document.querySelector('[data-menu-row]')
+    expect(row).not.toBeNull()
+    expect(document.querySelectorAll('[data-menu-trigger]')).toHaveLength(8)
+    expect(document.querySelector('[data-menu-button]')).toBeNull()
+    const header = document.querySelector('header')
+    const below = document.querySelector('main')
+    expect(header?.compareDocumentPosition(row as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(row?.compareDocumentPosition(below as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(row?.contains(below)).toBe(false)
+    expect(document.querySelector('[data-sidebar-toggle]')).not.toBeNull()
+    expect(document.querySelector('[data-title-file]')).not.toBeNull()
+    expect(expanded()).toEqual([])
+  })
+
+  it('opens File with Ctrl+. and Go with Alt+G, and Escape puts the menu away but not the row', async () => {
+    settings.ui.menuBar = 'visible'
+    await mountShell()
+    toggleMenu()
+    await settle()
+    expect(expanded()).toEqual(['File'])
+    expect(document.querySelector('[data-sidebar-toggle]')).not.toBeNull()
+    expect(document.querySelector('[data-title-file]')).not.toBeNull()
+    openMenuByAlt('Go')
+    await settle()
+    expect(expanded()).toEqual(['Go'])
+    const content = document.querySelector('[data-menu-content]')
+    content?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+    await settle()
+    expect(menuOpen.value).toBe(false)
+    expect(expanded()).toEqual([])
+    expect(document.querySelector('[data-menu-row]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-menu-trigger]')).toHaveLength(8)
+  })
+
+  it('opens a menu on a press of its name, and the editor gets the focus when it closes', async () => {
+    settings.ui.menuBar = 'visible'
+    await mountShell()
+    // A key opened a menu from a field before, so the row must say this one was opened by the pointer.
+    const field = document.createElement('input')
+    document.body.append(field)
+    field.focus()
+    toggleMenu()
+    await settle()
+    openMenuName.value = ''
+    await settle()
+    const edit = [...document.querySelectorAll<HTMLElement>('[data-menu-trigger]')].find(
+      (trigger) => trigger.textContent.trim() === 'Edit',
+    )
+    edit?.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        button: 0,
+        ctrlKey: false,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await settle()
+    expect(expanded()).toEqual(['Edit'])
+    const asked = editorFocusRequest.value
+    document
+      .querySelector('[data-menu-content]')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+    await settle()
+    expect(menuOpen.value).toBe(false)
+    expect(editorFocusRequest.value).toBeGreaterThan(asked)
+    expect(document.activeElement).not.toBe(field)
+  })
+
+  it('opens a menu on a key at its name, and gives the focus back to that name when it closes', async () => {
+    settings.ui.menuBar = 'visible'
+    await mountShell()
+    const edit = [...document.querySelectorAll<HTMLElement>('[data-menu-trigger]')].find(
+      (trigger) => trigger.textContent.trim() === 'Edit',
+    )
+    edit?.focus()
+    edit?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+    )
+    await settle()
+    expect(expanded()).toEqual(['Edit'])
+    const asked = editorFocusRequest.value
+    document
+      .querySelector('[data-menu-content]')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+    await settle()
+    expect(menuOpen.value).toBe(false)
+    expect(document.activeElement).toBe(edit)
+    expect(editorFocusRequest.value).toBe(asked)
+  })
+
+  it('moves with the setting: an open menu is put away, and compact brings the button back', async () => {
+    await mountShell()
+    expect(document.querySelector('[data-menu-row]')).toBeNull()
+    expect(document.querySelector('[data-menu-button]')).not.toBeNull()
+    settings.ui.menuBar = 'visible'
+    await settle()
+    expect(document.querySelector('[data-menu-row]')).not.toBeNull()
+    expect(document.querySelector('[data-menu-button]')).toBeNull()
+    toggleMenu()
+    await settle()
+    expect(expanded()).toEqual(['File'])
+    settings.ui.menuBar = 'compact'
+    await settle()
+    expect(menuOpen.value).toBe(false)
+    expect(document.querySelector('[data-menu-row]')).toBeNull()
+    expect(document.querySelector('[data-menu-button]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-menu-trigger]')).toHaveLength(0)
   })
 })

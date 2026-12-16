@@ -9,12 +9,15 @@ import { sidebarVisible } from '@/workbench/sidebar'
 import { activeFileLabel } from './activeFile'
 import MenuBar from './MenuBar.vue'
 import type { Menu } from './menuModel'
-import { menuOpen } from './menuState'
+import { menuBarVisible, menuOpen } from './menuState'
 import TitleBarControls from './TitleBarControls.vue'
 import TitleBarMenu from './TitleBarMenu.vue'
 
 defineProps<{ menus: readonly Menu[] }>()
 const emit = defineEmits<{ menuSelect: [id: string] }>()
+
+/** The compact bar is on screen, in place of the sidebar button and the file name. */
+const swapped = computed(() => menuOpen.value && !menuBarVisible.value)
 
 /** The gear opens the same Settings tab as the shortcut and the menu (ISC-348). */
 const gearHint = computed(() => {
@@ -46,9 +49,9 @@ function openSettings(): void {
   <header
     class="flex h-titlebar shrink-0 items-stretch bg-titlebar text-titlebar-foreground select-none"
   >
-    <TitleBarMenu />
+    <TitleBarMenu v-if="!menuBarVisible" />
     <!-- While a menu is open the bar takes the place of the sidebar button and the file name. -->
-    <template v-if="menuOpen">
+    <template v-if="swapped">
       <MenuBar
         :menus="menus"
         @select="emit('menuSelect', $event)"
@@ -59,7 +62,7 @@ function openSettings(): void {
       ></div>
     </template>
     <HoverHint
-      v-if="!menuOpen"
+      v-if="!swapped"
       :text="sidebarHint"
       side="bottom"
     >
@@ -80,7 +83,7 @@ function openSettings(): void {
     </HoverHint>
     <!-- Only an element that carries the attribute starts a window drag, so the label ignores the pointer. -->
     <div
-      v-if="!menuOpen"
+      v-if="!swapped"
       data-tauri-drag-region
       class="flex min-w-0 flex-1 items-center justify-start px-3"
     >

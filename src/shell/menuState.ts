@@ -1,12 +1,16 @@
 import { computed, ref } from 'vue'
+import { settings } from '@/lib/settings'
 import { focusActiveEditor } from '@/workbench/focus'
 
 /**
- * The menu bar's open state. In the compact bar the bar is on screen exactly while a menu is open,
- * so one value says both: the name of the open menu, or '' when none is. The menu button, the Open
- * Menu shortcut (Ctrl+.) and Alt+letter share it.
+ * Which menu is open: its name, or '' when none is. The menu button, the Open Menu shortcut
+ * (Ctrl+.), Alt+letter and the bar itself share it. Whether the bar is on screen is another
+ * question: always, with `ui.menuBar: visible`, and in the compact bar exactly while a menu is open.
  */
 export const openMenuName = ref('')
+
+/** The menu bar is a row under the title bar that is always there (`ui.menuBar`). */
+export const menuBarVisible = computed(() => settings.ui.menuBar === 'visible')
 
 /** The first menu: Ctrl+. and the menu button open the bar on it. */
 export const FIRST_MENU = 'File'
@@ -93,6 +97,19 @@ export function openMenuByAlt(name: string): void {
   }
   if (!menuOpen.value) openedWithKey()
   openMenuName.value = name
+}
+
+/**
+ * A name in the visible row was opened with the pointer (`origin` is what had the focus before the
+ * press) or with a key while the name had the focus.
+ */
+export function openedInRow(origin: HTMLElement | null): void {
+  if (origin !== null) {
+    openedByButton(origin)
+    return
+  }
+  openedByKey = true
+  before = document.activeElement instanceof HTMLElement ? document.activeElement : null
 }
 
 /**

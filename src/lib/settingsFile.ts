@@ -12,7 +12,9 @@ import {
   DIAGRAM_FONTS,
   type LinksOnRename,
   MARKDOWN_VIEW_SWITCHERS,
+  MENU_BAR_MODES,
   type MarkdownViewSwitcher,
+  type MenuBarMode,
   type Settings,
 } from './settings'
 import { ZOOM_MAX, ZOOM_MIN } from './zoom'
@@ -70,6 +72,7 @@ export interface SettingValueMap {
   'ui.zoom': number
   'ui.tabFileIcons': boolean
   'ui.markdownViewSwitcher': MarkdownViewSwitcher
+  'ui.menuBar': MenuBarMode
   devtools: boolean
 }
 
@@ -202,6 +205,11 @@ function checkDiagramFont(value: unknown): Checked<DiagramFont> {
 function checkMarkdownViewSwitcher(value: unknown): Checked<MarkdownViewSwitcher> {
   const found = MARKDOWN_VIEW_SWITCHERS.find((place) => place === value)
   return found === undefined ? bad('Use "tabStrip" or "floating".') : good(found)
+}
+
+function checkMenuBar(value: unknown): Checked<MenuBarMode> {
+  const found = MENU_BAR_MODES.find((mode) => mode === value)
+  return found === undefined ? bad('Use "compact" or "visible".') : good(found)
 }
 
 function checkColorFormat(value: unknown): Checked<ColorFormat> {
@@ -656,6 +664,13 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     path: ['ui', 'markdownViewSwitcher'],
     default: DEFAULT_SETTINGS.ui.markdownViewSwitcher,
     check: checkMarkdownViewSwitcher,
+    equals: same,
+  },
+  'ui.menuBar': {
+    key: 'ui.menuBar',
+    path: ['ui', 'menuBar'],
+    default: DEFAULT_SETTINGS.ui.menuBar,
+    check: checkMenuBar,
     equals: same,
   },
   devtools: {

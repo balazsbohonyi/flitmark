@@ -34,6 +34,15 @@ export const DIAGRAM_FONTS: readonly DiagramFont[] = ['code', 'body', 'system']
  */
 export type MarkdownViewSwitcher = 'tabStrip' | 'floating'
 
+/**
+ * Where the menus are (`ui.menuBar`): `compact`, a hamburger in the title bar that swaps the file
+ * name for the bar while a menu is open, or `visible`, a row of menus under the title bar.
+ */
+export type MenuBarMode = 'compact' | 'visible'
+
+/** The values, for checking what comes from outside the page. */
+export const MENU_BAR_MODES: readonly MenuBarMode[] = ['compact', 'visible']
+
 /** The values, for checking what comes from outside the page. */
 export const MARKDOWN_VIEW_SWITCHERS: readonly MarkdownViewSwitcher[] = ['tabStrip', 'floating']
 
@@ -226,6 +235,8 @@ export interface Settings {
     tabFileIcons: boolean
     /** Where the view switcher of a Markdown tab is: in the tab strip or floating over the text. */
     markdownViewSwitcher: MarkdownViewSwitcher
+    /** Where the menus are: behind the menu button in the title bar, or a row that is always there. */
+    menuBar: MenuBarMode
   }
   devtools: boolean
 }
@@ -279,6 +290,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
     zoom: 100,
     tabFileIcons: true,
     markdownViewSwitcher: 'tabStrip',
+    menuBar: 'compact',
   },
   devtools: false,
 }

@@ -209,6 +209,7 @@ describe('ISC-464: the Appearance rows sit under their headings', () => {
       'ui.zoom',
       'ui.tabFileIcons',
       'ui.markdownViewSwitcher',
+      'ui.menuBar',
       '# Fonts',
       'fonts.preset',
       'fonts.density',

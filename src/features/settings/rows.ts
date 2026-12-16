@@ -147,6 +147,22 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     },
   },
   {
+    key: 'ui.menuBar',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Menu bar',
+    description:
+      'Where the menus are: behind the menu button in the title bar, shown in place of the file name while one is open, or in a row under the title bar that is always there.',
+    control: {
+      kind: 'choice',
+      segmented: true,
+      options: [
+        { value: 'compact', label: 'Compact' },
+        { value: 'visible', label: 'Always visible' },
+      ],
+    },
+  },
+  {
     key: 'fonts.preset',
     category: 'appearance',
     group: 'Fonts',

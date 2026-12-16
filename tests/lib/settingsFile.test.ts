@@ -451,6 +451,23 @@ describe('the value rules', () => {
     expect(settingsAfter(floating, bad).ui.markdownViewSwitcher).toBe('floating')
   })
 
+  it('ISC-1369: ui.menuBar is compact or visible, defaults to compact, and a wrong value keeps the last good one', () => {
+    expect(DEFAULT_SETTINGS.ui.menuBar).toBe('compact')
+    expect(SETTING_DEFS['ui.menuBar'].default).toBe('compact')
+    expect(SETTING_DEFS['ui.menuBar'].check('visible').ok).toBe(true)
+    expect(SETTING_DEFS['ui.menuBar'].check('compact').ok).toBe(true)
+    for (const wrong of ['hidden', 'Visible', '', true, 1, null]) {
+      expect(SETTING_DEFS['ui.menuBar'].check(wrong).ok, String(wrong)).toBe(false)
+    }
+    const visible = cloneSettings(DEFAULT_SETTINGS)
+    visible.ui.menuBar = 'visible'
+    expect(settingsAfter(visible, parseSettingsText('{}')).ui.menuBar).toBe('compact')
+    const parsed = parseSettingsText('{ "ui": { "menuBar": "visible" } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.menuBar).toBe('visible')
+    const bad = parseSettingsText('{ "ui": { "menuBar": "hidden" } }')
+    expect(settingsAfter(visible, bad).ui.menuBar).toBe('visible')
+  })
+
   it('ISC-645: takes a list of names, drops blanks and repeats whatever the case, refuses the rest', () => {
     expect(
       SETTING_DEFS['workspace.hiddenNames'].check([

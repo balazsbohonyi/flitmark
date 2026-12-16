@@ -6,7 +6,14 @@ import MenuItems from './MenuItems.vue'
 import MenuLabel from './MenuLabel.vue'
 import { pickByLetter } from './menuKeys'
 import type { Menu } from './menuModel'
-import { hoverIsSettling, menuOpen, openMenuName, returnFocus, wasOpenedByKey } from './menuState'
+import {
+  hoverIsSettling,
+  menuOpen,
+  openedInRow,
+  openMenuName,
+  returnFocus,
+  wasOpenedByKey,
+} from './menuState'
 
 /**
  * The eight menus, drawn as Reka's menubar: Left and Right move between menus and wrap, hovering
@@ -16,9 +23,24 @@ import { hoverIsSettling, menuOpen, openMenuName, returnFocus, wasOpenedByKey } 
 defineProps<{ menus: readonly Menu[] }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
-/** Reka reports the open menu's name, or nothing once every menu has closed. */
+/** What had the focus when a press began on the bar, before the press moved it. */
+let pressedFrom: HTMLElement | null = null
+
+function notePress(): void {
+  const active = document.activeElement
+  pressedFrom = active instanceof HTMLElement ? active : null
+}
+
+/**
+ * Reka reports the open menu's name, or nothing once every menu has closed. A menu that opens
+ * here, from none, was opened on the bar itself (the visible row): by a press on its name or by a
+ * key on it. The button and the shortcuts set the name without this report.
+ */
 function picked(value: unknown): void {
-  openMenuName.value = typeof value === 'string' ? value : ''
+  const name = typeof value === 'string' ? value : ''
+  if (name !== '' && !menuOpen.value) openedInRow(pressedFrom)
+  pressedFrom = null
+  openMenuName.value = name
 }
 
 /** Keeps a stationary pointer from picking the menu under it just after a key opened the bar. */
@@ -58,6 +80,8 @@ function closed(event: Event): void {
     loop
     data-menu-bar
     class="h-full min-w-0 gap-0 rounded-none border-0 bg-transparent p-0"
+    @pointerdown.capture="notePress"
+    @keydown.capture="pressedFrom = null"
     @pointerenter.capture="ignoreSettlingHover"
     @pointermove.capture="ignoreSettlingHover"
     @update:model-value="picked"

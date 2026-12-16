@@ -1310,6 +1310,35 @@ describe('ISC-1202: the interface font and size rows', () => {
     expect(rowKeys()).toEqual(['ui.markdownViewSwitcher'])
   })
 
+  it('ISC-1369: the Menu bar row is a choice of Compact and Always visible after the view switcher, that writes its key at once and is found by search', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    expect(keys.indexOf('ui.menuBar')).toBe(keys.indexOf('ui.markdownViewSwitcher') + 1)
+    expect(keys.indexOf('ui.menuBar')).toBeLessThan(keys.indexOf('fonts.preset'))
+    const group = document.querySelector('[data-setting-row="ui.menuBar"] [data-choice-group]')
+    expect(group?.getAttribute('aria-label')).toBe('Menu bar')
+    const choice = (value: string): HTMLElement | null =>
+      document.querySelector(`[data-choice-ui\\.menuBar="${value}"]`)
+    expect([
+      choice('compact')?.textContent?.trim(),
+      choice('visible')?.textContent?.trim(),
+    ]).toEqual(['Compact', 'Always visible'])
+    expect(choice('compact')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('visible'))
+    expect(fileObject()).toEqual({ ui: { menuBar: 'visible' } })
+    expect(settings.ui.menuBar).toBe('visible')
+    expect(choice('visible')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('compact'))
+    expect(fileObject()).toEqual({})
+    expect(settings.ui.menuBar).toBe('compact')
+
+    await click(document.querySelector('[data-settings-category="editor"]'))
+    await find('menu bar')
+    expect(rowKeys()).toContain('ui.menuBar')
+  })
+
   it('puts the family, with the font combobox, and the size under Interface above Fonts', async () => {
     await mountScreen('appearance')
     const keys = rowKeys()

@@ -17,7 +17,8 @@ import { activeTabId } from '@/workbench/tabMenu'
 import { sidebarVisible } from '@/workbench/sidebar'
 import WorkbenchView from '@/workbench/WorkbenchView.vue'
 import { buildMenuBar, findMenuItem } from './menuModel'
-import { menuOpen, openMenuName } from './menuState'
+import MenuBar from './MenuBar.vue'
+import { menuBarVisible, menuOpen, openMenuName } from './menuState'
 import SidebarFrame from './SidebarFrame.vue'
 import StatusBar from './StatusBar.vue'
 import TitleBar from './TitleBar.vue'
@@ -74,6 +75,11 @@ watch(menuOpen, (open) => {
   if (open) menuOpened()
 })
 
+// Changing where the menus are puts the bar somewhere else, so an open menu is put away first.
+watch(menuBarVisible, () => {
+  openMenuName.value = ''
+})
+
 // A menu that stays open while another window has the focus would be a stray bar on screen.
 function closeMenuOnBlur(): void {
   openMenuName.value = ''
@@ -92,6 +98,21 @@ onUnmounted(() => {
       :menus="menus"
       @menu-select="runMenuEntry"
     />
+    <!-- With the bar always visible it is a row of its own, across the window above everything else. -->
+    <div
+      v-if="menuBarVisible"
+      data-menu-row
+      class="flex h-menubar shrink-0 items-stretch bg-titlebar text-titlebar-foreground select-none"
+    >
+      <MenuBar
+        :menus="menus"
+        @select="runMenuEntry"
+      />
+      <div
+        data-tauri-drag-region
+        class="min-w-0 flex-1"
+      ></div>
+    </div>
     <div class="flex min-h-0 flex-1">
       <SidebarFrame v-if="sidebarVisible" />
       <main class="flex min-w-0 flex-1 flex-col">
