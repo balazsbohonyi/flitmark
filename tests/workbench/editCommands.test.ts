@@ -219,6 +219,14 @@ describe('ISC-1348: each command does what its key does', () => {
     expect(text(tab)).toBe('hello world\n')
   })
 
+  it('cuts the whole line when nothing is selected (as the Keyboard page says)', async () => {
+    const tab = await start({ '/n/a.md': 'hello world\nsecond\n' }, '/n/a.md')
+    viewOf().dispatch({ selection: EditorSelection.cursor(3) })
+    await runCommand(COMMAND_IDS.cut)
+    expect(copied).toContain('hello world')
+    expect(text(tab)).toBe('second\n')
+  })
+
   it('pastes the host clipboard through the editor, replacing the selection', async () => {
     const tab = await start({ '/n/a.md': 'hello world\n' }, '/n/a.md')
     viewOf().dispatch({ selection: EditorSelection.range(6, 11) })

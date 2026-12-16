@@ -49,6 +49,11 @@ export interface Command {
    */
   readonly nativeKey?: string
   /**
+   * One or two sentences on what the command does, shown on the Keyboard page beside the fixed key
+   * of a `nativeKey` command (where the default shortcut's text would otherwise go).
+   */
+  readonly nativeKeyNote?: string
+  /**
    * What the menu bar calls it, when that is shorter than `title`: a toggle drops "Toggle" ("Word
    * Wrap", not "Toggle Word Wrap"), since the menu shows its state as a checkmark. The palette and
    * the Keyboard page keep `title`.

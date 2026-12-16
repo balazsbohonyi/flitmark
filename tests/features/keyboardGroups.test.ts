@@ -336,9 +336,38 @@ describe('ISC-1347: the Edit commands on the Keyboard page', () => {
     const row = document.querySelector(`[data-setting-row="${COMMAND_IDS.copy}"]`)
     expect(row?.querySelector('[data-shortcut-fixed]')?.textContent.trim()).toBe('Ctrl+C')
     expect(row?.querySelector('[data-shortcut-button]')).toBeNull()
-    expect(row?.textContent).toContain('Fixed')
+    expect(row?.textContent).toContain('The key is fixed.')
     await type('ctrl+v')
     expect(rowIds()).toEqual([COMMAND_IDS.paste])
+  })
+
+  it('ISC-1377: explains each of the six fixed keys in its own words', async () => {
+    await mount()
+    const ids = [
+      COMMAND_IDS.undo,
+      COMMAND_IDS.redo,
+      COMMAND_IDS.cut,
+      COMMAND_IDS.copy,
+      COMMAND_IDS.paste,
+      COMMAND_IDS.selectAll,
+    ]
+    const texts = ids.map((id) => {
+      const row = document.querySelector(`[data-setting-row="${id}"]`)
+      expect(row?.querySelector('[data-shortcut-fixed]')).not.toBeNull()
+      return row?.textContent ?? ''
+    })
+    for (const text of texts) {
+      expect(text).not.toContain('handles this key itself')
+      expect(text).toContain('The key is fixed.')
+    }
+    // Each explains its own action: no two rows share a sentence.
+    const sentences = texts.map((text) => text.replace(/\s+/g, ' '))
+    expect(new Set(sentences).size).toBe(ids.length)
+    expect(texts[0]).toContain('history')
+    expect(texts[2]).toContain('removes it from the file')
+    expect(texts[3]).toContain('reading view')
+    expect(texts[4]).toContain('line endings')
+    expect(texts[5]).toContain('all the text')
   })
 
   it('says a fixed key cannot be taken, with no way to replace it', async () => {

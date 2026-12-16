@@ -114,6 +114,8 @@ export function registerEditCommands(): () => void {
       group: 'Edit',
       title: 'Undo',
       nativeKey: 'Mod+Z',
+      nativeKeyNote:
+        'Steps the active tab back by one change. Tabs that show the same document share its history.',
       // The document's history, so a linked tab shares it, as with the key.
       enabled: () => {
         const editor = activeEditor()
@@ -136,6 +138,7 @@ export function registerEditCommands(): () => void {
       title: 'Redo',
       // Ctrl+Y, the key the editor uses on Windows (`editor/sync.ts`).
       nativeKey: 'Mod+Y',
+      nativeKeyNote: 'Puts back the change you just undid, in the history that Undo uses.',
       enabled: () => {
         const editor = activeEditor()
         return (
@@ -156,6 +159,8 @@ export function registerEditCommands(): () => void {
       group: 'Edit',
       title: 'Cut',
       nativeKey: 'Mod+X',
+      nativeKeyNote:
+        'Moves the selection to the clipboard and removes it from the file. With nothing selected it takes the whole line.',
       enabled: canEdit,
       run: () => {
         clipboardEvent('cut')
@@ -166,6 +171,8 @@ export function registerEditCommands(): () => void {
       group: 'Edit',
       title: 'Copy',
       nativeKey: 'Mod+C',
+      nativeKeyNote:
+        'Copies the selection to the clipboard. With nothing selected it copies the whole line, and in reading view it copies the selected text of the page.',
       enabled: hasEditor,
       run: async () => {
         const editor = activeEditor()
@@ -178,6 +185,8 @@ export function registerEditCommands(): () => void {
       group: 'Edit',
       title: 'Paste',
       nativeKey: 'Mod+V',
+      nativeKeyNote:
+        'Inserts the clipboard text at the caret or over the selection, keeping the line endings of the file. A picture on the clipboard pastes only with the key.',
       enabled: canEdit,
       run: async () => {
         try {
@@ -192,6 +201,7 @@ export function registerEditCommands(): () => void {
       group: 'Edit',
       title: 'Select All',
       nativeKey: 'Mod+A',
+      nativeKeyNote: 'Selects all the text of the active tab.',
       enabled: hasEditor,
       run: () => {
         const editor = activeEditor()

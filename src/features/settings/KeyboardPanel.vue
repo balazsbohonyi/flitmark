@@ -140,7 +140,7 @@ function openFile(): void {
 }
 
 function describeDefault(command: Command): string {
-  if (hasNativeKey(command.id)) return 'Fixed: the editor handles this key itself.'
+  if (hasNativeKey(command.id)) return `${command.nativeKeyNote ?? ''} The key is fixed.`.trim()
   const first = defaultShortcutLabel(command.id, platform)
   return first === undefined ? 'No default shortcut.' : `Default: ${first}.`
 }
