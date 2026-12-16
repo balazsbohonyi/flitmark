@@ -1,2 +1,4 @@
 # Keep fixture bytes exact on every OS and git setting.
 tests/fixtures/** -text
+src/features/licenses/licenses.csv text eol=lf
+scripts/licenses-extra.csv text eol=lf
