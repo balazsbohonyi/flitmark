@@ -312,7 +312,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T49: Help commands: Keyboard Shortcuts, Open Config Folder and an About mdmate dialog (after T48) — closes ISC-1352 to ISC-1354; ISC-1355 is the owner's
 - [x] P9.3-T50: Menu model: eight menus holding every command but three, menu titles with checkmarks, mnemonic letters, a coverage test (after T49) — closes ISC-1356 to ISC-1360
 - [x] P9.3-T51: Compact menu bar: the hamburger or Ctrl+. swaps the file name for File Edit Find View Go Format Tools Help in the title bar, the old dropdown goes (after T50) — closes ISC-1361 to ISC-1367; ISC-1368 is the owner's
-- [ ] P9.3-T52: `ui.menuBar: "visible"`: the menu bar as a Sublime-style row below the title bar, no hamburger (after T51) — closes ISC-1369 to ISC-1371; ISC-1372 is the owner's
+- [x] P9.3-T52: `ui.menuBar: "visible"`: the menu bar as a Sublime-style row below the title bar, no hamburger (after T51) — closes ISC-1369 to ISC-1371; ISC-1372 is the owner's
 - [ ] P9.3-T53: Menus that do not fit fold into a `…` button, in both modes (after T52) — closes ISC-1373 to ISC-1375; ISC-1376 is the owner's
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))

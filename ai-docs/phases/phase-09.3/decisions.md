@@ -159,6 +159,16 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D64: The visible menu bar row (T52)
+
+- **Two questions, two values.** `openMenuName` says which menu is open. `menuBarVisible` (the setting) says whether the bar is a row. The compact swap is `menuOpen && !menuBarVisible`. The refresh watcher, the focus rules and the blur close stay on `menuOpen`.
+- **The row.** `AppShell` draws `MenuBar.vue` between the title bar and the sidebar and panes, 1.75rem high (`--spacing-menubar`, 28 px at the default size, and it follows the interface font size since it is in rem), on the title bar's own colors, with a drag filler so the empty part of the row moves the window like the title bar does.
+- **No hamburger in the row mode**, and the title bar is as it was before T51: sidebar button, file name, gear, controls.
+- **Opening on the row itself.** A press or a key on a name opens a menu without going through the button or a shortcut, so `MenuBar.vue` tells the focus rules where it began (`openedInRow`): after a press, what had the focus (so the editor gets it when the menu closes); after a key on a name, that name.
+- **Changing the setting** puts an open menu away, since its bar is about to move.
+- **The row is a tab stop** (Reka's roving focus puts one name in the tab order), unlike the title bar's own buttons, which are `tabindex="-1"`. A bar you can Tab into is the point of "always visible", so I left it.
+- **Not done:** the Escape at top level in the row does not move the focus to the row's first name, as some menu bars do; it returns to what had the focus, as the compact bar does.
+
 ### D63: The compact menu bar (T51)
 
 - **The shadcn Menubar, mounted by the title bar.** `MenuBar.vue` is drawn only while a menu is open, in place of the sidebar button and the file name, with a drag filler after it; the hamburger stays at the left, pressed, and the gear and window controls stay. `openMenuName` says which menu is open (empty: the bar is away), so T52 can keep "the bar shows" apart from "which menu is open".
