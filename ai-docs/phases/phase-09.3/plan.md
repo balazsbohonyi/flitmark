@@ -312,6 +312,28 @@ The app menu (`TitleBarMenu.vue`, a dropdown from the hamburger) has 28 entries 
 
 **Docs.** Update the title bar and menu paragraphs of `architecture.md` in T51 and T52.
 
+## P9.3-T54 to T62: Polish after the menu bar
+
+Settled with the owner in a grill (2026-12-16) after their walk through the menu bar. Claims are F21 in the ISA (ISC-1377 to ISC-1397).
+
+**T54, Keyboard texts.** `KeyboardPanel.vue` shows "Fixed: the editor handles this key itself." for the six native keys. Each gets its own sentence beside "Fixed" (what the action does, what it acts on, who owns the key), kept next to the command as `Command.fixedKeyNote` so the registry stays the one source.
+
+**T55, recent hints.** `splitPath` and the tooltip in `MenuItems.vue` join with `/`, so `D:\develop/obsidian-vault` shows two separators. The folder and name are joined with the OS separator (`\` on Windows). One helper, tested for both platforms.
+
+**T56, no animation.** Remove `animate-in`, `fade-in-0`, `zoom-in-95`, `slide-in-from-*`, `duration-100` and the exit twins from `MenubarContent.vue` and `MenubarSubContent.vue` only. Context menus, dropdowns, selects and dialogs keep theirs. Real window: a rAF sampler across File to Edit to View, no frame with zero or two contents.
+
+**T57, menu colors.** The visible row takes `bg-popover` (the dropdown's color); the compact bar stays on the title bar's color. Sepia's `--popover` moves from `#fffaf0` to about `#faf2dd`, between `--background` (`#fdf6e3`) and `--sidebar` (`#f7eed7`), for every popover surface in Sepia (dialogs, selects, tooltips, menus); other themes and `--card` stay. `tests/styles/themes.test.ts` keeps the contrast floors.
+
+**T58, maximized strips.** While a pane is maximized, the other panes show no view switcher, in the tab strip or floating. `TabStrip.vue` and the pane's floating control read the layout's `maximized` and the pane id.
+
+**T59, licenses data.** `scripts/build-licenses.mjs` merges `pnpm licenses list --prod --json`, `cargo metadata` for the release build's crates and `scripts/licenses-extra.csv` (fonts and icon sets, with their license addresses) into `src/features/licenses/licenses.csv`: `software,version,license,software_url,license_url`, sorted by name (case-insensitive) then version. A license address is its SPDX page when the license has an SPDX id, else the manual address. A project skill `.claude/skills/update-licenses/SKILL.md` says when to run the script, how to fill a missing field, and what to check. The Rust side embeds the CSV (`include_str!`) so T60 can check an address against it.
+
+**T60, open a listed address.** A Rust command `open_license_link(url)` opens an `https` address in the default browser only if the exact text is a `software_url` or `license_url` in the embedded CSV; everything else rejects with `not-allowed`. The host trait and the mock gain `openLicenseLink`.
+
+**T61, Licenses dialog.** A shadcn Dialog with a two-column table (Software with version, License), alphabetical in the CSV's order, no cell borders, rows virtualized with `useVirtualList` from `@vueuse/core` (fixed row height, one-line names with an ellipsis and a tooltip). A name and a license are links that call `openLicenseLink`. Escape closes it.
+
+**T62, About.** The dialog gets a two-column layout: the app icon (`src-tauri/icons/icon.png`, copied under `src/assets`) on the left, the name, description, version, license, "Powered by open-source software" and the GitHub address as a text link on the right. "open-source software" opens the Licenses dialog; Escape there brings About back.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
