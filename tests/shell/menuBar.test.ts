@@ -473,6 +473,38 @@ describe('a pointer that rests under the bar when a key opens it', () => {
   })
 })
 
+describe('ISC-1379: the menus appear and go away with no animation', () => {
+  const MOTION = /(?:^|\s|:)(?:animate-|fade-|zoom-|slide-|duration-|transition)/
+
+  it('has no motion class on a menu or on a submenu', async () => {
+    await mountBar()
+    openMenuName.value = 'View'
+    await settle()
+    const sub = document.querySelector<HTMLElement>('[data-menu-sub="Rendering"]')
+    sub?.focus()
+    press(sub ?? document.body, 'ArrowRight')
+    await settle()
+    const contents = [...document.querySelectorAll('[data-menu-content]')]
+    expect(contents).toHaveLength(2)
+    for (const content of contents) {
+      expect(content.getAttribute('class') ?? '').not.toMatch(MOTION)
+    }
+  })
+
+  it('shows the next menu in the first render after the old one is gone', async () => {
+    await mountBar()
+    openMenuName.value = 'File'
+    await settle()
+    expect(document.querySelectorAll('[data-menu-content]')).toHaveLength(1)
+    openMenuName.value = 'Edit'
+    await settle()
+    const contents = [...document.querySelectorAll('[data-menu-content]')]
+    expect(contents).toHaveLength(1)
+    expect(contents[0]?.getAttribute('data-state')).toBe('open')
+    expect(document.querySelector('[data-menu-item="edit.undo"]')).not.toBeNull()
+  })
+})
+
 describe('the Alt letters and the menus agree', () => {
   it('name every menu once, by the letter underlined in its title', () => {
     const bar = buildMenuBar('other')
