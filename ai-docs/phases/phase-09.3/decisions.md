@@ -159,6 +159,19 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D63: The compact menu bar (T51)
+
+- **The shadcn Menubar, mounted by the title bar.** `MenuBar.vue` is drawn only while a menu is open, in place of the sidebar button and the file name, with a drag filler after it; the hamburger stays at the left, pressed, and the gear and window controls stay. `openMenuName` says which menu is open (empty: the bar is away), so T52 can keep "the bar shows" apart from "which menu is open".
+- **Added `pnpm ui:add menubar`**, with one `FIXES` entry in `scripts/ui-add.mjs` (its trigger hover fill had no paired text color).
+- **Alt+letter lives in the keyboard layer**, after the commands: a command a user binds to Alt+V wins, and Shift, Ctrl, Meta, AltGr, a repeat and a held dialog keep it from opening a menu. A lone Alt press does nothing.
+- **Every way in looks again.** One watcher on `menuOpen` runs the refresh (recent lists, developer tools, missing file) and makes the model again, so Ctrl+. and Alt+letter do what the button did.
+- **Letters.** In an open menu a letter is taken in the capture phase: it runs the item, opens the submenu, or does nothing for a letter no row has, and Reka's own typeahead is switched off by taking the event.
+- **Focus.** After a key opened the bar, closing gives the focus back to what had it (ISC-1041); after the mouse it goes to the editor. It is placed only when the bar is gone: Reka reports a close for the menu it leaves on every switch, and placing the focus then dismissed the next menu (found in the real window, not in jsdom or `pnpm dev`). A picker or dialog a pick opens keeps the focus, and gives it back to where the bar was opened from (`pickerOrigin`).
+- **The hamburger remembers its press.** The menu closes itself on a press outside it, before the click, so the button decided from the state at the press: it puts the bar away when it showed, and does not open it again. The exclusion I first wrote for the press on the button did not take effect and is gone.
+- **A resting pointer picks nothing.** For 250 ms after a key opens the bar, pointer enter and move over it are ignored: the page lays out under a pointer that has not moved, and the browser reports it entering the name beneath.
+- **Rows.** `MenuRow.vue` draws one item. Only a row with a hint (a recent file's folder) sits in a tooltip: a tooltip trigger on every row overwrote the row's `data-state`.
+- **Old dropdown gone.** `menuEntries.ts` and its test are deleted; `recent.test.ts` and `readingToggle.test.ts` read the model. The window losing the focus closes the bar.
+
 ### D62: The menu model (T50)
 
 - **A second list beside the old one.** The old dropdown still draws `menuEntries.ts`, so the new model lives in `menuModel.ts` and both exist until T51 replaces the dropdown and deletes the old file. The plan said the file "becomes" the model; the dropdown could not be drawn from it (no nested submenus, no menus). The tests that read one item or its state (keybindings, devtools, settingToggles, goToLine) moved to the model now. `menuEntries.test.ts`, `recent.test.ts` and `readingToggle.test.ts` read the dropdown's shape and move or go in T51.
