@@ -51,16 +51,11 @@ function openSettings(): void {
   >
     <TitleBarMenu v-if="!menuBarVisible" />
     <!-- While a menu is open the bar takes the place of the sidebar button and the file name. -->
-    <template v-if="swapped">
-      <MenuBar
-        :menus="menus"
-        @select="emit('menuSelect', $event)"
-      />
-      <div
-        data-tauri-drag-region
-        class="min-w-0 flex-1"
-      ></div>
-    </template>
+    <MenuBar
+      v-if="swapped"
+      :menus="menus"
+      @select="emit('menuSelect', $event)"
+    />
     <HoverHint
       v-if="!swapped"
       :text="sidebarHint"

@@ -108,10 +108,6 @@ onUnmounted(() => {
         :menus="menus"
         @select="runMenuEntry"
       />
-      <div
-        data-tauri-drag-region
-        class="min-w-0 flex-1"
-      ></div>
     </div>
     <div class="flex min-h-0 flex-1">
       <SidebarFrame v-if="sidebarVisible" />
