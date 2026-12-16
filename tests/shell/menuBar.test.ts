@@ -4,21 +4,24 @@
  * eight menus while one is open, and every way in and out of it leaves the focus where it belongs.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { nextTick, type App } from 'vue'
+import { createApp, h, nextTick, ref, type App } from 'vue'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { resetDocuments } from '@/documents/store'
 import { setHost } from '@/platform'
 import { createMockHost } from '@/platform/mock'
 import { buildMenuBar, findMenuItem, MENU_LAYOUT } from '@/shell/menuModel'
 import { ALT_MENUS, FIRST_MENU, menuOpen, openMenuName, toggleMenu } from '@/shell/menuState'
 import TitleBar from '@/shell/TitleBar.vue'
-import { clearCommands } from '@/workbench/commands'
-import { registerDefaultCommands } from '@/workbench/defaultCommands'
+import { clearCommands, runCommand } from '@/workbench/commands'
+import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { resetSidebar, showSidebar } from '@/workbench/sidebar'
 import { editorFocusRequest } from '@/workbench/focus'
 import { resetWorkbench } from '@/workbench/store'
-import { tooltipApp } from '../helpers/tooltips'
+import '../helpers/tooltips'
 
 let mounted: { app: App; root: HTMLElement } | undefined
+/** The shell makes the model again each time the bar opens; a test bumps this to do the same. */
+const stamp = ref(0)
 let removeCommands: (() => void) | undefined
 const picked: string[] = []
 
@@ -55,9 +58,15 @@ async function mountBar(): Promise<HTMLElement> {
   setHost(createMockHost({ files: { '/w/a.md': 'a' } }))
   const root = document.createElement('div')
   document.body.append(root)
-  const app = tooltipApp(TitleBar, {
-    menus: buildMenuBar('other'),
-    onMenuSelect: (id: string) => picked.push(id),
+  const app = createApp({
+    render: () =>
+      h(TooltipProvider, { delayDuration: 0 }, () => {
+        void stamp.value
+        return h(TitleBar, {
+          menus: buildMenuBar('other'),
+          onMenuSelect: (id: string) => picked.push(id),
+        })
+      }),
   })
   app.mount(root)
   mounted = { app, root }
@@ -206,6 +215,42 @@ describe('ISC-1363: Left and Right go through the menus and wrap', () => {
   })
 })
 
+describe('ISC-1363: Down, Enter and the submenus by key', () => {
+  it('Down moves to the first item and Enter runs it', async () => {
+    await mountBar()
+    hamburger().click()
+    await settle()
+    press(content() ?? document.body, 'ArrowDown')
+    await settle()
+    expect(document.activeElement).toBe(row('file.new'))
+    press(row('file.new'), 'ArrowDown')
+    await settle()
+    expect(document.activeElement).toBe(row('file.open'))
+    press(row('file.open'), 'Enter')
+    await settle()
+    expect(picked).toEqual(['file.open'])
+    expect(menuOpen.value).toBe(false)
+  })
+
+  it('Right on Rendering opens its submenu and Left closes it, with View still open', async () => {
+    await mountBar()
+    openMenuName.value = 'View'
+    await settle()
+    const sub = document.querySelector<HTMLElement>('[data-menu-sub="Rendering"]')
+    expect(sub).not.toBeNull()
+    sub?.focus()
+    press(sub ?? document.body, 'ArrowRight')
+    await settle()
+    expect(document.querySelectorAll('[data-menu-content]')).toHaveLength(2)
+    const inside = document.querySelector<HTMLElement>('[data-menu-item="view.toggleMath"]')
+    expect(inside).not.toBeNull()
+    press(inside ?? document.body, 'ArrowLeft')
+    await settle()
+    expect(document.querySelectorAll('[data-menu-content]')).toHaveLength(1)
+    expect(openMenuName.value).toBe('View')
+  })
+})
+
 describe('ISC-1364: letters pick items', () => {
   it('shows the first letter of each label underlined', async () => {
     await mountBar()
@@ -215,6 +260,15 @@ describe('ISC-1364: letters pick items', () => {
     expect(marks.length).toBeGreaterThan(5)
     expect(marks.every((mark) => mark.textContent.length === 1)).toBe(true)
     expect(labelOf(row('file.new'))).toContain('New File')
+  })
+
+  it('shows them as well when a key opened the bar', async () => {
+    await mountBar()
+    toggleMenu()
+    await settle()
+    const marks = [...document.querySelectorAll('[data-menu-content] [data-mnemonic]')]
+    expect(marks.length).toBeGreaterThan(5)
+    expect(marks.every((mark) => mark.textContent.length === 1)).toBe(true)
   })
 
   it('a letter runs the item it names, and closes the bar', async () => {
@@ -319,6 +373,24 @@ describe('ISC-1365: what the rows look like', () => {
       expect(state(id)).toBe(model(id) === true ? 'true' : 'false')
     }
     expect(rows().length).toBeGreaterThan(10)
+  })
+
+  it('draws the checkmark on a toggle that is on and none on one that is off', async () => {
+    await mountBar()
+    const model = (id: string): boolean | undefined =>
+      findMenuItem(buildMenuBar('other'), id)?.checked
+    expect(model(COMMAND_IDS.toggleMinimap)).toBe(true)
+    await runCommand(COMMAND_IDS.toggleMinimap)
+    expect(model(COMMAND_IDS.toggleMinimap)).toBe(false)
+    stamp.value += 1
+    openMenuName.value = 'View'
+    await settle()
+    const wrap = row(COMMAND_IDS.toggleWordWrap)
+    const minimap = row(COMMAND_IDS.toggleMinimap)
+    expect(wrap.getAttribute('aria-checked')).toBe('true')
+    expect(wrap.querySelector('svg')).not.toBeNull()
+    expect(minimap.getAttribute('aria-checked')).toBe('false')
+    expect(minimap.querySelector('svg')).toBeNull()
   })
 })
 
