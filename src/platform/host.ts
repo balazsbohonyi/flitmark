@@ -670,6 +670,12 @@ export interface Host {
   /** Puts text on the system clipboard. */
   writeClipboard(text: string): Promise<void>
   /**
+   * The text on the system clipboard, or null when it holds none (an image, files, nothing). The
+   * page cannot read it itself: the web view refuses `navigator.clipboard.readText()`, so Paste from
+   * the menu and the palette asks the host. Ctrl+V does not come this way.
+   */
+  readClipboardText(): Promise<string | null>
+  /**
    * Which names of a drop already exist in a folder, so the page can ask what to do about them,
    * each with why Replace would be refused where it would. Changes nothing. Rejects with
    * `not-allowed` unless a native drop delivered every path.

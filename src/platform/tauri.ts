@@ -455,6 +455,9 @@ export const tauriHost: Host = {
   async writeClipboard(text) {
     await navigator.clipboard.writeText(text)
   },
+  async readClipboardText() {
+    return await invoke<string | null>('clipboard_read_text')
+  },
   async copyClashes(into, paths) {
     return parseClashes(await invoke<unknown>('copy_clashes', { into, paths }))
   },

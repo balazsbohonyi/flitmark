@@ -1577,6 +1577,13 @@ pub(crate) fn reveal_entry(state: State<'_, Arc<AppState>>, path: String) -> Res
     ops::reveal_entry(&state, &platform::current(), std::path::Path::new(&path))
 }
 
+/// The text on the system clipboard, or null when it holds none. The page cannot read it itself:
+/// the web view refuses `navigator.clipboard.readText()`.
+#[tauri::command]
+pub(crate) fn clipboard_read_text() -> Result<Option<String>, AppError> {
+    Ok(platform::current().read_clipboard_text()?)
+}
+
 /// Opens a folder of the workspace itself in the system's file manager.
 #[tauri::command]
 pub(crate) fn show_folder(state: State<'_, Arc<AppState>>, path: String) -> Result<(), AppError> {

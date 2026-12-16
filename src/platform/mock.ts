@@ -172,6 +172,8 @@ export interface MockHost extends Host {
   readonly draggedOut: string[][]
   /** Every text the page put on the clipboard, in order. */
   readonly clipboard: string[]
+  /** What the clipboard holds now: the last text the page wrote, or what a test put there. */
+  clipboardText: string | null
   /** What the host would offer in Open Recent, newest first, with no check that the entries exist. */
   readonly recent: { files: string[]; folders: string[] }
   /** The hints the save dialog was shown, in order. */
@@ -944,6 +946,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     openedFolders,
     draggedOut,
     clipboard,
+    clipboardText: null,
     recent,
     saveDialogs,
     pastedImages,
@@ -1640,7 +1643,11 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     },
     writeClipboard(text) {
       clipboard.push(text)
+      host.clipboardText = text
       return Promise.resolve()
+    },
+    readClipboardText() {
+      return Promise.resolve(host.clipboardText)
     },
     copyClashes(into, paths) {
       return attempt(() => {

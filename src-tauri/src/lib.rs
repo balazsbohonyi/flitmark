@@ -206,6 +206,7 @@ pub fn run() {
         commands::git_branch,
         commands::drag_out,
         commands::show_folder,
+        commands::clipboard_read_text,
         commands::copy_clashes,
         commands::copy_dropped,
         commands::perf::perf_config,
@@ -318,6 +319,7 @@ pub fn run() {
         commands::git_branch,
         commands::drag_out,
         commands::show_folder,
+        commands::clipboard_read_text,
         commands::copy_clashes,
         commands::copy_dropped
     ]);

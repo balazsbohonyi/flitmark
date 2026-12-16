@@ -148,6 +148,15 @@ pub(crate) trait Platform {
         ))
     }
 
+    /// The text on the system clipboard, or None when it holds none (an image, files, nothing).
+    /// The web view refuses the page this read, so Paste from the menu and the palette asks here.
+    fn read_clipboard_text(&self) -> std::io::Result<Option<String>> {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "reading the clipboard is not available on this system",
+        ))
+    }
+
     /// Turns off the web view's own browser shortcuts (reload, view source, zoom, find and the
     /// like), so only the app's keybindings act. Developer tools stay reachable through
     /// `open_devtools`. Where the web view has no such shortcuts, this does nothing.
