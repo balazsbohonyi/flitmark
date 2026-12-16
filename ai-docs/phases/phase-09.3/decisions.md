@@ -159,6 +159,18 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D65: Menus that do not fit fold into "…" (T53)
+
+- **The bar fills its room and owns the filler.** `MenuBar.vue` is `flex-1 min-w-0 overflow-hidden` with the drag filler inside it, so the title bar and the visible row no longer add one. The room is the bar's own box, which no name can widen, so a fold cannot change the width it is measured against and there is no loop (the advisor's point: a ResizeObserver on a bar that sizes to its content would not see room grow).
+- **A hidden ruler.** A copy of the eight names and of `…`, with the trigger classes (`MENU_TRIGGER_CLASS`), is read once at mount and again only when it resizes, which is how a new font or interface size reaches it. A folded name still has a width. Checked live: at 410 px in the visible row, Interface size 16 folded Tools and Help and 13 brought them back, with no reopen.
+- **`fitCount`** (`menuFit.ts`): all names when they fit or when nothing is measured (width 0, as in jsdom), else as many from the left as leave room for `…`, never fewer than one.
+- **`…` is one Reka menu** whose content lists the folded menus as submenus with their Alt letters, so Left and Right (with `loop`) treat it as one, and a letter in `…` opens its submenu through the same code as in a dropdown. Its trigger has the label "More menus" and no tooltip (a tooltip trigger overwrites the open state, as in D63).
+- **Alt+letter of a folded menu.** `openMenuName` is that menu's name, and Reka is told `…` is open. When `…` was shut, the submenu is opened after `…` has taken the focus (`@open-auto-focus`): opened before, it closed again as the focus moved (found by a failing test). When `…` is open, it opens at once.
+- **A resize while a menu is open** keeps it open: a menu that becomes folded stays open as a submenu of `…`, and one that comes back to the bar opens there.
+- **ISC-1375 refined** (ISA Decisions). In the visible row at 480 px all eight names fit (383 px at 13, 435 px at 16), so `…` does not show; it shows in the compact bar at 480 px and in the visible row at 320 CSS px (zoom 150). The plan's "File and `…` show at 480 in both modes" was about the compact bar.
+- **Probes moved** to `tests/shell/menuOverflow.test.ts` (the plan said `menuBar.test.ts`; the stubbed layout and ResizeObserver would have loaded the 25 other tests there). Same claims.
+- **Not done.** At 320 CSS px the Help submenu opens to the left and covers its own row in `…` (Reka flips it); at 480 in the compact bar the two sit side by side. After Alt+H, moving the mouse to Tools inside `…` leaves `openMenuName` at Help, so a second Alt+H closes the bar instead of showing Help. When Alt+letter opens a compact bar at the narrowest width, the first render has all names and the fold follows in the same tick.
+
 ### D64: The visible menu bar row (T52)
 
 - **Two questions, two values.** `openMenuName` says which menu is open. `menuBarVisible` (the setting) says whether the bar is a row. The compact swap is `menuOpen && !menuBarVisible`. The refresh watcher, the focus rules and the blur close stay on `menuOpen`.
