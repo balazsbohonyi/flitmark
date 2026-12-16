@@ -6,10 +6,12 @@
  */
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { nextTick, type App } from 'vue'
+import { defineComponent, h, nextTick, type App } from 'vue'
 import { tooltipApp } from '../helpers/tooltips'
 import AboutDialog from '@/features/about/AboutDialog.vue'
 import { aboutOpen, aboutVersion } from '@/features/about/state'
+import LicensesDialog from '@/features/licenses/LicensesDialog.vue'
+import { licensesOpen } from '@/features/licenses/state'
 import { resetDocuments } from '@/documents/store'
 import { setHost } from '@/platform'
 import {
@@ -30,6 +32,9 @@ import { resetWorkbench, settingsCategoryOf, settingsTabId } from '@/workbench/s
 
 const HELP = [COMMAND_IDS.keyboardShortcuts, COMMAND_IDS.openConfigFolder, COMMAND_IDS.about]
 
+/** The two dialogs side by side, as AppShell mounts them. */
+const Dialogs = defineComponent({ render: () => [h(AboutDialog), h(LicensesDialog)] })
+
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 async function flush(): Promise<void> {
   for (let round = 0; round < 6; round++) {
@@ -47,13 +52,14 @@ beforeEach(async () => {
   resetDocuments()
   resetWorkbench()
   aboutOpen.value = false
+  licensesOpen.value = false
   aboutVersion.value = null
   host = createMockHost({ files: {}, roots: [] })
   setHost(host)
   removeCommands = registerDefaultCommands()
   const root = document.createElement('div')
   document.body.append(root)
-  const app = tooltipApp(AboutDialog)
+  const app = tooltipApp(Dialogs)
   app.mount(root)
   mounted = { app, root }
   await flush()
@@ -61,6 +67,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   aboutOpen.value = false
+  licensesOpen.value = false
   mounted?.app.unmount()
   mounted?.root.remove()
   mounted = undefined
@@ -135,15 +142,81 @@ describe('the About dialog', () => {
     expect(pkg.license).toBe('MIT')
   })
 
-  it('its link asks the host to open the project page, once per click, and gives no address', async () => {
+  it('has the app icon in the first column and the text in the second (ISC-1393)', async () => {
+    await runCommand(COMMAND_IDS.about)
+    await flush()
+    const grid = dialog()?.firstElementChild
+    expect(grid?.children).toHaveLength(2)
+    const logo = grid?.children[0]
+    expect(logo?.tagName).toBe('IMG')
+    expect(logo?.hasAttribute('data-about-logo')).toBe(true)
+    expect(logo?.getAttribute('src')).toMatch(/icon\.png/)
+    const column = grid?.children[1]
+    expect(column?.textContent).toContain('mdmate')
+    expect(column?.querySelector('[data-about-version]')).not.toBeNull()
+    expect(column?.querySelector('[data-about-link]')).not.toBeNull()
+    expect(column?.querySelector('img')).toBeNull()
+  })
+
+  it('its GitHub address is a text link, not a Button, and one click asks the host once with no address (ISC-1394)', async () => {
     await runCommand(COMMAND_IDS.about)
     await flush()
     const link = dialog()?.querySelector<HTMLElement>('[data-about-link]')
     expect(link).not.toBeNull()
     expect(link?.getAttribute('href')).toBeNull()
+    expect(link?.getAttribute('data-slot')).toBeNull()
+    expect(link?.textContent.trim()).toBe('github.com/balazsbohonyi/mdmate')
+    const classes = (link?.className ?? '').split(/\s+/)
+    expect(classes).not.toContain('border')
+    expect(classes.some((name) => /^(bg-|inline-flex|h-\d|px-)/.test(name))).toBe(false)
+    expect(link?.querySelector('svg')).toBeNull()
     link?.click()
     await flush()
     expect(host.projectPageOpened.value).toBe(1)
+  })
+
+  it('says "Powered by open-source software" before the link, and the last words open the Licenses dialog (ISC-1395)', async () => {
+    await runCommand(COMMAND_IDS.about)
+    await flush()
+    const line = dialog()?.querySelector('[data-about-powered]')
+    expect(line?.textContent.replace(/\s+/g, ' ').trim()).toBe('Powered by open-source software')
+    const link = dialog()?.querySelector('[data-about-link]')
+    expect(line?.compareDocumentPosition(link as Node) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      true,
+    )
+    const words = line?.querySelector<HTMLElement>('[data-about-licenses]')
+    expect(words?.textContent.trim()).toBe('open-source software')
+    expect(document.body.querySelector('[data-licenses-dialog]')).toBeNull()
+    words?.click()
+    await flush()
+    expect(licensesOpen.value).toBe(true)
+    expect(document.body.querySelector('[data-licenses-dialog]')).not.toBeNull()
+    // About stays under it.
+    expect(dialog()).not.toBeNull()
+  })
+
+  it('a click inside the Licenses dialog leaves About open, and Escape closes only Licenses and focuses its link (ISC-1395)', async () => {
+    await runCommand(COMMAND_IDS.about)
+    await flush()
+    const words = dialog()?.querySelector<HTMLElement>('[data-about-licenses]')
+    words?.click()
+    await flush()
+    const licenses = document.body.querySelector<HTMLElement>('[data-licenses-dialog]')
+    expect(licenses).not.toBeNull()
+    licenses?.querySelector<HTMLElement>('[data-licenses-software]')?.click()
+    await flush()
+    expect(aboutOpen.value).toBe(true)
+    expect(licensesOpen.value).toBe(true)
+    expect(host.licenseLinksOpened).toHaveLength(1)
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+    await flush()
+    expect(licensesOpen.value).toBe(false)
+    expect(document.body.querySelector('[data-licenses-dialog]')).toBeNull()
+    expect(aboutOpen.value).toBe(true)
+    expect(dialog()).not.toBeNull()
+    expect(document.activeElement).toBe(dialog()?.querySelector('[data-about-licenses]'))
   })
 
   it('Escape closes it and focus goes back to where it was', async () => {

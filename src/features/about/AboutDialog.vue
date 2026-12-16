@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { onScopeDispose, watch } from 'vue'
-import { ExternalLinkIcon } from '@lucide/vue'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -9,6 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import logo from '@/assets/icon.png'
+import { openLicenses } from '@/features/licenses/state'
 import { getHost } from '@/platform'
 import { reportError } from '@/shell/toasts'
 import { describe } from '@/documents/store'
@@ -16,11 +16,17 @@ import { holdShortcuts } from '@/workbench/keyboard'
 import { aboutOpen, aboutVersion, closeAbout, focusBeforeAbout } from './state'
 
 /**
- * About mdmate (ISC-1353): the name, the version, the license and one link to the project page.
- * The link asks the host to open its own fixed address, so this page names no address to open.
+ * About mdmate (ISC-1353, ISC-1393 to ISC-1395): the app icon in a column on the left; on the right
+ * the name, the version, the license, "Powered by open-source software" (the last words open the
+ * Licenses dialog on top of this one) and one text link to the project page. The link asks the host
+ * to open its own fixed address, so this page names no address to open.
  */
 const LICENSE = 'MIT'
 const PROJECT_LABEL = 'github.com/balazsbohonyi/mdmate'
+
+/** A word that acts like a link: the accent color, underlined on hover, no button chrome. */
+const LINK =
+  'cursor-default rounded-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
 
 // No shortcut acts on the app behind the dialog while it is open.
 let releaseShortcuts: (() => void) | undefined
@@ -46,6 +52,10 @@ function giveFocusBack(event: Event): void {
   back.focus({ preventScroll: true })
 }
 
+function openLicensesFrom(event: MouseEvent): void {
+  openLicenses(event.currentTarget instanceof HTMLElement ? event.currentTarget : null)
+}
+
 async function openProject(): Promise<void> {
   try {
     await (await getHost()).openProjectPage()
@@ -62,29 +72,52 @@ async function openProject(): Promise<void> {
   >
     <DialogContent
       data-about-dialog
-      class="sm:max-w-xs"
+      class="sm:max-w-md"
       @close-auto-focus="giveFocusBack"
     >
-      <DialogHeader>
-        <DialogTitle>mdmate</DialogTitle>
-        <DialogDescription>A fast Markdown editor that edits inline.</DialogDescription>
-      </DialogHeader>
-      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[length:var(--text-compact)]">
-        <dt class="text-muted-foreground">Version</dt>
-        <dd data-about-version>{{ aboutVersion ?? '…' }}</dd>
-        <dt class="text-muted-foreground">License</dt>
-        <dd data-about-license>{{ LICENSE }}</dd>
-      </dl>
-      <Button
-        variant="outline"
-        size="sm"
-        class="justify-self-start"
-        data-about-link
-        @click="openProject"
-      >
-        <ExternalLinkIcon data-icon="inline-start" />
-        {{ PROJECT_LABEL }}
-      </Button>
+      <div class="grid grid-cols-[auto_1fr] gap-5">
+        <img
+          :src="logo"
+          alt=""
+          data-about-logo
+          class="size-20 rounded-2xl"
+          draggable="false"
+        />
+        <div class="grid content-start gap-3">
+          <DialogHeader>
+            <DialogTitle>mdmate</DialogTitle>
+            <DialogDescription>A fast Markdown editor that edits inline.</DialogDescription>
+          </DialogHeader>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[length:var(--text-compact)]">
+            <dt class="text-muted-foreground">Version</dt>
+            <dd data-about-version>{{ aboutVersion ?? '…' }}</dd>
+            <dt class="text-muted-foreground">License</dt>
+            <dd data-about-license>{{ LICENSE }}</dd>
+          </dl>
+          <p
+            data-about-powered
+            class="text-[length:var(--text-compact)]"
+          >
+            Powered by
+            <button
+              type="button"
+              data-about-licenses
+              :class="LINK"
+              @click="openLicensesFrom"
+            >
+              open-source software
+            </button>
+          </p>
+          <button
+            type="button"
+            data-about-link
+            :class="[LINK, 'justify-self-start text-[length:var(--text-compact)]']"
+            @click="openProject"
+          >
+            {{ PROJECT_LABEL }}
+          </button>
+        </div>
+      </div>
     </DialogContent>
   </Dialog>
 </template>

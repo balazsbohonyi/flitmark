@@ -7,10 +7,13 @@ export const licensesOpen = ref(false)
 /** What had focus when the dialog opened, so closing it can give focus back. */
 let openedFrom: HTMLElement | null = null
 
-/** Opens the Licenses dialog. Asking while it is open changes nothing. */
-export function openLicenses(): void {
+/**
+ * Opens the Licenses dialog. Asking while it is open changes nothing. `from` is the element that
+ * asked, which gets the focus back when the dialog closes; without it, the focused element does.
+ */
+export function openLicenses(from?: HTMLElement | null): void {
   if (licensesOpen.value) return
-  openedFrom = pickerOrigin()
+  openedFrom = from ?? pickerOrigin()
   licensesOpen.value = true
 }
 
