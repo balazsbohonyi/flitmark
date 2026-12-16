@@ -22,6 +22,7 @@ export const COMMAND_GROUPS = [
   'View',
   'Tabs & Navigation',
   'App',
+  'Help',
 ] as const
 export type CommandGroup = (typeof COMMAND_GROUPS)[number]
 

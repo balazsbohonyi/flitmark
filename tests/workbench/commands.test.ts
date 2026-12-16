@@ -248,7 +248,7 @@ describe('finding a command from a key press', () => {
   })
 })
 
-describe('ISC-413: the group has to be one of the seven', () => {
+describe('ISC-413: the group has to be one of the eight', () => {
   it('refuses a command whose group is not listed, and names the command', () => {
     expect(() =>
       registerCommand({
@@ -261,7 +261,7 @@ describe('ISC-413: the group has to be one of the seven', () => {
     expect(getCommand('a.odd')).toBeUndefined()
   })
 
-  it('accepts each of the seven, in the order the page shows them', () => {
+  it('accepts each of the eight, in the order the page shows them', () => {
     expect(COMMAND_GROUPS).toEqual([
       'File',
       'Edit',
@@ -270,6 +270,7 @@ describe('ISC-413: the group has to be one of the seven', () => {
       'View',
       'Tabs & Navigation',
       'App',
+      'Help',
     ])
     for (const [index, group] of COMMAND_GROUPS.entries()) {
       registerCommand({ id: `g.${index}`, title: group, group, run: vi.fn() })

@@ -159,6 +159,18 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D61: The Help commands (T49)
+
+- **One fixed address.** `open_project_page` takes no argument. The GitHub address is a constant in Rust (`links::guard::PROJECT_PAGE`) and reaches the system only as an `Approved` value, as every external link does. The page cannot make the command open anything else, and no Markdown content reaches it.
+- **The version is the host's.** `app_version` reads Tauri's package info (the `version` in tauri.conf.json, now equal to package.json's). The About dialog shows an ellipsis until it arrives. The mock host says the package.json version, and a test keeps them equal.
+- **License text is a constant** ("MIT", as package.json and the LICENSE file say; a test checks package.json). A dialog that read the file at run time would add a command for one word.
+- **Open Config Folder** makes settings.json first (`SettingsStore::ensure_file`) so the folder is never missing, then shows the folder with the existing `show_folder`. Any other file in the folder is the owner's to see.
+- **shadcn Dialog added** with `pnpm ui:add dialog`. Its overlay used `bg-black` (banned outside the style tokens) and the unused scroll variant a hover fill with no paired text color. `scripts/ui-add.mjs` fixes both on every add, like the alert dialog's overlay: the page background at 60%. The add also rewrote the Button files, which were put back.
+- **Focus.** The dialog takes the focus when it opens (on the link button, the first thing it holds) and gives it back to the element that had it. When a palette row opened it, that element is the palette's box, which is gone; `pickerOrigin()` in the palette state gives the editor the palette was opened from instead.
+- **Shortcuts held** while it is open (`holdShortcuts`), as for the delete dialogs.
+- **No shortcut.** The three Help commands have no default key. Keyboard Shortcuts could take F1 later; not asked for.
+- **Not done:** the link click in the real window (it would start a browser on the owner's desktop). The Rust test and the mock test cover the fixed address.
+
 ### D60: The Edit commands (T48)
 
 Choices the plan left open, and what the spike found.

@@ -8,6 +8,7 @@ import {
   STRIKETHROUGH,
   toggleInline,
 } from '@/editor/format'
+import { openAbout } from '@/features/about/state'
 import { clearRecent } from '@/documents/recent'
 import {
   canRevertActive,
@@ -110,6 +111,9 @@ export const COMMAND_IDS = {
   openSettings: 'tools.openSettings',
   openSettingsFile: 'tools.openSettingsFile',
   openKeybindingsFile: 'tools.openKeybindingsFile',
+  keyboardShortcuts: 'help.keyboardShortcuts',
+  openConfigFolder: 'help.openConfigFolder',
+  about: 'help.about',
   exit: 'app.exit',
   ...EDIT_COMMAND_IDS,
 } as const
@@ -299,6 +303,34 @@ export function registerDefaultCommands(): () => void {
           reportError(`Could not open settings.json: ${describe(error)}`)
         }
       },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.keyboardShortcuts,
+      group: 'Help',
+      title: 'Keyboard Shortcuts',
+      // The Keyboard page of Settings lists every shortcut and changes them.
+      run: () => {
+        openSettingsTab('keyboard')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.openConfigFolder,
+      group: 'Help',
+      title: 'Open Config Folder',
+      run: async () => {
+        try {
+          // Rust makes settings.json first when it is missing, so the folder is there to show.
+          await (await getHost()).openConfigFolder()
+        } catch (error) {
+          reportError(`Could not open the config folder: ${describe(error)}`)
+        }
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.about,
+      group: 'Help',
+      title: 'About mdmate',
+      run: openAbout,
     }),
     registerCommand({
       id: COMMAND_IDS.openKeybindingsFile,

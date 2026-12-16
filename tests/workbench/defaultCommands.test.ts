@@ -156,10 +156,10 @@ describe('the default commands', () => {
   it('can be registered a second time before the first is removed, as hot reload does', () => {
     const removeOld = removeCommands
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(66)
+    expect(listCommands()).toHaveLength(69)
     // The old shell unmounts after the new one has mounted, and removes what it registered.
     removeOld()
-    expect(listCommands()).toHaveLength(66)
+    expect(listCommands()).toHaveLength(69)
     expect(shortcutLabel(COMMAND_IDS.toggleSidebar, 'other')).toBe('Ctrl+Shift+B')
   })
 
@@ -167,7 +167,7 @@ describe('the default commands', () => {
     removeCommands()
     expect(listCommands()).toEqual([])
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(66)
+    expect(listCommands()).toHaveLength(69)
   })
 })
 
@@ -438,7 +438,7 @@ describe('keys that are not shortcuts', () => {
   })
 })
 
-describe('ISC-412: every command is in one of the seven groups', () => {
+describe('ISC-412: every command is in one of the eight groups', () => {
   it('splits the built-in commands as the owner agreed, by id', () => {
     const byGroup: Record<string, string[]> = {}
     for (const command of listCommands()) (byGroup[command.group] ??= []).push(command.id)
@@ -515,11 +515,12 @@ describe('ISC-412: every command is in one of the seven groups', () => {
         'toggleDevtools',
         'exit',
       ),
+      Help: ids('keyboardShortcuts', 'openConfigFolder', 'about'),
     })
     expect(Object.values(byGroup).map((list) => list.length)).toEqual(
-      expect.arrayContaining([10, 6, 5, 7, 21, 11, 6]),
+      expect.arrayContaining([10, 6, 5, 7, 21, 11, 6, 3]),
     )
-    expect(listCommands()).toHaveLength(66)
+    expect(listCommands()).toHaveLength(69)
   })
 
   it('has a group for every id the table names, so none is left out of the page', () => {

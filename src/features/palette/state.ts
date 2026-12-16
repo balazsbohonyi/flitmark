@@ -41,16 +41,21 @@ export function togglePalette(mode: PaletteMode): void {
     closePalette()
     return
   }
-  if (paletteMode.value === null) {
-    const active = document.activeElement
-    openedFrom =
-      active instanceof HTMLElement && active.closest('[data-palette]') !== null
-        ? justClosedFrom
-        : active instanceof HTMLElement && active !== document.body
-          ? active
-          : null
-  }
+  if (paletteMode.value === null) openedFrom = pickerOrigin()
   paletteMode.value = mode
+}
+
+/**
+ * Where focus goes back to when what opens now closes: the element that has focus, or, when that is
+ * the box of a picker which is closing (a command chosen there opened this), the one that picker
+ * was opened from. Null when the focus is on nothing.
+ */
+export function pickerOrigin(): HTMLElement | null {
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active.closest('[data-palette]') !== null) {
+    return justClosedFrom
+  }
+  return active instanceof HTMLElement && active !== document.body ? active : null
 }
 
 /**
