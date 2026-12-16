@@ -16,7 +16,7 @@ import { parsedChars } from '@/editor/parsed'
 import { previewShown } from '@/editor/previewMode'
 import { setHost } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
-import { runCommand } from '@/workbench/commands'
+import { commandState, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import PaneView from '@/workbench/PaneView.vue'
 import { isReading } from '@/editor/readingView'
@@ -390,12 +390,16 @@ describe('ISC-1337: the switcher on a tab above the limit', () => {
     await until(() => rendered(viewOf()))
     pickView(tab, 'source')
     await until(() => plain(viewOf()))
+    // The menu's checkmark for Raw Source is on while the switcher shows source (P9.3-T50).
+    expect(commandState(COMMAND_IDS.toggleRawSource)).toBe(true)
     await toggle()
     expect(isTabRendered(tab)).toBe(true)
     expect(switcherView(tab)).toBe('live')
+    expect(commandState(COMMAND_IDS.toggleRawSource)).toBe(false)
     await until(() => rendered(viewOf()))
     await toggle()
     expect(switcherView(tab)).toBe('source')
+    expect(commandState(COMMAND_IDS.toggleRawSource)).toBe(true)
     await until(() => plain(viewOf()))
   })
 

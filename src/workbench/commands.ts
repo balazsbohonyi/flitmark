@@ -48,6 +48,12 @@ export interface Command {
    * command. The command runs from the menu and the palette only. Not with `keybinding`.
    */
   readonly nativeKey?: string
+  /**
+   * What the menu bar calls it, when that is shorter than `title`: a toggle drops "Toggle" ("Word
+   * Wrap", not "Toggle Word Wrap"), since the menu shows its state as a checkmark. The palette and
+   * the Keyboard page keep `title`.
+   */
+  readonly menuTitle?: string
   /** Disabled commands show greyed out in menus and do nothing when run. Default: always enabled. */
   readonly enabled?: () => boolean
   /**

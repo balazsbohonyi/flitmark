@@ -45,8 +45,8 @@ import { EDIT_COMMAND_IDS, registerEditCommands } from './editCommands'
 import { canFind, openFind, stepFind } from './find'
 import { findPane } from './splitTree'
 import { openSettingsTab, splitActivePane, tabRecord, tabView, workbenchLayout } from './store'
-import { toggleRaw, toggleReading, toggleRenderedTab } from './viewMode'
-import { showSidebar, toggleSidebar } from './sidebar'
+import { switcherView, toggleRaw, toggleReading, toggleRenderedTab } from './viewMode'
+import { showSidebar, sidebarVisible, toggleSidebar } from './sidebar'
 import { canCycleTabs, cycleTabs, stepTabs } from './tabCycle'
 import { devtoolsShown, toggleDevtools } from './devtools'
 import { activeTabId, findTabReferences, renameTab, tabMenuState, tabPath } from './tabMenu'
@@ -225,6 +225,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.commandPalette,
       group: 'View',
       title: 'Show Command Palette...',
+      menuTitle: 'Command Palette...',
       keybinding: 'Mod+Shift+P',
       run: () => {
         togglePalette('commands')
@@ -282,6 +283,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.openSettings,
       group: 'App',
       title: 'Open Settings',
+      menuTitle: 'Settings',
       keybinding: 'Mod+,',
       // There is one Settings tab; a second run shows that one (ISC-343).
       run: () => {
@@ -292,6 +294,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.openSettingsFile,
       group: 'App',
       title: 'Open settings.json',
+      menuTitle: 'settings.json',
       run: async () => {
         try {
           // Rust makes the file if it is missing and grants that one path; a file that holds
@@ -336,6 +339,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.openKeybindingsFile,
       group: 'App',
       title: 'Open keybindings.json',
+      menuTitle: 'keybindings.json',
       keybinding: 'Mod+Shift+K',
       run: async () => {
         try {
@@ -353,6 +357,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleDevtools,
       group: 'App',
       title: 'Toggle Developer Tools',
+      menuTitle: 'Developer Tools',
       keybinding: 'F12',
       // On while the window is open. It moves the `devtools` setting, which lets the window open, along with it.
       state: devtoolsShown,
@@ -362,6 +367,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleWordWrap,
       group: 'View',
       title: 'Toggle Word Wrap',
+      menuTitle: 'Word Wrap',
       state: () => isToggleOn('editor.wordWrap'),
       run: async () => {
         await flipSetting('editor.wordWrap')
@@ -371,6 +377,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleLineNumbers,
       group: 'View',
       title: 'Toggle Line Numbers',
+      menuTitle: 'Line Numbers',
       state: () => isToggleOn('editor.lineNumbers'),
       run: async () => {
         await flipSetting('editor.lineNumbers')
@@ -380,6 +387,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMinimap,
       group: 'View',
       title: 'Toggle Minimap',
+      menuTitle: 'Minimap',
       state: () => isToggleOn('editor.minimap'),
       run: async () => {
         await flipSetting('editor.minimap')
@@ -389,6 +397,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMath,
       group: 'View',
       title: 'Toggle Math',
+      menuTitle: 'Math',
       state: () => isToggleOn('editor.math'),
       run: async () => {
         await flipSetting('editor.math')
@@ -398,6 +407,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMermaid,
       group: 'View',
       title: 'Toggle Mermaid',
+      menuTitle: 'Mermaid',
       state: () => isToggleOn('editor.mermaid'),
       run: async () => {
         await flipSetting('editor.mermaid')
@@ -407,6 +417,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMermaidLivePreview,
       group: 'View',
       title: 'Toggle Mermaid Live Preview',
+      menuTitle: 'Mermaid Live Preview',
       state: () => isToggleOn('editor.mermaidLivePreview'),
       run: async () => {
         await flipSetting('editor.mermaidLivePreview')
@@ -416,6 +427,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleCenterDiagrams,
       group: 'View',
       title: 'Toggle Center Diagrams',
+      menuTitle: 'Center Diagrams',
       state: () => isToggleOn('editor.centerDiagrams'),
       run: async () => {
         await flipSetting('editor.centerDiagrams')
@@ -425,6 +437,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleHtml,
       group: 'View',
       title: 'Toggle HTML',
+      menuTitle: 'HTML',
       state: () => isToggleOn('editor.html'),
       run: async () => {
         await flipSetting('editor.html')
@@ -434,6 +447,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleStickyHeadings,
       group: 'View',
       title: 'Toggle Sticky Headings',
+      menuTitle: 'Sticky Headings',
       state: () => isToggleOn('editor.stickyHeadings'),
       run: async () => {
         await flipSetting('editor.stickyHeadings')
@@ -443,6 +457,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleContentWidth,
       group: 'View',
       title: 'Toggle Limit Content Width',
+      menuTitle: 'Limit Content Width',
       keybinding: 'Alt+Shift+W',
       // `editor.limitContentWidth`: a readable centered column, or the whole width of the tab.
       state: () => isToggleOn('editor.limitContentWidth'),
@@ -455,6 +470,7 @@ export function registerDefaultCommands(): () => void {
       group: 'View',
       // The words of the setting's label, in its order, so a search for either finds it.
       title: 'Toggle Reveal Active File in Sidebar',
+      menuTitle: 'Reveal Active File',
       state: () => isToggleOn('workspace.autoReveal'),
       run: async () => {
         await flipSetting('workspace.autoReveal')
@@ -492,6 +508,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.switchTheme,
       group: 'View',
       title: 'Switch Theme',
+      menuTitle: 'Switch Theme...',
       keybinding: 'Mod+T',
       // A pick list of the themes there are; choosing one writes `theme` (features/palette). The key
       // closes the list again.
@@ -665,6 +682,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.showOutline,
       group: 'View',
       title: 'Show Outline',
+      menuTitle: 'Outline',
       keybinding: 'Mod+Shift+L',
       // The list takes focus, so the arrow keys move through the headings at once.
       run: showOutline,
@@ -673,7 +691,9 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleSidebar,
       group: 'View',
       title: 'Toggle Sidebar',
+      menuTitle: 'Sidebar',
       keybinding: 'Mod+Shift+B',
+      state: () => sidebarVisible.value,
       run: toggleSidebar,
     }),
     registerCommand({
@@ -691,11 +711,18 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleRawSource,
       group: 'View',
       title: 'Toggle Raw Source',
+      menuTitle: 'Raw Source',
       keybinding: 'Mod+E',
       // The view belongs to the active tab, and only a Markdown tab has one.
       enabled: () => {
         const tab = activeTab()
         return tab !== null && tabRecord(tab)?.kind === 'markdown'
+      },
+      // On while the tab shows its source; a tab above the size limit that is not rendered yet
+      // counts as source, as in the view switcher.
+      state: () => {
+        const tab = activeTab()
+        return tab !== null && switcherView(tab) === 'source'
       },
       // On a file above the size limit it is the tab that turns: source or, on request, rendered.
       run: () => {
@@ -711,6 +738,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleReadingView,
       group: 'View',
       title: 'Toggle Reading View',
+      menuTitle: 'Reading View',
       // Ctrl+R was the browser's reload; the web view's own keys are off (P9.1-T2) and a bound key
       // is taken from the page even where the command is disabled.
       keybinding: 'Mod+R',
@@ -732,6 +760,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.back,
       group: 'Tabs & Navigation',
       title: 'Go Back',
+      menuTitle: 'Back',
       keybinding: 'Alt+ArrowLeft',
       enabled: canGoBack,
       run: async () => {
@@ -742,6 +771,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.forward,
       group: 'Tabs & Navigation',
       title: 'Go Forward',
+      menuTitle: 'Forward',
       keybinding: 'Alt+ArrowRight',
       enabled: canGoForward,
       run: async () => {

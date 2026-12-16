@@ -145,6 +145,7 @@ describe('the app menu', () => {
         id: COMMAND_IDS.toggleSidebar,
         label: 'Toggle Sidebar',
         shortcut: 'Ctrl+Shift+B',
+        state: true,
         disabled: false,
       },
       {
@@ -159,6 +160,7 @@ describe('the app menu', () => {
         id: COMMAND_IDS.toggleRawSource,
         label: 'Toggle Raw Source',
         shortcut: 'Ctrl+E',
+        state: false,
         disabled: false,
       },
       {
