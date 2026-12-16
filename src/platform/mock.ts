@@ -174,6 +174,8 @@ export interface MockHost extends Host {
   readonly clipboard: string[]
   /** What the clipboard holds now: the last text the page wrote, or what a test put there. */
   clipboardText: string | null
+  /** How many times the page asked to open the project page in the browser. */
+  readonly projectPageOpened: { value: number }
   /** What the host would offer in Open Recent, newest first, with no check that the entries exist. */
   readonly recent: { files: string[]; folders: string[] }
   /** The hints the save dialog was shown, in order. */
@@ -213,6 +215,10 @@ export const DRAFT_ROOT = '/mock-data/drafts'
 
 /** Where the mock keeps `settings.json`, in the same files the app can open as a tab. */
 export const MOCK_SETTINGS_FILE = '/mock-data/settings.json'
+/** The folder `settings.json` lives in, which Open Config Folder shows. */
+export const MOCK_CONFIG_FOLDER = '/mock-data'
+/** The version the mock reports; a test keeps it equal to the one in `package.json`. */
+export const MOCK_APP_VERSION = '0.1.0'
 export const MOCK_KEYBINDINGS_FILE = '/mock-data/keybindings.json'
 /** Where the mock keeps the user theme files, as Rust keeps them in the data folder. */
 export const MOCK_THEMES_FOLDER = '/mock-data/themes'
@@ -567,6 +573,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const openedFolders: string[] = []
   const draggedOut: string[][] = []
   const clipboard: string[] = []
+  const projectPageOpened = { value: 0 }
   const pastedImages: { path: string; bytes: Uint8Array }[] = []
   const copiedImages: string[] = []
   const sweeps: number[][] = []
@@ -947,6 +954,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     draggedOut,
     clipboard,
     clipboardText: null,
+    projectPageOpened,
     recent,
     saveDialogs,
     pastedImages,
@@ -1648,6 +1656,17 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     },
     readClipboardText() {
       return Promise.resolve(host.clipboardText)
+    },
+    openConfigFolder() {
+      openedFolders.push(MOCK_CONFIG_FOLDER)
+      return Promise.resolve()
+    },
+    appVersion() {
+      return Promise.resolve(MOCK_APP_VERSION)
+    },
+    openProjectPage() {
+      projectPageOpened.value += 1
+      return Promise.resolve()
     },
     copyClashes(into, paths) {
       return attempt(() => {

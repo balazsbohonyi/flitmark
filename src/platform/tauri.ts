@@ -458,6 +458,15 @@ export const tauriHost: Host = {
   async readClipboardText() {
     return await invoke<string | null>('clipboard_read_text')
   },
+  async openConfigFolder() {
+    await invoke('config_folder_open')
+  },
+  async appVersion() {
+    return await invoke<string>('app_version')
+  },
+  async openProjectPage() {
+    await invoke('open_project_page')
+  },
   async copyClashes(into, paths) {
     return parseClashes(await invoke<unknown>('copy_clashes', { into, paths }))
   },

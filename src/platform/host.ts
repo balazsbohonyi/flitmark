@@ -676,6 +676,18 @@ export interface Host {
    */
   readClipboardText(): Promise<string | null>
   /**
+   * Shows the folder that holds `settings.json` in the system's file manager, making the file first
+   * when it does not exist yet, so the folder is never empty or missing.
+   */
+  openConfigFolder(): Promise<void>
+  /** The version of the running app, as its package says. */
+  appVersion(): Promise<string>
+  /**
+   * Opens mdmate's own project page in the default browser. It takes no address: the one address
+   * is fixed in the host, so the page cannot be made to open anything else through it.
+   */
+  openProjectPage(): Promise<void>
+  /**
    * Which names of a drop already exist in a folder, so the page can ask what to do about them,
    * each with why Replace would be refused where it would. Changes nothing. Rejects with
    * `not-allowed` unless a native drop delivered every path.

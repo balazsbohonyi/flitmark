@@ -114,6 +114,9 @@ pub(crate) enum Target {
     Missing(PathBuf),
 }
 
+/// Where the About dialog's link goes: the one address the app opens that no document wrote.
+pub(crate) const PROJECT_PAGE: &str = "https://github.com/balazsbohonyi/mdmate";
+
 /// A target the opener may receive. Only this module constructs one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Approved(String);
@@ -121,6 +124,12 @@ pub(crate) struct Approved(String);
 impl Approved {
     pub(crate) fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// The project's own page on GitHub, for the About dialog. The address is a constant here, so
+    /// no text from a document or from the page can reach the opener through it.
+    pub(crate) fn project_page() -> Self {
+        Self(PROJECT_PAGE.to_owned())
     }
 
     /// A file the guard resolved, for its default app. Only [`super`] calls this, with a path that
@@ -607,6 +616,14 @@ pub(crate) fn resolve(
 pub(crate) mod tests {
     use super::*;
     use std::cell::Cell;
+
+    #[test]
+    fn the_project_page_is_a_plain_https_address_the_guard_would_approve() {
+        let page = Approved::project_page();
+        assert_eq!(page.as_str(), PROJECT_PAGE);
+        assert!(matches!(classify(PROJECT_PAGE), Ok(Lexical::Web(_))));
+        assert!(PROJECT_PAGE.starts_with("https://github.com/"));
+    }
 
     /// A file system that counts every call and answers from a list of existing files.
     #[derive(Default)]
