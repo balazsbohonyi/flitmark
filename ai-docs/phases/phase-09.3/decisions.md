@@ -159,6 +159,13 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D70: About with the icon and the open-source line (T62)
+
+- **The icon is `src-tauri/icons/icon.png`, copied to `src/assets/icon.png`** (512 px, 5.6 KB) and shown at 80 px with rounded corners. It is decorative (`alt=""`). Replacing the app icon later means copying the file again.
+- **"Powered by open-source software" sits above the GitHub address.** Only the last two words are the link. Both links are plain text buttons in the accent color with no button chrome.
+- **About stays open under Licenses.** Escape closes only the top dialog, so About "shows again" because it never left. The Licenses dialog is given the element that was clicked as the place to return focus to, so it works even when a click does not focus a button.
+- **First focus.** About opens with focus on "open-source software" (its first control), which shows the focus ring.
+
 ### D69: The Licenses dialog (T61)
 
 - **Own virtual list, not `useVirtualList`.** The plan named VueUse's `useVirtualList`. The outline panel and the file tree already draw only the rows in view with `visibleWindow` and a fixed row height, with a fallback height for a DOM without layout. I used that, so the app has one way to do it and tests run in jsdom without stubbing a VueUse internal. Row height is 28 px, one line.
