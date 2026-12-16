@@ -5,7 +5,7 @@
  * link that asks the host for its own fixed address.
  */
 import { readFileSync } from 'node:fs'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, type App } from 'vue'
 import { tooltipApp } from '../helpers/tooltips'
 import AboutDialog from '@/features/about/AboutDialog.vue'
@@ -27,6 +27,8 @@ import {
   listCommands,
   runCommand,
 } from '@/workbench/commands'
+import { registerCommand } from '@/workbench/commands'
+import { installKeybindings } from '@/workbench/keyboard'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { resetWorkbench, settingsCategoryOf, settingsTabId } from '@/workbench/store'
 
@@ -234,6 +236,61 @@ describe('the About dialog', () => {
     expect(dialog()).toBeNull()
     expect(aboutOpen.value).toBe(false)
     expect(document.activeElement).toBe(origin)
+  })
+
+  it('keeps every shortcut held while About is open, also after Licenses on top of it closed', async () => {
+    const run = vi.fn()
+    const stop = [
+      registerCommand({
+        id: 'test.behind',
+        title: 'Behind',
+        group: 'App',
+        keybinding: 'Mod+Shift+Y',
+        run,
+      }),
+      installKeybindings(window, 'other'),
+    ]
+    const press = async (): Promise<void> => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'y',
+          code: 'KeyY',
+          ctrlKey: true,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+      await flush()
+    }
+    try {
+      await press()
+      expect(run).toHaveBeenCalledTimes(1)
+      await runCommand(COMMAND_IDS.about)
+      await flush()
+      await press()
+      expect(run).toHaveBeenCalledTimes(1)
+      dialog()?.querySelector<HTMLElement>('[data-about-licenses]')?.click()
+      await flush()
+      await press()
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+      await flush()
+      expect(licensesOpen.value).toBe(false)
+      expect(aboutOpen.value).toBe(true)
+      await press()
+      expect(run).toHaveBeenCalledTimes(1)
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+      await flush()
+      expect(aboutOpen.value).toBe(false)
+      await press()
+      expect(run).toHaveBeenCalledTimes(2)
+    } finally {
+      for (const off of stop) off()
+    }
   })
 
   it('opens again after it was closed', async () => {
