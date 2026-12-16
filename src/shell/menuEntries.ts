@@ -1,3 +1,5 @@
+// Transitional (P9.3-T50): the old dropdown's list, kept until T51 swaps the dropdown for the menu bar
+// of `menuModel.ts` and deletes this file with it.
 import { clearRecent, openRecentFile, openRecentFolder, recentLists } from '@/documents/recent'
 import { commandState, getCommand, isCommandEnabled, shortcutLabel } from '@/workbench/commands'
 import { COMMAND_IDS } from '@/workbench/defaultCommands'

@@ -25,7 +25,7 @@ import { isToggleOn } from '@/features/settings/quick'
 import { resetSettings, settings } from '@/lib/settings'
 import { setHost } from '@/platform'
 import { createMockHost, MOCK_SETTINGS_FILE, type MockHost } from '@/platform/mock'
-import { buildMenuEntries, findMenuItem } from '@/shell/menuEntries'
+import { buildMenuBar, findMenuItem } from '@/shell/menuModel'
 import { clearCommands, commandState, getCommand, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { resetDevtools } from '@/workbench/devtools'
@@ -49,7 +49,7 @@ const fileObject = (): unknown => {
   return text === undefined ? undefined : parseJsonc(text)
 }
 const menuState = (id: string): boolean | undefined =>
-  findMenuItem(buildMenuEntries('other'), id)?.state
+  findMenuItem(buildMenuBar('other'), id)?.checked
 const paletteState = (id: string): boolean | null | undefined =>
   commandRows('').find((row) => row.key === id)?.state
 
@@ -150,7 +150,8 @@ describe('ISC-370: a toggle shows its state in the palette and the menu', () => 
     expect(getCommand(COMMAND_IDS.toggleCenterDiagrams)?.group).toBe('View')
     expect(getCommand(COMMAND_IDS.toggleCenterDiagrams)?.keybinding).toBeUndefined()
     expect(paletteState(COMMAND_IDS.toggleCenterDiagrams)).toBe(false)
-    expect(menuState(COMMAND_IDS.toggleCenterDiagrams)).toBeUndefined()
+    // In the menu bar since T50, under Rendering, with its own state.
+    expect(menuState(COMMAND_IDS.toggleCenterDiagrams)).toBe(false)
     expect(await runCommand(COMMAND_IDS.toggleCenterDiagrams)).toBe(true)
     expect(settings.editor.centerDiagrams).toBe(true)
     expect(fileObject()).toEqual({ editor: { centerDiagrams: true } })
@@ -167,7 +168,8 @@ describe('ISC-370: a toggle shows its state in the palette and the menu', () => 
     expect(getCommand(id)?.group).toBe('View')
     expect(getCommand(id)?.keybinding).toBeUndefined()
     expect(paletteState(id)).toBe(true)
-    expect(menuState(id)).toBeUndefined()
+    // In the menu bar since T50, as Reveal Active File.
+    expect(menuState(id)).toBe(true)
     expect(commandRows('reveal sidebar').map((row) => row.key)).toContain(id)
     expect(await runCommand(id)).toBe(true)
     expect(settings.workspace.autoReveal).toBe(false)
@@ -267,7 +269,7 @@ describe('ISC-370: a toggle shows its state in the palette and the menu', () => 
     await start()
     const ids = [COMMAND_IDS.toggleWordWrap, COMMAND_IDS.toggleDevtools, COMMAND_IDS.switchTheme]
     for (const id of ids) {
-      expect(findMenuItem(buildMenuEntries('other'), id), id).toBeDefined()
+      expect(findMenuItem(buildMenuBar('other'), id), id).toBeDefined()
       expect(
         commandRows('').some((row) => row.key === id),
         id,

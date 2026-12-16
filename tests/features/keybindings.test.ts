@@ -32,7 +32,7 @@ import { resetSettingsState } from '@/features/settings/store'
 import { resetSettings } from '@/lib/settings'
 import { setHost } from '@/platform'
 import { createMockHost, MOCK_KEYBINDINGS_FILE, type MockHost } from '@/platform/mock'
-import { buildMenuEntries, findMenuItem } from '@/shell/menuEntries'
+import { buildMenuBar, findMenuItem } from '@/shell/menuModel'
 import {
   clearCommands,
   commandForEvent,
@@ -694,7 +694,7 @@ describe('ISC-411: a rebinding shows everywhere with no reload', () => {
     const paletteDetail = (): string | undefined =>
       commandRows('').find((row) => row.key === COMMAND_IDS.newFile)?.detail
     const menuShortcut = (): string | undefined =>
-      findMenuItem(buildMenuEntries('other'), COMMAND_IDS.newFile)?.shortcut
+      findMenuItem(buildMenuBar('other'), COMMAND_IDS.newFile)?.shortcut
     expect(buttonOf(COMMAND_IDS.newFile).textContent.trim()).toBe('Ctrl+N')
     expect(paletteDetail()).toBe('Ctrl+N')
     expect(menuShortcut()).toBe('Ctrl+N')

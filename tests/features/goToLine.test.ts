@@ -15,7 +15,7 @@ import { closePalette, paletteMode } from '@/features/palette/state'
 import { resetSettings } from '@/lib/settings'
 import { setHost } from '@/platform'
 import { createMockHost } from '@/platform/mock'
-import { buildMenuEntries, findMenuItem } from '@/shell/menuEntries'
+import { buildMenuBar, findMenuItem } from '@/shell/menuModel'
 import { clearCommands, getCommand, isCommandEnabled, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { installKeybindings } from '@/workbench/keyboard'
@@ -159,7 +159,7 @@ describe('the command (ISC-752)', () => {
     expect(getCommand(COMMAND_IDS.goToLine)?.keybinding).toBe('Mod+G')
     expect(getCommand(COMMAND_IDS.goToLine)?.title).toBe('Go to Line...')
     expect(editorKeymap.map((binding) => binding.key)).not.toContain('Mod-g')
-    expect(findMenuItem(buildMenuEntries(), COMMAND_IDS.goToLine)).toBeDefined()
+    expect(findMenuItem(buildMenuBar(), COMMAND_IDS.goToLine)).toBeDefined()
     expect(commandRows('go to line').map((row) => row.key)).toContain(COMMAND_IDS.goToLine)
     await open('/work/note.md')
     await runCommand(COMMAND_IDS.goToLine)
