@@ -4,6 +4,7 @@ import { refreshRecent } from '@/documents/recent'
 import { activeDocument, refreshMissing } from '@/documents/store'
 import { Toaster } from '@/components/ui/sonner'
 import AboutDialog from '@/features/about/AboutDialog.vue'
+import LicensesDialog from '@/features/licenses/LicensesDialog.vue'
 import DiagramPanel from '@/features/diagramPanel/DiagramPanel.vue'
 import { paletteMode } from '@/features/palette/state'
 import DeleteDialog from '@/features/tree/DeleteDialog.vue'
@@ -123,6 +124,7 @@ onUnmounted(() => {
     />
     <DiagramPanel />
     <AboutDialog />
+    <LicensesDialog />
     <DeleteDialog />
     <DeleteProgressDialog />
     <Toaster
