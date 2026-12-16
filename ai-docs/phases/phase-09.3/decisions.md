@@ -159,6 +159,15 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D67: Menu motion, menu colors and the maximized strips (T56 to T58)
+
+- **The gap was a fade, not a gap.** A frame sampler in the real window on the build before T56 showed one menu in every frame when the pointer moved from File to Edit: Reka unmounts the old menu and mounts the new one together. What the owner sees is the new menu starting at opacity 0 with a 95% zoom and reaching 1 about 100 ms later. ISC-1380 was refined to say the new menu is fully opaque in its first frame (it failed before and passes now).
+- **Motion is off in two shadcn files only.** `MenubarContent.vue` and `MenubarSubContent.vue` lose the `animate-*`, `fade-*`, `zoom-*`, `slide-*` and `duration-*` classes. Context menus, dropdowns, selects and dialogs keep theirs (the owner named the main menu). A test fails if a motion class comes back.
+- **The row is the dropdown's color.** `AppShell.vue` gives the visible row `bg-popover text-popover-foreground`; no new token. The trigger classes (`MENU_TRIGGER_CLASS`) no longer set `text-titlebar-foreground`, so the names take the text color of whatever holds the bar: the title bar in compact mode, the row in visible mode. In Dark the row sits between the title bar (0.18) and the tab strip (0.36); in Light and Sepia it is the lightest of the three.
+- **Sepia's popover is `#faf2dd`**, the average of the page `#fdf6e3` and the sidebar `#f7eed7`, for every popover surface in Sepia (menus, dialogs, selects, tooltips, sheets). `--card` stays `#fffaf0`. Contrast of the text on it is above 7:1.
+- **Maximized strips.** `PaneView.vue` computes whether another pane is maximized and tells `TabStrip.vue` and `EditorHost.vue` (`switcherHidden`), so both switcher positions disappear in the small panes, side by side or stacked, and come back on restore.
+- **ISC-1383 moved to the real window.** It said `pnpm dev`; the real window shows the same page with the real renderer, so the evidence is there (Sepia, Dark, Light) and the claim and its row say so.
+
 ### D66: Keyboard texts and recent paths (T54, T55)
 
 - **The note lives with the command.** `Command.nativeKeyNote` holds each Edit command's sentence; `KeyboardPanel.vue` shows it with "The key is fixed." So the registry stays the one source and a seventh native key would need a note of its own.
