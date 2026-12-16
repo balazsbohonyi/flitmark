@@ -314,8 +314,8 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T51: Compact menu bar: the hamburger or Ctrl+. swaps the file name for File Edit Find View Go Format Tools Help in the title bar, the old dropdown goes (after T50) — closes ISC-1361 to ISC-1367; ISC-1368 is the owner's
 - [x] P9.3-T52: `ui.menuBar: "visible"`: the menu bar as a Sublime-style row below the title bar, no hamburger (after T51) — closes ISC-1369 to ISC-1371; ISC-1372 is the owner's
 - [x] P9.3-T53: Menus that do not fit fold into a `…` button, in both modes (after T52) — closes ISC-1373 to ISC-1375; ISC-1376 is the owner's
-- [ ] P9.3-T54: Settings > Keyboard explains each of the six fixed Edit keys (owner request, after T53) — closes ISC-1377
-- [ ] P9.3-T55: Recent file and folder hints use the OS path separator (owner request, after T54) — closes ISC-1378
+- [x] P9.3-T54: Settings > Keyboard explains each of the six fixed Edit keys (owner request, after T53) — closes ISC-1377
+- [x] P9.3-T55: Recent file and folder hints use the OS path separator (owner request, after T54) — closes ISC-1378
 - [ ] P9.3-T56: No open or close animation on the main menu and its submenus, one menu out and the next in at once (owner request, after T55) — closes ISC-1379, ISC-1380
 - [ ] P9.3-T57: The visible menu row in the popover color, Sepia's popover between page and sidebar (owner request, after T56) — closes ISC-1381 to ISC-1383
 - [ ] P9.3-T58: No markdown view switcher in the panes that are not maximized (owner request, after T57) — closes ISC-1384

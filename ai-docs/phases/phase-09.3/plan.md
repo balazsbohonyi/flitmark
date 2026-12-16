@@ -316,7 +316,7 @@ The app menu (`TitleBarMenu.vue`, a dropdown from the hamburger) has 28 entries 
 
 Settled with the owner in a grill (2026-12-16) after their walk through the menu bar. Claims are F21 in the ISA (ISC-1377 to ISC-1397).
 
-**T54, Keyboard texts.** `KeyboardPanel.vue` shows "Fixed: the editor handles this key itself." for the six native keys. Each gets its own sentence beside "Fixed" (what the action does, what it acts on, who owns the key), kept next to the command as `Command.fixedKeyNote` so the registry stays the one source.
+**T54, Keyboard texts.** `KeyboardPanel.vue` shows "Fixed: the editor handles this key itself." for the six native keys. Each gets its own sentence beside "Fixed" (what the action does, what it acts on, who owns the key), kept next to the command as `Command.nativeKeyNote` so the registry stays the one source.
 
 **T55, recent hints.** `splitPath` and the tooltip in `MenuItems.vue` join with `/`, so `D:\develop/obsidian-vault` shows two separators. The folder and name are joined with the OS separator (`\` on Windows). One helper, tested for both platforms.
 

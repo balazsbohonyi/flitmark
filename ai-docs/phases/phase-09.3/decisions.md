@@ -159,6 +159,14 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D66: Keyboard texts and recent paths (T54, T55)
+
+- **The note lives with the command.** `Command.nativeKeyNote` holds each Edit command's sentence; `KeyboardPanel.vue` shows it with "The key is fixed." So the registry stays the one source and a seventh native key would need a note of its own.
+- **Only claims the tests back.** Each sentence is pinned: Copy and Cut with nothing selected take the whole line (`editCommands.test.ts`), Undo and Redo use the document's history, so every tab of that document shares it (not only linked tabs), and a picture pastes only with the key.
+- **The path decides the separator.** ISC-1378 was written as "the OS's separator", but the page cannot tell Windows from Linux (`detectPlatform` knows Mac or other) and a backslash is a legal character in a Linux file name. `withOsSeparators` reads the path: a drive letter or `\\` makes it a Windows path shown with `\` only; any other path is shown as written. ISC-1378 is refined (ISA Decisions).
+- **The bug was the join.** `MenuItems.vue` built the tooltip as `${detail}/${label}` on a path that was all backslashes. The model now carries the whole path as `hint` (and a normalized `detail` for the visible folder), and the template shows `hint` unchanged. A DOM test hovers a real recent row and reads the tooltip.
+- **The mock host's recent paths** (`C:/notes`) now show with `\` in `pnpm dev`, since they look like Windows paths.
+
 ### D65: Menus that do not fit fold into "…" (T53)
 
 - **The bar fills its room and owns the filler.** `MenuBar.vue` is `flex-1 min-w-0 overflow-hidden` with the drag filler inside it, so the title bar and the visible row no longer add one. The room is the bar's own box, which no name can widen, so a fold cannot change the width it is measured against and there is no loop (the advisor's point: a ResizeObserver on a bar that sizes to its content would not see room grow).
