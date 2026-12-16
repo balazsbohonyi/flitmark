@@ -98,8 +98,8 @@ describe('the document keeps its sizes (ISC-1199)', () => {
   // ISC-1198: the boxes round the text must grow with it. At 16px a fixed menu width cut the
   // shortcuts off ("Ctrl+Shif") and fixed-width buttons spilled their labels (found in pnpm dev).
   it('sizes the title-bar menu to its widest row and the file buttons to their label', () => {
-    const menu = readFileSync(resolve(root, 'src/shell/TitleBarMenu.vue'), 'utf8')
-    expect(menu).toMatch(/<DropdownMenuContent[^>]*class="w-max min-w-64"/s)
+    const menu = readFileSync(resolve(root, 'src/shell/MenuBar.vue'), 'utf8')
+    expect(menu).toMatch(/<MenubarContent[^>]*class="w-max min-w-56"/s)
     const view = readFileSync(resolve(root, 'src/features/settings/SettingsView.vue'), 'utf8')
     expect(view).not.toMatch(/class="w-\[(?:10\.25|4\.5)rem\]"/)
   })

@@ -1,4 +1,5 @@
 import { nextTick, ref } from 'vue'
+import { menuOrigin } from '@/shell/menuState'
 
 /**
  * Which picker is open: the file picker (Ctrl+P), the command palette (Ctrl+Shift+P), the theme
@@ -54,6 +55,11 @@ export function pickerOrigin(): HTMLElement | null {
   const active = document.activeElement
   if (active instanceof HTMLElement && active.closest('[data-palette]') !== null) {
     return justClosedFrom
+  }
+  // A command chosen in the menu opens this while the focus is still on a menu row, and that row
+  // is about to go: the place to give back is where the menu was opened from.
+  if (active instanceof HTMLElement && active.closest('[data-menu-content]') !== null) {
+    return menuOrigin()
   }
   return active instanceof HTMLElement && active !== document.body ? active : null
 }

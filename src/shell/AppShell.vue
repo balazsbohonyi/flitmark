@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onUnmounted, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { refreshRecent } from '@/documents/recent'
 import { activeDocument, refreshMissing } from '@/documents/store'
 import { Toaster } from '@/components/ui/sonner'
@@ -16,7 +16,8 @@ import { installZoomWheel } from '@/workbench/zoomWheel'
 import { activeTabId } from '@/workbench/tabMenu'
 import { sidebarVisible } from '@/workbench/sidebar'
 import WorkbenchView from '@/workbench/WorkbenchView.vue'
-import { buildMenuEntries, findMenuItem } from './menuEntries'
+import { buildMenuBar, findMenuItem } from './menuModel'
+import { menuOpen, openMenuName } from './menuState'
 import SidebarFrame from './SidebarFrame.vue'
 import StatusBar from './StatusBar.vue'
 import TitleBar from './TitleBar.vue'
@@ -39,11 +40,17 @@ onUnmounted(() => {
 // switch, another pane taking the focus, or the tab closing all change the active tab.
 watch(() => activeTabId(), dismissAllToasts)
 
-const menuEntries = computed(() => buildMenuEntries())
+// The menus are made again each time one opens, since some of what they show (whether an editor
+// has anything to undo) is not reactive; the rest of the time they follow what is.
+const menuStamp = ref(0)
+const menus = computed(() => {
+  void menuStamp.value
+  return buildMenuBar()
+})
 
 function runMenuEntry(id: string): void {
   // A recent file or folder runs its own action; everything else is a command.
-  const own = findMenuItem(menuEntries.value, id)?.run
+  const own = findMenuItem(menus.value, id)?.run
   const done = own === undefined ? runCommand(id) : own()
   done.catch((error: unknown) => {
     console.error(`Menu command "${id}" failed`, error)
@@ -51,23 +58,39 @@ function runMenuEntry(id: string): void {
 }
 
 /**
- * Opening the menu is the moment to look again at what it shows: recent files, a file that may be
- * gone, and whether the developer tools are open.
+ * Opening the menu, by the button, Ctrl+. or Alt+letter, is the moment to look again at what it
+ * shows: recent files, a file that may be gone, and whether the developer tools are open.
  */
 function menuOpened(): void {
+  menuStamp.value += 1
   void refreshRecent()
   void refreshDevtools()
   const doc = activeDocument()
   if (doc !== undefined) void refreshMissing(doc.id)
 }
+
+// Every way in lands here: the button, Ctrl+. and Alt+letter.
+watch(menuOpen, (open) => {
+  if (open) menuOpened()
+})
+
+// A menu that stays open while another window has the focus would be a stray bar on screen.
+function closeMenuOnBlur(): void {
+  openMenuName.value = ''
+}
+onMounted(() => {
+  window.addEventListener('blur', closeMenuOnBlur)
+})
+onUnmounted(() => {
+  window.removeEventListener('blur', closeMenuOnBlur)
+})
 </script>
 
 <template>
   <div class="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
     <TitleBar
-      :entries="menuEntries"
+      :menus="menus"
       @menu-select="runMenuEntry"
-      @menu-open="menuOpened"
     />
     <div class="flex min-h-0 flex-1">
       <SidebarFrame v-if="sidebarVisible" />

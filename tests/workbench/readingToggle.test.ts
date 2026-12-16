@@ -147,11 +147,10 @@ describe('ISC-1120: the Toggle Reading View command', () => {
     const command = getCommand(COMMAND_IDS.toggleReadingView)
     expect(command?.title).toBe('Toggle Reading View')
     expect(command?.group).toBe('View')
-    const { buildMenuEntries } = await import('@/shell/menuEntries')
-    const ids = buildMenuEntries('other').flatMap((entry) =>
-      entry.kind === 'item' ? [entry.id] : [],
-    )
-    expect(ids).toContain(COMMAND_IDS.toggleReadingView)
+    const { buildMenuBar, findMenuItem } = await import('@/shell/menuModel')
+    const view = buildMenuBar('other').find((menu) => menu.label === 'View')
+    expect(view).toBeDefined()
+    expect(findMenuItem(view ? [view] : [], COMMAND_IDS.toggleReadingView)).toBeDefined()
   })
 
   it('shows On while the active tab reads, and acts on the active tab only', async () => {
@@ -210,11 +209,9 @@ describe('ISC-1151: Ctrl+R toggles the reading view', () => {
   it('is the shortcut of the command, shown in the palette and the View menu as Ctrl+R', async () => {
     expect(getCommand(COMMAND_IDS.toggleReadingView)?.keybinding).toBe('Mod+R')
     expect(shortcutLabel(COMMAND_IDS.toggleReadingView, 'other')).toBe('Ctrl+R')
-    const { buildMenuEntries } = await import('@/shell/menuEntries')
-    const entry = buildMenuEntries('other').find(
-      (item) => item.kind === 'item' && item.id === COMMAND_IDS.toggleReadingView,
-    )
-    expect(entry).toBeDefined()
+    const { buildMenuBar, findMenuItem } = await import('@/shell/menuModel')
+    const entry = findMenuItem(buildMenuBar('other'), COMMAND_IDS.toggleReadingView)
+    expect(entry?.shortcut).toBe('Ctrl+R')
   })
 
   it('switches the active Markdown tab, from the page and from inside the editor, once a press', async () => {
