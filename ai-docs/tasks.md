@@ -319,8 +319,8 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T56: No open or close animation on the main menu and its submenus, one menu out and the next in at once (owner request, after T55) — closes ISC-1379, ISC-1380
 - [x] P9.3-T57: The visible menu row in the popover color, Sepia's popover between page and sidebar (owner request, after T56) — closes ISC-1381 to ISC-1383
 - [x] P9.3-T58: No markdown view switcher in the panes that are not maximized (owner request, after T57) — closes ISC-1384
-- [ ] P9.3-T59: Third-party software CSV, the script that builds it and a project skill that keeps it fresh (owner request, after T58) — closes ISC-1385 to ISC-1387
-- [ ] P9.3-T60: A Rust command that opens only addresses listed in the CSV (owner request, after T59) — closes ISC-1388
+- [x] P9.3-T59: Third-party software CSV, the script that builds it and a project skill that keeps it fresh (owner request, after T58) — closes ISC-1385 to ISC-1387
+- [x] P9.3-T60: A Rust command that opens only addresses listed in the CSV (owner request, after T59) — closes ISC-1388
 - [ ] P9.3-T61: Licenses dialog: virtualized, borderless, alphabetical table with links (owner request, after T60) — closes ISC-1389 to ISC-1392
 - [ ] P9.3-T62: About: logo column, a text link, "Powered by open-source software" opening the Licenses dialog (owner request, after T61) — closes ISC-1393 to ISC-1395; ISC-1396 and ISC-1397 are the owner's
 
