@@ -22,6 +22,7 @@ import {
   selectTab,
   setTabView,
   tabView,
+  toggleMaximize,
   workbenchLayout,
 } from '@/workbench/store'
 import type { TabView } from '@/workbench/tabs'
@@ -93,6 +94,40 @@ afterEach(() => {
   resetDocuments()
   setHost(undefined)
   document.body.replaceChildren()
+})
+
+describe('ISC-1384: no switcher in a pane beside a maximized one', () => {
+  const switchersIn = (paneId: string): string[] =>
+    [...document.querySelectorAll(`[data-pane-id="${paneId}"] [data-view-switcher]`)].map(
+      (element) => element.getAttribute('data-view-switcher') ?? '',
+    )
+
+  it.each(['tabStrip', 'floating'] as const)(
+    'hides the %s switcher while another pane is maximized, and shows it again after',
+    async (position) => {
+      settings.ui.markdownViewSwitcher = position
+      const a = await start()
+      const b = openOtherView(a, 'reading')
+      if (b === undefined) throw new Error('no second tab')
+      const first = paneOfTab(workbenchLayout.value, a)?.id ?? ''
+      const second = paneOfTab(workbenchLayout.value, b)?.id ?? ''
+      expect(first).not.toBe(second)
+      mountPanes()
+      await settle()
+      expect(switchersIn(first)).toEqual([position])
+      expect(switchersIn(second)).toEqual([position])
+
+      toggleMaximize(first)
+      await settle()
+      expect(switchersIn(first)).toEqual([position])
+      expect(switchersIn(second)).toEqual([])
+
+      toggleMaximize(first)
+      await settle()
+      expect(switchersIn(first)).toEqual([position])
+      expect(switchersIn(second)).toEqual([position])
+    },
+  )
 })
 
 describe('ISC-1337: the switcher view of an ordinary tab is its view', () => {

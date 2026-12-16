@@ -21,6 +21,7 @@ import {
   tabView,
   toggleMaximize,
   unpinTabById,
+  workbenchLayout,
 } from './store'
 import { docIdOf } from './tabs'
 import { beginTabDrag, tabDrag } from './tabDrag'
@@ -47,6 +48,14 @@ const tabs = computed(() =>
 const activeRecord = computed(() =>
   pane.activeTab === null ? undefined : tabRecord(pane.activeTab),
 )
+/**
+ * Another pane is maximized, so this one is kept small and none of its tabs is in view: its tab
+ * strip and its content show no markdown view switcher (ISC-1384).
+ */
+const besideMaximized = computed(() => {
+  const { maximized } = workbenchLayout.value
+  return maximized !== undefined && maximized.paneId !== pane.id
+})
 /** The tab Ctrl+Tab has marked in this pane, or null when no cycle is open here. */
 const cycleMark = computed(() => {
   const cycle = tabCycle.value
@@ -120,6 +129,7 @@ function startDrag(id: string, event: PointerEvent): void {
       :focused="active"
       :dragging-id="tabDrag?.tabId ?? null"
       :cycle-mark="cycleMark"
+      :switcher-hidden="besideMaximized"
       @select="onSelect"
       @pick="onPick"
       @close="requestCloseTab"
@@ -145,6 +155,7 @@ function startDrag(id: string, event: PointerEvent): void {
             :active="active"
             :view="tabView(pane.activeTab)"
             :rendered="isTabRendered(pane.activeTab)"
+            :switcher-hidden="besideMaximized"
           />
         </div>
         <FindBar

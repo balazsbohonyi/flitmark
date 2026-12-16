@@ -52,12 +52,15 @@ const {
   focused = true,
   draggingId = null,
   cycleMark = null,
+  switcherHidden = false,
 } = defineProps<{
   tabs: readonly TabInfo[]
   activeId: string | null
   focused?: boolean
   draggingId?: string | null
   cycleMark?: string | null
+  /** Another pane is maximized, so no tab of this one is in view and the view switcher is not drawn. */
+  switcherHidden?: boolean
 }>()
 const emit = defineEmits<{
   select: [id: string]
@@ -82,6 +85,7 @@ const emit = defineEmits<{
  * tab is Markdown; any other tab, and a pane with no tab, has none.
  */
 const switcherTab = computed(() =>
+  !switcherHidden &&
   settings.ui.markdownViewSwitcher === 'tabStrip' &&
   activeId !== null &&
   tabs.find((tab) => tab.id === activeId)?.kind === 'markdown'

@@ -12,13 +12,21 @@ import type { TabView } from './tabs'
 import ParseProgress from './ParseProgress.vue'
 import ViewSwitcher from './ViewSwitcher.vue'
 
-const { tabId, active, view, rendered } = defineProps<{
+const {
+  tabId,
+  active,
+  view,
+  rendered,
+  switcherHidden = false,
+} = defineProps<{
   tabId: string
   active: boolean
   /** The tab's own view: live preview, raw Markdown or reading. */
   view: TabView
   /** The tab shows a file above the size limit and was asked to draw it rendered. */
   rendered: boolean
+  /** Another pane is maximized, so this one is kept small: no floating view switcher. */
+  switcherHidden?: boolean
 }>()
 const host = useTemplateRef<HTMLElement>('host')
 
@@ -100,7 +108,7 @@ onBeforeUnmount(() => {
       class="h-full min-h-0 w-full min-w-0"
     />
     <ViewSwitcher
-      v-if="switchable && settings.ui.markdownViewSwitcher === 'floating'"
+      v-if="switchable && !switcherHidden && settings.ui.markdownViewSwitcher === 'floating'"
       :tab-id="tabId"
       variant="floating"
       :right="room"
