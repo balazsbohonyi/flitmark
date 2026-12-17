@@ -6,6 +6,7 @@ import { settings } from '@/lib/settings'
 import { CONTENT_PADDING_X } from './documentWidth'
 import { reaching, type Stretch } from './findScan'
 import { tokenClasses as highlighter } from './highlight'
+import { frontmatterEnd } from './livePreview/frontmatter'
 import { MatchFollow } from './matchFollow'
 import { searchHitsOf } from './matchTicks'
 import {
@@ -24,6 +25,7 @@ import { draggedPlace, pressedPlace, shadeOf } from './minimapPage'
 import { handOverSizes, onThumbnail } from './minimapPictures'
 import { linePosition, watchPointer, type Drawn } from './minimapPointer'
 import { drawsPreview, paintPage, readPage, type PageRead } from './minimapPreview'
+import { isColoredSource, sourceTokenClasses } from './sourceHighlight'
 
 /**
  * The minimap, as in VS Code (`editor.minimap`, on by default): the file's text as small blocks at
@@ -154,20 +156,31 @@ function giveRoomBack(view: EditorView): void {
  * The colored stretches under the rows, as positions in the document, in order. Rows that lie close
  * share one pass over the tree; a long line cut short is not walked through to its end.
  */
-function spansUnder(tree: ReturnType<typeof syntaxTree>, rows: readonly MinimapRow[]): Span[] {
+function spansUnder(
+  tree: ReturnType<typeof syntaxTree>,
+  rows: readonly MinimapRow[],
+  colored: boolean,
+  fmEnd: number | null,
+): Span[] {
+  const activeHighlighter = colored ? [highlighter, sourceTokenClasses] : highlighter
   const spans: Span[] = []
   let from = 0
   let to = -1
   const pass = (): void => {
-    if (to <= from || tree.length <= from) return
+    if (to <= from) return
+    const treeStart = colored && fmEnd !== null ? Math.max(from, fmEnd) : from
+    if (treeStart > from) {
+      spans.push({ from, to: Math.min(to, treeStart), token: 'source-marker' })
+    }
+    if (to <= treeStart || tree.length <= treeStart) return
     highlightTree(
       tree,
-      highlighter,
+      activeHighlighter,
       (start, end, classes) => {
         const token = classes.slice(classes.lastIndexOf(' ') + 1)
         spans.push({ from: start, to: end, token })
       },
-      from,
+      treeStart,
       to,
     )
   }
@@ -241,6 +254,7 @@ class Minimap {
     const changed =
       queried ||
       preview !== drawsPreview(update.startState) ||
+      isColoredSource(update.state) !== isColoredSource(update.startState) ||
       // A caret that only moves leaves no mark, so only a selection asks for a drawing; but on a
       // preview page it hides and shows syntax.
       (update.selectionSet && (preview || selects(update.state) || selects(update.startState))) ||
@@ -440,7 +454,9 @@ class Minimap {
       context.fillRect(x, y, width, height)
       if (isPage(token)) context.globalAlpha = 1
     }
-    const spans = spansUnder(tree, layout.rows)
+    const colored = isColoredSource(state)
+    const fmEnd = colored ? frontmatterEnd(state.doc) : null
+    const spans = spansUnder(tree, layout.rows, colored, fmEnd)
     let next = 0
     const selected = finder(state.selection.ranges.filter((range) => !range.empty))
     const hits = finder(searchHitsOf(state))

@@ -14,7 +14,7 @@ import {
   ViewPlugin,
   type ViewUpdate,
 } from '@codemirror/view'
-import { tags as t } from '@lezer/highlight'
+import { tagHighlighter, tags as t } from '@lezer/highlight'
 import { settings } from '@/lib/settings'
 import { frontmatterEnd } from './livePreview/frontmatter'
 import { sourceTags } from './sourceTags'
@@ -52,6 +52,34 @@ export const sourceHighlightStyle = HighlightStyle.define(
     },
   ],
   { scope: markdownLanguage },
+)
+
+const CLASS_TO_TOKEN: Readonly<Record<string, string>> = {
+  'cm-src-quote': 'source-quote',
+  'cm-src-heading': 'source-heading',
+  'cm-src-link-text': 'source-link-text',
+  'cm-src-strong': 'source-strong',
+  'cm-src-emphasis': 'source-emphasis',
+  'cm-src-strikethrough': 'source-strikethrough',
+  'cm-src-link-url': 'source-link-url',
+  'cm-src-code': 'source-code',
+  'cm-src-math': 'source-code',
+  'cm-src-comment': 'syntax-comment',
+  'cm-src-list-marker': 'source-list-marker',
+  'cm-src-marker': 'source-marker',
+}
+
+/**
+ * The same rules as `sourceHighlightStyle`, as bare theme token names for canvas painting in the
+ * minimap (`[tokenClasses, sourceTokenClasses]`), scoped to Markdown so fenced code blocks keep
+ * `tokenClasses`'s `--syntax-*` tokens.
+ */
+export const sourceTokenClasses = tagHighlighter(
+  sourceHighlightStyle.specs.flatMap((spec) => {
+    const token = typeof spec.class === 'string' ? CLASS_TO_TOKEN[spec.class] : undefined
+    return token === undefined ? [] : [{ tag: spec.tag, class: token }]
+  }),
+  ...(sourceHighlightStyle.scope === undefined ? [] : [{ scope: sourceHighlightStyle.scope }]),
 )
 
 const frontmatterLine = Decoration.line({ class: 'cm-src-frontmatter' })
@@ -378,4 +406,10 @@ export function refreshSourceHighlight(): void {
     const effect = sourceHighlightEffect(view.state, sourceClass)
     if (effect !== null) view.dispatch({ effects: effect })
   }
+}
+
+/** True when `state` is a parsed Markdown Source view with `editor.coloredMarkdownSource` active. */
+export function isColoredSource(state: EditorState): boolean {
+  const current = coloredSlot.get(state)
+  return current !== undefined && current !== EMPTY
 }
