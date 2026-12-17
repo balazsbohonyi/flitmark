@@ -159,12 +159,21 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D72: No focus ring anywhere in About or Licenses (T62 follow-up 2)
+
+The owner: no focus rings on any field or link in either dialog.
+
+- **Every ring is removed in the two dialogs**: the "open-source software" and GitHub links, the name and license buttons, the list, the Filter field (its ring and its ring-colored border), its clear button, and both Close buttons (`focus-visible:ring-0`, border kept at the Button's own color). It is done on each element, not with a rule on the dialog, so it stays visible in the class strings and `tests/helpers/focusRings.ts` can check it.
+- **The cost is accessibility**: a keyboard user can Tab through these dialogs but sees no mark of where focus is. Enter and Space still work. Tooltips and hover underline are unchanged. The owner chose this; undoing it means putting `focus-visible:ring-2 focus-visible:ring-ring` back on the `LINK` constants, the list and the Filter field, and dropping `focus-visible:ring-0` from the Close buttons.
+- **Other dialogs and fields** (Settings, the palette, alert dialogs) keep their rings.
+- **About still starts on the dialog** (D71), so Escape works at once and no link is highlighted by default.
+
 ### D71: Filter, Close buttons and no first-focus ring (T62 follow-up)
 
 Asked for by the owner after they closed ISC-1396 and ISC-1397.
 
 - **About opens with the focus on the dialog itself** (`@open-auto-focus` focuses the dialog content, which Reka makes focusable), so no control shows a ring before a key is pressed. This replaces the last bullet of D70. Tab still reaches "open-source software", the GitHub link and Close in order.
-- **The Licenses dialog keeps Reka's own first focus**, which is now the Filter field, so typing starts at once. The ring there is the input's normal one.
+- **The Licenses dialog keeps Reka's own first focus**, which is now the Filter field, so typing starts at once.
 - **One Close button per dialog, at the bottom right, in the shadcn `DialogFooter`** (the same footer look as the other dialogs: muted strip, top rule). The corner X is switched off (`:show-close-button="false"`) so a screen reader finds one "Close", not two. The footer rule is outside the table, so "no borders in the table" still holds.
 - **Filter** is the Settings search field (a `Search` icon, a clear button, no native cancel button). It matches every typed word, in any case, anywhere in "name version license", and keeps the alphabetical order. The virtual list uses the filtered rows (`aria-rowcount` follows), jumps to the top when the text changes, and the text is emptied when the dialog closes. When nothing matches the list area stays the same height and says: Nothing matches "…".
 - **Escape with text typed in the Filter** closes the dialog (it does not first clear the field).
