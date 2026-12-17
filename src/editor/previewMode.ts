@@ -1,6 +1,7 @@
 import { Compartment, type EditorState, type Extension, type StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { livePreview } from './livePreview'
+import { sourceHighlight } from './sourceHighlight'
 
 /** Class on `.cm-editor` while showing plain source or Raw Markdown, so the code font applies. */
 export const SOURCE_MODE_CLASS = 'cm-source-mode'
@@ -17,7 +18,7 @@ export const sourceModeAttr: Extension = EditorView.editorAttributes.of({
  */
 const slot = new Compartment()
 const on: Extension = livePreview()
-const off: Extension = sourceModeAttr
+const off: Extension = [sourceModeAttr, sourceHighlight(SOURCE_MODE_CLASS)]
 
 /** The extension that holds the preview, for a state's configuration. Starts on. */
 export function previewSlot(): Extension {

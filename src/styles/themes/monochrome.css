@@ -101,6 +101,18 @@
   --diagram-series-6: oklch(0.695 0 0);
   --diagram-series-7: oklch(0.805 0 0);
   --diagram-series-8: oklch(0.585 0 0);
+  /* Markdown source view. */
+  --source-heading: var(--syntax-function);
+  --source-strong: var(--syntax-number);
+  --source-emphasis: var(--syntax-keyword);
+  --source-strikethrough: var(--syntax-comment);
+  --source-code: var(--syntax-string);
+  --source-code-background: var(--syntax-code-background);
+  --source-link-text: var(--syntax-type);
+  --source-link-url: var(--syntax-link);
+  --source-list-marker: var(--syntax-number);
+  --source-quote: var(--syntax-quote);
+  --source-marker: var(--syntax-marker);
 }
 
 /* The file-type icons of the sidebar carry their own colors. Pictures in documents keep theirs. */

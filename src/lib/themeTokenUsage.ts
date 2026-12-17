@@ -148,6 +148,20 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
   'syntax-type': 'Type and class names in code blocks.',
   'syntax-punctuation': 'Brackets, commas and operators in code blocks.',
   'syntax-invalid': 'Code that does not parse in a code block, such as a broken string.',
+
+  // Markdown source
+  'source-heading': 'Markdown headings in Source view.',
+  'source-strong': 'Bold text in Source view.',
+  'source-emphasis': 'Italic text in Source view.',
+  'source-strikethrough': 'Struck-through text in Source view.',
+  'source-code': 'Text inside inline code spans in Source view.',
+  'source-code-background': 'The background behind inline code spans in Source view.',
+  'source-link-text': 'Link labels and image alt text in Source view.',
+  'source-link-url': 'Link addresses, autolinks and image paths in Source view.',
+  'source-list-marker': 'List bullets, ordered numbers and task checkboxes in Source view.',
+  'source-quote': 'Blockquote marks and quoted prose in Source view.',
+  'source-marker':
+    'Markdown delimiters such as #, **, backticks, fences, brackets and rules in Source view.',
 }
 
 /** The sentence for a token, or an empty string for a name that has none (the hint then stays off). */

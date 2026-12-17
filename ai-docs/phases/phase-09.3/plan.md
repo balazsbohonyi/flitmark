@@ -334,6 +334,57 @@ Settled with the owner in a grill (2026-12-16) after their walk through the menu
 
 **T62, About.** The dialog gets a two-column layout: the app icon (`src-tauri/icons/icon.png`, copied under `src/assets`) on the left, the name, description, version, license, "Powered by open-source software" and the GitHub address as a text link on the right. "open-source software" opens the Licenses dialog; Escape there brings About back.
 
+## P9.3-T63 to T67: Glow-inspired Markdown source view
+
+Settled with the owner in a brainstorm and `/grill-me` interview (2026-12-17, D73). Claims are F22 in the ISA (ISC-1401 to ISC-1419). Scope is strictly Source view (`.cm-source-mode`, Markdown parser active); Live Preview, Reading view and Theme Preview stay unchanged.
+
+**T63, theme tokens and core Glow-style Source highlighting.** Closes ISC-1401 to ISC-1407.
+
+- **Tokens.** Add `source` (`Markdown source`) to `THEME_GROUPS` in `src/lib/themeTokens.ts` with 11 tokens, map all 11 in `@theme inline` (`src/styles/tokens.css`), document each in `src/lib/themeTokenUsage.ts`, add contrast floors in `CONTRAST_PAIRS` (`>= 4.5` on `background`, `source-code` `>= 4.5` on `source-code-background`, `source-strikethrough` and `source-marker` `>= 3`), and declare all 11 in all 7 built-in themes (`dark`, `light`, `onyx`, `monochrome`, `sepia`, `fjord`, `moss`) using `var(--syntax-*)` aliases in the Glow Default-style mapping:
+  - `--source-heading: var(--syntax-function)`
+  - `--source-strong: var(--syntax-number)`
+  - `--source-emphasis: var(--syntax-keyword)`
+  - `--source-strikethrough: var(--syntax-comment)`
+  - `--source-code: var(--syntax-string)`
+  - `--source-code-background: var(--syntax-code-background)`
+  - `--source-link-text: var(--syntax-type)`
+  - `--source-link-url: var(--syntax-link)`
+  - `--source-list-marker: var(--syntax-number)`
+  - `--source-quote: var(--syntax-quote)`
+  - `--source-marker: var(--syntax-marker)`
+  Shipping tokens and the highlighter that reads all 11 together keeps `tests/styles/tokenUse.test.ts` green at the task boundary. Existing user themes inherit omitted `source-*` tokens from their base built-in palette automatically.
+- **Tagging and Source highlight layer.** Add `src/editor/sourceHighlight.ts` and extend `markdownSupport()` (`src/editor/markdownSupport.ts`) with custom Lezer `Tag.define()` / `styleTags` so Source mode distinguishes `ListMark` + `TaskMarker`, `QuoteMark`, `InlineCode`, `Link`/`Image` text vs `URL`/`Autolink`, and dimmed delimiters (`HeaderMark`, `EmphasisMark`, `StrikethroughMark`, `LinkMark`, `CodeMark`, `HorizontalRule`). Mount the Source-only `HighlightStyle` + base theme inside `previewMode.ts`'s Source (`off`) compartment so Live Preview, Reading view and plain-source code tabs never receive `--source-*` rules.
+- **Rules.** Uniform monospace size across H1–H6 (`--source-heading`, bold); bold (`--source-strong`, bold); italic (`--source-emphasis`, italic); strikethrough (`--source-strikethrough`, line-through); inline code (`--source-code` on `--source-code-background`, no border or horizontal padding so monospace columns stay aligned); fenced code flat background with `--syntax-*` language highlighting and dimmed fences; links and images split `--source-link-text` and underlined `--source-link-url`; list/task markers `--source-list-marker`; blockquotes `--source-quote` italic; inline/structural delimiters `--source-marker`; inner inline styles win when nested inside headings or blockquotes while keeping heading bold weight.
+- **Tests.** `tests/editor/sourceHighlight.test.ts`, `tests/styles/themes.test.ts`, `tests/styles/monochrome.test.ts`, `tests/styles/tokenUse.test.ts`, `tests/lib/themeTokenUsage.test.ts`, `tests/features/themes.test.ts`.
+
+**T64, secondary Markdown constructs in Source view.** Closes ISC-1408 to ISC-1411 (after T63).
+
+- **Tables.** `TableHeader` uses `--source-heading` bold; pipes and `TableDelimiter` use `--source-marker` on a flat background.
+- **Math.** Add style tags for `InlineMath` / `MathBlock` (`--source-code`) and `InlineMathMark` / `MathMark` (`--source-marker`) in `src/editor/mathParser.ts` + `sourceHighlight.ts`.
+- **HTML.** Inline HTML tags, block HTML and comments reuse existing code `--syntax-*` tokens in Source view.
+- **YAML frontmatter.** Reuse `frontmatterEnd(doc)` (`src/editor/livePreview/frontmatter.ts`) in a lightweight Source-mode `ViewPlugin` decorator so lines inside a valid opening `---\n...\n---` block render quietly in `--source-marker` (normal weight/style) instead of Lezer's false Setext-heading highlight.
+- **Tests.** Expand `tests/editor/sourceHighlight.test.ts` with table, math, HTML and YAML frontmatter cases (including unclosed `---` that is not frontmatter).
+
+**T65, `editor.coloredMarkdownSource` setting and live toggle.** Closes ISC-1412 to ISC-1414 (after T64).
+
+- **Setting.** Add `editor.coloredMarkdownSource: boolean` (default `true`) to `src/lib/settings.ts`, `src/lib/settingsFile.ts`, and `src/features/settings/rows.ts` (Editor category, switch labeled `"Colored Markdown source"`).
+- **Live switch.** Wire a `createViewSwitch` in `src/editor/sourceHighlight.ts` + `refreshSourceHighlight()` from `src/features/settings/store.ts` so toggling updates all open Markdown Source tabs live without disturbing caret, selection or undo history. When off, Source view falls back to the existing minimal monochrome `tokenHighlight` rules.
+- **Large files.** Tabs above the size cutoff (`parser: false`) remain plain text regardless of the setting and receive the configured Source highlighting once parsing is enabled.
+- **Tests.** `tests/lib/settingsFile.test.ts`, `tests/features/settingsView.test.ts`, `tests/editor/sourceHighlight.test.ts`.
+
+**T66, minimap sync.** Closes ISC-1415 and ISC-1416 (after T65).
+
+- **Highlighter.** Export `sourceTokenClasses` from `src/editor/sourceHighlight.ts` (matching the Source highlight rules, including quiet frontmatter).
+- **Minimap wiring.** In `src/editor/minimap.ts`, use `sourceTokenClasses` when `!drawsPreview(state)`, the Markdown parser is active, and `settings.editor.coloredMarkdownSource` is `true`; keep `tokenClasses` for plain-source code files and when the setting is off, and keep `minimapPreview.ts` for Live Preview. Repaint open Source minimaps live when `editor.coloredMarkdownSource` changes.
+- **Tests.** `tests/editor/minimap.test.ts`.
+
+**T67, Theme Editor check, visual verification, docs and owner review.** Closes ISC-1417 and ISC-1418; ISC-1419 is the owner's (after T66).
+
+- **Theme Editor.** Verify `ThemeSheet.vue` / `ThemeColors.vue` displays the `Markdown source` group with all 11 tokens, hover usage hints, filter match and live updates to open Source tabs and minimaps (`tests/features/themeColors.test.ts`, `tests/features/themeSheet.test.ts`).
+- **Browser verification.** `pnpm dev` (mock host) screenshots of Source view in Dark, Light, Sepia and Monochrome covering every construct and nested formatting, plus Live Preview and Reading view confirming zero bleed, and `editor.coloredMarkdownSource: false`.
+- **Docs.** Update `ai-docs/architecture/architecture.md` for Source-mode highlighting and the `Markdown source` token group.
+- **Owner review.** Real-window verification (ISC-1419).
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

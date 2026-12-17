@@ -1,8 +1,12 @@
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import type { Extension } from '@codemirror/state'
+import { styleTags } from '@lezer/highlight'
 import { codeLanguage } from './codeLanguages'
 import { mathMarkdown, trackOpenMath } from './mathParser'
 import { noteParsed } from './parsed'
+import { sourceTags } from './sourceTags'
+
+export { sourceTags }
 
 /**
  * The Markdown parser every document uses, tests included. `markdown()` on its own is CommonMark,
@@ -19,7 +23,7 @@ export function markdownSupport(): Extension {
     base: markdownLanguage,
     codeLanguages: codeLanguage,
     pasteURLAsLink: false,
-    extensions: [reportProgress, mathMarkdown],
+    extensions: [reportProgress, mathMarkdown, sourceTagging],
   })
   // A `$$` line with no closing line is not math, and the lines below it decide that: an old tree
   // may not lend blocks from the first such line on (mathParser.ts).
@@ -30,6 +34,21 @@ export function markdownSupport(): Extension {
 
 /** One extension of the Markdown parser, as `markdown()` takes it. */
 type MarkdownExtension = NonNullable<NonNullable<Parameters<typeof markdown>[0]>['extensions']>
+
+const sourceTagging: MarkdownExtension = {
+  props: [
+    styleTags({
+      ListMark: sourceTags.listMarker,
+      TaskMarker: sourceTags.taskMarker,
+      QuoteMark: sourceTags.quoteMark,
+      'InlineCode/...': sourceTags.inlineCode,
+      'Link/... Image/...': sourceTags.linkText,
+      'URL Autolink': sourceTags.linkUrl,
+      'HeaderMark EmphasisMark StrikethroughMark LinkMark CodeMark': sourceTags.marker,
+      HorizontalRule: sourceTags.rule,
+    }),
+  ],
+}
 
 /**
  * Tells how far a parse is, for the progress bar. A block rule that reads nothing: the parser asks

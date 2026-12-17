@@ -105,4 +105,16 @@
   --diagram-series-6: oklch(0.84 0.12 95);
   --diagram-series-7: oklch(0.72 0.11 320);
   --diagram-series-8: oklch(0.68 0.07 60);
+  /* Markdown source view (Glow Default-style mapping). */
+  --source-heading: var(--syntax-function);
+  --source-strong: var(--syntax-number);
+  --source-emphasis: var(--syntax-keyword);
+  --source-strikethrough: var(--syntax-comment);
+  --source-code: var(--syntax-string);
+  --source-code-background: var(--syntax-code-background);
+  --source-link-text: var(--syntax-type);
+  --source-link-url: var(--syntax-link);
+  --source-list-marker: var(--syntax-number);
+  --source-quote: var(--syntax-quote);
+  --source-marker: var(--syntax-marker);
 }

@@ -1,0 +1,460 @@
+// @vitest-environment jsdom
+/**
+ * Glow-inspired Markdown Source view highlighting (P9.3-T63, ISC-1404 to ISC-1407).
+ *
+ * Tests the real `PaneEditor` (live, reading, source) and plain-source states, checking both the
+ * DOM span classes and the resolved CSS cascade (`getComputedStyle`) across all core constructs,
+ * delimiters, nesting, and zero bleed outside `.cm-source-mode`.
+ */
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
+import { highlightTree, tags as t } from '@lezer/highlight'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { Document } from '@/documents/document'
+import { createFollowerState, createView } from '@/editor/create'
+import { tokenHighlight } from '@/editor/highlight'
+import { sourceLanguage } from '@/editor/sourceLanguage'
+import { SOURCE_MODE_CLASS } from '@/editor/previewMode'
+import { uniformEndings } from '@/lib/endings'
+import type { OpenedFile } from '@/platform'
+import { PaneEditor } from '@/workbench/paneEditor'
+import type { EditorView } from '@codemirror/view'
+
+vi.setConfig({ testTimeout: 30_000 })
+
+const panes: PaneEditor[] = []
+const views: EditorView[] = []
+
+const TOKEN_CSS_VALUES: Readonly<Record<string, string>> = {
+  '--source-heading': 'rgb(11, 22, 33)',
+  '--source-strong': 'rgb(22, 33, 44)',
+  '--source-emphasis': 'rgb(33, 44, 55)',
+  '--source-strikethrough': 'rgb(44, 55, 66)',
+  '--source-code': 'rgb(55, 66, 77)',
+  '--source-code-background': 'rgb(66, 77, 88)',
+  '--source-link-text': 'rgb(77, 88, 99)',
+  '--source-link-url': 'rgb(88, 99, 110)',
+  '--source-list-marker': 'rgb(99, 110, 121)',
+  '--source-quote': 'rgb(110, 121, 132)',
+  '--source-marker': 'rgb(121, 132, 143)',
+  '--syntax-keyword': 'rgb(132, 143, 154)',
+  '--syntax-number': 'rgb(143, 154, 165)',
+  '--syntax-heading': 'rgb(154, 165, 176)',
+  '--syntax-link': 'rgb(165, 176, 187)',
+  '--syntax-quote': 'rgb(176, 187, 198)',
+  '--syntax-marker': 'rgb(187, 198, 209)',
+  '--foreground': 'rgb(210, 215, 220)',
+  '--background': 'rgb(20, 24, 30)',
+}
+
+beforeAll(() => {
+  const empty = { length: 0, item: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() }
+  Range.prototype.getClientRects = () => empty
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
+})
+
+afterEach(() => {
+  for (const pane of panes.splice(0)) pane.destroy()
+  for (const view of views.splice(0)) view.destroy()
+  document.documentElement.removeAttribute('style')
+  document.body.replaceChildren()
+})
+
+function installTokenVars(): void {
+  for (const [name, value] of Object.entries(TOKEN_CSS_VALUES)) {
+    document.documentElement.style.setProperty(name, value)
+  }
+}
+
+function openDoc(text: string, options: { parser?: boolean } = {}): Document {
+  const opened: OpenedFile = {
+    id: 1,
+    path: '/t/sample.md',
+    name: 'sample.md',
+    encoding: 'utf-8',
+    bom: false,
+    readOnly: null,
+    size: text.length,
+    hash: '0'.repeat(32),
+    kind: 'markdown',
+    text,
+    endings: uniformEndings(),
+  }
+  return new Document(opened, () => undefined, options)
+}
+
+function openPane(
+  text: string,
+  tabView: 'live' | 'source' | 'reading' = 'source',
+  options: { parser?: boolean } = {},
+): EditorView {
+  installTokenVars()
+  const parent = document.createElement('div')
+  document.body.append(parent)
+  const editor = new PaneEditor(parent)
+  panes.push(editor)
+  editor.show(openDoc(text, options).followerFor('main'), false, false, tabView)
+  const view = editor.view
+  if (view === undefined) throw new Error('pane view did not mount')
+  ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+  return view
+}
+
+/** Finds every text node inside `view.contentDOM` whose exact text matches `target`. */
+function spansFor(view: EditorView, target: string): HTMLElement[] {
+  const hits: HTMLElement[] = []
+  const walker = document.createTreeWalker(view.contentDOM, NodeFilter.SHOW_TEXT)
+  let node: Node | null
+  while ((node = walker.nextNode()) !== null) {
+    if (node.textContent === target && node.parentElement !== null) {
+      hits.push(node.parentElement)
+    }
+  }
+  return hits
+}
+
+function spanFor(view: EditorView, target: string, index = 0): HTMLElement {
+  const found = spansFor(view, target)[index]
+  if (found === undefined) {
+    throw new Error(
+      `No span found for exact text ${JSON.stringify(target)} (index ${String(index)})`,
+    )
+  }
+  return found
+}
+
+function styleOf(view: EditorView, target: string, index = 0): CSSStyleDeclaration {
+  return getComputedStyle(spanFor(view, target, index))
+}
+
+/** Collects every CSS rule currently mounted in `<style>` or `adoptedStyleSheets`. */
+function mountedRules(): { selector: string; body: string }[] {
+  const text: string[] = []
+  for (const style of document.querySelectorAll('style')) text.push(style.textContent ?? '')
+  for (const sheet of document.adoptedStyleSheets) {
+    for (const rule of sheet.cssRules) text.push(rule.cssText)
+  }
+  const found: { selector: string; body: string }[] = []
+  for (const match of text.join('\n').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    found.push({
+      selector: (match[1] ?? '').replace(/\s+/g, ' ').trim(),
+      body: (match[2] ?? '').replace(/\s+/g, ''),
+    })
+  }
+  return found
+}
+
+const SAMPLE = [
+  '# Heading One',
+  '## Heading Two',
+  '### Heading Three',
+  '#### Heading Four',
+  '##### Heading Five',
+  '###### Heading Six',
+  '',
+  'Setext Title',
+  '===',
+  '',
+  'Body with **strong**, __alt__, *italic*, _em_, ~~strike~~, and `inline`.',
+  '',
+  'Links: [label text](https://example.com) and ![alt text](images/pic.png) and <https://auto.test>.',
+  '',
+  '- bullet one',
+  '* bullet two',
+  '+ bullet three',
+  '1. ordered item',
+  '- [ ] open task',
+  '- [x] done task',
+  '',
+  '> quoted line',
+  '',
+  '---',
+].join('\n')
+
+describe('ISC-1404: Source-only scoping with zero bleed into Live Preview, Reading view and code tabs', () => {
+  it('applies --source-* styles strictly in Source view and removes them in Live Preview and Reading view', () => {
+    installTokenVars()
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+    editor.show(openDoc(SAMPLE).followerFor('main'), false, false, 'live')
+    const view = editor.view
+    if (view === undefined) throw new Error('missing view')
+
+    expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(false)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+
+    editor.setView('reading')
+    expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(false)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+
+    editor.setView('source')
+    expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(true)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
+
+    editor.setView('live')
+    expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(false)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+  })
+
+  it('scopes every --source-* CSS rule under .cm-source-mode', () => {
+    openPane(SAMPLE, 'source')
+    const sourceVarRules = mountedRules().filter((rule) => rule.body.includes('--source-'))
+    expect(sourceVarRules.length).toBeGreaterThanOrEqual(10)
+    for (const rule of sourceVarRules) {
+      expect(rule.selector).toContain(`.${SOURCE_MODE_CLASS}`)
+    }
+  })
+
+  it('leaves plain-source tabs (large files and code files) free of cm-src-* classes', async () => {
+    installTokenVars()
+    const view = openPane(SAMPLE, 'source', { parser: false })
+    expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(true)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+
+    const codeParent = document.createElement('div')
+    document.body.append(codeParent)
+    const doc = createFollowerState({
+      doc: openDoc('const x = 1').master.doc,
+      parser: false,
+      extensions: [sourceLanguage('sample.ts')],
+    })
+    const codeView = createView(codeParent, doc)
+    views.push(codeView)
+    await vi.waitFor(() => expect(syntaxTree(codeView.state).length).toBeGreaterThan(0), {
+      timeout: 5000,
+    })
+    expect(codeView.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(true)
+    expect(codeView.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+  })
+})
+
+describe('ISC-1405: Core Markdown constructs in Source view', () => {
+  it('styles H1 through H6 and Setext headings with --source-heading bold at uniform monospace size', () => {
+    const view = openPane(SAMPLE, 'source')
+    const sizes = new Set<string>()
+    for (const text of [
+      ' Heading One',
+      ' Heading Two',
+      ' Heading Three',
+      ' Heading Four',
+      ' Heading Five',
+      ' Heading Six',
+      'Setext Title',
+    ]) {
+      const style = styleOf(view, text)
+      expect(style.color, text).toBe(TOKEN_CSS_VALUES['--source-heading'])
+      expect(style.fontWeight, text).toBe('650')
+      sizes.add(style.fontSize)
+    }
+    expect(sizes.size).toBe(1)
+  })
+
+  it('styles strong, emphasis and strikethrough with their dedicated tokens and traits', () => {
+    const view = openPane(SAMPLE, 'source')
+    for (const word of ['strong', 'alt']) {
+      const s = styleOf(view, word)
+      expect(s.color, word).toBe(TOKEN_CSS_VALUES['--source-strong'])
+      expect(s.fontWeight, word).toBe('700')
+    }
+    for (const word of ['italic', 'em']) {
+      const s = styleOf(view, word)
+      expect(s.color, word).toBe(TOKEN_CSS_VALUES['--source-emphasis'])
+      expect(s.fontStyle, word).toBe('italic')
+    }
+    const strike = styleOf(view, 'strike')
+    expect(strike.color).toBe(TOKEN_CSS_VALUES['--source-strikethrough'])
+    expect(strike.textDecorationLine).toContain('line-through')
+  })
+
+  it('styles inline code with --source-code on --source-code-background with no border or horizontal padding', () => {
+    const view = openPane(SAMPLE, 'source')
+    const code = styleOf(view, 'inline')
+    expect(code.color).toBe(TOKEN_CSS_VALUES['--source-code'])
+    expect(code.backgroundColor).toBe(TOKEN_CSS_VALUES['--source-code-background'])
+    expect(code.borderTopWidth).toBe('0px')
+    expect(code.borderLeftWidth).toBe('0px')
+    expect(code.paddingLeft).toBe('0px')
+    expect(code.paddingRight).toBe('0px')
+  })
+
+  it('keeps fenced code on a flat background with language --syntax-* colors and dimmed fences', async () => {
+    const doc = '```js\nconst answer = 42\n```\n'
+    const view = openPane(doc, 'source')
+    await vi.waitFor(
+      () => {
+        const kw = spansFor(view, 'const')
+        expect(kw.length).toBeGreaterThan(0)
+        expect(getComputedStyle(kw[0]!).color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+      },
+      { timeout: 10_000 },
+    )
+    expect(styleOf(view, 'const').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+    expect(styleOf(view, 'const').backgroundColor).not.toBe(
+      TOKEN_CSS_VALUES['--source-code-background'],
+    )
+    expect(styleOf(view, '42').color).toBe(TOKEN_CSS_VALUES['--syntax-number'])
+    expect(view.contentDOM.querySelector('.cm-md-code-block')).toBeNull()
+
+    // Fence marks and info string stay quiet with --source-marker.
+    for (const fence of spansFor(view, '```')) {
+      expect(getComputedStyle(fence).color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    }
+    expect(styleOf(view, 'js').color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+
+    // Verify tokenHighlight still emits --syntax-* classes for JS.
+    const classes: string[] = []
+    highlightTree(syntaxTree(view.state), tokenHighlight, (_from, _to, cls) => classes.push(cls))
+    expect(classes).toContain(tokenHighlight.style([t.keyword]))
+  })
+
+  it('splits link and image labels (--source-link-text, un-underlined) from URLs and autolinks (--source-link-url, underlined)', () => {
+    const view = openPane(SAMPLE, 'source')
+    for (const label of ['label text', 'alt text']) {
+      const s = styleOf(view, label)
+      expect(s.color, label).toBe(TOKEN_CSS_VALUES['--source-link-text'])
+      expect(s.textDecorationLine, label).toBe('none')
+    }
+    for (const url of ['https://example.com', 'images/pic.png', 'https://auto.test']) {
+      const s = styleOf(view, url)
+      expect(s.color, url).toBe(TOKEN_CSS_VALUES['--source-link-url'])
+      expect(s.textDecorationLine, url).toContain('underline')
+      expect(s.textUnderlineOffset, url).toBe('2px')
+    }
+  })
+})
+
+describe('ISC-1406: Delimiters vs list/task markers vs blockquotes', () => {
+  it('dims inline and structural delimiters with --source-marker and no link underline', () => {
+    const view = openPane(SAMPLE, 'source')
+    for (const delim of [
+      '#',
+      '##',
+      '===',
+      '**',
+      '__',
+      '*',
+      '_',
+      '~~',
+      '`',
+      '[',
+      ']',
+      '(',
+      ')',
+      '![',
+      '<',
+      '>',
+      '---',
+    ]) {
+      // Note: '>' appears as QuoteMark on '> quoted line' and as closing LinkMark on '<https://auto.test>'.
+      const matches = spansFor(view, delim)
+      expect(matches.length, delim).toBeGreaterThan(0)
+      if (delim === '>') {
+        const linkClose = matches.find((el) => el.classList.contains('cm-src-marker'))
+        expect(linkClose, 'autolink >').toBeDefined()
+        expect(getComputedStyle(linkClose!).color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+        continue
+      }
+      if (delim === '*') {
+        const emMark = matches.find((el) => el.classList.contains('cm-src-marker'))
+        expect(emMark, 'emphasis *').toBeDefined()
+        expect(getComputedStyle(emMark!).color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+        continue
+      }
+      const s = getComputedStyle(matches[0]!)
+      expect(s.color, delim).toBe(TOKEN_CSS_VALUES['--source-marker'])
+      expect(s.textDecorationLine, delim).toBe('none')
+    }
+  })
+
+  it('colors list and task prefixes with --source-list-marker', () => {
+    const view = openPane(SAMPLE, 'source')
+    for (const prefix of ['-', '+', '1.', '[ ]', '[x]']) {
+      const match = spansFor(view, prefix).find((el) => el.classList.contains('cm-src-list-marker'))
+      expect(match, prefix).toBeDefined()
+      expect(getComputedStyle(match!).color, prefix).toBe(TOKEN_CSS_VALUES['--source-list-marker'])
+    }
+    const bulletStar = spansFor(view, '*').find((el) => el.classList.contains('cm-src-list-marker'))
+    expect(bulletStar).toBeDefined()
+    expect(getComputedStyle(bulletStar!).color).toBe(TOKEN_CSS_VALUES['--source-list-marker'])
+  })
+
+  it('colors blockquote > and prose with --source-quote italic', () => {
+    const view = openPane(SAMPLE, 'source')
+    const quoteMark = spansFor(view, '>').find((el) => el.classList.contains('cm-src-quote'))
+    expect(quoteMark).toBeDefined()
+    expect(getComputedStyle(quoteMark!).color).toBe(TOKEN_CSS_VALUES['--source-quote'])
+    expect(getComputedStyle(quoteMark!).fontStyle).toBe('italic')
+
+    const prose = styleOf(view, ' quoted line')
+    expect(prose.color).toBe(TOKEN_CSS_VALUES['--source-quote'])
+    expect(prose.fontStyle).toBe('italic')
+  })
+})
+
+describe('ISC-1407: Nested Markdown constructs in Source view', () => {
+  it('lets inner inline styles win for color inside headings while keeping heading bold weight', () => {
+    const doc = '# Lead **bold** *em* `code` ~~gone~~ [lbl](https://nest.test)\n'
+    const view = openPane(doc, 'source')
+
+    const lead = styleOf(view, ' Lead ')
+    expect(lead.color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(lead.fontWeight).toBe('650')
+
+    const bold = styleOf(view, 'bold')
+    expect(bold.color).toBe(TOKEN_CSS_VALUES['--source-strong'])
+    expect(bold.fontWeight).toBe('700')
+
+    const em = styleOf(view, 'em')
+    expect(em.color).toBe(TOKEN_CSS_VALUES['--source-emphasis'])
+    expect(em.fontStyle).toBe('italic')
+    expect(em.fontWeight).toBe('650')
+
+    const code = styleOf(view, 'code')
+    expect(code.color).toBe(TOKEN_CSS_VALUES['--source-code'])
+    expect(code.backgroundColor).toBe(TOKEN_CSS_VALUES['--source-code-background'])
+    expect(code.fontWeight).toBe('650')
+
+    const gone = styleOf(view, 'gone')
+    expect(gone.color).toBe(TOKEN_CSS_VALUES['--source-strikethrough'])
+    expect(gone.textDecorationLine).toContain('line-through')
+    expect(gone.fontWeight).toBe('650')
+
+    const lbl = styleOf(view, 'lbl')
+    expect(lbl.color).toBe(TOKEN_CSS_VALUES['--source-link-text'])
+    expect(lbl.textDecorationLine).toBe('none')
+    expect(lbl.fontWeight).toBe('650')
+
+    const url = styleOf(view, 'https://nest.test')
+    expect(url.color).toBe(TOKEN_CSS_VALUES['--source-link-url'])
+    expect(url.textDecorationLine).toContain('underline')
+    expect(url.fontWeight).toBe('650')
+  })
+
+  it('lets inner inline styles and headings win for color inside blockquotes', () => {
+    const doc = [
+      '> Quote **qbold** *qem* `qcode` ~~qgone~~ [qlbl](https://q.test)',
+      '> ## Sub **sbold**',
+    ].join('\n')
+    const view = openPane(doc, 'source')
+
+    expect(styleOf(view, ' Quote ').color).toBe(TOKEN_CSS_VALUES['--source-quote'])
+    expect(styleOf(view, 'qbold').color).toBe(TOKEN_CSS_VALUES['--source-strong'])
+    expect(styleOf(view, 'qem').color).toBe(TOKEN_CSS_VALUES['--source-emphasis'])
+    expect(styleOf(view, 'qcode').color).toBe(TOKEN_CSS_VALUES['--source-code'])
+    expect(styleOf(view, 'qcode').backgroundColor).toBe(
+      TOKEN_CSS_VALUES['--source-code-background'],
+    )
+    expect(styleOf(view, 'qgone').color).toBe(TOKEN_CSS_VALUES['--source-strikethrough'])
+    expect(styleOf(view, 'qlbl').color).toBe(TOKEN_CSS_VALUES['--source-link-text'])
+    expect(styleOf(view, 'qlbl').textDecorationLine).toBe('none')
+    expect(styleOf(view, 'https://q.test').color).toBe(TOKEN_CSS_VALUES['--source-link-url'])
+    expect(styleOf(view, 'https://q.test').textDecorationLine).toContain('underline')
+
+    const sub = styleOf(view, ' Sub ')
+    expect(sub.color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(sub.fontWeight).toBe('650')
+    expect(styleOf(view, 'sbold').color).toBe(TOKEN_CSS_VALUES['--source-strong'])
+    expect(styleOf(view, 'sbold').fontWeight).toBe('700')
+  })
+})

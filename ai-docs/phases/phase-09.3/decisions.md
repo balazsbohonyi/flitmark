@@ -159,6 +159,18 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D73: Glow-inspired Markdown source view (grill, 2026-12-17)
+
+Settled with the owner in a brainstorm and `/grill-me` interview (saved in global docs at `mdmate/glow-inspired-markdown-source-view-brainstorm.md`). Planned as P9.3-T63 to T67, claims F22 (ISC-1401 to ISC-1419).
+
+- **Scope:** Source view only (`.cm-source-mode`, when the Markdown parser is active). Live Preview and Reading view keep clean, uncolored typography. Large files above the size cutoff (`parser: false`) stay plain text until parsing is opted into.
+- **Dedicated token group:** A new `Markdown source` group (`source`) of 11 `--source-*` tokens in `THEME_GROUPS`, `@theme inline`, `THEME_TOKEN_USAGE`, `CONTRAST_PAIRS` and all 7 built-in themes. Built-in themes default them via `var(--syntax-*)` aliases in the Glow Default-style hue mapping so built-ins stay harmonious (and Monochrome stays chroma 0), while custom themes can override them independently in the Theme Editor and older user theme files inherit defaults from their base palette.
+- **Default hue mapping (Glow Default-style):** `source-heading` -> `--syntax-function` (blue, bold, uniform monospace size across H1–H6), `source-strong` -> `--syntax-number` (amber, bold), `source-emphasis` -> `--syntax-keyword` (purple, italic), `source-strikethrough` -> `--syntax-comment` (dim, line-through), `source-code` -> `--syntax-string` (green) on `source-code-background` -> `--syntax-code-background` (subtle fill, no border or horizontal padding so monospace columns never shift), `source-link-text` -> `--syntax-type` (teal, shared by `[label]` and `![alt]`), `source-link-url` -> `--syntax-link` (blue, underlined, shared by URLs and image paths), `source-list-marker` -> `--syntax-number` (amber, for `-`, `*`, `+`, `1.`, `[ ]`, `[x]`), `source-quote` -> `--syntax-quote` (muted italic, for `>` and prose), `source-marker` -> `--syntax-marker` (dim, for `#`, `**`, `*`, `~~`, backticks, fences, `[]`, `()`, `!`, `---`, `$`, table `|`).
+- **Fenced code & secondary constructs:** Fenced code keeps a flat editor background with existing `--syntax-*` language highlighting and dimmed fences. Table headers use `--source-heading` bold with dimmed pipes; math bodies use `--source-code` with dimmed `$` / `$$` marks; HTML reuses code `--syntax-*` tokens; YAML frontmatter uses `frontmatterEnd(doc)` so it is styled quietly in `--source-marker` instead of Lezer's false Setext-heading highlight.
+- **Nesting:** Inner inline styles win everywhere inside headings and blockquotes while keeping heading bold weight.
+- **Setting, minimap & Theme Preview:** Controlled by a new Editor setting `editor.coloredMarkdownSource` (default `true`) that switches live between Glow-style `--source-*` colors and minimal monochrome Source highlighting. The Source view minimap syncs with the new colors when the setting is on; Theme Preview is left unchanged for now.
+- **Task boundary invariant:** `tests/styles/tokenUse.test.ts` (ISC-499) requires every theme token to have a live reader in `src/`, so T63 adds the 11 tokens and the core Source highlighter together.
+
 ### D72: No focus ring anywhere in About or Licenses (T62 follow-up 2)
 
 The owner: no focus rings on any field or link in either dialog.

@@ -192,6 +192,17 @@
   --color-diagram-series-6: var(--diagram-series-6);
   --color-diagram-series-7: var(--diagram-series-7);
   --color-diagram-series-8: var(--diagram-series-8);
+  --color-source-heading: var(--source-heading);
+  --color-source-strong: var(--source-strong);
+  --color-source-emphasis: var(--source-emphasis);
+  --color-source-strikethrough: var(--source-strikethrough);
+  --color-source-code: var(--source-code);
+  --color-source-code-background: var(--source-code-background);
+  --color-source-link-text: var(--source-link-text);
+  --color-source-link-url: var(--source-link-url);
+  --color-source-list-marker: var(--source-list-marker);
+  --color-source-quote: var(--source-quote);
+  --color-source-marker: var(--source-marker);
 }
 
 @layer base {

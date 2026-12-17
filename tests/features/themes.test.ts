@@ -31,6 +31,7 @@ import {
   settingsFileState,
 } from '@/features/settings/store'
 import { resetSettings, settings } from '@/lib/settings'
+import { effectiveTokens } from '@/lib/themes'
 import { THEME_TOKENS } from '@/lib/themeTokens'
 import { parseThemeText } from '@/lib/themeFile'
 import { setHost } from '@/platform'
@@ -196,6 +197,29 @@ describe('ISC-448: a user theme file is data, and a bad one costs only itself', 
     expect(root().style.getPropertyValue('--primary')).toBe('oklch(0.5 0.1 250)')
     expect(root().style.getPropertyValue('--foreground')).toBe('')
     expect(toasts.all).toEqual([])
+  })
+
+  it('inherits all 11 source-* tokens from the base built-in palette with no warning when omitted (ISC-1403)', async () => {
+    const sourceTokens = THEME_TOKENS.filter((token) => token.group === 'source').map(
+      (token) => token.name,
+    )
+    expect(sourceTokens).toHaveLength(11)
+    for (const base of ['dark', 'light', 'sepia', 'monochrome', 'onyx', 'fjord', 'moss'] as const) {
+      await start({
+        [MOCK_SETTINGS_FILE]: '{ "theme": "custom" }',
+        [themeFile('custom')]: JSON.stringify({ base, colors: { background: '#123456' } }),
+      })
+      expect(currentTheme.value.notice, base).toBeNull()
+      expect(themeProblem.value, base).toBeNull()
+      expect(toasts.all, base).toEqual([])
+      const resolved = effectiveTokens(currentTheme.value)
+      const baseResolved = effectiveTokens({ palette: base, overrides: new Map() })
+      for (const token of sourceTokens) {
+        expect(resolved.get(token), `${base} ${token}`).toBe(baseResolved.get(token))
+        expect(resolved.get(token), `${base} ${token}`).toBeTruthy()
+        expect(root().style.getPropertyValue(`--${token}`), `${base} ${token}`).toBe('')
+      }
+    }
   })
 
   it('drops a bad value, keeps the base color for it, and says which', async () => {
