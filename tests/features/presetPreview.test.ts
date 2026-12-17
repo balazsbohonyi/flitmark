@@ -10,24 +10,36 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, type App } from 'vue'
+import { documentFontVariables, FONT_VARIABLES } from '@/editor/documentFonts'
 import PresetSpecimen from '@/features/settings/PresetSpecimen.vue'
 import { resetUiFont, updateUiFont } from '@/features/settings/uiFont'
 import {
   applyDensity,
+  compactLineHeight,
+  compactSize,
   FONT_PRESET_IDS,
   FONT_PRESETS,
+  resolveFontMetrics,
   type FontDensity,
   type FontPreset,
+  type FontSettingsInput,
 } from '@/lib/fontPresets'
 import { resetSettings, settings } from '@/lib/settings'
 
 const root = resolve(import.meta.dirname, '../..')
 const mounted: { app: App; host: HTMLElement }[] = []
 
-function mountSpecimen(preset: FontPreset, density: FontDensity = 'comfort'): HTMLElement {
+function mountSpecimen(
+  preset: FontPreset,
+  density: FontDensity = 'comfort',
+  fonts?: Readonly<FontSettingsInput>,
+): HTMLElement {
   const host = document.createElement('div')
   document.body.append(host)
-  const app = createApp({ render: () => h(PresetSpecimen, { preset, density }) })
+  const app = createApp({
+    render: () =>
+      h(PresetSpecimen, fonts === undefined ? { preset, density } : { preset, density, fonts }),
+  })
   app.mount(host)
   mounted.push({ app, host })
   return host
@@ -373,5 +385,137 @@ describe('ISC-1288: developer text that fills the card down to its bottom edge',
     expect(
       third?.compareDocumentPosition(host.querySelector('[data-font-preset-code-block]') as Node),
     ).toBe(Node.DOCUMENT_POSITION_PRECEDING)
+  })
+})
+
+describe('ISC-1440: Preset Preview applies font overrides first and density after, live', () => {
+  const readMetrics = (host: HTMLElement): Record<string, string> => {
+    const read = (
+      selector: string,
+      key: 'fontSize' | 'lineHeight' | 'fontFamily' | 'marginTop',
+    ): string => host.querySelector<HTMLElement>(selector)?.style[key] ?? ''
+    return {
+      pageSize: read('[data-font-preset-specimen]', 'fontSize'),
+      pageLine: read('[data-font-preset-specimen]', 'lineHeight'),
+      bodyFamily: read('[data-font-preset-specimen]', 'fontFamily'),
+      h3Size: read('[data-sample="h3"]', 'fontSize'),
+      headingFamily: read('[data-sample="h3"]', 'fontFamily'),
+      bodyGap: read('[data-font-preset-body]', 'marginTop'),
+      inlineScale: read('[data-font-preset-inline-code]', 'fontSize'),
+      inlineCodeFamily: read('[data-font-preset-inline-code]', 'fontFamily'),
+      codeSize: read('[data-font-preset-code-block]', 'fontSize'),
+      codeLine: read('[data-font-preset-code-block]', 'lineHeight'),
+      codeFamily: read('[data-font-preset-code-block]', 'fontFamily'),
+    }
+  }
+
+  const roundPx = (value: number): string => `${String(Math.round(value * 100) / 100)}px`
+
+  it('applies size, codeSize, lineHeight, codeLineHeight, headingScale and family overrides live to match documentFontVariables', async () => {
+    const preset = FONT_PRESETS.editorial
+    settings.fonts.preset = preset.id
+    const host = mountSpecimen(preset, 'comfort', settings.fonts)
+
+    settings.fonts.size = 20
+    settings.fonts.codeSize = 16
+    settings.fonts.lineHeight = 1.8
+    settings.fonts.codeLineHeight = 1.7
+    settings.fonts.headingScale = [2.2, 1.8, 1.5, 1.2, 1.1, 1]
+    settings.fonts.body = 'Courier New'
+    settings.fonts.heading = 'Georgia'
+    settings.fonts.code = 'Fira Code'
+    await nextTick()
+
+    const vars = documentFontVariables(settings.fonts, settings.editor, preset)
+    const { effective } = resolveFontMetrics(settings.fonts, preset)
+    const m = readMetrics(host)
+
+    expect(m.pageSize).toBe(vars[FONT_VARIABLES.size])
+    expect(m.pageLine).toBe(vars[FONT_VARIABLES.lineHeight])
+    expect(m.h3Size).toBe(roundPx(effective.size * Number(vars[FONT_VARIABLES.headingScale(3)])))
+    expect(m.bodyGap).toBe(roundPx(effective.size * effective.lineHeight))
+    expect(m.codeSize).toBe(`${String(effective.codeSize)}px`)
+    expect(m.codeLine).toBe(vars[FONT_VARIABLES.codeLineHeight])
+    expect(m.inlineScale).toBe(`${vars[FONT_VARIABLES.inlineCodeScale] ?? ''}em`)
+    expect(m.bodyFamily).toContain('Courier New')
+    expect(m.bodyFamily).toContain('Lora Variable')
+    expect(m.headingFamily).toContain('Georgia')
+    expect(m.headingFamily).toContain('Montserrat Variable')
+    expect(m.codeFamily).toContain('Fira Code Variable')
+    expect(m.codeFamily).toContain('JetBrains Mono Variable')
+    expect(m.inlineCodeFamily).toContain('Fira Code Variable')
+  })
+
+  it('applies overrides first and Comfort/Compact density after, updating live on density toggle', async () => {
+    const preset = FONT_PRESETS.editorial
+    settings.fonts.preset = preset.id
+    settings.fonts.size = 20
+    settings.fonts.codeSize = 16
+    settings.fonts.lineHeight = 1.8
+    settings.fonts.codeLineHeight = 1.7
+    settings.fonts.density = 'comfort'
+
+    const host = mountSpecimen(preset, 'comfort', settings.fonts)
+    const comfort = readMetrics(host)
+    expect(comfort.pageSize).toBe('20px')
+    expect(comfort.codeSize).toBe('16px')
+    expect(comfort.pageLine).toBe('1.8')
+    expect(comfort.codeLine).toBe('1.7')
+
+    settings.fonts.density = 'compact'
+    await nextTick()
+
+    const { effective } = resolveFontMetrics(settings.fonts, preset)
+    const compact = readMetrics(host)
+    expect(effective.size).toBe(compactSize(20))
+    expect(effective.codeSize).toBe(compactSize(16))
+    expect(effective.lineHeight).toBe(compactLineHeight(1.8))
+    expect(effective.codeLineHeight).toBe(compactLineHeight(1.7))
+
+    expect(compact.pageSize).toBe(`${String(effective.size)}px`)
+    expect(compact.codeSize).toBe(`${String(effective.codeSize)}px`)
+    expect(compact.pageLine).toBe(String(effective.lineHeight))
+    expect(compact.codeLine).toBe(String(effective.codeLineHeight))
+    expect(compact.h3Size).toBe(roundPx(effective.size * (effective.headingScale[2] ?? 1)))
+    expect(compact.bodyGap).toBe(roundPx(effective.size * effective.lineHeight))
+  })
+
+  it('returns to the preset metrics with active density when overrides are reset', async () => {
+    const preset = FONT_PRESETS.modern
+    settings.fonts.preset = preset.id
+    settings.fonts.density = 'compact'
+    settings.fonts.size = 22
+    settings.fonts.codeSize = 17
+    settings.fonts.lineHeight = 1.9
+    settings.fonts.codeLineHeight = 1.75
+    settings.fonts.headingScale = [2.4, 2, 1.6, 1.3, 1.1, 1]
+    settings.fonts.body = 'Georgia'
+    settings.fonts.heading = 'Verdana'
+    settings.fonts.code = 'Consolas'
+
+    const host = mountSpecimen(preset, 'compact', settings.fonts)
+    expect(readMetrics(host).pageSize).toBe(`${String(compactSize(22))}px`)
+
+    settings.fonts.size = null
+    settings.fonts.codeSize = null
+    settings.fonts.lineHeight = null
+    settings.fonts.codeLineHeight = null
+    settings.fonts.headingScale = null
+    settings.fonts.body = ''
+    settings.fonts.heading = ''
+    settings.fonts.code = ''
+    await nextTick()
+
+    const expected = applyDensity(preset, 'compact')
+    const after = readMetrics(host)
+    expect(after.pageSize).toBe(`${String(expected.size)}px`)
+    expect(after.codeSize).toBe(`${String(expected.codeSize)}px`)
+    expect(after.pageLine).toBe(String(expected.lineHeight))
+    expect(after.codeLine).toBe(String(expected.codeLineHeight))
+    expect(after.h3Size).toBe(roundPx(expected.size * (preset.headingScale[2] ?? 1)))
+    expect(after.inlineScale).toBe(`${String(preset.inlineCodeScale)}em`)
+    expect(after.bodyFamily).not.toContain('Georgia')
+    expect(after.headingFamily).not.toContain('Verdana')
+    expect(after.codeFamily).not.toContain('Consolas')
   })
 })

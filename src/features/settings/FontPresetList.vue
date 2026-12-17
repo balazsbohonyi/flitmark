@@ -70,6 +70,7 @@ import {
   type FontPreset,
   type FontPresetId,
 } from '@/lib/fontPresets'
+import { settings } from '@/lib/settings'
 
 /**
  * The font presets as a list beside the preview of the active one (P9.1-T38 to T40, P9.3-T5, T12, T15).
@@ -763,6 +764,7 @@ async function confirmDelete(): Promise<void> {
           <PresetSpecimen
             :preset="activeFontPreset"
             :density="density"
+            :fonts="settings.fonts"
           />
         </div>
       </section>

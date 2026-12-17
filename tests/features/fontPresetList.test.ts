@@ -974,4 +974,24 @@ describe("ISC-1298 to ISC-1301: presets in name order, and the menu of a user's 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flush()
   })
+
+  it('ISC-1440: Preset Preview inside FontPresetList reflects live font overrides and density', async () => {
+    await mountList({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'editorial' } }) })
+    const specimen = document.querySelector<HTMLElement>('[data-font-preset-specimen]')
+    const code = document.querySelector<HTMLElement>('[data-font-preset-code-block]')
+    expect(specimen?.style.fontSize).toBe('18px')
+
+    settings.fonts.size = 20
+    settings.fonts.codeSize = 16
+    settings.fonts.body = 'Georgia'
+    await nextTick()
+    expect(specimen?.style.fontSize).toBe('20px')
+    expect(code?.style.fontSize).toBe('16px')
+    expect(specimen?.style.fontFamily).toContain('Georgia')
+
+    settings.fonts.density = 'compact'
+    await nextTick()
+    expect(specimen?.style.fontSize).toBe('17px')
+    expect(code?.style.fontSize).toBe('14px')
+  })
 })

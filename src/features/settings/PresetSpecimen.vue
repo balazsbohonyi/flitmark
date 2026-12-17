@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { codeSpans, type CodeSpan } from '@/editor/codeSpans'
-import { applyDensity, type FontDensity, type FontPreset } from '@/lib/fontPresets'
+import { familyStack } from '@/editor/documentFonts'
+import {
+  applyDensity,
+  inlineCodeScaleFor,
+  resolveFontMetrics,
+  type FontDensity,
+  type FontPreset,
+  type FontSettingsInput,
+} from '@/lib/fontPresets'
 
 /**
  * What a font preset looks like, as a small card, with the kind of text a developer writes: a heading,
@@ -14,12 +22,37 @@ import { applyDensity, type FontDensity, type FontPreset } from '@/lib/fontPrese
  * surface, so its sizes are the preset's pixels: the UI font size (`ui.fontSize`) never reaches it
  * (ISC-1199 and ISC-1213; `ui-text-tokens` in scripts/check-arch.mjs leaves this file out). The code
  * takes the colors of the theme's syntax tokens through the editor's own highlight rules, so a theme
- * switch recolors it at once. The sizes and line heights are those of the density in force, from
- * `applyDensity` as the editor takes them, so Compact shows the Compact card (ISC-1260).
+ * switch recolors it at once. When `fonts` is passed, effective metrics and stacks come from
+ * `resolveFontMetrics(fonts, preset).effective`, `familyStack` and `inlineCodeScaleFor`, applying user
+ * overrides first and Comfort/Compact density after, live, just like `documentFontVariables` (ISC-1440).
+ * Without `fonts`, it falls back to `applyDensity(preset, density)` and the preset's own stacks (ISC-1260).
  */
-const props = defineProps<{ preset: FontPreset; density: FontDensity }>()
+const props = defineProps<{
+  preset: FontPreset
+  density: FontDensity
+  fonts?: Readonly<FontSettingsInput>
+}>()
 
-const metrics = computed(() => applyDensity(props.preset, props.density))
+const metrics = computed(() =>
+  props.fonts !== undefined
+    ? resolveFontMetrics(props.fonts, props.preset).effective
+    : applyDensity(props.preset, props.density),
+)
+const bodyFamily = computed(() =>
+  props.fonts !== undefined
+    ? familyStack('body', props.fonts.body, props.preset)
+    : props.preset.body.stack,
+)
+const headingFamily = computed(() =>
+  props.fonts !== undefined
+    ? familyStack('heading', props.fonts.heading, props.preset)
+    : props.preset.heading.stack,
+)
+const codeFamily = computed(() =>
+  props.fonts !== undefined
+    ? familyStack('code', props.fonts.code, props.preset)
+    : props.preset.code.stack,
+)
 
 /** A TypeScript sample of 4 lines, none longer than 40 characters. */
 const CODE = `async function load(id: number) {
@@ -69,10 +102,10 @@ const px = (value: number): string => `${String(Math.round(value * 100) / 100)}p
 /** One empty line of the body: the space the card leaves after its heading and after each paragraph (ISC-1273). */
 const gap = computed(() => px(metrics.value.size * metrics.value.lineHeight))
 const heading = (level: number): string =>
-  px(metrics.value.size * (props.preset.headingScale[level - 1] ?? 1))
+  px(metrics.value.size * (metrics.value.headingScale[level - 1] ?? 1))
 const inlineCode = computed(() => ({
-  fontFamily: props.preset.code.stack,
-  fontSize: `${String(props.preset.inlineCodeScale)}em`,
+  fontFamily: codeFamily.value,
+  fontSize: `${String(props.fonts !== undefined ? inlineCodeScaleFor(props.preset, props.fonts.body) : props.preset.inlineCodeScale)}em`,
 }))
 const INLINE_CODE =
   'rounded-sm border border-syntax-code-border bg-syntax-code-background px-0.5 text-syntax-code'
@@ -82,7 +115,7 @@ const INLINE_CODE =
   <div
     class="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-md border border-border bg-background px-3 py-2.5 text-foreground"
     :style="{
-      fontFamily: preset.body.stack,
+      fontFamily: bodyFamily,
       fontSize: px(metrics.size),
       lineHeight: String(metrics.lineHeight),
     }"
@@ -92,7 +125,7 @@ const INLINE_CODE =
   >
     <div
       class="shrink-0 font-semibold text-syntax-heading"
-      :style="{ fontFamily: preset.heading.stack, fontSize: heading(3), lineHeight: '1.25' }"
+      :style="{ fontFamily: headingFamily, fontSize: heading(3), lineHeight: '1.25' }"
       data-font-preset-heading
       data-sample="h3"
     >
@@ -128,7 +161,7 @@ const INLINE_CODE =
       class="shrink-0 rounded-sm border border-syntax-code-border bg-syntax-code-background px-3 py-2 break-words whitespace-pre-wrap text-syntax-code"
       :style="{
         marginTop: gap,
-        fontFamily: preset.code.stack,
+        fontFamily: codeFamily,
         fontSize: px(metrics.codeSize),
         lineHeight: String(metrics.codeLineHeight),
       }"
