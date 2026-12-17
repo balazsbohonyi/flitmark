@@ -187,6 +187,13 @@ const groups = computed(() =>
       :data-theme-group="group.id"
     >
       <SubGroupHeading :level="3">{{ group.label }}</SubGroupHeading>
+      <p
+        v-if="'description' in group && group.description !== undefined"
+        class="mb-2 text-xs text-muted-foreground"
+        data-theme-group-description
+      >
+        {{ group.description }}
+      </p>
       <div
         v-for="token in group.tokens"
         :key="token.name"

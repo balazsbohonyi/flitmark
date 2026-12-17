@@ -6,14 +6,25 @@
  * the editor.
  */
 
+export interface ThemeGroupEntry {
+  readonly id: 'core' | 'sidebar' | 'chrome' | 'editor' | 'syntax' | 'source'
+  readonly label: string
+  readonly description?: string
+}
+
 export const THEME_GROUPS = [
   { id: 'core', label: 'Core' },
   { id: 'sidebar', label: 'Sidebar' },
   { id: 'chrome', label: 'Chrome' },
   { id: 'editor', label: 'Editor' },
   { id: 'syntax', label: 'Syntax' },
-  { id: 'source', label: 'Markdown source' },
-] as const
+  {
+    id: 'source',
+    label: 'Markdown source',
+    description:
+      'Applies only to Markdown Source view. Live Preview and Reading view are not affected.',
+  },
+] as const satisfies readonly ThemeGroupEntry[]
 
 export type ThemeGroup = (typeof THEME_GROUPS)[number]['id']
 

@@ -16,6 +16,7 @@ import {
 } from '@codemirror/view'
 import { tagHighlighter, tags as t } from '@lezer/highlight'
 import { settings } from '@/lib/settings'
+import { tokenClassesFor, tokenHighlight } from './highlight'
 import { frontmatterEnd } from './livePreview/frontmatter'
 import { sourceTags } from './sourceTags'
 
@@ -81,6 +82,30 @@ export const sourceTokenClasses = tagHighlighter(
   }),
   ...(sourceHighlightStyle.scope === undefined ? [] : [{ scope: sourceHighlightStyle.scope }]),
 )
+
+/**
+ * Minimal monochrome Markdown highlighting used in Source view when `editor.coloredMarkdownSource`
+ * is off: keeps structural typography and neutral quote/delimiter shades while omitting all
+ * chromatic `--syntax-*` rules (including fenced code blocks, HTML tags and task markers).
+ */
+export const plainSourceHighlightStyle = HighlightStyle.define(
+  [
+    { tag: t.heading, fontWeight: '650' },
+    { tag: t.strong, fontWeight: '700' },
+    { tag: t.emphasis, fontStyle: 'italic' },
+    { tag: t.strikethrough, textDecoration: 'line-through' },
+    { tag: [t.link, t.url], textDecoration: 'underline', textUnderlineOffset: '2px' },
+    { tag: t.quote, color: 'var(--syntax-quote)', fontStyle: 'var(--kind-quote-style, inherit)' },
+    {
+      tag: [t.processingInstruction, t.contentSeparator, t.labelName],
+      color: 'var(--syntax-marker)',
+    },
+  ],
+  { scope: markdownLanguage },
+)
+
+/** Minimap token classes matching `plainSourceHighlightStyle`. */
+export const plainSourceTokenClasses = tokenClassesFor(plainSourceHighlightStyle)
 
 const frontmatterLine = Decoration.line({ class: 'cm-src-frontmatter' })
 const htmlTagDeco = Decoration.mark({ class: 'cm-src-html-tag' })
@@ -345,21 +370,26 @@ export function sourceTheme(sourceClass = 'cm-source-mode'): Extension {
 }
 
 const coloredSlot = new Compartment()
-const EMPTY: Extension = []
+const plainExt: Extension = syntaxHighlighting(plainSourceHighlightStyle)
 const coloredCache = new Map<string, Extension>()
 const views = new Map<EditorView, string>()
 
 function coloredFor(sourceClass: string): Extension {
   let ext = coloredCache.get(sourceClass)
   if (ext === undefined) {
-    ext = [syntaxHighlighting(sourceHighlightStyle), sourceDecorations, sourceTheme(sourceClass)]
+    ext = [
+      syntaxHighlighting(tokenHighlight),
+      syntaxHighlighting(sourceHighlightStyle),
+      sourceDecorations,
+      sourceTheme(sourceClass),
+    ]
     coloredCache.set(sourceClass, ext)
   }
   return ext
 }
 
 function wantedFor(sourceClass: string): Extension {
-  return settings.editor.coloredMarkdownSource ? coloredFor(sourceClass) : EMPTY
+  return settings.editor.coloredMarkdownSource ? coloredFor(sourceClass) : plainExt
 }
 
 function tracker(sourceClass: string): Extension {
@@ -386,7 +416,7 @@ export function sourceHighlight(
   sourceClass = 'cm-source-mode',
   colored = settings.editor.coloredMarkdownSource,
 ): Extension {
-  return [coloredSlot.of(colored ? coloredFor(sourceClass) : EMPTY), tracker(sourceClass)]
+  return [coloredSlot.of(colored ? coloredFor(sourceClass) : plainExt), tracker(sourceClass)]
 }
 
 /** Effect syncing `coloredSlot` with `settings.editor.coloredMarkdownSource`, or null when in sync or absent. */
@@ -408,8 +438,13 @@ export function refreshSourceHighlight(): void {
   }
 }
 
+/** True when `state` is a parsed Markdown Source view (colored or monochrome). */
+export function hasSourceHighlight(state: EditorState): boolean {
+  return coloredSlot.get(state) !== undefined
+}
+
 /** True when `state` is a parsed Markdown Source view with `editor.coloredMarkdownSource` active. */
 export function isColoredSource(state: EditorState): boolean {
   const current = coloredSlot.get(state)
-  return current !== undefined && current !== EMPTY
+  return current !== undefined && current !== plainExt
 }

@@ -25,7 +25,12 @@ import { draggedPlace, pressedPlace, shadeOf } from './minimapPage'
 import { handOverSizes, onThumbnail } from './minimapPictures'
 import { linePosition, watchPointer, type Drawn } from './minimapPointer'
 import { drawsPreview, paintPage, readPage, type PageRead } from './minimapPreview'
-import { isColoredSource, sourceTokenClasses } from './sourceHighlight'
+import {
+  hasSourceHighlight,
+  isColoredSource,
+  plainSourceTokenClasses,
+  sourceTokenClasses,
+} from './sourceHighlight'
 
 /**
  * The minimap, as in VS Code (`editor.minimap`, on by default): the file's text as small blocks at
@@ -159,16 +164,21 @@ function giveRoomBack(view: EditorView): void {
 function spansUnder(
   tree: ReturnType<typeof syntaxTree>,
   rows: readonly MinimapRow[],
-  colored: boolean,
+  mode: 'colored' | 'plainMarkdown' | 'code',
   fmEnd: number | null,
 ): Span[] {
-  const activeHighlighter = colored ? [highlighter, sourceTokenClasses] : highlighter
+  const activeHighlighter =
+    mode === 'colored'
+      ? [highlighter, sourceTokenClasses]
+      : mode === 'plainMarkdown'
+        ? plainSourceTokenClasses
+        : highlighter
   const spans: Span[] = []
   let from = 0
   let to = -1
   const pass = (): void => {
     if (to <= from) return
-    const treeStart = colored && fmEnd !== null ? Math.max(from, fmEnd) : from
+    const treeStart = mode === 'colored' && fmEnd !== null ? Math.max(from, fmEnd) : from
     if (treeStart > from) {
       spans.push({ from, to: Math.min(to, treeStart), token: 'source-marker' })
     }
@@ -255,6 +265,7 @@ class Minimap {
       queried ||
       preview !== drawsPreview(update.startState) ||
       isColoredSource(update.state) !== isColoredSource(update.startState) ||
+      hasSourceHighlight(update.state) !== hasSourceHighlight(update.startState) ||
       // A caret that only moves leaves no mark, so only a selection asks for a drawing; but on a
       // preview page it hides and shows syntax.
       (update.selectionSet && (preview || selects(update.state) || selects(update.startState))) ||
@@ -455,8 +466,9 @@ class Minimap {
       if (isPage(token)) context.globalAlpha = 1
     }
     const colored = isColoredSource(state)
+    const mode = colored ? 'colored' : hasSourceHighlight(state) ? 'plainMarkdown' : 'code'
     const fmEnd = colored ? frontmatterEnd(state.doc) : null
-    const spans = spansUnder(tree, layout.rows, colored, fmEnd)
+    const spans = spansUnder(tree, layout.rows, mode, fmEnd)
     let next = 0
     const selected = finder(state.selection.ranges.filter((range) => !range.empty))
     const hits = finder(searchHitsOf(state))

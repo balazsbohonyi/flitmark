@@ -159,6 +159,15 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D74: Follow-up fixes after owner manual verification (P9.3-T68, 2026-12-17)
+
+Owner verified P9.3-T63 to T67 in the real window and reported four items:
+
+- **>10 MB files keep the parser once rendered (ISC-1420; refines ISC-877, ISC-880, ISC-1337, ISC-1414).** Previously, switching a rendered >10 MB tab to Source (`applyView` / `toggleRenderedTab`) discarded the parser (`rendered: false`), and `PaneEditor.#applyMode()` forced `preview = view !== 'source' || rendered`, making colored Source unreachable on >10 MB files. Opening a >10 MB file still starts fast and unparsed with the amber strip, but once explicitly rendered, switching between Live, Reading and Source keeps `rendered: true` so Source gets full coloring and switching back to Live/Reading is instant.
+- **Multi-line code blocks uncolored when `editor.coloredMarkdownSource` is off (ISC-1421; refines ISC-1413, ISC-1415).** Previously `tokenHighlight` stayed mounted on Markdown states even in uncolored Source view, leaving fenced code blocks, HTML tags and task markers colored. Uncolored Source now swaps `tokenHighlight` for a minimal monochrome Markdown style (no chromatic `--syntax-*` code colors), matching its minimap, while Live Preview, Reading view and standalone code files keep `--syntax-*`.
+- **Distinct link text vs URL hues (ISC-1422; refines ISC-1401).** `--syntax-type` (teal, hue 195) beside `--syntax-link` (blue 235–250, or teal 190 in Moss) was too close. Dark, Onyx, Fjord and Moss now use rose/coral `oklch(0.79 0.12 355)` for `--source-link-text` and Light uses `oklch(0.48 0.14 355)`, keeping >= 90 deg OKLCH hue separation from `--source-link-url` across every chromatic theme; Sepia keeps its teal/brown pair and Monochrome stays chroma 0.
+- **Theme Sheet group description (ISC-1423).** `Markdown source` in `ThemeColors.vue` displays a short muted description under its heading stating those colors affect only Source view and do not apply to Live Preview or Reading view.
+
 ### D73: Glow-inspired Markdown source view (grill, 2026-12-17)
 
 Settled with the owner in a brainstorm and `/grill-me` interview (saved in global docs at `mdmate/glow-inspired-markdown-source-view-brainstorm.md`). Planned as P9.3-T63 to T67, claims F22 (ISC-1401 to ISC-1419).

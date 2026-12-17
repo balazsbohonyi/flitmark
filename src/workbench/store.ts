@@ -161,6 +161,12 @@ export function setTabParsing(id: TabId, parsing: boolean): void {
   tabRecordsVersion.value++
 }
 
+/** True while a rendered tab of a file above the size limit is still being parsed. */
+export function isTabParsing(id: TabId): boolean {
+  const record = records.get(id)
+  return record?.kind === 'markdown' && record.parsing === true
+}
+
 /**
  * Counts the changes to a tab's record that the layout does not show, so the session knows to write
  * them: the category the Settings tab is on, whether a large tab is rendered, and the view of a tab.

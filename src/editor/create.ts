@@ -263,15 +263,7 @@ const parsingSlot = new Compartment()
 /** Live preview rides with the parser, so a tab drawn as plain source gets neither. */
 function parsingExtensions(parser: boolean, needingIt: Extension): Extension {
   return parser
-    ? [
-        markdownSupport(),
-        syntaxHighlighting(tokenHighlight),
-        previewSlot(),
-        parseBeforeJumps,
-        listEditing(),
-        smartPaste(),
-        needingIt,
-      ]
+    ? [markdownSupport(), previewSlot(), parseBeforeJumps, listEditing(), smartPaste(), needingIt]
     : sourceModeAttr
 }
 

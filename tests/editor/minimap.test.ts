@@ -2,7 +2,7 @@
 // P9.1-T71: the minimap's drawing (ISC-922 to ISC-929). jsdom has no layout and no canvas, so the
 // pane is given a width and a height, and the canvas is stood in for by one that keeps what is
 // painted. What it looks like is the real window's to show.
-import { ensureSyntaxTree } from '@codemirror/language'
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -407,7 +407,7 @@ describe('the minimap in the editor', () => {
       expect(block.color).toBe('var(--source-marker)')
     }
 
-    // Toggle editor.coloredMarkdownSource off -> repaints live using tokenClasses with zero --source-* tokens.
+    // Toggle editor.coloredMarkdownSource off -> repaints live with minimal monochrome Markdown (zero --source-* or code --syntax-* tokens).
     const beforeOff = drawings
     applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
     expect(settings.editor.coloredMarkdownSource).toBe(false)
@@ -416,11 +416,13 @@ describe('the minimap in the editor', () => {
 
     const offTokens = colors().join()
     expect(offTokens).not.toContain('--source-')
-    expect(offTokens).toContain('--syntax-heading')
+    expect(offTokens).not.toContain('--syntax-keyword')
+    expect(offTokens).not.toContain('--syntax-number')
+    expect(offTokens).not.toContain('--syntax-heading')
+    expect(offTokens).not.toContain('--syntax-link')
     expect(offTokens).toContain('--syntax-marker')
-    expect(offTokens).toContain('--syntax-link')
     expect(offTokens).toContain('--syntax-quote')
-    expect(offTokens).toContain('--syntax-keyword')
+    expect(offTokens).toContain('--foreground')
 
     // Toggle editor.coloredMarkdownSource back on -> repaints live and restores --source-* tokens.
     const beforeOn = drawings
@@ -475,5 +477,57 @@ describe('the minimap in the editor', () => {
     expect(isColoredSource(tsView.state)).toBe(false)
     expect(box(tsView)?.dataset.minimapKind).toBe('text')
     expect(colors().join()).not.toContain('--source-')
+  })
+
+  it('suppresses fenced code, HTML and task marker --syntax-* colors on Markdown Source minimaps while keeping standalone .ts minimaps colored (ISC-1421)', async () => {
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+
+    const mdView = await open(
+      [
+        '# Heading',
+        '',
+        '```ts',
+        'const count: number = 42',
+        'function run() { return "ok" }',
+        '```',
+        '',
+        '- [x] done',
+        '<kbd>Ctrl</kbd>',
+      ].join('\n'),
+    )
+    await vi.waitFor(
+      () => {
+        ensureSyntaxTree(mdView.state, mdView.state.doc.length, 5000)
+        expect(
+          syntaxTree(mdView.state).resolveInner(mdView.state.doc.toString().indexOf('const') + 1, 1)
+            .name,
+        ).toBe('const')
+      },
+      { timeout: 10_000 },
+    )
+    // Wait for minimap repaint after TS parser load.
+    await wait()
+    const mdTokens = colors().join()
+    expect(mdTokens).not.toContain('--source-')
+    expect(mdTokens).not.toContain('--syntax-keyword')
+    expect(mdTokens).not.toContain('--syntax-number')
+    expect(mdTokens).not.toContain('--syntax-string')
+    expect(mdTokens).not.toContain('--syntax-type')
+
+    // Standalone .ts minimap stays colored with --syntax-* while coloredMarkdownSource is false.
+    painted = []
+    await open('export const count: number = 42\nfunction run() { return "ok" }', false, [
+      minimap(),
+      sourceLanguage('sample.ts'),
+    ])
+    await vi.waitFor(
+      () => {
+        expect(colors().join()).toContain('--syntax-keyword')
+      },
+      { timeout: 10_000 },
+    )
+    expect(colors().join()).toContain('--syntax-number')
+    expect(colors().join()).toContain('--syntax-string')
   })
 })

@@ -1126,4 +1126,26 @@ describe('ISC-1417: Markdown source token group and live Source view + minimap u
       minimapHost.remove()
     }
   })
+
+  it('shows a muted description under the Markdown source group heading and omits it on other groups (ISC-1423)', async () => {
+    await mount(SELECT_MINE)
+    const sourceGroup = document.querySelector('[data-theme-group="source"]')
+    const heading = sourceGroup?.querySelector('[data-sub-group-heading]')
+    const description = sourceGroup?.querySelector('[data-theme-group-description]')
+    expect(heading?.textContent.trim()).toBe('Markdown source')
+    expect(description).not.toBeNull()
+    expect(heading?.nextElementSibling).toBe(description)
+    expect(description?.className).toContain('text-xs')
+    expect(description?.className).toContain('text-muted-foreground')
+    expect(description?.textContent).toContain('Source view')
+    expect(description?.textContent).toContain('Live Preview')
+    expect(description?.textContent).toContain('Reading view')
+
+    for (const id of ['core', 'sidebar', 'chrome', 'editor', 'syntax']) {
+      expect(
+        document.querySelector(`[data-theme-group="${id}"] [data-theme-group-description]`),
+        id,
+      ).toBeNull()
+    }
+  })
 })

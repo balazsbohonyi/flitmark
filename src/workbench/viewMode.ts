@@ -1,6 +1,7 @@
 import { documentOfTab } from '@/documents/store'
 import {
   beforeReadingOf,
+  isTabParsing,
   isTabRendered,
   rememberBeforeReading,
   setTabRendered,
@@ -54,9 +55,9 @@ function isLargeTab(tabId: string): boolean {
 }
 
 /**
- * The view the switcher shows a tab in. A tab above the size limit is never in the view `source`:
- * its source is the plain text it starts as, which is the view `live` that is not rendered, so that
- * state counts as source here (ISC-1337). Every other tab is in the view it has.
+ * The view the switcher shows a tab in. An unrendered tab above the size limit is in the view
+ * `live` until rendered, so it counts as `source` here (ISC-1337). Once rendered, or for any
+ * other tab, the switcher shows `tabView`.
  */
 export function switcherView(tabId: string): TabView {
   const view = tabView(tabId)
@@ -65,17 +66,18 @@ export function switcherView(tabId: string): TabView {
 
 /**
  * Puts a tab in a view the way the switcher names it, with nothing remembered for Toggle Reading
- * View. On a tab above the size limit source is the plain text, and live and reading are drawn
- * rendered, which parses the whole text behind the progress bar (ISC-1337).
+ * View. On an unrendered tab above the size limit, `source` stays unrendered plain text, while
+ * `live` and `reading` render the whole text behind the progress bar. Once rendered, the parser is
+ * kept across all three views (ISC-1337, ISC-1420).
  */
 export function applyView(tabId: string, view: TabView): void {
-  if (isLargeTab(tabId)) {
+  if (isLargeTab(tabId) && !isTabRendered(tabId)) {
     if (view === 'source') {
       setTabRendered(tabId, false)
       setTabView(tabId, 'live')
       return
     }
-    if (!isTabRendered(tabId)) setTabRendered(tabId, true)
+    setTabRendered(tabId, true)
   }
   setTabView(tabId, view)
 }
@@ -92,17 +94,23 @@ export function pickView(tabId: string, view: TabView): void {
 }
 
 /**
- * What Toggle Raw Markdown does to a tab above the size limit: it turns the tab between rendered
- * and plain source, as before. From reading it goes to the plain source, and the next press renders
- * it live, so no press shows reading (ISC-1106, ISC-1116).
+ * What Toggle Raw Markdown does to a tab above the size limit: if unrendered, it renders into live
+ * preview; if mid-parse, it cancels the render back to plain source (ISC-878); once rendered, it
+ * keeps the parser and toggles between live preview and parsed source (or from reading to parsed
+ * source, ISC-1420).
  */
 export function toggleRenderedTab(tabId: string): void {
-  if (tabView(tabId) === 'reading') {
+  if (!isTabRendered(tabId)) {
+    setTabRendered(tabId, true)
+    setTabView(tabId, 'live')
+    return
+  }
+  if (isTabParsing(tabId)) {
     setTabRendered(tabId, false)
     setTabView(tabId, 'live')
     return
   }
-  setTabRendered(tabId, !isTabRendered(tabId))
+  setTabView(tabId, afterSourceToggle(tabView(tabId)))
 }
 
 /**

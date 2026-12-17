@@ -490,3 +490,27 @@ describe('the status bar has a line over it in the color of the split between pa
     expect(mini).toMatch(/h-statusbar[^"]*border-t border-handle/)
   })
 })
+
+describe('Markdown source link text and URL hues stay distinct (ISC-1422)', () => {
+  const hueOf = (cssColor: string): number => {
+    const [, hue] = /^oklch\([\d.]+ [\d.]+ ([\d.]+)/.exec(toOklchString(parseColor(cssColor))) ?? []
+    if (hue === undefined) throw new Error(`missing OKLCH hue for ${cssColor}`)
+    return Number(hue)
+  }
+
+  it('separates --source-link-text and --source-link-url by at least 90 OKLCH degrees in every chromatic built-in theme', () => {
+    for (const [name, theme] of parsed) {
+      if (name === 'monochrome') continue
+      const textHue = hueOf(resolveToken(theme, '--source-link-text'))
+      const urlHue = hueOf(resolveToken(theme, '--source-link-url'))
+      const diff = Math.abs(textHue - urlHue)
+      const separation = Math.min(diff, 360 - diff)
+      expect(separation, `${name}: ${String(textHue)} vs ${String(urlHue)}`).toBeGreaterThanOrEqual(
+        90,
+      )
+    }
+    const sepia = parsed.get('sepia')
+    expect(sepia?.get('--source-link-text')).toBe('var(--syntax-type)')
+    expect(sepia?.get('--source-link-url')).toBe('var(--syntax-link)')
+  })
+})

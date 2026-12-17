@@ -328,6 +328,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T65: `editor.coloredMarkdownSource` setting (default on) and live toggle, large-file plain-source behavior preserved (after T64) — closes ISC-1412 to ISC-1414
 - [x] P9.3-T66: Minimap sync with Markdown Source colors when in Source view with the setting on (after T65) — closes ISC-1415, ISC-1416
 - [x] P9.3-T67: Theme Editor Sheet check, `pnpm dev` multi-theme visual verification, architecture docs and owner review (after T66) — closes ISC-1417, ISC-1418; ISC-1419 is the owner's
+- [x] P9.3-T68: Follow-up fixes from owner verification: keep parser in Source once a >10 MB file is rendered, suppress code-block colors when `editor.coloredMarkdownSource` is off, separate link-text/link-url hues, and add Markdown source group description in Theme Sheet (after T67) — closes ISC-1420 to ISC-1423; refines ISC-877, ISC-880, ISC-1337, ISC-1401, ISC-1413, ISC-1414, ISC-1415
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

@@ -115,7 +115,7 @@
   --source-strikethrough: var(--syntax-comment);
   --source-code: var(--syntax-string);
   --source-code-background: var(--syntax-code-background);
-  --source-link-text: var(--syntax-type);
+  --source-link-text: oklch(0.79 0.12 355);
   --source-link-url: var(--syntax-link);
   --source-list-marker: var(--syntax-number);
   --source-quote: var(--syntax-quote);

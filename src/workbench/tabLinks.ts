@@ -96,10 +96,10 @@ export function openOtherView(tabId: TabId, view: TabView): TabId | undefined {
   }
   const record = tabRecord(tabId)
   if (record?.kind !== 'markdown' || view === current) return undefined
-  // Opened in live, then put in its view with nothing remembered for Toggle Reading View, so a
-  // file above the size limit comes out rendered or plain as the view says, whatever the first tab
-  // is, and is not left as read-only plain source in a view that draws a page.
-  const opened = openTabToTheRight(tabId, { ...record, view: undefined })
+  // Opened unrendered in live, then put in its view with nothing remembered for Toggle Reading View,
+  // so a file above the size limit comes out rendered or plain as the view says, whatever the first
+  // tab is, and is not left as read-only plain source in a view that draws a page.
+  const opened = openTabToTheRight(tabId, { kind: record.kind, docId: record.docId })
   applyView(opened, view)
   linkTabs(tabId, opened)
   focusActiveEditor()

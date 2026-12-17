@@ -73,13 +73,22 @@ const tokenOf = (color: unknown): string | null =>
   typeof color === 'string' ? (/^var\(--([\w-]+)\)$/.exec(color)?.[1] ?? null) : null
 
 /**
+ * Turns a `HighlightStyle` whose rules color with `var(--token)` into a `tagHighlighter` emitting
+ * bare token names (`token`), for canvas painting outside an editor (the minimap, preset preview).
+ */
+export function tokenClassesFor(style: HighlightStyle) {
+  return tagHighlighter(
+    style.specs.flatMap((spec) => {
+      const token = tokenOf(spec.color)
+      return token === null ? [] : [{ tag: spec.tag, class: token }]
+    }),
+    ...(style.scope === undefined ? [] : [{ scope: style.scope }]),
+  )
+}
+
+/**
  * The same rules as `tokenHighlight`, as class names that are the theme tokens' own names, for
  * what is drawn outside an editor (the minimap's canvas, the font preset preview): the caller
  * paints each name with `var(--<name>)`, so a theme change recolors it with no work of its own.
  */
-export const tokenClasses = tagHighlighter(
-  tokenHighlight.specs.flatMap((spec) => {
-    const token = tokenOf(spec.color)
-    return token === null ? [] : [{ tag: spec.tag, class: token }]
-  }),
-)
+export const tokenClasses = tokenClassesFor(tokenHighlight)

@@ -521,6 +521,12 @@ describe('ISC-1417: Markdown source token group in the Theme Sheet', () => {
     const sourceGroup = q('[data-theme-group="source"]')
     expect(sourceGroup).not.toBeNull()
     expect(sourceGroup?.querySelector('h3')?.textContent.trim()).toBe('Markdown source')
+    const description = sourceGroup?.querySelector('[data-theme-group-description]')
+    expect(description).not.toBeNull()
+    expect(sourceGroup?.querySelector('h3')?.nextElementSibling).toBe(description)
+    expect(description?.textContent).toContain('Source view')
+    expect(description?.textContent).toContain('Live Preview')
+    expect(description?.textContent).toContain('Reading view')
 
     const expected = tokensOf('source').map((token) => token.name)
     expect(expected).toHaveLength(11)
@@ -573,5 +579,17 @@ describe('ISC-1417: Markdown source token group in the Theme Sheet', () => {
       colors?: Record<string, string>
     }
     expect(written.colors?.['source-heading']).toBe('#3399ff')
+  })
+
+  it('shows the Markdown source group description in Draft mode as well (ISC-1423)', async () => {
+    await mountScreen()
+    await press(item('dark').querySelector('[data-theme-copy]'))
+    const sourceGroup = q('[data-theme-group="source"]')
+    const heading = sourceGroup?.querySelector('h3')
+    const description = sourceGroup?.querySelector('[data-theme-group-description]')
+    expect(heading?.textContent.trim()).toBe('Markdown source')
+    expect(description).not.toBeNull()
+    expect(heading?.nextElementSibling).toBe(description)
+    expect(description?.textContent).toContain('Source view')
   })
 })

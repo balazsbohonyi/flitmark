@@ -1,6 +1,8 @@
+import { syntaxHighlighting } from '@codemirror/language'
 import { Compartment, type EditorState, type Extension, type StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { settings } from '@/lib/settings'
+import { tokenHighlight } from './highlight'
 import { livePreview } from './livePreview'
 import { sourceHighlight } from './sourceHighlight'
 
@@ -18,7 +20,7 @@ export const sourceModeAttr: Extension = EditorView.editorAttributes.of({
  * source) has no preview to switch.
  */
 const slot = new Compartment()
-const on: Extension = livePreview()
+const on: Extension = [livePreview(), syntaxHighlighting(tokenHighlight)]
 const offColored: Extension = [sourceModeAttr, sourceHighlight(SOURCE_MODE_CLASS, true)]
 const offPlain: Extension = [sourceModeAttr, sourceHighlight(SOURCE_MODE_CLASS, false)]
 

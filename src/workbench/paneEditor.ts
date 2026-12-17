@@ -103,8 +103,8 @@ function refreshHeights(view: EditorView): void {
  * or raw Markdown belongs to the tab, not to its pane, so the view is told with every tab shown: a
  * tab that was last shown in another pane still comes up in its own. A tab whose text is not parsed far enough to be drawn rendered leaves the pane
  * empty until it is, and a long wait reports how far the parse has got. A tab of a file above the
- * size limit is plain source unless it was asked to be rendered; then it waits for its whole text,
- * and is in live preview whatever its view.
+ * size limit is plain source until it is asked to be rendered; once rendered it parses whole and
+ * supports live preview, source and reading.
  */
 export class PaneEditor {
   readonly #parent: HTMLElement
@@ -381,6 +381,8 @@ export class PaneEditor {
   }
 
   #put(follower: Follower): void {
+    // Re-apply mode in case async parsing installed `previewSlot` while this tab is in `source`.
+    this.#applyMode()
     if (this.#view === undefined) {
       this.#view = createView(this.#parent, follower.state)
       this.#view.scrollDOM.addEventListener('scroll', () => this.#onScroll?.(), { passive: true })
@@ -459,9 +461,9 @@ export class PaneEditor {
   #applyMode(): void {
     if (this.#shown === undefined) return
     // Through the follower, so the document knows it is a setting and not an edit.
-    const { state, rendered } = this.#shown
+    const { state } = this.#shown
     const view = this.#tabView
-    const preview = view !== 'source' || rendered
+    const preview = view !== 'source'
     // Reading is a live preview that cannot be edited, so it needs the preview first.
     const pEffect = previewEffect(state, preview)
     if (pEffect !== null) this.#shown.reconfigure(pEffect)

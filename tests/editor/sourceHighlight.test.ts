@@ -845,14 +845,16 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     expect(settings.editor.coloredMarkdownSource).toBe(false)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
     expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(0)
-    expect(styleOf(view, ' Heading!').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+    expect(styleOf(view, ' Heading!').color).toBe(TOKEN_CSS_VALUES['--foreground'])
+    expect(styleOf(view, ' Heading!').fontWeight).toBe('650')
     expect(styleOf(view, '#').color).toBe(TOKEN_CSS_VALUES['--syntax-marker'])
     expect(styleOf(view, 'strong').color).toBe(TOKEN_CSS_VALUES['--foreground'])
     expect(styleOf(view, 'strong').fontWeight).toBe('700')
     expect(styleOf(view, 'italic').color).toBe(TOKEN_CSS_VALUES['--foreground'])
     expect(styleOf(view, 'italic').fontStyle).toBe('italic')
     expect(styleOf(view, 'inline').backgroundColor).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/)
-    expect(styleOf(view, 'https://example.com').color).toBe(TOKEN_CSS_VALUES['--syntax-link'])
+    expect(styleOf(view, 'https://example.com').color).toBe(TOKEN_CSS_VALUES['--foreground'])
+    expect(styleOf(view, 'https://example.com').textDecorationLine).toContain('underline')
     expect(styleOf(view, ' quoted line').color).toBe(TOKEN_CSS_VALUES['--syntax-quote'])
     expect(view.state.selection.main.anchor).toBe(selStart)
     expect(view.state.selection.main.head).toBe(selEnd)
@@ -896,7 +898,7 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     editor.setView('source')
     ensureSyntaxTree(view.state, view.state.doc.length, 5000)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
-    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--foreground'])
 
     editor.setView('live')
     applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
@@ -927,7 +929,7 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     editor.show(followerA, false, false, 'source')
     ensureSyntaxTree(view.state, view.state.doc.length, 5000)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
-    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--foreground'])
 
     // Park tab A while off, toggle back on, then switch back to tab A.
     editor.show(followerB, false, false, 'source')
@@ -978,7 +980,7 @@ describe('ISC-1414: large files above the size cutoff (parser: false)', () => {
     // Live toggle continues to work after parsing is enabled.
     applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
-    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--foreground'])
   })
 
   it('starts in minimal monochrome Source highlighting if parsing is enabled while editor.coloredMarkdownSource is false', () => {
@@ -1004,10 +1006,129 @@ describe('ISC-1414: large files above the size cutoff (parser: false)', () => {
     ensureSyntaxTree(view.state, view.state.doc.length, 5000)
 
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
-    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--foreground'])
 
     applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
     expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+  })
+})
+
+describe('ISC-1421: uncolored Source suppresses fenced code, HTML and task marker colors', () => {
+  const CODE_DOC = [
+    '# Title',
+    '',
+    '```ts',
+    'const count: number = 42',
+    'function greet() { return "hi" }',
+    '// comment',
+    '```',
+    '',
+    'Press <kbd>Ctrl</kbd> on `- [x]`:',
+    '',
+    '- [x] done task',
+    '- [ ] open task',
+  ].join('\n')
+
+  it('draws zero --syntax-* or --source-* colors on fenced TypeScript code, HTML tags or task markers in uncolored Source view', async () => {
+    installTokenVars()
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+    editor.show(openDoc(CODE_DOC).followerFor('main'), false, false, 'source')
+    const view = editor.view
+    if (view === undefined) throw new Error('missing view')
+
+    // Wait for the TypeScript code block parser to finish loading so any syntax color would appear if mounted.
+    await vi.waitFor(
+      () => {
+        ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+        expect(syntaxTree(view.state).resolveInner(CODE_DOC.indexOf('const') + 1, 1).name).toBe(
+          'const',
+        )
+      },
+      { timeout: 10_000 },
+    )
+
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+    const colorOfSubstring = (needle: string): string => {
+      const walker = document.createTreeWalker(view.contentDOM, NodeFilter.SHOW_TEXT)
+      let node: Node | null
+      while ((node = walker.nextNode()) !== null) {
+        if (node.textContent?.includes(needle) === true && node.parentElement !== null) {
+          return getComputedStyle(node.parentElement).color
+        }
+      }
+      throw new Error(`No text node containing ${JSON.stringify(needle)}`)
+    }
+    const tsCodeLine = [...view.contentDOM.querySelectorAll('.cm-line')].find((el) =>
+      el.textContent?.includes('const count: number = 42'),
+    )
+    expect(tsCodeLine).toBeDefined()
+    expect(tsCodeLine?.querySelectorAll('span')).toHaveLength(0)
+    for (const token of [
+      'const',
+      'number',
+      '42',
+      'greet',
+      '"hi"',
+      '// comment',
+      'kbd',
+      '[x]',
+      '[ ]',
+    ]) {
+      expect(
+        spansFor(view, token).filter((el) => el.tagName === 'SPAN'),
+        token,
+      ).toHaveLength(0)
+      expect(colorOfSubstring(token), token).toBe(TOKEN_CSS_VALUES['--foreground'])
+    }
+
+    // Switching to Live Preview or Reading view still renders the fenced TS block with --syntax-* colors.
+    editor.setView('live')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(styleOf(view, 'const').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+    expect(styleOf(view, '42').color).toBe(TOKEN_CSS_VALUES['--syntax-number'])
+    expect(styleOf(view, '"hi"').color).toBe(TOKEN_CSS_VALUES['--syntax-string'])
+
+    editor.setView('reading')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(styleOf(view, 'const').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+
+    // Back to Source view with the setting off -> uncolored again; toggling on restores full colors.
+    editor.setView('source')
+    expect(spansFor(view, 'const')).toHaveLength(0)
+    expect(colorOfSubstring('const')).toBe(TOKEN_CSS_VALUES['--foreground'])
+    applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
+    expect(styleOf(view, 'const').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+    expect(styleOf(view, '[x]').color).toBe(TOKEN_CSS_VALUES['--source-list-marker'])
+    expect(styleOf(view, 'kbd').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+  })
+
+  it('keeps standalone .ts tabs colored with --syntax-* even while editor.coloredMarkdownSource is false', async () => {
+    installTokenVars()
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+
+    const codeParent = document.createElement('div')
+    document.body.append(codeParent)
+    const state = createFollowerState({
+      doc: openDoc('const count: number = 42\nconst s = "hi"').master.doc,
+      parser: false,
+      extensions: [sourceLanguage('sample.ts')],
+    })
+    const codeView = createView(codeParent, state)
+    views.push(codeView)
+
+    await vi.waitFor(
+      () => {
+        expect(styleOf(codeView, 'const').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+      },
+      { timeout: 10_000 },
+    )
+    expect(styleOf(codeView, '42').color).toBe(TOKEN_CSS_VALUES['--syntax-number'])
+    expect(styleOf(codeView, '"hi"').color).toBe(TOKEN_CSS_VALUES['--syntax-string'])
   })
 })
