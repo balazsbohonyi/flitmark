@@ -1,55 +1,47 @@
 // @vitest-environment jsdom
 /**
- * The sidebar cannot be narrower than its tab strip (P9.1-T23, ISC-636, ISC-637). jsdom has no
- * layout, so the widths of the tabs and the strip's padding and gap are stubbed with the numbers
- * measured in `pnpm dev` (Folders 56.6, Search 50.8, Outline 54.4, References 80.2, the close button
- * 20, padding 12 each side, gap 12), and the frame's own reading of them is what is tested.
+ * SidebarFrame single-title heading (P9.3-T71, ISC-1432) and minimum width handling (refined
+ * ISC-636): the sidebar header shows only the active panel's title (plus the close button on
+ * References) with no horizontal tab strip. The sidebar keeps a `SIDEBAR_MIN` (192 px) floor and
+ * grows past it if the header's title and actions ever measure wider (e.g. large UI font or zoom).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, nextTick, type App } from 'vue'
-import { closeReferences, referencesState, resetReferences } from '@/features/references/store'
+import { nextTick, type App } from 'vue'
+import { referencesState, resetReferences } from '@/features/references/store'
 import { setHost } from '@/platform'
 import { createMockHost } from '@/platform/mock'
 import SidebarFrame from '@/shell/SidebarFrame.vue'
 import {
   SIDEBAR_DEFAULT,
+  SIDEBAR_MIN,
   resetSidebar,
   setSidebarWidth,
+  showSidebar,
   sidebarMinimum,
+  sidebarPanel,
   sidebarWidth,
 } from '@/workbench/sidebar'
+import { tooltipApp } from '../helpers/tooltips'
 
 const WINDOW = 1200
 
 const WIDTHS = {
-  folders: 56.6,
-  search: 50.8,
-  outline: 54.4,
-  references: 80.2,
-  close: 20,
+  title: 56.6,
+  actions: 0,
 }
-/** Padding, then the tabs, then the gaps between them, then the border of the frame. */
-const THREE = 12 + 12 + (56.6 + 50.8 + 54.4) + 2 * 12 + 1
-const FOUR = 12 + 12 + (56.6 + 50.8 + 54.4 + 80.2 + 20) + 4 * 12 + 1
-
-class FakeObserver {
-  observe = (): undefined => undefined
-  unobserve = (): undefined => undefined
-  disconnect = (): undefined => undefined
-}
-Object.assign(globalThis, { ResizeObserver: FakeObserver })
 
 let app: App | undefined
 let root: HTMLElement | undefined
 
 function widthOf(element: Element): number {
-  const tab = element.getAttribute('data-sidebar-tab')
-  if (tab !== null) return WIDTHS[tab as keyof typeof WIDTHS]
-  if (element.getAttribute('aria-label') === 'Close references') return WIDTHS.close
+  if (element.hasAttribute('data-sidebar-title')) return WIDTHS.title
+  if (element.hasAttribute('data-sidebar-actions')) return WIDTHS.actions
   return 0
 }
 
 beforeEach(async () => {
+  WIDTHS.title = 56.6
+  WIDTHS.actions = 0
   resetSidebar()
   resetReferences()
   setHost(createMockHost({ files: {}, roots: [] }))
@@ -63,14 +55,14 @@ beforeEach(async () => {
       ({
         paddingLeft: '12px',
         paddingRight: '12px',
-        columnGap: '12px',
+        columnGap: '8px',
         borderLeftWidth: '0px',
         borderRightWidth: '1px',
       }) as unknown as CSSStyleDeclaration,
   )
   root = document.createElement('div')
   document.body.append(root)
-  app = createApp(SidebarFrame)
+  app = tooltipApp(SidebarFrame)
   app.mount(root)
   await nextTick()
 })
@@ -96,6 +88,8 @@ const handle = (): HTMLElement => {
   if (found === null || found === undefined) throw new Error('no handle')
   return found
 }
+const titleText = (): string =>
+  root?.querySelector('[data-sidebar-title]')?.textContent?.trim() ?? ''
 
 function pointer(type: string, x: number): PointerEvent {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 })
@@ -117,95 +111,86 @@ async function arrow(key: string): Promise<void> {
   await nextTick()
 }
 
-/** Waits for the frame to render a change, measure the strip, and render the minimum it found. */
 async function settle(): Promise<void> {
   for (let tick = 0; tick < 4; tick++) await nextTick()
 }
 
-/** Shows the References tab, and waits for the frame to measure the longer strip. */
-async function showReferences(): Promise<void> {
-  referencesState.value = { phase: 'searching', target: 'a.md' }
-  await settle()
-}
-
-describe('the tab strip sets the minimum width (ISC-636)', () => {
-  it('measures the three tabs, the strip padding, the gaps and the border', () => {
-    expect(sidebarMinimum.value).toBe(Math.ceil(THREE))
-    expect(Math.ceil(THREE)).toBe(211)
+describe('single-title sidebar heading (ISC-1432)', () => {
+  it('renders no horizontal tab strip inside SidebarFrame', () => {
+    expect(root?.querySelectorAll('[data-sidebar-tab]')).toHaveLength(0)
   })
 
-  it('holds the frame at that width as a minimum, in place of the old 12rem class', () => {
-    expect(aside().style.minWidth).toBe('211px')
-    expect(aside().className).not.toContain('min-w-48')
+  it('shows only the active panel title for Folders, Search, Outline and References', async () => {
+    expect(titleText()).toBe('Folders')
+    expect(root?.querySelector('[aria-label="Close references"]')).toBeNull()
+
+    showSidebar('search')
+    await settle()
+    expect(titleText()).toBe('Search')
+    expect(root?.querySelector('[aria-label="Close references"]')).toBeNull()
+
+    showSidebar('outline')
+    await settle()
+    expect(titleText()).toBe('Outline')
+    expect(root?.querySelector('[aria-label="Close references"]')).toBeNull()
+
+    referencesState.value = { phase: 'searching', target: '/work/a.md' }
+    showSidebar('references')
+    await settle()
+    expect(titleText()).toBe('References')
+    const closeBtn = root?.querySelector<HTMLButtonElement>('[aria-label="Close references"]')
+    expect(closeBtn).not.toBeNull()
+    expect(closeBtn?.hasAttribute('title')).toBe(false)
   })
 
-  it('does not let a drag go under it', async () => {
-    await dragBy(-500)
-    expect(sidebarWidth.value).toBe(211)
-    expect(aside().style.width).toBe('211px')
-  })
+  it('closes References when its heading close button is clicked', async () => {
+    referencesState.value = { phase: 'searching', target: '/work/a.md' }
+    showSidebar('references')
+    await settle()
 
-  it('does not let the arrow keys go under it, and reports it as the least the handle takes', async () => {
-    await arrow('ArrowLeft')
-    expect(sidebarWidth.value).toBe(224)
-    await arrow('ArrowLeft')
-    expect(sidebarWidth.value).toBe(211)
-    await arrow('ArrowLeft')
-    expect(sidebarWidth.value).toBe(211)
-    expect(handle().getAttribute('aria-valuemin')).toBe('211')
-  })
-
-  it('raises a width restored from the session to it', () => {
-    setSidebarWidth(150, WINDOW)
-    expect(sidebarWidth.value).toBe(211)
+    root?.querySelector<HTMLButtonElement>('[aria-label="Close references"]')?.click()
+    await settle()
+    expect(referencesState.value).toBeNull()
+    expect(sidebarPanel.value).toBe('folders')
+    expect(titleText()).toBe('Folders')
   })
 })
 
-describe('the References tab is part of the strip while it is shown (ISC-637)', () => {
-  it('adds the tab, its close button and their gaps to the minimum, and takes them away again', async () => {
-    await showReferences()
-    expect(sidebarMinimum.value).toBe(Math.ceil(FOUR))
-    expect(Math.ceil(FOUR)).toBe(335)
-    expect(aside().style.minWidth).toBe('335px')
-    // The default width is 240, under the new minimum the page holds it at: the handle reports what
-    // is drawn, never a value under its own minimum.
-    expect(handle().getAttribute('aria-valuemin')).toBe('335')
-    expect(handle().getAttribute('aria-valuenow')).toBe('335')
-    closeReferences()
-    await settle()
-    expect(sidebarMinimum.value).toBe(211)
-    expect(aside().style.minWidth).toBe('211px')
+describe('sidebar minimum width (refined ISC-636)', () => {
+  it('keeps the SIDEBAR_MIN (192 px) floor when the single-title header measures narrower', () => {
+    expect(sidebarMinimum.value).toBe(SIDEBAR_MIN)
+    expect(aside().style.minWidth).toBe(`${String(SIDEBAR_MIN)}px`)
   })
 
-  it('lifts a width the user set below the new minimum, and gives no more back on close', async () => {
-    await dragBy(10)
-    expect(sidebarWidth.value).toBe(250)
-    await showReferences()
-    expect(sidebarWidth.value).toBe(335)
-    closeReferences()
-    await settle()
-    expect(sidebarWidth.value).toBe(335)
-  })
-
-  it('does not let a drag go under the longer strip', async () => {
-    await showReferences()
-    await dragBy(-500)
-    expect(sidebarWidth.value).toBe(335)
-  })
-})
-
-describe('the minimum follows the strip', () => {
-  it('is measured again when the window is resized, so a change of font or zoom reaches it', async () => {
-    WIDTHS.outline = 70
+  it('grows past SIDEBAR_MIN when the header measures wider, and blocks drag, keys and restore below it', async () => {
+    WIDTHS.title = 180.2
+    WIDTHS.actions = 24
+    // Padding 12+12 + title 180.2 + actions 24 + gap 8 + border 1 = 237.2 -> 238
     window.dispatchEvent(new Event('resize'))
-    await nextTick()
-    expect(sidebarMinimum.value).toBe(Math.ceil(12 + 12 + (56.6 + 50.8 + 70) + 24 + 1))
-    WIDTHS.outline = 54.4
+    await settle()
+    expect(sidebarMinimum.value).toBe(238)
+    expect(aside().style.minWidth).toBe('238px')
+
+    await dragBy(-500)
+    expect(sidebarWidth.value).toBe(238)
+    expect(aside().style.width).toBe('238px')
+
+    await arrow('ArrowLeft')
+    expect(sidebarWidth.value).toBe(238)
+    expect(handle().getAttribute('aria-valuemin')).toBe('238')
+
+    setSidebarWidth(150, WINDOW)
+    expect(sidebarWidth.value).toBe(238)
   })
 
-  it('goes back to the 12rem fallback when the sidebar is unmounted', () => {
+  it('resets back to SIDEBAR_MIN when the sidebar is unmounted', async () => {
+    WIDTHS.title = 200
+    window.dispatchEvent(new Event('resize'))
+    await settle()
+    expect(sidebarMinimum.value).toBeGreaterThan(SIDEBAR_MIN)
+
     app?.unmount()
     app = undefined
-    expect(sidebarMinimum.value).toBe(192)
+    expect(sidebarMinimum.value).toBe(SIDEBAR_MIN)
   })
 })

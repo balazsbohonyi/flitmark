@@ -28,6 +28,7 @@ import {
   type SearchSummary,
 } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
+import ActivityBar from '@/shell/ActivityBar.vue'
 import SidebarFrame from '@/shell/SidebarFrame.vue'
 import { clearCommands, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
@@ -75,7 +76,11 @@ function mount(): void {
   document.body.append(root)
   const app = createApp({
     render: () =>
-      h(TooltipProvider, { delayDuration: 0 }, () => [h(SidebarFrame), h(WorkbenchView)]),
+      h(TooltipProvider, { delayDuration: 0 }, () => [
+        h(ActivityBar),
+        h(SidebarFrame),
+        h(WorkbenchView),
+      ]),
   })
   app.mount(root)
   mounted = { app, root }

@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
-import { defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
+import HoverHint from '@/components/HoverHint.vue'
 import RewriteBanner from '@/features/links/RewriteBanner.vue'
 import ReferencesPanel from '@/features/references/ReferencesPanel.vue'
 import { closeReferences, referencesState } from '@/features/references/store'
@@ -11,12 +20,21 @@ import {
   SIDEBAR_DEFAULT,
   setSidebarMinimum,
   setSidebarWidth,
-  showSidebar,
   sidebarMax,
   sidebarMinimum,
   sidebarPanel,
   sidebarWidth,
+  type SidebarPanel,
 } from '@/workbench/sidebar'
+
+const PANEL_TITLES: Record<SidebarPanel, string> = {
+  folders: 'Folders',
+  search: 'Search',
+  outline: 'Outline',
+  references: 'References',
+}
+
+const panelTitle = computed(() => PANEL_TITLES[sidebarPanel.value])
 
 // Search loads the first time it is shown (check-arch: search-lazy), so a window that never searches
 // never pays for it.
@@ -59,10 +77,9 @@ function resetWidth(): void {
 }
 
 /**
- * The width the tab strip needs: its padding, the tabs at their own width, the gaps between them
- * and the frame's border. The strip has no overflow handling, so what its items measure is its
- * natural width; read from the items, not from `scrollWidth`, which is no more than the strip when
- * there is room to spare. The References tab and its close button are items while they are shown.
+ * The width the sidebar header needs: its padding, the title and any heading action buttons at
+ * their natural width, the gap between them and the frame's border. `sidebarMinimum` keeps a floor
+ * of `SIDEBAR_MIN` (192 px), and grows past it if a large UI font or zoom makes the header wider.
  */
 function measure(): void {
   const row = strip.value
@@ -105,8 +122,8 @@ onBeforeUnmount(() => {
   setSidebarMinimum(null)
 })
 
-// The References tab and its close button join the strip, or leave it.
-watch(referencesState, () => {
+// The heading title and actions change when the active panel or References state changes.
+watch([sidebarPanel, referencesState], () => {
   void nextTick(measure)
 })
 
@@ -130,77 +147,37 @@ function onKeydown(event: KeyboardEvent): void {
   >
     <div
       ref="strip"
-      class="flex h-tabstrip shrink-0 items-center gap-3 border-b border-sidebar-border px-3 pt-2.5 text-xs font-medium tracking-wide text-muted-foreground uppercase select-none"
+      data-sidebar-header
+      class="flex h-tabstrip shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3 pt-2.5 text-xs font-medium tracking-wide text-foreground uppercase select-none"
     >
-      <button
-        type="button"
-        data-sidebar-tab="folders"
-        :aria-pressed="sidebarPanel === 'folders'"
-        class="relative flex h-full cursor-default items-center uppercase hover:text-foreground"
-        :class="
-          sidebarPanel === 'folders'
-            ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
-            : ''
-        "
-        @click="showSidebar('folders')"
+      <span
+        data-sidebar-title
+        class="shrink-0"
       >
-        Folders
-      </button>
-      <button
-        type="button"
-        data-sidebar-tab="search"
-        :aria-pressed="sidebarPanel === 'search'"
-        class="relative flex h-full cursor-default items-center uppercase hover:text-foreground"
-        :class="
-          sidebarPanel === 'search'
-            ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
-            : ''
-        "
-        @click="showSidebar('search')"
+        {{ panelTitle }}
+      </span>
+      <div
+        data-sidebar-actions
+        class="flex shrink-0 items-center gap-1"
       >
-        Search
-      </button>
-      <button
-        type="button"
-        data-sidebar-tab="outline"
-        :aria-pressed="sidebarPanel === 'outline'"
-        class="relative flex h-full cursor-default items-center uppercase hover:text-foreground"
-        :class="
-          sidebarPanel === 'outline'
-            ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
-            : ''
-        "
-        @click="showSidebar('outline')"
-      >
-        Outline
-      </button>
-      <template v-if="referencesState !== null">
-        <button
-          type="button"
-          data-sidebar-tab="references"
-          :aria-pressed="sidebarPanel === 'references'"
-          class="relative flex h-full cursor-default items-center uppercase hover:text-foreground"
-          :class="
-            sidebarPanel === 'references'
-              ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
-              : ''
-          "
-          @click="showSidebar('references')"
+        <HoverHint
+          v-if="sidebarPanel === 'references' && referencesState !== null"
+          text="Close references"
+          side="bottom"
         >
-          References
-        </button>
-        <button
-          type="button"
-          aria-label="Close references"
-          class="ml-auto flex size-5 cursor-default items-center justify-center rounded-sm hover:bg-accent hover:text-accent-foreground"
-          @click="closeReferences"
-        >
-          <X
-            class="size-3.5"
-            :stroke-width="1.5"
-          />
-        </button>
-      </template>
+          <button
+            type="button"
+            aria-label="Close references"
+            class="flex size-5 cursor-default items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            @click="closeReferences"
+          >
+            <X
+              class="size-3.5"
+              :stroke-width="1.5"
+            />
+          </button>
+        </HoverHint>
+      </div>
     </div>
     <CopyBanner />
     <RewriteBanner />

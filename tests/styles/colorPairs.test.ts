@@ -107,9 +107,9 @@ const ALLOWED: readonly { file: string; line: string; why: string }[] = [
   { file: 'workbench/TabStripItem.vue', line: 'size-1.5 rounded-full bg-primary', why: 'a dot' },
   { file: 'workbench/TabDragLayer.vue', line: "preview.solid ? 'bg-primary'", why: 'a drop bar' },
   {
-    file: 'shell/SidebarFrame.vue',
-    line: 'after:bg-primary',
-    why: 'the underline of the selected label',
+    file: 'shell/ActivityBar.vue',
+    line: 'before:bg-primary',
+    why: 'the active indicator bar on the activity strip',
   },
   {
     file: 'features/themes/preview/MiniApp.vue',

@@ -17,6 +17,7 @@ import { installZoomWheel } from '@/workbench/zoomWheel'
 import { activeTabId } from '@/workbench/tabMenu'
 import { sidebarVisible } from '@/workbench/sidebar'
 import WorkbenchView from '@/workbench/WorkbenchView.vue'
+import ActivityBar from './ActivityBar.vue'
 import { buildMenuBar, findMenuItem } from './menuModel'
 import MenuBar from './MenuBar.vue'
 import { menuBarVisible, menuOpen, openMenuName } from './menuState'
@@ -111,6 +112,7 @@ onUnmounted(() => {
       />
     </div>
     <div class="flex min-h-0 flex-1">
+      <ActivityBar />
       <SidebarFrame v-if="sidebarVisible" />
       <main class="flex min-w-0 flex-1 flex-col">
         <WorkbenchView />

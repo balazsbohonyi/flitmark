@@ -21,6 +21,7 @@ import {
 import { openFolderRow, resetTree, restoreWorkspace, select } from '@/features/tree/store'
 import { setHost, type SearchRequest } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
+import ActivityBar from '@/shell/ActivityBar.vue'
 import SidebarFrame from '@/shell/SidebarFrame.vue'
 import { resetFind } from '@/workbench/find'
 import { resetSidebar, showSidebar, sidebarPanel } from '@/workbench/sidebar'
@@ -72,7 +73,7 @@ function mountSidebar(): void {
   const root = document.createElement('div')
   document.body.append(root)
   const app = createApp({
-    render: () => h(TooltipProvider, { delayDuration: 0 }, () => h(SidebarFrame)),
+    render: () => h(TooltipProvider, { delayDuration: 0 }, () => [h(ActivityBar), h(SidebarFrame)]),
   })
   app.mount(root)
   mounted = { app, root }
@@ -189,7 +190,7 @@ describe('nothing selected (ISC-1428)', () => {
 })
 
 describe('switching to Search from the sidebar and findInFolder interaction', () => {
-  it('applies sidebar folder scope when clicking the Search tab in SidebarFrame', async () => {
+  it('applies sidebar folder scope when clicking the Search icon in ActivityBar', async () => {
     await startWorkspace(SINGLE_FILES, ['/work'])
     mountSidebar()
     await flush()
