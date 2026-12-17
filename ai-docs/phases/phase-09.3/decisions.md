@@ -159,13 +159,23 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D71: Filter, Close buttons and no first-focus ring (T62 follow-up)
+
+Asked for by the owner after they closed ISC-1396 and ISC-1397.
+
+- **About opens with the focus on the dialog itself** (`@open-auto-focus` focuses the dialog content, which Reka makes focusable), so no control shows a ring before a key is pressed. This replaces the last bullet of D70. Tab still reaches "open-source software", the GitHub link and Close in order.
+- **The Licenses dialog keeps Reka's own first focus**, which is now the Filter field, so typing starts at once. The ring there is the input's normal one.
+- **One Close button per dialog, at the bottom right, in the shadcn `DialogFooter`** (the same footer look as the other dialogs: muted strip, top rule). The corner X is switched off (`:show-close-button="false"`) so a screen reader finds one "Close", not two. The footer rule is outside the table, so "no borders in the table" still holds.
+- **Filter** is the Settings search field (a `Search` icon, a clear button, no native cancel button). It matches every typed word, in any case, anywhere in "name version license", and keeps the alphabetical order. The virtual list uses the filtered rows (`aria-rowcount` follows), jumps to the top when the text changes, and the text is emptied when the dialog closes. When nothing matches the list area stays the same height and says: Nothing matches "…".
+- **Escape with text typed in the Filter** closes the dialog (it does not first clear the field).
+
 ### D70: About with the icon and the open-source line (T62)
 
 - **The icon is `src-tauri/icons/icon.png`, copied to `src/assets/icon.png`** (512 px, 5.6 KB) and shown at 80 px with rounded corners. It is decorative (`alt=""`). Replacing the app icon later means copying the file again.
 - **"Powered by open-source software" sits above the GitHub address.** Only the last two words are the link. Both links are plain text buttons in the accent color with no button chrome.
 - **About stays open under Licenses.** Escape closes only the top dialog, so About "shows again" because it never left. The Licenses dialog is given the element that was clicked as the place to return focus to, so it works even when a click does not focus a button.
 - **Shortcuts stay held.** `holdShortcuts` counts, so closing Licenses does not release About's hold; a test presses a registered shortcut at each step.
-- **First focus.** About opens with focus on "open-source software" (its first control), which shows the focus ring.
+- **First focus.** About opened with focus on "open-source software" (its first control), which showed the focus ring. Changed in D71.
 
 ### D69: The Licenses dialog (T61)
 
