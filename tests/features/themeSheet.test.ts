@@ -593,3 +593,110 @@ describe('ISC-1417: Markdown source token group in the Theme Sheet', () => {
     expect(description?.textContent).toContain('Source view')
   })
 })
+
+describe('ISC-1442: Filter colors stays intact after picking a color and closing the ColorPicker', () => {
+  const swatchOf = (token: string): HTMLButtonElement => {
+    const button = q<HTMLButtonElement>(`[data-theme-token="${token}"] [data-theme-picker]`)
+    if (button === null) throw new Error(`no swatch button for ${token}`)
+    return button
+  }
+
+  const pickerPanel = (): HTMLElement => {
+    const panel = q<HTMLElement>('[data-theme-picker-content]')
+    if (panel === null) throw new Error('the color picker popover is not open')
+    return panel
+  }
+
+  async function openPicker(token: string): Promise<void> {
+    swatchOf(token).click()
+    await flush()
+    pickerPanel()
+  }
+
+  async function pickNewHue(): Promise<void> {
+    const thumb = pickerPanel().querySelector<HTMLElement>('[data-picker-hue] [role="slider"]')
+    if (thumb === null) throw new Error('no hue slider thumb')
+    thumb.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    )
+    await flush()
+  }
+
+  async function closePickerBy(how: 'escape' | 'swatch' | 'outside', token: string): Promise<void> {
+    if (how === 'escape') {
+      await pressEscape(document.activeElement ?? document.body)
+    } else if (how === 'swatch') {
+      swatchOf(token).click()
+      await flush()
+    } else {
+      const target = q('[data-theme-sheet-title]') ?? document.body
+      target.dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+      )
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
+      await flush()
+    }
+    await settledThemes()
+    await flush()
+  }
+
+  it.each(['escape', 'swatch', 'outside'] as const)(
+    'edit mode: keeps filter and filtered tokens after picking a color and closing via %s',
+    async (how) => {
+      await mountScreen()
+      await editColors('alpha')
+      await typeInto(filterField(), 'source-heading')
+      await flush()
+      expect(tokenNames()).toEqual(['source-heading'])
+      const before = fieldOf('source-heading').value
+
+      await openPicker('source-heading')
+      await pickNewHue()
+      await closePickerBy(how, 'source-heading')
+
+      expect(q('[data-theme-picker-content]')).toBeNull()
+      expect(q('[data-theme-sheet]')).not.toBeNull()
+      expect(filterField().value).toBe('source-heading')
+      expect(tokenNames()).toEqual(['source-heading'])
+      expect(fieldOf('source-heading').value).not.toBe(before)
+      const written = parseJsonc(host.files.read(themeFile('alpha')) ?? '{}') as {
+        colors?: Record<string, string>
+      }
+      expect(written.colors?.['source-heading']).toBe(fieldOf('source-heading').value)
+    },
+  )
+
+  it.each(['escape', 'swatch', 'outside'] as const)(
+    'draft mode: keeps filter and filtered tokens after picking a color and closing via %s',
+    async (how) => {
+      await mountScreen()
+      await press(item('dark').querySelector('[data-theme-copy]'))
+      await typeInto(filterField(), 'source-heading')
+      await flush()
+      expect(tokenNames()).toEqual(['source-heading'])
+      const before = fieldOf('source-heading').value
+
+      await openPicker('source-heading')
+      await pickNewHue()
+      await closePickerBy(how, 'source-heading')
+
+      expect(q('[data-theme-picker-content]')).toBeNull()
+      expect(q('[data-theme-sheet]')).not.toBeNull()
+      expect(filterField().value).toBe('source-heading')
+      expect(tokenNames()).toEqual(['source-heading'])
+      expect(fieldOf('source-heading').value).not.toBe(before)
+    },
+  )
+
+  it('still clears the filter when switching from edit mode to draft mode', async () => {
+    await mountScreen()
+    await editColors('alpha')
+    await typeInto(filterField(), 'source-heading')
+    await flush()
+    expect(tokenNames()).toEqual(['source-heading'])
+
+    await press(item('dark').querySelector('[data-theme-copy]'))
+    expect(filterField().value).toBe('')
+    expect(tokenNames()).toHaveLength(THEME_TOKENS.length)
+  })
+})

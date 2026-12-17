@@ -50,6 +50,9 @@ import {
 const user = computed(() => currentTheme.value.user)
 const draft = computed(() => themeDraft.value)
 const isOpen = computed(() => draft.value !== null || (themeSheetOpen.value && user.value !== null))
+const sheetMode = computed<'closed' | 'edit' | 'draft'>(() =>
+  !isOpen.value ? 'closed' : draft.value === null ? 'edit' : 'draft',
+)
 const filter = ref('')
 const body = useTemplateRef<HTMLElement>('body')
 
@@ -111,7 +114,10 @@ watch(
   { immediate: true },
 )
 // A Sheet that opens, or turns into a draft or back, starts with an empty Filter and no message.
-watch([themeSheetOpen, () => draft.value === null], () => {
+// Watch a primitive mode computed rather than `[themeSheetOpen, () => draft.value === null]`:
+// `themeSheetOpen` is a `shallowRef`, which makes Vue set `forceTrigger` on the multi-source
+// watcher so any update to `themeDraft` (such as picking a color) would clear the filter.
+watch(sheetMode, () => {
   filter.value = ''
   error.value = null
 })

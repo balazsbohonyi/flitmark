@@ -335,7 +335,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T72: Directional keyboard shortcuts (`Mod+Alt+Arrow*`) to move the active tab into an adjacent pane or a new split pane (owner request, after T71) — closes ISC-1434 to ISC-1437
 - [x] P9.3-T73: Pressing Escape in the editor closes an open Find/Replace bar (after higher-priority editor Escape states) (owner request, after T72) — closes ISC-1438, ISC-1439; refines ISC-1019
 - [x] P9.3-T74: Settings Preset Preview respects user font size, line height, heading scale and family overrides first, then Comfort/Compact density, live (owner request, after T73) — closes ISC-1440, ISC-1441; refines ISC-1211
-- [ ] P9.3-T75: Keep the Theme Editor Sheet color filter intact after picking a color and closing the color picker, plus owner review (owner request, after T74) — closes ISC-1442; ISC-1443 is the owner's
+- [x] P9.3-T75: Keep the Theme Editor Sheet color filter intact after picking a color and closing the color picker, plus owner review (owner request, after T74) — closes ISC-1442; ISC-1443 is the owner's
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 
