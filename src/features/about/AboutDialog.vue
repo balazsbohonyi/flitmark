@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { onScopeDispose, watch } from 'vue'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -19,7 +22,8 @@ import { aboutOpen, aboutVersion, closeAbout, focusBeforeAbout } from './state'
  * About mdmate (ISC-1353, ISC-1393 to ISC-1395): the app icon in a column on the left; on the right
  * the name, the version, the license, "Powered by open-source software" (the last words open the
  * Licenses dialog on top of this one) and one text link to the project page. The link asks the host
- * to open its own fixed address, so this page names no address to open.
+ * to open its own fixed address, so this page names no address to open. A Close button sits at the
+ * bottom right, and no control shows a focus ring when the dialog opens: focus starts on the dialog.
  */
 const LICENSE = 'MIT'
 const PROJECT_LABEL = 'github.com/balazsbohonyi/mdmate'
@@ -42,6 +46,12 @@ onScopeDispose(() => releaseShortcuts?.())
 
 function onOpenChange(open: boolean): void {
   if (!open) closeAbout()
+}
+
+/** Focus starts on the dialog itself, so no control shows a ring before a key was pressed. */
+function startOnDialog(event: Event): void {
+  event.preventDefault()
+  if (event.target instanceof HTMLElement) event.target.focus({ preventScroll: true })
 }
 
 /** Focus goes back to where it was, which Reka cannot know when a palette row opened the dialog. */
@@ -73,6 +83,8 @@ async function openProject(): Promise<void> {
     <DialogContent
       data-about-dialog
       class="sm:max-w-md"
+      :show-close-button="false"
+      @open-auto-focus="startOnDialog"
       @close-auto-focus="giveFocusBack"
     >
       <div class="grid grid-cols-[auto_1fr] gap-5">
@@ -118,6 +130,16 @@ async function openProject(): Promise<void> {
           </button>
         </div>
       </div>
+      <DialogFooter>
+        <DialogClose as-child>
+          <Button
+            variant="outline"
+            data-about-close
+          >
+            Close
+          </Button>
+        </DialogClose>
+      </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>

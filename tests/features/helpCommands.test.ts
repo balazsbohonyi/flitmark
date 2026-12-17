@@ -221,6 +221,42 @@ describe('the About dialog', () => {
     expect(document.activeElement).toBe(dialog()?.querySelector('[data-about-licenses]'))
   })
 
+  it('opens with the focus on the dialog, so no control shows a focus ring (ISC-1400)', async () => {
+    await runCommand(COMMAND_IDS.about)
+    await flush()
+    expect(document.activeElement).toBe(dialog())
+    expect(dialog()?.querySelector('[data-about-licenses]')).not.toBe(document.activeElement)
+    expect(dialog()?.matches(':focus-visible, :focus')).toBe(true)
+    expect(dialog()?.className).toContain('outline-none')
+  })
+
+  it('the link shows a ring only as :focus-visible and can take focus (ISC-1400)', async () => {
+    await runCommand(COMMAND_IDS.about)
+    await flush()
+    const link = dialog()?.querySelector<HTMLElement>('[data-about-licenses]')
+    expect(link?.className).toContain('focus-visible:ring-2')
+    expect(link?.className).not.toMatch(/(^|\s)ring-/)
+    link?.focus()
+    expect(document.activeElement).toBe(link)
+  })
+
+  it('has one Close button at the bottom right, below the text, that closes it (ISC-1399)', async () => {
+    await runCommand(COMMAND_IDS.about)
+    await flush()
+    const button = dialog()?.querySelector<HTMLElement>('[data-about-close]')
+    expect(button?.textContent.trim()).toBe('Close')
+    expect(button?.closest('[data-slot="dialog-footer"]')?.className).toMatch(/sm:justify-end/)
+    expect(
+      dialog()!.firstElementChild!.compareDocumentPosition(button!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(dialog()?.querySelector('[data-slot="dialog-close"]:not([data-about-close])')).toBeNull()
+    button?.click()
+    await flush()
+    expect(aboutOpen.value).toBe(false)
+    expect(dialog()).toBeNull()
+  })
+
   it('Escape closes it and focus goes back to where it was', async () => {
     const origin = document.createElement('button')
     document.body.append(origin)
