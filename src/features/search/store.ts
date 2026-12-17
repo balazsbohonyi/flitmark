@@ -2,7 +2,14 @@ import { computed, shallowRef } from 'vue'
 import { describe, documentOfTab, followerOfTab, openInActivePane } from '@/documents/store'
 import { dirtyBuffers } from '@/features/links/rewrite'
 import { includeForFolder, scopeText } from './folderFilter'
-import { pathKey, samePath, workspaceRoots } from '@/features/tree/store'
+import {
+  pathKey,
+  samePath,
+  selectedPath,
+  selectedRoot,
+  treeRows,
+  workspaceRoots,
+} from '@/features/tree/store'
 import {
   getHost,
   type SearchBatch,
@@ -12,7 +19,7 @@ import {
 } from '@/platform'
 import { focusActiveEditor, holdingEditorFocus } from '@/workbench/focus'
 import { seedQueryFromEditor } from '@/workbench/find'
-import { showSidebar, sidebarPanel, sidebarVisible } from '@/workbench/sidebar'
+import { onShowSidebar, showSidebar, sidebarPanel, sidebarVisible } from '@/workbench/sidebar'
 import { reportError } from '@/shell/toasts'
 
 /**
@@ -263,6 +270,41 @@ export function takeSearchFocusRequest(): boolean {
 }
 
 /**
+ * Resolves the folder search `include` filter from the sidebar tree's current selection:
+ * - a selected folder or root row scopes to that folder;
+ * - a selected file row scopes to that file's workspace root;
+ * - no selection leaves `include` empty (all workspace roots).
+ */
+function scopeFromSidebar(): string {
+  const path = selectedPath.value
+  const root = selectedRoot.value
+  if (path === null || root === null) return ''
+  const row = treeRows.value.find(
+    (candidate) =>
+      (candidate.kind === 'root' || candidate.kind === 'folder' || candidate.kind === 'file') &&
+      samePath(candidate.path, path) &&
+      samePath(candidate.root, root),
+  )
+  const target = row?.kind === 'root' || row?.kind === 'folder' ? path : root
+  return includeForFolder(target, root, workspaceRoots.value, samePath)
+}
+
+function applySidebarScope(): void {
+  const include = scopeFromSidebar()
+  if (include !== searchOptions.value.include) {
+    searchOptions.value = { ...searchOptions.value, include }
+  }
+  if (include !== '') filtersOpen.value = true
+}
+
+/** Prevents the sidebar-switch hook from overwriting an explicit `findInFolder(path, root)` scope. */
+let preserveExplicitScope = false
+
+onShowSidebar((panel) => {
+  if (panel === 'search' && !preserveExplicitScope) applySidebarScope()
+})
+
+/**
  * Find in Folder: shows the Search panel with "files to include" holding the folder, as VS Code
  * writes it (see `folderFilter.ts`). The query and "files to exclude" stay as they are, and no
  * search runs until Enter.
@@ -271,13 +313,20 @@ export function findInFolder(path: string, root: string): void {
   const include = includeForFolder(path, root, workspaceRoots.value, samePath)
   searchOptions.value = { ...searchOptions.value, include }
   if (include !== '') filtersOpen.value = true
-  showSidebar('search')
+  preserveExplicitScope = true
+  try {
+    showSidebar('search')
+  } finally {
+    preserveExplicitScope = false
+  }
   searchFocusRequest.value += 1
 }
 
 /**
- * Shows the Search panel with the caret in the query box. The selected line of the active editor
- * becomes the query, as Find does; the search runs when Enter is pressed.
+ * Shows the Search panel with the caret in the query box, scoping `files to include` to the
+ * sidebar's current selection (selected folder, selected file's workspace root, or all roots).
+ * The selected line of the active editor becomes the query, as Find does; the search runs when
+ * Enter is pressed.
  */
 export function showSearch(): void {
   const options = searchOptions.value

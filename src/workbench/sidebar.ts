@@ -82,6 +82,19 @@ export function setSidebarMinimum(width: number | null): void {
   }
 }
 
+const showListeners = new Set<(panel: SidebarPanel) => void>()
+
+/**
+ * Calls `listener` whenever `showSidebar(panel)` switches to or reveals a named panel.
+ * Returns the function that unsubscribes it. `toggleSidebar()` and `restoreSidebar()` do not fire it.
+ */
+export function onShowSidebar(listener: (panel: SidebarPanel) => void): () => void {
+  showListeners.add(listener)
+  return () => {
+    showListeners.delete(listener)
+  }
+}
+
 export function toggleSidebar(): void {
   visible.value = !visible.value
 }
@@ -89,7 +102,10 @@ export function toggleSidebar(): void {
 /** Brings the sidebar on screen, and with a panel switches to it. */
 export function showSidebar(panel?: SidebarPanel): void {
   visible.value = true
-  if (panel !== undefined) shown.value = panel
+  if (panel !== undefined) {
+    shown.value = panel
+    for (const listener of showListeners) listener(panel)
+  }
 }
 
 /**

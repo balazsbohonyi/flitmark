@@ -857,7 +857,7 @@ describe('files to include and files to exclude (ISC-296 to ISC-303)', () => {
     expect(fileNames()).toEqual(['b.md'])
   })
 
-  it('Find in Folder on a root with one root fills nothing, and Ctrl+Shift+F never changes include', async () => {
+  it('Find in Folder on a root with one root fills nothing, and Ctrl+Shift+F with nothing selected clears include', async () => {
     await start(FOLDERS)
     findInFolder('/work', '/work')
     await until(() => document.querySelector('[data-search-input]') !== null)
@@ -865,7 +865,7 @@ describe('files to include and files to exclude (ISC-296 to ISC-303)', () => {
     setSearchOptions({ include: './docs' })
     await runCommand(COMMAND_IDS.findInFolders)
     await flush()
-    expect(searchOptions.value.include).toBe('./docs')
+    expect(searchOptions.value.include).toBe('')
   })
 
   it('a pattern in a folded box shows as a dot on the ... button, and the dot goes when the boxes open or the text is cleared (ISC-304)', async () => {
