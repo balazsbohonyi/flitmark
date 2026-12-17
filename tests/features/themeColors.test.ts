@@ -5,8 +5,15 @@
  * alpha; a warning when a required pair falls under its floor. It draws nothing for a built-in theme
  * (the Sheet is only for a theme of the user's). The Sheet around it is tested in themeSheet.test.ts.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { ensureSyntaxTree } from '@codemirror/language'
+import { Text } from '@codemirror/state'
+import type { EditorView } from '@codemirror/view'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, type App } from 'vue'
+import { Document } from '@/documents/document'
+import { createFollowerState, createView } from '@/editor/create'
+import { minimap } from '@/editor/minimap'
+import { previewEffect } from '@/editor/previewMode'
 import { baseColorOf, copyTheme, flushThemeColors } from '@/features/themes/customize'
 import { loadSettings, resetSettingsState } from '@/features/settings/store'
 import {
@@ -26,16 +33,18 @@ import {
   toHsv,
   tryParseColor,
 } from '@/lib/color'
+import { uniformEndings } from '@/lib/endings'
 import { COLOR_FORMATS, resetSettings, settings } from '@/lib/settings'
 import { THEME_GROUPS, THEME_TOKENS, tokensOf } from '@/lib/themeTokens'
-import { usageOf } from '@/lib/themeTokenUsage'
-import { setHost } from '@/platform'
+import { THEME_TOKEN_USAGE, usageOf } from '@/lib/themeTokenUsage'
+import { setHost, type OpenedFile } from '@/platform'
 import {
   createMockHost,
   MOCK_SETTINGS_FILE,
   MOCK_THEMES_FOLDER,
   type MockHost,
 } from '@/platform/mock'
+import { PaneEditor } from '@/workbench/paneEditor'
 import { parseJsonc } from '../helpers/jsonc'
 import { tooltipApp } from '../helpers/tooltips'
 
@@ -142,7 +151,7 @@ describe('a built-in theme', () => {
 })
 
 describe('a user theme: every token, in groups', () => {
-  it('lists all tokens under Core, Sidebar, Chrome, Editor and Syntax, each with a swatch and a field', async () => {
+  it('lists all tokens under Core, Sidebar, Chrome, Editor, Syntax and Markdown source, each with a swatch and a field', async () => {
     await mount(SELECT_MINE)
     const groups = [...document.querySelectorAll('[data-theme-group]')].map((group) =>
       group.getAttribute('data-theme-group'),
@@ -948,5 +957,173 @@ describe('the color picker popover (ISC-492 to ISC-496)', () => {
     await type('caret', '#00ff0080')
     expect(now(hueThumb())).toBe(120)
     expect(opacityField().value).toBe('50')
+  })
+})
+
+describe('ISC-1417: Markdown source token group and live Source view + minimap updates', () => {
+  async function hover(element: Element | null | undefined): Promise<void> {
+    if (!element) throw new Error('nothing to hover')
+    element.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    await flush()
+  }
+
+  it('lists the Markdown source group with all 11 --source-* tokens and their hover usage hints', async () => {
+    await mount(SELECT_MINE)
+    const group = document.querySelector<HTMLElement>('[data-theme-group="source"]')
+    expect(group).not.toBeNull()
+    expect(group?.querySelector('h3')?.textContent.trim()).toBe('Markdown source')
+
+    const sourceTokens = tokensOf('source')
+    expect(sourceTokens).toHaveLength(11)
+    const rendered = [...(group?.querySelectorAll('[data-theme-token]') ?? [])].map((row) =>
+      row.getAttribute('data-theme-token'),
+    )
+    expect(rendered).toEqual(sourceTokens.map((token) => token.name))
+
+    for (const token of sourceTokens) {
+      const label = rowOf(token.name).querySelector('[data-theme-token-label]')
+      label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+      await hover(label)
+      const hints = [...document.body.querySelectorAll('[data-hover-hint]')].map(
+        (el) => el.textContent?.trim() ?? '',
+      )
+      const expected = usageOf(token.name)
+      expect(expected, token.name).toBe(THEME_TOKEN_USAGE[token.name])
+      expect(expected.length, token.name).toBeGreaterThan(10)
+      expect(
+        hints.some((text) => text.includes(expected)),
+        token.name,
+      ).toBe(true)
+    }
+  })
+
+  it('supports per-color reset for overridden --source-* tokens back to the base palette', async () => {
+    await mount({
+      [MOCK_SETTINGS_FILE]: '{ "theme": "mine" }',
+      [themeFile('mine')]: JSON.stringify({
+        base: 'dark',
+        colors: { 'source-heading': '#ff00aa' },
+      }),
+    })
+    expect(document.documentElement.style.getPropertyValue('--source-heading')).toBe('#ff00aa')
+    const reset = rowOf('source-heading').querySelector<HTMLElement>('[data-theme-reset]')
+    expect(reset).not.toBeNull()
+    reset?.click()
+    await flush()
+    await settledThemes()
+    await flush()
+    const expected = toHexColor(baseColorOf('dark', 'source-heading') ?? '')
+    expect(fileColors('mine')['source-heading']).toBe(expected)
+    expect(document.documentElement.style.getPropertyValue('--source-heading')).toBe(expected)
+    expect(rowOf('source-heading').querySelector('[data-theme-reset]')).toBeNull()
+  })
+
+  it('updates --source-heading on the root immediately and live-updates open Source views and minimaps', async () => {
+    await mount(SELECT_MINE)
+
+    // Mount a real Markdown Source view (`PaneEditor` in `source` mode) and a Source minimap view.
+    const savedClientRects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects')
+    const savedBoundingRect = Object.getOwnPropertyDescriptor(
+      Range.prototype,
+      'getBoundingClientRect',
+    )
+    const empty = { length: 0, item: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() }
+    Range.prototype.getClientRects = (): DOMRectList => empty
+    Range.prototype.getBoundingClientRect = (): DOMRect => new DOMRect()
+
+    const paneHost = document.createElement('div')
+    const minimapHost = document.createElement('div')
+    document.body.append(paneHost, minimapHost)
+    const pane = new PaneEditor(paneHost)
+    let minimapView: EditorView | undefined
+
+    try {
+      const opened: OpenedFile = {
+        id: 1,
+        path: '/t/sample.md',
+        name: 'sample.md',
+        encoding: 'utf-8',
+        bom: false,
+        readOnly: null,
+        size: 18,
+        hash: '0'.repeat(32),
+        kind: 'markdown',
+        text: '# Heading\n\nBody',
+        endings: uniformEndings(),
+      }
+      const doc = new Document(opened, () => undefined)
+      pane.show(doc.followerFor('main'), false, false, 'source')
+      const sourceView = pane.view
+      if (sourceView === undefined) throw new Error('Source pane view did not mount')
+      ensureSyntaxTree(sourceView.state, sourceView.state.doc.length, 5000)
+
+      let painted: { color: string }[] = []
+      let drawings = 0
+      const context = {
+        fillStyle: '',
+        clearRect: (): void => {
+          drawings++
+          painted = []
+        },
+        fillRect(): void {
+          painted.push({ color: this.fillStyle })
+        },
+      }
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+        context as unknown as CanvasRenderingContext2D,
+      )
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 900)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 400)
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 4000)
+
+      const minimapState = createFollowerState({
+        doc: Text.of(['# Heading', '', 'Body']),
+        parser: true,
+        extensions: [minimap()],
+      })
+      minimapView = createView(minimapHost, minimapState)
+      const raw = previewEffect(minimapView.state, false)
+      if (raw !== null) minimapView.dispatch({ effects: raw })
+      ensureSyntaxTree(minimapView.state, minimapView.state.doc.length, 5000)
+      await new Promise((resolve) => setTimeout(resolve, 60))
+
+      const drawingsBeforeEdit = drawings
+      // Type an updated --source-heading color in the Theme Editor (applies to root and file).
+      await type('source-heading', '#2288ee')
+      await settledThemes()
+
+      // Root CSS variable updates immediately.
+      expect(document.documentElement.style.getPropertyValue('--source-heading')).toBe('#2288ee')
+      expect(fileColors('mine')['source-heading']).toBe('#2288ee')
+
+      // Open Source view tab reads the updated --source-heading immediately.
+      const headingText = [...sourceView.contentDOM.querySelectorAll('span')].find(
+        (el) => el.textContent === ' Heading',
+      )
+      if (headingText === undefined) throw new Error('missing Source heading span')
+      expect(getComputedStyle(headingText).color).toBe('rgb(34, 136, 238)')
+
+      // Open Source minimap observes root style mutation, clears its cache, and repaints with the new color.
+      await vi.waitFor(() => expect(drawings).toBeGreaterThan(drawingsBeforeEdit), {
+        timeout: 5000,
+      })
+      expect(painted.map((block) => block.color)).toContain('rgb(34, 136, 238)')
+    } finally {
+      vi.restoreAllMocks()
+      if (savedClientRects === undefined) {
+        delete (Range.prototype as { getClientRects?: unknown }).getClientRects
+      } else {
+        Object.defineProperty(Range.prototype, 'getClientRects', savedClientRects)
+      }
+      if (savedBoundingRect === undefined) {
+        delete (Range.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect
+      } else {
+        Object.defineProperty(Range.prototype, 'getBoundingClientRect', savedBoundingRect)
+      }
+      minimapView?.destroy()
+      pane.destroy()
+      paneHost.remove()
+      minimapHost.remove()
+    }
   })
 })

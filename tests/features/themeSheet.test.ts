@@ -37,6 +37,7 @@ import {
 } from '@/features/themes/store'
 import { resetSettings, settings } from '@/lib/settings'
 import { THEME_GROUPS, THEME_TOKENS, tokensOf } from '@/lib/themeTokens'
+import { THEME_TOKEN_USAGE } from '@/lib/themeTokenUsage'
 import { setHost } from '@/platform'
 import {
   createMockHost,
@@ -503,5 +504,74 @@ describe('ISC-1227: the Sheet follows the theme in force', () => {
     expect(themeSheetOpen.value).toBe(false)
     expect(q('[data-theme-sheet]')).toBeNull()
     closeThemeSheet()
+  })
+})
+
+describe('ISC-1417: Markdown source token group in the Theme Sheet', () => {
+  async function hover(element: Element | null | undefined): Promise<void> {
+    if (!element) throw new Error('nothing to hover')
+    element.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    await flush()
+  }
+
+  it('shows the Markdown source group with all 11 tokens and hover usage hints when opened on a user theme', async () => {
+    await mountScreen()
+    await editColors('alpha')
+
+    const sourceGroup = q('[data-theme-group="source"]')
+    expect(sourceGroup).not.toBeNull()
+    expect(sourceGroup?.querySelector('h3')?.textContent.trim()).toBe('Markdown source')
+
+    const expected = tokensOf('source').map((token) => token.name)
+    expect(expected).toHaveLength(11)
+    const rendered = [...(sourceGroup?.querySelectorAll('[data-theme-token]') ?? [])].map(
+      (row) => row.getAttribute('data-theme-token') ?? '',
+    )
+    expect(rendered).toEqual(expected)
+
+    for (const token of ['source-heading', 'source-code-background', 'source-marker']) {
+      const label = q(`[data-theme-token="${token}"] [data-theme-token-label]`)
+      label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+      await hover(label)
+      const hints = [...document.body.querySelectorAll('[data-hover-hint]')].map(
+        (el) => el.textContent?.trim() ?? '',
+      )
+      expect(
+        hints.some((text) => text.includes(THEME_TOKEN_USAGE[token] ?? '')),
+        token,
+      ).toBe(true)
+    }
+  })
+
+  it('filters the Sheet to the Markdown source group when searching for "source"', async () => {
+    await mountScreen()
+    await editColors('alpha')
+
+    await typeInto(filterField(), 'source')
+    await flush()
+    expect(groupIds()).toEqual(['source'])
+    expect(tokenNames()).toEqual(tokensOf('source').map((token) => token.name))
+
+    await typeInto(filterField(), '--source-heading')
+    await flush()
+    expect(groupIds()).toEqual(['source'])
+    expect(tokenNames()).toEqual(['source-heading'])
+  })
+
+  it('updates --source-heading on the root immediately when edited in the Sheet', async () => {
+    await mountScreen()
+    await editColors('alpha')
+
+    const field = fieldOf('source-heading')
+    await typeInto(field, '#3399ff')
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flush()
+    await settledThemes()
+
+    expect(document.documentElement.style.getPropertyValue('--source-heading')).toBe('#3399ff')
+    const written = parseJsonc(host.files.read(themeFile('alpha')) ?? '{}') as {
+      colors?: Record<string, string>
+    }
+    expect(written.colors?.['source-heading']).toBe('#3399ff')
   })
 })

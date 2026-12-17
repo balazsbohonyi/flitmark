@@ -327,7 +327,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T64: Secondary Markdown constructs in Source view: tables, math, HTML and YAML frontmatter (after T63) — closes ISC-1408 to ISC-1411
 - [x] P9.3-T65: `editor.coloredMarkdownSource` setting (default on) and live toggle, large-file plain-source behavior preserved (after T64) — closes ISC-1412 to ISC-1414
 - [x] P9.3-T66: Minimap sync with Markdown Source colors when in Source view with the setting on (after T65) — closes ISC-1415, ISC-1416
-- [ ] P9.3-T67: Theme Editor Sheet check, `pnpm dev` multi-theme visual verification, architecture docs and owner review (after T66) — closes ISC-1417, ISC-1418; ISC-1419 is the owner's
+- [x] P9.3-T67: Theme Editor Sheet check, `pnpm dev` multi-theme visual verification, architecture docs and owner review (after T66) — closes ISC-1417, ISC-1418; ISC-1419 is the owner's
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 
