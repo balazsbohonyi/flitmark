@@ -392,6 +392,54 @@ Settled with the owner in a brainstorm and `/grill-me` interview (2026-12-17, D7
 - **Distinct link text vs URL hues (ISC-1422).** In `dark.css`, `onyx.css`, `fjord.css` and `moss.css` set `--source-link-text: oklch(0.79 0.12 355)` (rose/coral), and in `light.css` set `--source-link-text: oklch(0.48 0.14 355)`, putting link labels >= 90 degrees away from blue/teal `--source-link-url` in OKLCH while passing `>= 4.5` contrast on `--background`. Keep Sepia's teal/brown pair and Monochrome's chroma-0 grayscale. Add a hue-separation assertion in `tests/styles/themes.test.ts`.
 - **Theme Sheet group description (ISC-1423).** Add optional `description` to `THEME_GROUPS` (`src/lib/themeTokens.ts`) with a short sentence on `source` (`Markdown source`) stating the colors apply only to Markdown Source view and not to Live Preview or Reading view. Render it directly under `<SubGroupHeading>` in `src/features/themes/ThemeColors.vue` in `text-xs text-muted-foreground`. Test in `tests/features/themeColors.test.ts` and `tests/features/themeSheet.test.ts`.
 
+## P9.3-T69 to T75: Workbench & search polish
+
+Settled with the owner in a grill (2026-12-17, D75). Claims are F23 in the ISA (ISC-1424 to ISC-1443). Sticky headings font sizing was skipped per owner (code font/size is intentional).
+
+**T69, distinct in-file find match colors.** Closes ISC-1424, ISC-1425.
+
+- **Tokens.** Mute `--find-match` across all 7 built-in themes (`dark`, `light`, `sepia`, `monochrome`, `onyx`, `fjord`, `moss`) — substantially lower alpha / softer tint than `--find-match-active` — so the current match clearly pops while non-current matches stay legible in the editor and `SearchPanel.vue` (`bg-find-match`).
+- **Tests.** Separation assertion in `tests/styles/themes.test.ts`; `pnpm dev` screenshots in Dark and Light (ISC-1425).
+
+**T70, folder search respects selected sidebar folder/root.** Closes ISC-1426 to ISC-1428 (after T69).
+
+- **Scope resolution.** When opening Search (`showSearch()` / `Ctrl+Shift+F`, or switching to Search from the activity strip), inspect `src/features/tree/store.ts` selection:
+  - Folder row explicitly selected → `includeForFolder(path, root, roots, same)` and open `filtersOpen` if non-empty.
+  - File row selected → `includeForFolder(root, root, roots, same)` (`''` for single-root, `./RootName` for multi-root) and open `filtersOpen` if non-empty.
+  - Nothing selected → `include = ''` (all roots).
+- **Tests.** `tests/features/searchStore.test.ts` covering folder selected, file selected (1 root and 2+ roots), and no selection.
+
+**T71, vertical activity strip and single-title sidebar heading.** Closes ISC-1429 to ISC-1433; refines ISC-636 (after T70).
+
+- **Activity strip.** New `src/shell/ActivityBar.vue` mounted on the left edge of `AppShell.vue`, always visible even when `sidebarVisible` is `false`. Icon-only buttons for `Folders`, `Search`, `Outline`, and a temporary `References` icon while `referencesState !== null`. Each button wraps `<HoverHint side="right">` with its panel name (no native `title`). Clicking an inactive icon opens/switches to that panel; clicking the active icon while open collapses the sidebar. Keep the existing titlebar sidebar toggle button (`TitleBar.vue`).
+- **Sidebar heading.** Replace the horizontal tab strip in `SidebarFrame.vue` with a single-title header showing the active panel's name (`Folders` / `Search` / `Outline` / `References` + close `×` on References), reserving the right side for future heading actions. Update `sidebarMinimum` / `SidebarFrame.vue` measurement (ISC-636).
+- **Docs & tests.** Update `ai-docs/architecture/architecture.md` for the activity strip. `tests/shell/activityBar.test.ts`, `tests/shell/sidebarFrame.test.ts`, `tests/shell/titleBar.test.ts`; `pnpm dev` screenshots open and collapsed in Dark and Light (ISC-1433).
+
+**T72, directional shortcuts to move active tab to existing or new pane.** Closes ISC-1434 to ISC-1437 (after T71).
+
+- **Spatial lookup.** Add `adjacentPane(layout, paneId, direction)` in `src/workbench/splitTree.ts` computing normalized `[x, y, w, h]` rects from the split tree to find the nearest neighboring pane in `left | right | up | down`.
+- **Store action.** Add `moveActiveTab(direction)` in `src/workbench/store.ts`:
+  - Adjacent pane exists → `moveTab` into it, active and focused.
+  - No adjacent pane and `tabs.length > 1` → `moveTabToEdge` on that edge, active and focused.
+  - No adjacent pane and `tabs.length === 1` → no-op.
+- **Commands & menu.** Register 4 rebindable commands (`Move Tab Left/Right/Up/Down`) in `src/workbench/defaultCommands.ts` with `Mod+Alt+ArrowLeft/Right/Up/Down`, and add them to `View` in `src/shell/menuModel.ts`.
+- **Tests.** `tests/workbench/moveTabDirection.test.ts`, `tests/workbench/defaultCommands.test.ts`, `tests/shell/menuModel.test.ts`.
+
+**T73, Escape in editor closes Find/Replace bar.** Closes ISC-1438, ISC-1439 (after T72).
+
+- **Handler.** Handle `Escape` when focus is inside an editor pane whose Find/Replace bar is open: close the bar (`closeFind(paneId)`) and keep focus in the editor. Place precedence below transient editor states (Ctrl+Tab cycle, active drag, multi-selection collapse, selected image/diagram, diagram source editing) and above `Prec.low` folder-search mark dismissal.
+- **Tests.** `tests/workbench/findEscape.test.ts` covering plain editor Escape and layered precedence.
+
+**T74, Settings Preset Preview respects font overrides and density.** Closes ISC-1440, ISC-1441; refines ISC-1211 (after T73).
+
+- **Wiring.** Update `src/features/settings/PresetSpecimen.vue` and `src/features/settings/FontPresetList.vue` so the active preset preview resolves effective metrics via `resolveFontMetrics(settings.fonts, props.preset).effective` (which applies `fonts.size`, `fonts.codeSize`, `fonts.lineHeight`, `fonts.codeLineHeight`, `fonts.headingScale` overrides first and Comfort/Compact `density` after) and font stacks via `familyStack` / `inlineCodeScaleFor`, updating live to match `documentFontVariables`.
+- **Tests.** `tests/features/presetPreview.test.ts` (including combined override + Compact/Comfort checks); `pnpm dev` screenshot with overridden body size and Compact toggled (ISC-1441).
+
+**T75, Theme Sheet keeps color filter after color picker closes.** Closes ISC-1442; ISC-1443 is the owner's (after T74).
+
+- **Fix.** Reproduce why `filter` in `src/features/themes/ThemeSheet.vue` clears when picking a color and closing `ColorPicker.vue` (e.g., transient `user === null` / sheet watch reset or remount during `flushThemeColors()` / `rebuild()`), and keep `filter` intact across color picks while still clearing it when the sheet closes or switches edit/draft mode.
+- **Tests.** Regression test in `tests/features/themeSheet.test.ts`; owner real-window review (ISC-1443).
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

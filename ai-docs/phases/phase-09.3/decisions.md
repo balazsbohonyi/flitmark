@@ -159,6 +159,18 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D75: Workbench & search polish (grill, 2026-12-17)
+
+Settled with the owner in a grill before code. Planned as P9.3-T69 to T75, claims F23 (ISC-1424 to ISC-1443).
+
+- **In-file find match colors (T69):** Mute `--find-match` across all 7 built-in themes so `--find-match-active` stands out clearly from non-current matches.
+- **Folder search scoping (T70):** Scope to the selected folder only when a folder row is explicitly selected in the sidebar; when a file row is selected (common because `workspace.autoReveal` is on by default), scope to that file's workspace root (`''` for single-root, `./RootName` for multi-root); when nothing is selected, search all roots.
+- **Vertical activity strip (T71):** Always-visible icon-only strip on the left edge for Folders, Search, Outline, plus a temporary References icon when `referencesState` is open; delayed right-side `HoverHint` tooltips; clicking the active icon toggles sidebar collapse; keep the titlebar sidebar toggle button; sidebar heading shows only the active panel's name (reserving room for future heading buttons; refines ISC-636).
+- **Move active tab shortcuts (T72):** Four directional commands (`Move Tab Left/Right/Up/Down`) defaulting to `Mod+Alt+ArrowLeft/Right/Up/Down`; move into an existing adjacent pane if one exists in that direction, otherwise split in that direction when the current pane has 2+ tabs; no-op on a single-tab pane with no neighbor in that direction.
+- **Escape closes Find/Replace from editor (T73):** Pressing Escape inside the editor closes an open Find/Replace bar after higher-priority editor states (multi-selection, image/diagram selection, diagram source editing), keeping focus in the editor.
+- **Sticky headings vs. Settings Preset Preview (T74):** Sticky headings intentionally use the code font/size (`--doc-font-code`, `codeSize`); owner confirmed sticky headings are working as intended and skipped that change. Settings Preset Preview (`PresetSpecimen.vue`) is updated to apply user font overrides first and Comfort/Compact density after via `resolveFontMetrics(settings.fonts, preset).effective` and `familyStack` (refines ISC-1211).
+- **Theme Sheet color filter reset (T75):** Preserve `Filter colors` in `ThemeSheet.vue` when picking a color and closing `ColorPicker.vue`.
+
 ### D74: Follow-up fixes after owner manual verification (P9.3-T68, 2026-12-17)
 
 Owner verified P9.3-T63 to T67 in the real window and reported four items:
