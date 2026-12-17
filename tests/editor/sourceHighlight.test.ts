@@ -7,16 +7,18 @@
  * delimiters, nesting, and zero bleed outside `.cm-source-mode`.
  */
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
+import { EditorSelection } from '@codemirror/state'
 import { highlightTree, tags as t } from '@lezer/highlight'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Document } from '@/documents/document'
 import { createFollowerState, createView } from '@/editor/create'
 import { tokenHighlight } from '@/editor/highlight'
 import { sourceLanguage } from '@/editor/sourceLanguage'
-import { SOURCE_MODE_CLASS } from '@/editor/previewMode'
+import { previewEffect, SOURCE_MODE_CLASS } from '@/editor/previewMode'
+import { refreshSourceHighlight } from '@/editor/sourceHighlight'
 import { applySettingsText, resetSettingsState } from '@/features/settings/store'
 import { uniformEndings } from '@/lib/endings'
-import { resetSettings } from '@/lib/settings'
+import { resetSettings, settings } from '@/lib/settings'
 import { CONTRAST_PAIRS } from '@/lib/themeTokens'
 import type { OpenedFile } from '@/platform'
 import { PaneEditor } from '@/workbench/paneEditor'
@@ -64,6 +66,7 @@ afterEach(() => {
   for (const view of views.splice(0)) view.destroy()
   resetSettings()
   resetSettingsState()
+  refreshSourceHighlight()
   document.documentElement.removeAttribute('style')
   document.body.replaceChildren()
 })
@@ -788,5 +791,223 @@ describe('ISC-1411: YAML frontmatter in Source view', () => {
     const lines = ['---', ...Array.from({ length: 199 }, (_, i) => `k${String(i)}: v`), '---']
     const view = openPane(lines.join('\n'), 'source')
     expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(0)
+  })
+})
+
+describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', () => {
+  const TOGGLE_DOC = [
+    '---',
+    'title: Note',
+    '---',
+    '',
+    '# Heading',
+    '',
+    'Text **strong** *italic* ~~strike~~ `inline` [lbl](https://example.com) <kbd>Esc</kbd> $x$.',
+    '',
+    '> quoted line',
+    '',
+    '- list item',
+  ].join('\n')
+
+  it('reverts immediately to minimal monochrome Source highlighting and restores --source-* colors without losing caret, selection or undo history', () => {
+    installTokenVars()
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+    const doc = openDoc(TOGGLE_DOC)
+    const follower = doc.followerFor('main')
+    editor.show(follower, false, false, 'source')
+    const view = editor.view
+    if (view === undefined) throw new Error('pane view did not mount')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    // Make an edit and establish a non-empty selection so undo history & selection are tested.
+    const headingEnd = view.state.doc.toString().indexOf('# Heading') + '# Heading'.length
+    view.dispatch({ changes: { from: headingEnd, insert: '!' } })
+    const selStart = view.state.doc.toString().indexOf('strong')
+    const selEnd = selStart + 'strong'.length
+    view.dispatch({ selection: EditorSelection.single(selStart, selEnd) })
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(doc.canUndo()).toBe(true)
+
+    // Initially colored.
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
+    expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(3)
+    expect(styleOf(view, ' Heading!').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(styleOf(view, 'inline').backgroundColor).toBe(
+      TOKEN_CSS_VALUES['--source-code-background'],
+    )
+    expect(styleOf(view, 'kbd').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+
+    // Toggle off live -> immediate monochrome Source view, zero cm-src-* spans, preserved caret/undo.
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+    expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(0)
+    expect(styleOf(view, ' Heading!').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+    expect(styleOf(view, '#').color).toBe(TOKEN_CSS_VALUES['--syntax-marker'])
+    expect(styleOf(view, 'strong').color).toBe(TOKEN_CSS_VALUES['--foreground'])
+    expect(styleOf(view, 'strong').fontWeight).toBe('700')
+    expect(styleOf(view, 'italic').color).toBe(TOKEN_CSS_VALUES['--foreground'])
+    expect(styleOf(view, 'italic').fontStyle).toBe('italic')
+    expect(styleOf(view, 'inline').backgroundColor).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/)
+    expect(styleOf(view, 'https://example.com').color).toBe(TOKEN_CSS_VALUES['--syntax-link'])
+    expect(styleOf(view, ' quoted line').color).toBe(TOKEN_CSS_VALUES['--syntax-quote'])
+    expect(view.state.selection.main.anchor).toBe(selStart)
+    expect(view.state.selection.main.head).toBe(selEnd)
+    expect(doc.canUndo()).toBe(true)
+
+    // Toggle back on live -> restores all --source-* colors & secondary constructs, preserving caret/undo.
+    applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
+    expect(settings.editor.coloredMarkdownSource).toBe(true)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
+    expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(3)
+    expect(styleOf(view, ' Heading!').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(styleOf(view, 'strong').color).toBe(TOKEN_CSS_VALUES['--source-strong'])
+    expect(styleOf(view, 'italic').color).toBe(TOKEN_CSS_VALUES['--source-emphasis'])
+    expect(styleOf(view, 'inline').color).toBe(TOKEN_CSS_VALUES['--source-code'])
+    expect(styleOf(view, 'inline').backgroundColor).toBe(
+      TOKEN_CSS_VALUES['--source-code-background'],
+    )
+    expect(styleOf(view, 'https://example.com').color).toBe(TOKEN_CSS_VALUES['--source-link-url'])
+    expect(styleOf(view, ' quoted line').color).toBe(TOKEN_CSS_VALUES['--source-quote'])
+    expect(styleOf(view, 'title: Note').color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    expect(styleOf(view, 'kbd').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+    expect(view.state.selection.main.anchor).toBe(selStart)
+    expect(view.state.selection.main.head).toBe(selEnd)
+    expect(doc.canUndo()).toBe(true)
+    expect(follower.undo()).toBe(true)
+    expect(view.state.doc.toString()).toBe(TOGGLE_DOC)
+  })
+
+  it('honors editor.coloredMarkdownSource when toggled while in Live Preview and then switched to Source view', () => {
+    installTokenVars()
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+    editor.show(openDoc(TOGGLE_DOC).followerFor('main'), false, false, 'live')
+    const view = editor.view
+    if (view === undefined) throw new Error('pane view did not mount')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    editor.setView('source')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+
+    editor.setView('live')
+    applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
+    editor.setView('source')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
+    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+  })
+
+  it('syncs a parked Source tab when switched back after toggling the setting', () => {
+    installTokenVars()
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+    const followerA = openDoc(TOGGLE_DOC).followerFor('tab-a')
+    const followerB = openDoc('# Tab B').followerFor('tab-b')
+
+    editor.show(followerA, false, false, 'source')
+    const view = editor.view
+    if (view === undefined) throw new Error('pane view did not mount')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+
+    // Park tab A while tab B is shown, toggle off, then switch back to tab A.
+    editor.show(followerB, false, false, 'source')
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    editor.show(followerA, false, false, 'source')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+
+    // Park tab A while off, toggle back on, then switch back to tab A.
+    editor.show(followerB, false, false, 'source')
+    applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
+    editor.show(followerA, false, false, 'source')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
+    expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+  })
+})
+
+describe('ISC-1414: large files above the size cutoff (parser: false)', () => {
+  it('keeps an unparsed large Markdown tab plain text across toggles and applies configured Source highlighting once parsing is enabled', () => {
+    installTokenVars()
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+
+    const doc = openDoc(SAMPLE, { parser: false })
+    const follower = doc.followerFor('main')
+    editor.show(follower, false, false, 'source')
+    const view = editor.view
+    if (view === undefined) throw new Error('pane view did not mount')
+
+    const expectPlain = (): void => {
+      expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(true)
+      expect(syntaxTree(view.state).length).toBe(0)
+      expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+      expect(styleOf(view, '# Heading One').color).toBe(TOKEN_CSS_VALUES['--foreground'])
+    }
+
+    expectPlain()
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    expectPlain()
+    applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
+    expectPlain()
+
+    // Enable parsing on the tab and view in Source mode while setting is on.
+    follower.reconfigure(doc.parsing(true))
+    const toSource = previewEffect(follower.state, false)
+    if (toSource !== null) follower.reconfigure(toSource)
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
+    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+
+    // Live toggle continues to work after parsing is enabled.
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+  })
+
+  it('starts in minimal monochrome Source highlighting if parsing is enabled while editor.coloredMarkdownSource is false', () => {
+    installTokenVars()
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+
+    const doc = openDoc(SAMPLE, { parser: false })
+    const follower = doc.followerFor('main')
+    editor.show(follower, false, false, 'source')
+    const view = editor.view
+    if (view === undefined) throw new Error('pane view did not mount')
+
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    expect(syntaxTree(view.state).length).toBe(0)
+    expect(styleOf(view, '# Heading One').color).toBe(TOKEN_CSS_VALUES['--foreground'])
+
+    follower.reconfigure(doc.parsing(true))
+    const toSource = previewEffect(follower.state, false)
+    if (toSource !== null) follower.reconfigure(toSource)
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--syntax-heading'])
+
+    applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
+    expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
   })
 })

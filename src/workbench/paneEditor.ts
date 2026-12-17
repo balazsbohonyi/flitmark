@@ -4,6 +4,7 @@ import type { Follower } from '@/documents/follower'
 import { blankState, createView } from '@/editor/create'
 import { previewEffect } from '@/editor/previewMode'
 import { readingEffect } from '@/editor/readingView'
+import { sourceHighlightEffect } from '@/editor/sourceHighlight'
 import type { PageTop, Scroller } from './linkedScroll'
 import type { TabView } from './tabs'
 
@@ -460,11 +461,15 @@ export class PaneEditor {
     // Through the follower, so the document knows it is a setting and not an edit.
     const { state, rendered } = this.#shown
     const view = this.#tabView
+    const preview = view !== 'source' || rendered
     // Reading is a live preview that cannot be edited, so it needs the preview first.
-    const effects = [
-      previewEffect(state, view !== 'source' || rendered),
-      readingEffect(state, view === 'reading'),
-    ]
-    for (const effect of effects) if (effect !== null) this.#shown.reconfigure(effect)
+    const pEffect = previewEffect(state, preview)
+    if (pEffect !== null) this.#shown.reconfigure(pEffect)
+    if (!preview) {
+      const sEffect = sourceHighlightEffect(this.#shown.state)
+      if (sEffect !== null) this.#shown.reconfigure(sEffect)
+    }
+    const rEffect = readingEffect(this.#shown.state, view === 'reading')
+    if (rEffect !== null) this.#shown.reconfigure(rEffect)
   }
 }

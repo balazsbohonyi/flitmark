@@ -1,6 +1,12 @@
 import { markdownLanguage } from '@codemirror/lang-markdown'
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
-import type { Extension, Range } from '@codemirror/state'
+import {
+  Compartment,
+  type EditorState,
+  type Extension,
+  type Range,
+  type StateEffect,
+} from '@codemirror/state'
 import {
   Decoration,
   type DecorationSet,
@@ -9,6 +15,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { settings } from '@/lib/settings'
 import { frontmatterEnd } from './livePreview/frontmatter'
 import { sourceTags } from './sourceTags'
 
@@ -309,7 +316,66 @@ export function sourceTheme(sourceClass = 'cm-source-mode'): Extension {
   })
 }
 
-/** Source-only Markdown highlighting extension. */
-export function sourceHighlight(sourceClass = 'cm-source-mode'): Extension {
-  return [syntaxHighlighting(sourceHighlightStyle), sourceDecorations, sourceTheme(sourceClass)]
+const coloredSlot = new Compartment()
+const EMPTY: Extension = []
+const coloredCache = new Map<string, Extension>()
+const views = new Map<EditorView, string>()
+
+function coloredFor(sourceClass: string): Extension {
+  let ext = coloredCache.get(sourceClass)
+  if (ext === undefined) {
+    ext = [syntaxHighlighting(sourceHighlightStyle), sourceDecorations, sourceTheme(sourceClass)]
+    coloredCache.set(sourceClass, ext)
+  }
+  return ext
+}
+
+function wantedFor(sourceClass: string): Extension {
+  return settings.editor.coloredMarkdownSource ? coloredFor(sourceClass) : EMPTY
+}
+
+function tracker(sourceClass: string): Extension {
+  return ViewPlugin.define((view) => {
+    views.set(view, sourceClass)
+    // Catch up if a parked tab or externally created state mounted while the setting differed.
+    if (coloredSlot.get(view.state) !== wantedFor(sourceClass)) {
+      queueMicrotask(() => {
+        if (!views.has(view)) return
+        const effect = sourceHighlightEffect(view.state, sourceClass)
+        if (effect !== null) view.dispatch({ effects: effect })
+      })
+    }
+    return {
+      destroy() {
+        views.delete(view)
+      },
+    }
+  })
+}
+
+/** Source-only Markdown highlighting extension, gated live by `editor.coloredMarkdownSource`. */
+export function sourceHighlight(
+  sourceClass = 'cm-source-mode',
+  colored = settings.editor.coloredMarkdownSource,
+): Extension {
+  return [coloredSlot.of(colored ? coloredFor(sourceClass) : EMPTY), tracker(sourceClass)]
+}
+
+/** Effect syncing `coloredSlot` with `settings.editor.coloredMarkdownSource`, or null when in sync or absent. */
+export function sourceHighlightEffect(
+  state: EditorState,
+  sourceClass = 'cm-source-mode',
+): StateEffect<unknown> | null {
+  const current = coloredSlot.get(state)
+  if (current === undefined) return null
+  const wanted = wantedFor(sourceClass)
+  return current === wanted ? null : coloredSlot.reconfigure(wanted)
+}
+
+/** Reconfigures every mounted Source view to match `settings.editor.coloredMarkdownSource`. */
+export function refreshSourceHighlight(): void {
+  for (const [view, sourceClass] of views) {
+    const effect = sourceHighlightEffect(view.state, sourceClass)
+    if (effect !== null) view.dispatch({ effects: effect })
+  }
 }

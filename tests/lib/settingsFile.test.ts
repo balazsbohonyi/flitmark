@@ -59,6 +59,27 @@ describe('the key table', () => {
     ])
   })
 
+  it('ISC-1412: editor.coloredMarkdownSource defaults to true, validates booleans, and keeps the last good value on invalid input', () => {
+    expect(DEFAULT_SETTINGS.editor.coloredMarkdownSource).toBe(true)
+    const def = SETTING_DEFS['editor.coloredMarkdownSource']
+    expect(def.path).toEqual(['editor', 'coloredMarkdownSource'])
+    expect([true, false].map((value) => def.check(value).ok)).toEqual([true, true])
+    for (const bad of ['true', 'false', 1, 0, null, undefined, [], {}]) {
+      expect(def.check(bad).ok, JSON.stringify(bad)).toBe(false)
+    }
+
+    const previous = cloneSettings(DEFAULT_SETTINGS)
+    previous.editor.coloredMarkdownSource = false
+    const invalid = parseSettingsText('{"editor": {"coloredMarkdownSource": "yes"}}')
+    expect(invalid.ok).toBe(true)
+    if (invalid.ok) {
+      expect(invalid.problems).toEqual([
+        { key: 'editor.coloredMarkdownSource', message: 'Use true or false.' },
+      ])
+    }
+    expect(settingsAfter(previous, invalid).editor.coloredMarkdownSource).toBe(false)
+  })
+
   it('spells every path as the key spells it', () => {
     for (const key of SETTING_KEYS) expect(SETTING_DEFS[key].path.join('.')).toBe(key)
   })

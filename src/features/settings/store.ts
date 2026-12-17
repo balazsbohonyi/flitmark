@@ -8,6 +8,7 @@ import {
   saveDocument,
 } from '@/documents/store'
 import { updateContentWidth } from '@/editor/documentWidth'
+import { refreshSourceHighlight } from '@/editor/sourceHighlight'
 import { refreshSourceLanguages } from '@/editor/sourceLanguage'
 import { refreshLineNumbers } from '@/editor/lineNumbers'
 import { refreshHtml } from '@/editor/html'
@@ -175,6 +176,7 @@ export function applySettingsText(text: string | null): void {
   const diagrams = settings.editor.mermaid
   const html = settings.editor.html
   const livePreview = settings.editor.mermaidLivePreview
+  const coloredSource = settings.editor.coloredMarkdownSource
   assignSettings(settingsAfter(settings, parsed))
   if (settings.editor.math !== drawn) refreshMath()
   if (settings.editor.mermaid !== diagrams) refreshMermaid()
@@ -187,6 +189,7 @@ export function applySettingsText(text: string | null): void {
   }
   if (settings.editor.wordWrap !== wrapped) refreshWordWrap()
   if (settings.editor.lineNumbers !== numbered) refreshLineNumbers()
+  if (settings.editor.coloredMarkdownSource !== coloredSource) refreshSourceHighlight()
   applyCurrentFontPreset()
   updateContentWidth()
   updateZoom()

@@ -192,6 +192,8 @@ export interface Settings {
     contentMaxWidth: number
     /** The file extensions (no dot, lower case) of non-Markdown files shown with syntax colors. */
     highlightExtensions: readonly string[]
+    /** Whether Markdown Source view uses colored Glow-style syntax highlighting rather than minimal monochrome highlighting. */
+    coloredMarkdownSource: boolean
   }
   images: {
     /** Where a pasted or dropped picture goes: a folder name or relative path under the document's folder. */
@@ -273,6 +275,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
     limitContentWidth: true,
     contentMaxWidth: 1024,
     highlightExtensions: DEFAULT_HIGHLIGHT_EXTENSIONS,
+    coloredMarkdownSource: true,
   },
   images: { pasteFolder: 'assets' },
   links: { onRename: 'never' },

@@ -1437,6 +1437,7 @@ describe('ISC-357: the search box filters the rows of every group', () => {
       'editor.limitContentWidth',
       'editor.contentMaxWidth',
       'editor.highlightExtensions',
+      'editor.coloredMarkdownSource',
       'editor.math',
       'editor.mermaid',
       'editor.mermaidLivePreview',
@@ -2127,5 +2128,35 @@ describe('ISC-1220: searching for the theme shows the theme cards', () => {
     page().querySelector<HTMLElement>('[data-theme-item="sepia"] [data-theme-select]')?.click()
     await flush()
     expect(settings.theme).toBe('sepia')
+  })
+})
+
+describe('ISC-1412: editor.coloredMarkdownSource in Settings > Editor', () => {
+  it('renders the Colored Markdown source switch on by default, persists toggles, and keeps the last good value on invalid settings.json', async () => {
+    await mountScreen('editor')
+    const row = rowOf('editor.coloredMarkdownSource')
+    expect(row.textContent).toContain('Colored Markdown source')
+    const toggle = switchOf('editor.coloredMarkdownSource')
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(settings.editor.coloredMarkdownSource).toBe(true)
+
+    await click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+    expect(fileObject()).toEqual({ editor: { coloredMarkdownSource: false } })
+
+    // Invalid settings.json edit keeps the last good value (false) and flags the row.
+    stop = await watchSettingsFile()
+    host.files.write(MOCK_SETTINGS_FILE, '{"editor": {"coloredMarkdownSource": "nope"}}')
+    await settle()
+    await nextTick()
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+    expect(row.querySelector('[data-setting-error]')?.textContent).toContain('true or false')
+
+    // Valid edit back to true restores the default cleanly.
+    await click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(settings.editor.coloredMarkdownSource).toBe(true)
+    expect(fileObject()).toEqual({})
   })
 })

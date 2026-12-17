@@ -340,6 +340,14 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     control: { kind: 'extensions' },
   },
   {
+    key: 'editor.coloredMarkdownSource',
+    category: 'editor',
+    label: 'Colored Markdown source',
+    description:
+      'Color headings, emphasis, code, links and markers in Source view instead of using minimal monochrome highlighting.',
+    control: { kind: 'switch' },
+  },
+  {
     key: 'editor.math',
     category: 'editor',
     group: 'Math, Mermaid & HTML',

@@ -56,6 +56,7 @@ export interface SettingValueMap {
   'editor.limitContentWidth': boolean
   'editor.contentMaxWidth': number
   'editor.highlightExtensions': readonly string[]
+  'editor.coloredMarkdownSource': boolean
   'images.pasteFolder': string
   'links.onRename': LinksOnRename
   'recent.files': number
@@ -547,6 +548,13 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     check: checkHighlightExtensions,
     // The list is a set of extensions: order and repeats do not change what is colored.
     equals: (a, b) => sameList([...a].sort(), [...b].sort()),
+  },
+  'editor.coloredMarkdownSource': {
+    key: 'editor.coloredMarkdownSource',
+    path: ['editor', 'coloredMarkdownSource'],
+    default: DEFAULT_SETTINGS.editor.coloredMarkdownSource,
+    check: isBoolean,
+    equals: same,
   },
   'images.pasteFolder': {
     key: 'images.pasteFolder',
