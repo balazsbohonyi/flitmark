@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS_CATEGORY, type SettingsCategory } from '@/lib/settings
 import {
   activatePane,
   activateTab,
+  adjacentPane,
   allTabs,
   closePane,
   closeTab,
@@ -26,10 +27,12 @@ import {
   type Direction,
   type Edge,
   type Layout,
+  type MoveDirection,
   type PaneId,
   type SplitId,
   type TabId,
 } from './splitTree'
+import { focusActiveEditor } from './focus'
 import { splitFloor } from './splitMeasure'
 import {
   docIdOf,
@@ -423,6 +426,53 @@ export function moveTabTo(tabId: TabId, paneId: PaneId, index?: number): void {
 
 export function dropTabOnEdge(tabId: TabId, paneId: PaneId, edge: Edge): void {
   change((current) => moveTabToEdge(current, tabId, paneId, edge))
+}
+
+function edgeForDirection(direction: MoveDirection): Edge {
+  switch (direction) {
+    case 'left':
+      return 'left'
+    case 'right':
+      return 'right'
+    case 'up':
+      return 'top'
+    case 'down':
+      return 'bottom'
+    default: {
+      const unreachable: never = direction
+      return unreachable
+    }
+  }
+}
+
+/** True when the active tab can move in `direction`: into an adjacent pane, or into a new split. */
+export function canMoveActiveTab(direction: MoveDirection): boolean {
+  const current = layout.value
+  const pane = findPane(current, current.activePane)
+  if (pane?.activeTab === undefined || pane.activeTab === null) return false
+  return adjacentPane(current, pane.id, direction) !== null || pane.tabs.length > 1
+}
+
+/**
+ * Moves the active tab of the active pane in `direction`: into an existing adjacent pane when one
+ * exists, or into a new split on that edge when the pane has two or more tabs. A single-tab pane
+ * with no neighbor in that direction is a no-op. Keeps the moved tab active and focused.
+ */
+export function moveActiveTab(direction: MoveDirection): boolean {
+  const current = layout.value
+  const pane = findPane(current, current.activePane)
+  if (pane?.activeTab === undefined || pane.activeTab === null) return false
+  const tabId = pane.activeTab
+  const target = adjacentPane(current, pane.id, direction)
+  if (target !== null) {
+    moveTabTo(tabId, target)
+    focusActiveEditor()
+    return true
+  }
+  if (pane.tabs.length <= 1) return false
+  dropTabOnEdge(tabId, pane.id, edgeForDirection(direction))
+  focusActiveEditor()
+  return true
 }
 
 /**

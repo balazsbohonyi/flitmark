@@ -332,7 +332,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T69: Mute `--find-match` across all 7 built-in themes so the current match (`--find-match-active`) stands out clearly (owner request, after T68) — closes ISC-1424, ISC-1425
 - [x] P9.3-T70: Folder search respects the selected sidebar folder (or the selected file's workspace root) when opening Search (owner request, after T69) — closes ISC-1426 to ISC-1428; refines ISC-300
 - [x] P9.3-T71: Always-visible vertical activity strip (Folders, Search, Outline, temporary References) with delayed tooltips and single-title sidebar heading (owner request, after T70) — closes ISC-1429 to ISC-1433; refines ISC-636
-- [ ] P9.3-T72: Directional keyboard shortcuts (`Mod+Alt+Arrow*`) to move the active tab into an adjacent pane or a new split pane (owner request, after T71) — closes ISC-1434 to ISC-1437
+- [x] P9.3-T72: Directional keyboard shortcuts (`Mod+Alt+Arrow*`) to move the active tab into an adjacent pane or a new split pane (owner request, after T71) — closes ISC-1434 to ISC-1437
 - [ ] P9.3-T73: Pressing Escape in the editor closes an open Find/Replace bar (after higher-priority editor Escape states) (owner request, after T72) — closes ISC-1438, ISC-1439
 - [ ] P9.3-T74: Settings Preset Preview respects user font size, line height, heading scale and family overrides first, then Comfort/Compact density, live (owner request, after T73) — closes ISC-1440, ISC-1441; refines ISC-1211
 - [ ] P9.3-T75: Keep the Theme Editor Sheet color filter intact after picking a color and closing the color picker, plus owner review (owner request, after T74) — closes ISC-1442; ISC-1443 is the owner's

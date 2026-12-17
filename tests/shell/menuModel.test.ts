@@ -168,6 +168,7 @@ describe('ISC-1356: the eight menus', () => {
       '-',
       'Split Right',
       'Split Down',
+      'Move Tab >',
       '-',
       'Word Wrap',
       'Line Numbers',
@@ -241,6 +242,19 @@ describe('ISC-1356: the eight menus', () => {
       'Center Diagrams',
       'HTML',
     ])
+    const moveTab = menu(bar, 'View').items.find(
+      (entry) => entry.kind === 'submenu' && entry.label === 'Move Tab',
+    )
+    expect(moveTab?.kind === 'submenu' && shape(moveTab.items)).toEqual([
+      'Left',
+      'Right',
+      'Up',
+      'Down',
+    ])
+    expect(findMenuItem(bar, COMMAND_IDS.moveTabLeft)?.shortcut).toBe('Ctrl+Alt+ArrowLeft')
+    expect(findMenuItem(bar, COMMAND_IDS.moveTabRight)?.shortcut).toBe('Ctrl+Alt+ArrowRight')
+    expect(findMenuItem(bar, COMMAND_IDS.moveTabUp)?.shortcut).toBe('Ctrl+Alt+ArrowUp')
+    expect(findMenuItem(bar, COMMAND_IDS.moveTabDown)?.shortcut).toBe('Ctrl+Alt+ArrowDown')
   })
 
   it('carry the command each item stands for, and Clear Recent is a command item', async () => {

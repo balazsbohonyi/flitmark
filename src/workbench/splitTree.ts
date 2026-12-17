@@ -20,6 +20,7 @@ export type SplitId = string
 /** `row` lays children out side by side (split right), `column` stacks them (split down). */
 export type Direction = 'row' | 'column'
 export type Edge = 'left' | 'right' | 'top' | 'bottom'
+export type MoveDirection = 'left' | 'right' | 'up' | 'down'
 export type Placement = 'before' | 'after'
 
 export interface PaneNode {
@@ -107,6 +108,120 @@ export function isTabPinned(layout: Layout, tabId: TabId): boolean {
 /** How many levels the tree has: a lone pane is 1, a split of panes is 2. */
 export function depthOf(node: SplitNode): number {
   return node.kind === 'pane' ? 1 : 1 + Math.max(...node.children.map(depthOf))
+}
+
+interface PaneRect {
+  readonly id: PaneId
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+function collectPaneRects(
+  node: SplitNode,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  into: PaneRect[],
+): void {
+  if (node.kind === 'pane') {
+    into.push({ id: node.id, x, y, width, height })
+    return
+  }
+  const total = node.sizes.reduce((sum, size) => sum + size, 0)
+  const scale = total > 0 ? total : 100
+  let offset = node.direction === 'row' ? x : y
+  node.children.forEach((child, index) => {
+    const share = (node.sizes[index] ?? 0) / scale
+    if (node.direction === 'row') {
+      const childWidth = width * share
+      collectPaneRects(child, offset, y, childWidth, height, into)
+      offset += childWidth
+    } else {
+      const childHeight = height * share
+      collectPaneRects(child, x, offset, width, childHeight, into)
+      offset += childHeight
+    }
+  })
+}
+
+/**
+ * Finds the nearest neighboring pane in `direction` from `paneId` using normalized `[0, 1]`
+ * rectangles derived from the split tree. Candidates must lie strictly in that direction and
+ * overlap on the perpendicular axis (within `SIZE_TOLERANCE`). Ties break by closest gap, then
+ * largest perpendicular overlap, then topmost, then leftmost.
+ */
+export function adjacentPane(
+  layout: Layout,
+  paneId: PaneId,
+  direction: MoveDirection,
+): PaneId | null {
+  const rects: PaneRect[] = []
+  collectPaneRects(layout.root, 0, 0, 1, 1, rects)
+  const source = rects.find((rect) => rect.id === paneId)
+  if (source === undefined) return null
+
+  const srcLeft = source.x
+  const srcRight = source.x + source.width
+  const srcTop = source.y
+  const srcBottom = source.y + source.height
+
+  interface Candidate {
+    readonly rect: PaneRect
+    readonly gap: number
+    readonly overlap: number
+  }
+  const candidates: Candidate[] = []
+
+  for (const rect of rects) {
+    if (rect.id === paneId) continue
+    const left = rect.x
+    const right = rect.x + rect.width
+    const top = rect.y
+    const bottom = rect.y + rect.height
+
+    let gap: number
+    let overlap: number
+    switch (direction) {
+      case 'left':
+        if (right > srcLeft + SIZE_TOLERANCE) continue
+        gap = Math.max(0, srcLeft - right)
+        overlap = Math.min(srcBottom, bottom) - Math.max(srcTop, top)
+        break
+      case 'right':
+        if (left < srcRight - SIZE_TOLERANCE) continue
+        gap = Math.max(0, left - srcRight)
+        overlap = Math.min(srcBottom, bottom) - Math.max(srcTop, top)
+        break
+      case 'up':
+        if (bottom > srcTop + SIZE_TOLERANCE) continue
+        gap = Math.max(0, srcTop - bottom)
+        overlap = Math.min(srcRight, right) - Math.max(srcLeft, left)
+        break
+      case 'down':
+        if (top < srcBottom - SIZE_TOLERANCE) continue
+        gap = Math.max(0, top - srcBottom)
+        overlap = Math.min(srcRight, right) - Math.max(srcLeft, left)
+        break
+      default: {
+        const unreachable: never = direction
+        return unreachable
+      }
+    }
+    if (overlap <= SIZE_TOLERANCE) continue
+    candidates.push({ rect, gap, overlap })
+  }
+
+  if (candidates.length === 0) return null
+  candidates.sort((a, b) => {
+    if (Math.abs(a.gap - b.gap) > SIZE_TOLERANCE) return a.gap - b.gap
+    if (Math.abs(a.overlap - b.overlap) > SIZE_TOLERANCE) return b.overlap - a.overlap
+    if (Math.abs(a.rect.y - b.rect.y) > SIZE_TOLERANCE) return a.rect.y - b.rect.y
+    return a.rect.x - b.rect.x
+  })
+  return candidates[0]?.rect.id ?? null
 }
 
 // ---- building ----------------------------------------------------------------------------

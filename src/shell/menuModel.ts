@@ -69,6 +69,8 @@ export interface Menu {
 const RECENT = '@recent'
 /** Stands for the Rendering submenu in the layout. */
 const RENDERING = '@rendering'
+/** Stands for the Move Tab submenu in the layout. */
+const MOVE_TAB = '@moveTab'
 /** A separator in the layout. */
 const SEP = '-'
 
@@ -89,6 +91,14 @@ const RENDERING_LINES: readonly Line[] = [
   COMMAND_IDS.toggleMermaidLivePreview,
   COMMAND_IDS.toggleCenterDiagrams,
   COMMAND_IDS.toggleHtml,
+]
+
+/** The commands of the Move Tab submenu, in order. */
+const MOVE_TAB_LINES: readonly Line[] = [
+  COMMAND_IDS.moveTabLeft,
+  COMMAND_IDS.moveTabRight,
+  COMMAND_IDS.moveTabUp,
+  COMMAND_IDS.moveTabDown,
 ]
 
 /** The eight menus (D59). `-` is a separator. Open Recent holds Clear Recent, built in code. */
@@ -152,6 +162,7 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
       SEP,
       COMMAND_IDS.splitRight,
       COMMAND_IDS.splitDown,
+      MOVE_TAB,
       SEP,
       COMMAND_IDS.toggleWordWrap,
       COMMAND_IDS.toggleLineNumbers,
@@ -412,6 +423,15 @@ function renderingSubmenu(platform: Platform): SubmenuEntry {
   }
 }
 
+/** The Move Tab submenu of View. */
+function moveTabSubmenu(platform: Platform): SubmenuEntry {
+  return {
+    kind: 'submenu',
+    label: 'Move Tab',
+    items: withLetters(itemsOf(MOVE_TAB_LINES, platform)),
+  }
+}
+
 /** The entries of a layout's lines, without letters yet. */
 function itemsOf(lines: readonly Line[], platform: Platform): MenuEntry[] {
   const out: MenuEntry[] = []
@@ -419,6 +439,7 @@ function itemsOf(lines: readonly Line[], platform: Platform): MenuEntry[] {
     if (line === SEP) out.push({ kind: 'separator' })
     else if (line === RECENT) out.push(recentSubmenu(platform))
     else if (line === RENDERING) out.push(renderingSubmenu(platform))
+    else if (line === MOVE_TAB) out.push(moveTabSubmenu(platform))
     else {
       const item = commandItem(line, platform)
       if (item !== undefined) out.push(item)
@@ -487,6 +508,7 @@ export function layoutCommandIds(layout: readonly MenuLayout[] = MENU_LAYOUT): s
   for (const menu of layout) {
     for (const line of menu.lines) {
       if (line === RENDERING) ids.push(...RENDERING_LINES)
+      else if (line === MOVE_TAB) ids.push(...MOVE_TAB_LINES)
       else if (line === RECENT) ids.push(COMMAND_IDS.clearRecent)
       else if (line !== SEP) ids.push(line)
     }

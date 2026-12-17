@@ -111,6 +111,10 @@ describe('the default commands', () => {
       [COMMAND_IDS.clearRecent]: undefined,
       [COMMAND_IDS.splitRight]: 'Alt+Shift+2',
       [COMMAND_IDS.splitDown]: 'Alt+Shift+8',
+      [COMMAND_IDS.moveTabLeft]: 'Ctrl+Alt+ArrowLeft',
+      [COMMAND_IDS.moveTabRight]: 'Ctrl+Alt+ArrowRight',
+      [COMMAND_IDS.moveTabUp]: 'Ctrl+Alt+ArrowUp',
+      [COMMAND_IDS.moveTabDown]: 'Ctrl+Alt+ArrowDown',
       [COMMAND_IDS.closeTab]: 'Ctrl+W',
       [COMMAND_IDS.closeAll]: 'Ctrl+Shift+W',
       [COMMAND_IDS.cycleTabs]: 'Ctrl+Tab',
@@ -156,10 +160,10 @@ describe('the default commands', () => {
   it('can be registered a second time before the first is removed, as hot reload does', () => {
     const removeOld = removeCommands
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(69)
+    expect(listCommands()).toHaveLength(73)
     // The old shell unmounts after the new one has mounted, and removes what it registered.
     removeOld()
-    expect(listCommands()).toHaveLength(69)
+    expect(listCommands()).toHaveLength(73)
     expect(shortcutLabel(COMMAND_IDS.toggleSidebar, 'other')).toBe('Ctrl+Shift+B')
   })
 
@@ -167,7 +171,7 @@ describe('the default commands', () => {
     removeCommands()
     expect(listCommands()).toEqual([])
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(69)
+    expect(listCommands()).toHaveLength(73)
   })
 })
 
@@ -497,6 +501,10 @@ describe('ISC-412: every command is in one of the eight groups', () => {
       'Tabs & Navigation': ids(
         'splitRight',
         'splitDown',
+        'moveTabLeft',
+        'moveTabRight',
+        'moveTabUp',
+        'moveTabDown',
         'closeTab',
         'closeAll',
         'cycleTabs',
@@ -518,9 +526,9 @@ describe('ISC-412: every command is in one of the eight groups', () => {
       Help: ids('keyboardShortcuts', 'openConfigFolder', 'about'),
     })
     expect(Object.values(byGroup).map((list) => list.length)).toEqual(
-      expect.arrayContaining([10, 6, 5, 7, 21, 11, 6, 3]),
+      expect.arrayContaining([10, 6, 5, 7, 21, 15, 6, 3]),
     )
-    expect(listCommands()).toHaveLength(69)
+    expect(listCommands()).toHaveLength(73)
   })
 
   it('has a group for every id the table names, so none is left out of the page', () => {

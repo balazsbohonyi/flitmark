@@ -44,7 +44,15 @@ import { registerCommand, removeCommand } from './commands'
 import { EDIT_COMMAND_IDS, registerEditCommands } from './editCommands'
 import { canFind, openFind, stepFind } from './find'
 import { findPane } from './splitTree'
-import { openSettingsTab, splitActivePane, tabRecord, tabView, workbenchLayout } from './store'
+import {
+  canMoveActiveTab,
+  moveActiveTab,
+  openSettingsTab,
+  splitActivePane,
+  tabRecord,
+  tabView,
+  workbenchLayout,
+} from './store'
 import { switcherView, toggleRaw, toggleReading, toggleRenderedTab } from './viewMode'
 import { showSidebar, sidebarVisible, toggleSidebar } from './sidebar'
 import { canCycleTabs, cycleTabs, stepTabs } from './tabCycle'
@@ -71,6 +79,10 @@ export const COMMAND_IDS = {
   showOutline: 'view.showOutline',
   splitRight: 'workbench.splitRight',
   splitDown: 'workbench.splitDown',
+  moveTabLeft: 'workbench.moveTabLeft',
+  moveTabRight: 'workbench.moveTabRight',
+  moveTabUp: 'workbench.moveTabUp',
+  moveTabDown: 'workbench.moveTabDown',
   closeTab: 'workbench.closeTab',
   closeAll: 'workbench.closeAll',
   cycleTabs: 'workbench.cycleTabs',
@@ -604,6 +616,50 @@ export function registerDefaultCommands(): () => void {
       keybinding: 'Alt+Shift+8',
       run: () => {
         splitActivePane('column')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.moveTabLeft,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Left',
+      menuTitle: 'Left',
+      keybinding: 'Mod+Alt+ArrowLeft',
+      enabled: () => canMoveActiveTab('left'),
+      run: () => {
+        moveActiveTab('left')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.moveTabRight,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Right',
+      menuTitle: 'Right',
+      keybinding: 'Mod+Alt+ArrowRight',
+      enabled: () => canMoveActiveTab('right'),
+      run: () => {
+        moveActiveTab('right')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.moveTabUp,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Up',
+      menuTitle: 'Up',
+      keybinding: 'Mod+Alt+ArrowUp',
+      enabled: () => canMoveActiveTab('up'),
+      run: () => {
+        moveActiveTab('up')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.moveTabDown,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Down',
+      menuTitle: 'Down',
+      keybinding: 'Mod+Alt+ArrowDown',
+      enabled: () => canMoveActiveTab('down'),
+      run: () => {
+        moveActiveTab('down')
       },
     }),
     registerCommand({
