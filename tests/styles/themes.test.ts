@@ -514,3 +514,19 @@ describe('Markdown source link text and URL hues stay distinct (ISC-1422)', () =
     expect(sepia?.get('--source-link-url')).toBe('var(--syntax-link)')
   })
 })
+
+describe('in-file find matches stay muted beside the active match (ISC-1424)', () => {
+  it('gives --find-match a noticeably lower alpha than --find-match-active in every built-in theme while staying legible', () => {
+    for (const [name, theme] of parsed) {
+      const match = parseColor(resolveToken(theme, '--find-match'))
+      const active = parseColor(resolveToken(theme, '--find-match-active'))
+      const minGap = name === 'monochrome' ? 0.25 : 0.3
+      expect(match.alpha, `${name} --find-match alpha`).toBeGreaterThanOrEqual(0.2)
+      expect(match.alpha, `${name} --find-match alpha`).toBeLessThanOrEqual(0.5)
+      expect(
+        active.alpha - match.alpha,
+        `${name}: ${String(active.alpha)} - ${String(match.alpha)}`,
+      ).toBeGreaterThanOrEqual(minGap)
+    }
+  })
+})

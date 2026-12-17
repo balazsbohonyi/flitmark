@@ -70,7 +70,7 @@
   --drop-preview: oklch(0.68 0.17 255 / 22%);
 
   --selection: oklch(0.38 0.09 255);
-  --find-match: oklch(0.8 0.15 80 / 62%);
+  --find-match: oklch(0.78 0.12 80 / 28%);
   --find-match-active: oklch(0.66 0.14 65 / 85%);
   --caret: oklch(0.78 0.11 255);
   /* The strip behind the line numbers: the page's own color, so there is no box. */

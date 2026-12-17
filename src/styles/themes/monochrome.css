@@ -65,8 +65,8 @@
 
   /* Selection, a find match and the current match differ only in lightness: three plain steps up. */
   --selection: oklch(0.38 0 0);
-  --find-match: oklch(0.82 0 0 / 36%);
-  --find-match-active: oklch(0.82 0 0 / 58%);
+  --find-match: oklch(0.82 0 0 / 32%);
+  --find-match-active: oklch(0.82 0 0 / 60%);
   --caret: oklch(0.95 0 0);
   --gutter: var(--background);
   --gutter-foreground: oklch(0.64 0 0);
