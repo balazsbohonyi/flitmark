@@ -1,12 +1,19 @@
 import { markdownLanguage } from '@codemirror/lang-markdown'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import type { Extension } from '@codemirror/state'
-import { EditorView } from '@codemirror/view'
+import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import type { Extension, Range } from '@codemirror/state'
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+} from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
+import { frontmatterEnd } from './livePreview/frontmatter'
 import { sourceTags } from './sourceTags'
 
 /**
- * Glow-inspired Markdown Source view highlighting (P9.3-T63).
+ * Glow-inspired Markdown Source view highlighting (P9.3-T63, T64).
  *
  * Mounted strictly inside `previewMode.ts`'s Source (`off`) compartment and scoped to
  * `.cm-source-mode`, so Live Preview, Reading view and plain-source code tabs never receive
@@ -29,10 +36,200 @@ export const sourceHighlightStyle = HighlightStyle.define(
     { tag: t.strikethrough, class: 'cm-src-strikethrough' },
     { tag: sourceTags.linkUrl, class: 'cm-src-link-url' },
     { tag: sourceTags.inlineCode, class: 'cm-src-code' },
+    { tag: sourceTags.math, class: 'cm-src-math' },
+    { tag: t.comment, class: 'cm-src-comment' },
     { tag: [sourceTags.listMarker, sourceTags.taskMarker], class: 'cm-src-list-marker' },
-    { tag: [sourceTags.marker, sourceTags.rule, t.labelName], class: 'cm-src-marker' },
+    {
+      tag: [sourceTags.marker, sourceTags.rule, sourceTags.mathMark, t.labelName],
+      class: 'cm-src-marker',
+    },
   ],
   { scope: markdownLanguage },
+)
+
+const frontmatterLine = Decoration.line({ class: 'cm-src-frontmatter' })
+const htmlTagDeco = Decoration.mark({ class: 'cm-src-html-tag' })
+const htmlAttrNameDeco = Decoration.mark({ class: 'cm-src-html-attr-name' })
+const htmlAttrValueDeco = Decoration.mark({ class: 'cm-src-html-attr-value' })
+const htmlPunctDeco = Decoration.mark({ class: 'cm-src-html-punctuation' })
+const htmlCommentDeco = Decoration.mark({ class: 'cm-src-comment' })
+
+const CLOSE_TAG_RE = /<\/([A-Za-z][A-Za-z0-9:-]*)\s*>/y
+const OPEN_TAG_START_RE = /<([A-Za-z][A-Za-z0-9:-]*)(?=[\s/>])/y
+const ATTR_NAME_RE = /[^\s"'<>/=`]+/y
+const EQ_RE = /\s*=\s*/y
+const UNQUOTED_VAL_RE = /[^\s"'<>=`]+/y
+const WS_RE = /\s*/y
+
+/** Tokenizes inline HTML tags and HTML comments inside a Lezer `HTMLTag` or `HTMLBlock` span. */
+function scanHtmlTokens(text: string, base: number, out: Range<Decoration>[]): void {
+  let i = 0
+  while (i < text.length) {
+    const lt = text.indexOf('<', i)
+    if (lt < 0) break
+
+    if (text.startsWith('<!--', lt)) {
+      const close = text.indexOf('-->', lt + 4)
+      const end = close >= 0 ? close + 3 : text.length
+      out.push(htmlCommentDeco.range(base + lt, base + end))
+      i = end
+      continue
+    }
+
+    if (text.startsWith('</', lt)) {
+      CLOSE_TAG_RE.lastIndex = lt
+      const closeMatch = CLOSE_TAG_RE.exec(text)
+      if (closeMatch !== null) {
+        const name = closeMatch[1] ?? ''
+        const end = lt + closeMatch[0].length
+        out.push(htmlPunctDeco.range(base + lt, base + lt + 2))
+        out.push(htmlTagDeco.range(base + lt + 2, base + lt + 2 + name.length))
+        out.push(htmlPunctDeco.range(base + end - 1, base + end))
+        i = end
+        continue
+      }
+      i = lt + 1
+      continue
+    }
+
+    OPEN_TAG_START_RE.lastIndex = lt
+    const openMatch = OPEN_TAG_START_RE.exec(text)
+    if (openMatch === null) {
+      i = lt + 1
+      continue
+    }
+
+    const tagName = openMatch[1] ?? ''
+    const pending: Range<Decoration>[] = [
+      htmlPunctDeco.range(base + lt, base + lt + 1),
+      htmlTagDeco.range(base + lt + 1, base + lt + 1 + tagName.length),
+    ]
+    let pos = lt + 1 + tagName.length
+    let closedAt = -1
+
+    while (pos < text.length) {
+      WS_RE.lastIndex = pos
+      const ws = WS_RE.exec(text)
+      if (ws !== null) pos += ws[0].length
+      if (pos >= text.length) break
+
+      if (text.startsWith('/>', pos)) {
+        pending.push(htmlPunctDeco.range(base + pos, base + pos + 2))
+        closedAt = pos + 2
+        break
+      }
+      if (text[pos] === '>') {
+        pending.push(htmlPunctDeco.range(base + pos, base + pos + 1))
+        closedAt = pos + 1
+        break
+      }
+
+      ATTR_NAME_RE.lastIndex = pos
+      const attrMatch = ATTR_NAME_RE.exec(text)
+      if (attrMatch === null) break
+      const attrEnd = pos + attrMatch[0].length
+      pending.push(htmlAttrNameDeco.range(base + pos, base + attrEnd))
+      pos = attrEnd
+
+      EQ_RE.lastIndex = pos
+      const eqMatch = EQ_RE.exec(text)
+      if (eqMatch !== null) {
+        const eqPos = text.indexOf('=', pos)
+        pending.push(htmlPunctDeco.range(base + eqPos, base + eqPos + 1))
+        pos += eqMatch[0].length
+        if (pos >= text.length) break
+
+        const quote = text[pos]
+        if (quote === '"' || quote === "'") {
+          const closeQuote = text.indexOf(quote, pos + 1)
+          if (closeQuote < 0) break
+          pending.push(htmlAttrValueDeco.range(base + pos, base + closeQuote + 1))
+          pos = closeQuote + 1
+        } else {
+          UNQUOTED_VAL_RE.lastIndex = pos
+          const valMatch = UNQUOTED_VAL_RE.exec(text)
+          if (valMatch === null) break
+          pending.push(htmlAttrValueDeco.range(base + pos, base + pos + valMatch[0].length))
+          pos += valMatch[0].length
+        }
+      }
+    }
+
+    if (closedAt >= 0) {
+      out.push(...pending)
+      i = closedAt
+    } else {
+      i = lt + 1
+    }
+  }
+}
+
+function buildSourceDecorations(view: EditorView): DecorationSet {
+  const doc = view.state.doc
+  const fmEnd = frontmatterEnd(doc)
+  const ranges: Range<Decoration>[] = []
+
+  if (fmEnd !== null) {
+    let lastLineFrom = -1
+    for (const { from, to } of view.visibleRanges) {
+      if (from > fmEnd) continue
+      const limit = Math.min(to, fmEnd)
+      let pos = doc.lineAt(from).from
+      while (pos <= limit) {
+        const line = doc.lineAt(pos)
+        if (line.from > lastLineFrom) {
+          ranges.push(frontmatterLine.range(line.from))
+          lastLineFrom = line.from
+        }
+        if (line.to >= limit) break
+        pos = line.to + 1
+      }
+    }
+  }
+
+  const tree = syntaxTree(view.state)
+  const seenHtml = new Set<number>()
+  for (const { from, to } of view.visibleRanges) {
+    tree.iterate({
+      from,
+      to,
+      enter(node) {
+        if (fmEnd !== null && node.to <= fmEnd && node.name !== 'Document') return false
+        if (node.name === 'FencedCode' || node.name === 'MathBlock') return false
+        if (node.name === 'HTMLTag' || node.name === 'HTMLBlock') {
+          if ((fmEnd === null || node.from > fmEnd) && !seenHtml.has(node.from)) {
+            seenHtml.add(node.from)
+            scanHtmlTokens(doc.sliceString(node.from, node.to), node.from, ranges)
+          }
+          return false
+        }
+        return
+      },
+    })
+  }
+
+  return Decoration.set(ranges, true)
+}
+
+const sourceDecorations = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet
+
+    constructor(view: EditorView) {
+      this.decorations = buildSourceDecorations(view)
+    }
+
+    update(update: ViewUpdate): void {
+      if (
+        update.docChanged ||
+        update.viewportChanged ||
+        syntaxTree(update.startState) !== syntaxTree(update.state)
+      ) {
+        this.decorations = buildSourceDecorations(update.view)
+      }
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
 )
 
 /** CSS rules for Source view tokens, scoped to `.cm-source-mode`. */
@@ -74,6 +271,27 @@ export function sourceTheme(sourceClass = 'cm-source-mode'): Extension {
       border: 'none',
       padding: '0',
     },
+    [scope('cm-src-math')]: {
+      color: 'var(--source-code)',
+    },
+    [scope('cm-src-comment')]: {
+      color: 'var(--syntax-comment)',
+      fontStyle: 'italic',
+    },
+    [scope('cm-src-html-tag')]: {
+      color: 'var(--syntax-keyword)',
+      fontWeight: 'var(--kind-keyword-weight, inherit)',
+    },
+    [scope('cm-src-html-attr-name')]: {
+      color: 'var(--syntax-type)',
+      fontStyle: 'var(--kind-type-style, inherit)',
+    },
+    [scope('cm-src-html-attr-value')]: {
+      color: 'var(--syntax-string)',
+    },
+    [scope('cm-src-html-punctuation')]: {
+      color: 'var(--syntax-punctuation)',
+    },
     [scope('cm-src-list-marker')]: {
       color: 'var(--source-list-marker)',
     },
@@ -81,10 +299,17 @@ export function sourceTheme(sourceClass = 'cm-source-mode'): Extension {
       color: 'var(--source-marker)',
       textDecoration: 'none',
     },
+    [`${scope('cm-src-frontmatter')}, ${scope('cm-src-frontmatter')} span`]: {
+      color: 'var(--source-marker)',
+      fontWeight: 'normal',
+      fontStyle: 'normal',
+      textDecoration: 'none',
+      backgroundColor: 'transparent',
+    },
   })
 }
 
 /** Source-only Markdown highlighting extension. */
 export function sourceHighlight(sourceClass = 'cm-source-mode'): Extension {
-  return [syntaxHighlighting(sourceHighlightStyle), sourceTheme(sourceClass)]
+  return [syntaxHighlighting(sourceHighlightStyle), sourceDecorations, sourceTheme(sourceClass)]
 }

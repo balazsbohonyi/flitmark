@@ -235,6 +235,7 @@ export const CONTRAST_PAIRS: readonly (readonly [string, string, number])[] = [
   ['source-emphasis', 'background', 4.5],
   ['source-strikethrough', 'background', 3],
   ['source-code', 'source-code-background', 4.5],
+  ['source-code', 'background', 4.5],
   ['source-link-text', 'background', 4.5],
   ['source-link-url', 'background', 4.5],
   ['source-list-marker', 'background', 4.5],

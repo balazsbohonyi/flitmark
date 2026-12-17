@@ -44,8 +44,11 @@ const sourceTagging: MarkdownExtension = {
       'InlineCode/...': sourceTags.inlineCode,
       'Link/... Image/...': sourceTags.linkText,
       'URL Autolink': sourceTags.linkUrl,
-      'HeaderMark EmphasisMark StrikethroughMark LinkMark CodeMark': sourceTags.marker,
+      'HeaderMark EmphasisMark StrikethroughMark LinkMark CodeMark TableDelimiter':
+        sourceTags.marker,
       HorizontalRule: sourceTags.rule,
+      'InlineMath MathBlock': sourceTags.math,
+      'InlineMathMark MathMark MathInfo': sourceTags.mathMark,
     }),
   ],
 }

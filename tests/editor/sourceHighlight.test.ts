@@ -14,7 +14,10 @@ import { createFollowerState, createView } from '@/editor/create'
 import { tokenHighlight } from '@/editor/highlight'
 import { sourceLanguage } from '@/editor/sourceLanguage'
 import { SOURCE_MODE_CLASS } from '@/editor/previewMode'
+import { applySettingsText, resetSettingsState } from '@/features/settings/store'
 import { uniformEndings } from '@/lib/endings'
+import { resetSettings } from '@/lib/settings'
+import { CONTRAST_PAIRS } from '@/lib/themeTokens'
 import type { OpenedFile } from '@/platform'
 import { PaneEditor } from '@/workbench/paneEditor'
 import type { EditorView } from '@codemirror/view'
@@ -42,6 +45,10 @@ const TOKEN_CSS_VALUES: Readonly<Record<string, string>> = {
   '--syntax-link': 'rgb(165, 176, 187)',
   '--syntax-quote': 'rgb(176, 187, 198)',
   '--syntax-marker': 'rgb(187, 198, 209)',
+  '--syntax-type': 'rgb(190, 110, 120)',
+  '--syntax-string': 'rgb(120, 190, 130)',
+  '--syntax-punctuation': 'rgb(160, 170, 180)',
+  '--syntax-comment': 'rgb(130, 140, 150)',
   '--foreground': 'rgb(210, 215, 220)',
   '--background': 'rgb(20, 24, 30)',
 }
@@ -55,6 +62,8 @@ beforeAll(() => {
 afterEach(() => {
   for (const pane of panes.splice(0)) pane.destroy()
   for (const view of views.splice(0)) view.destroy()
+  resetSettings()
+  resetSettingsState()
   document.documentElement.removeAttribute('style')
   document.body.replaceChildren()
 })
@@ -456,5 +465,328 @@ describe('ISC-1407: Nested Markdown constructs in Source view', () => {
     expect(sub.fontWeight).toBe('650')
     expect(styleOf(view, 'sbold').color).toBe(TOKEN_CSS_VALUES['--source-strong'])
     expect(styleOf(view, 'sbold').fontWeight).toBe('700')
+  })
+})
+
+describe('ISC-1408: GFM tables in Source view', () => {
+  const TABLE_DOC = [
+    '| Name | **Bold** | `Code` | [Link](https://tbl.test) |',
+    '| :--- | :---: | ---: | --- |',
+    '| Alice | *ital* | `bcode` | [burl](https://row.test) |',
+  ].join('\n')
+
+  it('styles header cell text with --source-heading bold and keeps nested inline colors', () => {
+    const view = openPane(TABLE_DOC, 'source')
+
+    const headerText = styleOf(view, ' Name ')
+    expect(headerText.color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(headerText.fontWeight).toBe('650')
+    expect(headerText.backgroundColor).not.toBe(TOKEN_CSS_VALUES['--source-code-background'])
+
+    const hBold = styleOf(view, 'Bold')
+    expect(hBold.color).toBe(TOKEN_CSS_VALUES['--source-strong'])
+    expect(hBold.fontWeight).toBe('700')
+
+    const hCode = styleOf(view, 'Code')
+    expect(hCode.color).toBe(TOKEN_CSS_VALUES['--source-code'])
+    expect(hCode.backgroundColor).toBe(TOKEN_CSS_VALUES['--source-code-background'])
+    expect(hCode.fontWeight).toBe('650')
+
+    const hLink = styleOf(view, 'Link')
+    expect(hLink.color).toBe(TOKEN_CSS_VALUES['--source-link-text'])
+    expect(hLink.fontWeight).toBe('650')
+
+    const hUrl = styleOf(view, 'https://tbl.test')
+    expect(hUrl.color).toBe(TOKEN_CSS_VALUES['--source-link-url'])
+    expect(hUrl.textDecorationLine).toContain('underline')
+    expect(hUrl.fontWeight).toBe('650')
+  })
+
+  it('dims all pipes in header and body rows and the delimiter row with --source-marker on a flat background', () => {
+    const view = openPane(TABLE_DOC, 'source')
+
+    const pipes = spansFor(view, '|')
+    // 5 pipes on header row + 5 pipes on body row = 10 individual pipe delimiters
+    expect(pipes).toHaveLength(10)
+    for (const pipe of pipes) {
+      const s = getComputedStyle(pipe)
+      expect(s.color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+      expect(s.color).not.toBe(TOKEN_CSS_VALUES['--source-heading'])
+      expect(s.backgroundColor).not.toBe(TOKEN_CSS_VALUES['--source-code-background'])
+    }
+
+    const delimRow = styleOf(view, '| :--- | :---: | ---: | --- |')
+    expect(delimRow.color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    expect(delimRow.backgroundColor).not.toBe(TOKEN_CSS_VALUES['--source-code-background'])
+  })
+
+  it('leaves body cell text at foreground on a flat background while highlighting inline constructs', () => {
+    const view = openPane(TABLE_DOC, 'source')
+
+    const bodyCell = spanFor(view, ' Alice ')
+    expect(bodyCell.className).not.toContain('cm-src-')
+    const bodyStyle = getComputedStyle(bodyCell)
+    expect(bodyStyle.color).not.toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(bodyStyle.color).not.toBe(TOKEN_CSS_VALUES['--source-marker'])
+    expect(bodyStyle.backgroundColor).not.toBe(TOKEN_CSS_VALUES['--source-code-background'])
+
+    const bodyItalic = styleOf(view, 'ital')
+    expect(bodyItalic.color).toBe(TOKEN_CSS_VALUES['--source-emphasis'])
+    expect(bodyItalic.fontStyle).toBe('italic')
+
+    const bodyCode = styleOf(view, 'bcode')
+    expect(bodyCode.color).toBe(TOKEN_CSS_VALUES['--source-code'])
+    expect(bodyCode.backgroundColor).toBe(TOKEN_CSS_VALUES['--source-code-background'])
+
+    const bodyLink = styleOf(view, 'burl')
+    expect(bodyLink.color).toBe(TOKEN_CSS_VALUES['--source-link-text'])
+    expect(styleOf(view, 'https://row.test').color).toBe(TOKEN_CSS_VALUES['--source-link-url'])
+  })
+})
+
+describe('ISC-1409: Math in Source view', () => {
+  const MATH_DOC = [
+    'Inline $x^2 + y^2$ math.',
+    '',
+    '$$a^2 + b^2$$',
+    '',
+    '$$',
+    '\\int_0^1 x\\,dx',
+    '$$',
+    '',
+    '```math',
+    'E = mc^2',
+    '```',
+    '',
+    '~~~math',
+    'u + v',
+    '~~~',
+  ].join('\n')
+
+  it('colors inline, one-line, multi-line and fenced math bodies with --source-code on a flat background and marks/info with --source-marker', () => {
+    const view = openPane(MATH_DOC, 'source')
+
+    for (const formula of ['x^2 + y^2', 'a^2 + b^2', '\\int_0^1 x\\,dx', 'E = mc^2', 'u + v']) {
+      const s = styleOf(view, formula)
+      expect(s.color, formula).toBe(TOKEN_CSS_VALUES['--source-code'])
+      expect(s.backgroundColor, formula).not.toBe(TOKEN_CSS_VALUES['--source-code-background'])
+    }
+
+    for (const dollar of spansFor(view, '$')) {
+      expect(getComputedStyle(dollar).color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    }
+    for (const dbl of spansFor(view, '$$')) {
+      expect(getComputedStyle(dbl).color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    }
+    for (const fence of [...spansFor(view, '```'), ...spansFor(view, '~~~')]) {
+      expect(getComputedStyle(fence).color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    }
+    for (const info of spansFor(view, 'math')) {
+      expect(getComputedStyle(info).color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    }
+  })
+
+  it('checks source-code against background in CONTRAST_PAIRS', () => {
+    expect(CONTRAST_PAIRS).toContainEqual(['source-code', 'background', 4.5])
+  })
+
+  it('does not bleed into Live Preview or Reading view even when editor.math is off', () => {
+    installTokenVars()
+    applySettingsText('{"editor": {"math": false}}')
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+    editor.show(openDoc(MATH_DOC).followerFor('main'), false, false, 'live')
+    const view = editor.view
+    if (view === undefined) throw new Error('missing view')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(false)
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+
+    editor.setView('reading')
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+
+    editor.setView('source')
+    expect(styleOf(view, 'x^2 + y^2').color).toBe(TOKEN_CSS_VALUES['--source-code'])
+
+    editor.setView('live')
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+  })
+})
+
+describe('ISC-1410: Inline HTML tags, block HTML and comments in Source view', () => {
+  const HTML_DOC = [
+    'Press <kbd>Ctrl</kbd> and <mark>hi</mark> or <img src="a.png" width="120" />.',
+    '',
+    "Inline <span data-mode='raw' data-n=42>ok</span> and <!-- inline note -->.",
+    '',
+    '# Heading <kbd>Esc</kbd>',
+    '',
+    '<div align="center">',
+    '  <!-- inner comment -->',
+    '  <p>Block body</p>',
+    '</div>',
+    '',
+    '<!--',
+    'multi-line comment',
+    '-->',
+  ].join('\n')
+
+  it('highlights inline HTML tags, attributes, values, punctuation and comments with --syntax-* tokens', () => {
+    const view = openPane(HTML_DOC, 'source')
+
+    for (const tag of ['kbd', 'mark', 'img', 'span', 'div', 'p']) {
+      const hits = spansFor(view, tag)
+      expect(hits.length, tag).toBeGreaterThan(0)
+      for (const el of hits) {
+        expect(getComputedStyle(el).color, tag).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+      }
+    }
+
+    for (const attr of ['src', 'width', 'data-mode', 'data-n', 'align']) {
+      const s = styleOf(view, attr)
+      expect(s.color, attr).toBe(TOKEN_CSS_VALUES['--syntax-type'])
+    }
+
+    for (const val of ['"a.png"', '"120"', "'raw'", '42', '"center"']) {
+      const s = styleOf(view, val)
+      expect(s.color, val).toBe(TOKEN_CSS_VALUES['--syntax-string'])
+    }
+
+    for (const punct of ['<', '>', '</', '/>', '=']) {
+      const hits = spansFor(view, punct)
+      expect(hits.length, punct).toBeGreaterThan(0)
+      for (const el of hits) {
+        expect(getComputedStyle(el).color, punct).toBe(TOKEN_CSS_VALUES['--syntax-punctuation'])
+      }
+    }
+
+    for (const comment of ['<!-- inline note -->', '  <!-- inner comment -->']) {
+      const el = spansFor(view, comment.trim())[0]
+      expect(el, comment).toBeDefined()
+      const s = getComputedStyle(el!)
+      expect(s.color, comment).toBe(TOKEN_CSS_VALUES['--syntax-comment'])
+      expect(s.fontStyle, comment).toBe('italic')
+    }
+
+    const blockComment = styleOf(view, '<!--')
+    expect(blockComment.color).toBe(TOKEN_CSS_VALUES['--syntax-comment'])
+    expect(blockComment.fontStyle).toBe('italic')
+  })
+
+  it('keeps inner HTML colors inside headings and leaves plain inner text uncolored', () => {
+    const view = openPane(HTML_DOC, 'source')
+    const escHeading = spansFor(view, 'kbd').find((el) =>
+      el.closest('.cm-line')?.textContent?.includes('# Heading'),
+    )
+    expect(escHeading).toBeDefined()
+    expect(getComputedStyle(escHeading!).color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
+
+    const ctrlEl = spanFor(view, 'Ctrl')
+    expect(ctrlEl.classList.contains('cm-src-html-tag')).toBe(false)
+    expect(ctrlEl.classList.contains('cm-src-html-attr-name')).toBe(false)
+    expect(ctrlEl.classList.contains('cm-src-html-attr-value')).toBe(false)
+    expect(ctrlEl.classList.contains('cm-src-html-punctuation')).toBe(false)
+  })
+
+  it('does not bleed HTML or table cm-src-* classes into Live Preview or Reading view', () => {
+    installTokenVars()
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const editor = new PaneEditor(parent)
+    panes.push(editor)
+    editor.show(openDoc(HTML_DOC).followerFor('main'), false, false, 'live')
+    const view = editor.view
+    if (view === undefined) throw new Error('missing view')
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+    editor.setView('reading')
+    expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
+  })
+})
+
+describe('ISC-1411: YAML frontmatter in Source view', () => {
+  it('styles valid YAML frontmatter quietly in --source-marker normal weight/style and neutralizes false Setext headings', () => {
+    const doc = [
+      '---',
+      'title: My Note',
+      '---',
+      '',
+      '# Real Heading',
+      '',
+      'Later Setext',
+      '---',
+    ].join('\n')
+    const view = openPane(doc, 'source')
+
+    const titleEl = spanFor(view, 'title: My Note')
+    const titleStyle = getComputedStyle(titleEl)
+    expect(titleStyle.color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    expect(titleStyle.fontWeight).toMatch(/^(normal|400)$/)
+    expect(titleStyle.fontStyle).toBe('normal')
+    expect(titleStyle.textDecorationLine).toBe('none')
+    expect(titleStyle.backgroundColor).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/)
+
+    // Both frontmatter fences and real headings after frontmatter behave properly.
+    const realHeading = styleOf(view, ' Real Heading')
+    expect(realHeading.color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(realHeading.fontWeight).toBe('650')
+
+    // A Setext heading later in the document stays normal Markdown heading.
+    const laterSetext = styleOf(view, 'Later Setext')
+    expect(laterSetext.color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+    expect(laterSetext.fontWeight).toBe('650')
+  })
+
+  it('supports ... closing fence and neutralizes incidental Markdown inside frontmatter', () => {
+    const doc = [
+      '---',
+      'note: **bold** *em* `code` [lbl](https://fm.test)',
+      '...',
+      '',
+      'After',
+    ].join('\n')
+    const view = openPane(doc, 'source')
+
+    for (const tokenText of ['bold', 'em', 'code', 'lbl', 'https://fm.test', '...']) {
+      const s = styleOf(view, tokenText)
+      expect(s.color, tokenText).toBe(TOKEN_CSS_VALUES['--source-marker'])
+      expect(s.fontWeight, tokenText).toMatch(/^(normal|400)$/)
+      expect(s.fontStyle, tokenText).toBe('normal')
+      expect(s.textDecorationLine, tokenText).toBe('none')
+      expect(s.backgroundColor, tokenText).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/)
+    }
+  })
+
+  it('does not treat unclosed --- as frontmatter and updates live when closing --- is typed or deleted', () => {
+    const doc = '---\ntitle: Unclosed\n\n# Real\n'
+    const view = openPane(doc, 'source')
+
+    expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(0)
+    expect(styleOf(view, ' Real').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
+
+    // Insert a closing --- on line 3.
+    const insertAt = '---\ntitle: Unclosed\n'.length
+    view.dispatch({ changes: { from: insertAt, insert: '---' } })
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(3)
+    const titleDuring = styleOf(view, 'title: Unclosed')
+    expect(titleDuring.color).toBe(TOKEN_CSS_VALUES['--source-marker'])
+    expect(titleDuring.fontWeight).toMatch(/^(normal|400)$/)
+
+    // Delete the closing --- again.
+    view.dispatch({ changes: { from: insertAt, to: insertAt + 3 } })
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(0)
+  })
+
+  it('does not treat a block exceeding 200 lines as frontmatter', () => {
+    const lines = ['---', ...Array.from({ length: 199 }, (_, i) => `k${String(i)}: v`), '---']
+    const view = openPane(lines.join('\n'), 'source')
+    expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(0)
   })
 })

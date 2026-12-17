@@ -142,9 +142,21 @@ function hasClosingLine(cx: BlockContext, line: Line): boolean {
 function parseBlock(cx: BlockContext, line: Line): boolean {
   const found = start(cx, line)
   if (found === null) return false
-  const marks = [
-    cx.elt('MathMark', found.open, found.open + (found.kind === 'fence' ? found.length : 2)),
-  ]
+  const openEnd = found.open + (found.kind === 'fence' ? found.length : 2)
+  const marks = [cx.elt('MathMark', found.open, openEnd)]
+  if (found.kind === 'fence') {
+    const infoStart = line.skipSpace(line.pos + found.length)
+    let infoEnd = line.text.length
+    while (
+      infoEnd > infoStart &&
+      (line.text.charCodeAt(infoEnd - 1) === SPACE || line.text.charCodeAt(infoEnd - 1) === TAB)
+    ) {
+      infoEnd--
+    }
+    if (infoStart < infoEnd) {
+      marks.push(cx.elt('MathInfo', cx.lineStart + infoStart, cx.lineStart + infoEnd))
+    }
+  }
   if (found.kind === 'line') {
     marks.push(cx.elt('MathMark', found.close, found.end))
     cx.nextLine()
@@ -187,6 +199,7 @@ export const mathMarkdown: MarkdownConfig = {
     { name: 'InlineMathMark' },
     { name: 'MathBlock', block: true },
     { name: 'MathMark' },
+    { name: 'MathInfo' },
   ],
   parseInline: [{ name: 'InlineMath', parse: inlineMath, before: 'Emphasis' }],
   parseBlock: [

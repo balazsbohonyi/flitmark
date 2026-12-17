@@ -324,7 +324,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T61: Licenses dialog: virtualized, borderless, alphabetical table with links (owner request, after T60) — closes ISC-1389 to ISC-1392
 - [x] P9.3-T62: About: logo column, a text link, "Powered by open-source software" opening the Licenses dialog (owner request, after T61) — closes ISC-1393 to ISC-1395; ISC-1396 and ISC-1397 are the owner's
 - [x] P9.3-T63: Markdown source theme tokens (`Markdown source` group, 11 `--source-*` tokens across all 7 themes) and core Glow-style Source view highlighting (owner brainstorm, after T62) — closes ISC-1401 to ISC-1407
-- [ ] P9.3-T64: Secondary Markdown constructs in Source view: tables, math, HTML and YAML frontmatter (after T63) — closes ISC-1408 to ISC-1411
+- [x] P9.3-T64: Secondary Markdown constructs in Source view: tables, math, HTML and YAML frontmatter (after T63) — closes ISC-1408 to ISC-1411
 - [ ] P9.3-T65: `editor.coloredMarkdownSource` setting (default on) and live toggle, large-file plain-source behavior preserved (after T64) — closes ISC-1412 to ISC-1414
 - [ ] P9.3-T66: Minimap sync with Markdown Source colors when in Source view with the setting on (after T65) — closes ISC-1415, ISC-1416
 - [ ] P9.3-T67: Theme Editor Sheet check, `pnpm dev` multi-theme visual verification, architecture docs and owner review (after T66) — closes ISC-1417, ISC-1418; ISC-1419 is the owner's
