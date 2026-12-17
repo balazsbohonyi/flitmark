@@ -28,7 +28,7 @@ import { closeLicenses, focusBeforeLicenses, licensesOpen } from './state'
  * opens its software's page and a license its license page, both through the host command that
  * opens only the addresses of that file. A Filter field above the table keeps the rows whose name,
  * version or license holds the typed words (any case); the order stays alphabetical. A Close button
- * sits at the bottom right. `rows` is for tests.
+ * sits at the bottom right. Nothing in the dialog draws a focus ring (owner request). `rows` is for tests.
  */
 const { rows = LICENSES } = defineProps<{ rows?: readonly LicenseRow[] }>()
 
@@ -127,7 +127,7 @@ async function openAddress(address: string): Promise<void> {
 }
 
 const LINK =
-  'block min-w-0 cursor-default truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+  'block min-w-0 cursor-default truncate rounded-sm text-left outline-none hover:underline'
 </script>
 
 <template>
@@ -157,14 +157,14 @@ const LINK =
           type="search"
           placeholder="Filter"
           aria-label="Filter the list"
-          class="pr-7 pl-8"
+          class="pr-7 pl-8 focus-visible:border-input focus-visible:ring-0"
           data-licenses-filter
         />
         <button
           v-if="query !== ''"
           type="button"
           aria-label="Clear the filter"
-          class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground"
           data-licenses-filter-clear
           @click="query = ''"
         >
@@ -189,7 +189,7 @@ const LINK =
           ref="scroller"
           data-licenses-list
           tabindex="0"
-          class="relative h-[min(24rem,55vh)] overflow-x-hidden overflow-y-auto overscroll-none rounded-md bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="relative h-[min(24rem,55vh)] overflow-x-hidden overflow-y-auto overscroll-none rounded-md bg-background outline-none"
           @scroll.passive="onScroll"
         >
           <p
@@ -262,6 +262,7 @@ const LINK =
         <DialogClose as-child>
           <Button
             variant="outline"
+            class="focus-visible:border-border focus-visible:ring-0"
             data-licenses-close
           >
             Close

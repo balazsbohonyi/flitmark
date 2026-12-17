@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, type App } from 'vue'
+import { focusRingClasses } from '../helpers/focusRings'
 import { tooltipApp } from '../helpers/tooltips'
 import AboutDialog from '@/features/about/AboutDialog.vue'
 import { aboutOpen, aboutVersion } from '@/features/about/state'
@@ -230,14 +231,15 @@ describe('the About dialog', () => {
     expect(dialog()?.className).toContain('outline-none')
   })
 
-  it('the link shows a ring only as :focus-visible and can take focus (ISC-1400)', async () => {
+  it('draws no focus ring on any control, and the controls can still take focus (ISC-1400)', async () => {
     await runCommand(COMMAND_IDS.about)
     await flush()
-    const link = dialog()?.querySelector<HTMLElement>('[data-about-licenses]')
-    expect(link?.className).toContain('focus-visible:ring-2')
-    expect(link?.className).not.toMatch(/(^|\s)ring-/)
-    link?.focus()
-    expect(document.activeElement).toBe(link)
+    expect(focusRingClasses(dialog()!)).toEqual([])
+    for (const selector of ['[data-about-licenses]', '[data-about-link]', '[data-about-close]']) {
+      const control = dialog()?.querySelector<HTMLElement>(selector)
+      control?.focus()
+      expect(document.activeElement).toBe(control)
+    }
   })
 
   it('has one Close button at the bottom right, below the text, that closes it (ISC-1399)', async () => {

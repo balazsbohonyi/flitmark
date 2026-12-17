@@ -23,14 +23,13 @@ import { aboutOpen, aboutVersion, closeAbout, focusBeforeAbout } from './state'
  * the name, the version, the license, "Powered by open-source software" (the last words open the
  * Licenses dialog on top of this one) and one text link to the project page. The link asks the host
  * to open its own fixed address, so this page names no address to open. A Close button sits at the
- * bottom right, and no control shows a focus ring when the dialog opens: focus starts on the dialog.
+ * bottom right, and nothing in the dialog ever draws a focus ring (owner request); focus starts on the dialog.
  */
 const LICENSE = 'MIT'
 const PROJECT_LABEL = 'github.com/balazsbohonyi/mdmate'
 
 /** A word that acts like a link: the accent color, underlined on hover, no button chrome. */
-const LINK =
-  'cursor-default rounded-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
+const LINK = 'cursor-default rounded-sm text-primary outline-none hover:underline'
 
 // No shortcut acts on the app behind the dialog while it is open.
 let releaseShortcuts: (() => void) | undefined
@@ -134,6 +133,7 @@ async function openProject(): Promise<void> {
         <DialogClose as-child>
           <Button
             variant="outline"
+            class="focus-visible:border-border focus-visible:ring-0"
             data-about-close
           >
             Close

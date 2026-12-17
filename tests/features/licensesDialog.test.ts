@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick, type App } from 'vue'
+import { focusRingClasses } from '../helpers/focusRings'
 import { tooltipApp } from '../helpers/tooltips'
 import LicensesDialog from '@/features/licenses/LicensesDialog.vue'
 import { LICENSES, type LicenseRow } from '@/features/licenses/licenses'
@@ -119,6 +120,20 @@ describe('ISC-1389: the table', () => {
         part.outerHTML,
       ).toEqual([])
     }
+  })
+})
+
+describe('ISC-1400: no focus ring', () => {
+  it('no field, link, list or button in the dialog draws one, also while a filter is typed', async () => {
+    mount(many(40))
+    openLicenses()
+    await flush()
+    await typeFilter('pkg')
+    expect(focusRingClasses(dialog()!)).toEqual([])
+    // The checker sees a ring when there is one.
+    const probe = document.createElement('div')
+    probe.innerHTML = '<input class="focus-visible:ring-3 focus-visible:border-ring">'
+    expect(focusRingClasses(probe)).toEqual(['focus-visible:ring-3', 'focus-visible:border-ring'])
   })
 })
 
