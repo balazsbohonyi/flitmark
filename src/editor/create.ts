@@ -9,7 +9,7 @@ import {
   type Text,
 } from '@codemirror/state'
 import { drawSelection, EditorView, keymap } from '@codemirror/view'
-import { appKeys } from './appKeys'
+import { appKeys, paneEscape, setPaneEscapeHandler, type PaneEscapeHandler } from './appKeys'
 import { findSupport } from './find'
 import { matchTicks, placedHitsField } from './matchTicks'
 import { revealMark } from './revealMark'
@@ -185,6 +185,7 @@ const common: Extension = [
   textDrag(),
   findSupport(),
   revealMark(),
+  paneEscape,
   matchTicks(),
   stickyHeadings,
   scrollHold(),
@@ -245,6 +246,8 @@ const followerBase: Extension = [
   findSupport(),
   // The match a search result jumped to, until the caret moves.
   revealMark(),
+  // Pane-level Escape (e.g. closing the Find/Replace bar) after editor states, before search marks.
+  paneEscape,
   // Ticks along the scrollbar for the find matches and the folder search hits (P7-T6).
   matchTicks(),
   // Hints for things drawn in the editor, in the shadcn tooltip's colors (ISC-226).
@@ -309,7 +312,18 @@ export function blankState(): EditorState {
   })
 }
 
+export interface ViewOptions {
+  /** Called on Escape after higher-priority editor states and before folder-search marks. */
+  onEscape?: PaneEscapeHandler | undefined
+}
+
 /** A view that shows `state` inside `parent`. One per pane. */
-export function createView(parent: HTMLElement, state: EditorState): EditorView {
-  return new EditorView({ state, parent })
+export function createView(
+  parent: HTMLElement,
+  state: EditorState,
+  options?: ViewOptions,
+): EditorView {
+  const view = new EditorView({ state, parent })
+  if (options?.onEscape !== undefined) setPaneEscapeHandler(view, options.onEscape)
+  return view
 }

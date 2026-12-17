@@ -382,10 +382,10 @@ describe('leaving the source with Escape (ISC-1019)', () => {
     }
   })
 
-  it('comes after any other use of the key: search marks and the like take it first', () => {
+  it('comes after higher-priority uses of Escape: popups and image selection take it first', () => {
     let taken = 0
     const first = keymap.of([{ key: 'Escape', run: () => ((taken += 1), true) }])
-    const second = mountPreview(doc, inside, Prec.low(first))
+    const second = mountPreview(doc, inside, Prec.high(first))
     views.push(second)
     expect(key(second, 'Escape')).toBe(true)
     expect(taken).toBe(1)

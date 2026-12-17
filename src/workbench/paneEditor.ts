@@ -130,14 +130,22 @@ export class PaneEditor {
   /** Takes the percentage the progress bar is to show, or null to take the bar away. */
   readonly #report: (percent: number | null) => void
 
+  /** Called on Escape after higher-priority editor states and before folder-search marks. */
+  readonly #onEscape: (() => boolean) | undefined
+
   /** The line on top and the size of the view, as `holdPlace` found them. */
   #place: { top: TopLine; width: number; height: number } | undefined
   /** Which settling is the current one; an older one stops when a newer one starts. */
   #placing = 0
 
-  constructor(parent: HTMLElement, report: (percent: number | null) => void = () => undefined) {
+  constructor(
+    parent: HTMLElement,
+    report: (percent: number | null) => void = () => undefined,
+    onEscape?: () => boolean,
+  ) {
     this.#parent = parent
     this.#report = report
+    this.#onEscape = onEscape
     editors.add(this)
   }
 
@@ -384,7 +392,11 @@ export class PaneEditor {
     // Re-apply mode in case async parsing installed `previewSlot` while this tab is in `source`.
     this.#applyMode()
     if (this.#view === undefined) {
-      this.#view = createView(this.#parent, follower.state)
+      this.#view = createView(
+        this.#parent,
+        follower.state,
+        this.#onEscape === undefined ? undefined : { onEscape: this.#onEscape },
+      )
       this.#view.scrollDOM.addEventListener('scroll', () => this.#onScroll?.(), { passive: true })
       // A reader who takes over the page ends the settling of a move made for a link.
       for (const type of ['wheel', 'pointerdown', 'touchstart', 'keydown']) {

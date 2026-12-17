@@ -18,6 +18,7 @@ const {
   view,
   rendered,
   switcherHidden = false,
+  onEscape = undefined,
 } = defineProps<{
   tabId: string
   active: boolean
@@ -27,6 +28,8 @@ const {
   rendered: boolean
   /** Another pane is maximized, so this one is kept small: no floating view switcher. */
   switcherHidden?: boolean
+  /** Called on Escape after higher-priority editor states and before folder-search marks. */
+  onEscape?: () => boolean
 }>()
 const host = useTemplateRef<HTMLElement>('host')
 
@@ -48,9 +51,13 @@ let leaveScroll: (() => void) | undefined
 function show(id: string): void {
   const follower = followerOfTab(id)
   if (follower === undefined || host.value === null) return
-  editor ??= new PaneEditor(host.value, (percent) => {
-    progress.value = percent
-  })
+  editor ??= new PaneEditor(
+    host.value,
+    (percent) => {
+      progress.value = percent
+    },
+    () => onEscape?.() ?? false,
+  )
   editor.watchRoom((right, drawn) => {
     room.value = right
     minimap.value = drawn
@@ -93,6 +100,19 @@ watch(
     editor?.setView(next)
   },
 )
+/**
+ * Fallback for Escape when focus is inside the editor host (for example, on the scroller or a
+ * rendered control in Reading view) where CodeMirror's `contentDOM` keymap did not receive the
+ * key. Leaves events already handled by the editor alone.
+ */
+function onHostEscape(event: KeyboardEvent): void {
+  if (event.defaultPrevented || onEscape === undefined) return
+  if (!onEscape()) return
+  event.preventDefault()
+  event.stopPropagation()
+  editor?.focus()
+}
+
 onBeforeUnmount(() => {
   leaveScroll?.()
   leaveScroll = undefined
@@ -106,6 +126,7 @@ onBeforeUnmount(() => {
     <div
       ref="host"
       class="h-full min-h-0 w-full min-w-0"
+      @keydown.esc="onHostEscape"
     />
     <ViewSwitcher
       v-if="switchable && !switcherHidden && settings.ui.markdownViewSwitcher === 'floating'"
