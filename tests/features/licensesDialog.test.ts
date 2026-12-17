@@ -66,7 +66,7 @@ function many(count: number): LicenseRow[] {
 
 /** jsdom has no layout; this gives the list element a scroll position the test controls. */
 function scrollTo(element: HTMLElement, top: number): void {
-  Object.defineProperty(element, 'scrollTop', { value: top, configurable: true })
+  Object.defineProperty(element, 'scrollTop', { value: top, configurable: true, writable: true })
   element.dispatchEvent(new Event('scroll'))
 }
 
@@ -158,6 +158,129 @@ describe('ISC-1390: only the rows in view exist', () => {
     openLicenses()
     await flush()
     expect(rowEls().map(softwareOf)).toContain('pkg-0000')
+  })
+})
+
+const filterEl = (): HTMLInputElement | null =>
+  document.body.querySelector<HTMLInputElement>('[data-licenses-filter]')
+
+async function typeFilter(value: string): Promise<void> {
+  const field = filterEl()!
+  field.value = value
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await flush()
+}
+
+describe('ISC-1398: the Filter field', () => {
+  it('sits above the table, has the focus when the dialog opens, and the list is complete while empty', async () => {
+    mount(many(40))
+    openLicenses()
+    await flush()
+    const field = filterEl()
+    expect(field).not.toBeNull()
+    expect(field?.getAttribute('placeholder')).toBe('Filter')
+    const table = dialog()?.querySelector('[role="table"]')
+    expect(field!.compareDocumentPosition(table!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.activeElement).toBe(field)
+    expect(table?.getAttribute('aria-rowcount')).toBe('41')
+  })
+
+  it('keeps rows whose name, version or license has every typed word, in any case, in order', async () => {
+    mount(many(40))
+    openLicenses()
+    await flush()
+    await typeFilter('PKG-001')
+    expect(rowEls().map(softwareOf)).toEqual(
+      Array.from({ length: 10 }, (_, at) => `pkg-001${String(at)}`),
+    )
+    await typeFilter('apache 1.3')
+    // Every word must be somewhere in the row: "1.3" is in 1.3.0 and in 1.31.0, not in 1.13.0.
+    expect(rowEls().map(softwareOf)).toEqual([
+      'pkg-0003',
+      'pkg-0031',
+      'pkg-0033',
+      'pkg-0035',
+      'pkg-0037',
+      'pkg-0039',
+    ])
+    expect(dialog()?.querySelector('[role="table"]')?.getAttribute('aria-rowcount')).toBe('7')
+  })
+
+  it('says so when nothing matches, and the clear button brings every row back', async () => {
+    mount(many(40))
+    openLicenses()
+    await flush()
+    await typeFilter('zzz')
+    expect(rowEls()).toHaveLength(0)
+    expect(dialog()?.querySelector('[data-licenses-empty]')?.textContent).toContain('zzz')
+    document.body.querySelector<HTMLElement>('[data-licenses-filter-clear]')?.click()
+    await flush()
+    expect(filterEl()?.value).toBe('')
+    expect(rowEls().length).toBeGreaterThan(5)
+    expect(dialog()?.querySelector('[data-licenses-empty]')).toBeNull()
+  })
+
+  it('a name found by the filter opens its own address', async () => {
+    mount(many(40))
+    openLicenses()
+    await flush()
+    await typeFilter('pkg-0025')
+    rowEls()[0]!.querySelector<HTMLElement>('[data-licenses-software]')?.click()
+    await flush()
+    expect(host.licenseLinksOpened).toEqual(['https://example.test/25'])
+  })
+
+  it('a filtered list starts at the top, and the dialog opens unfiltered the next time', async () => {
+    mount(many(700))
+    openLicenses()
+    await flush()
+    scrollTo(list()!, 500 * 28)
+    await flush()
+    await typeFilter('pkg-06')
+    expect(rowEls().map(softwareOf)[0]).toBe('pkg-0600')
+    await closeAndReopen()
+    expect(filterEl()?.value).toBe('')
+    expect(rowEls().map(softwareOf)[0]).toBe('pkg-0000')
+  })
+
+  it('the filter finds a real entry of the real list', async () => {
+    mount()
+    openLicenses()
+    await flush()
+    await typeFilter('zmij')
+    expect(rowEls().map(softwareOf)).toContain('zmij')
+    expect(rowEls().length).toBeLessThan(5)
+  })
+})
+
+async function closeAndReopen(): Promise<void> {
+  closeLicenses()
+  await flush()
+  openLicenses()
+  await flush()
+}
+
+describe('ISC-1399: the Close button', () => {
+  it('is at the bottom right, below the table, and closes the dialog', async () => {
+    mount(many(10))
+    openLicenses()
+    await flush()
+    const button = dialog()?.querySelector<HTMLElement>('[data-licenses-close]')
+    expect(button?.textContent.trim()).toBe('Close')
+    const footer = button?.closest('[data-slot="dialog-footer"]')
+    expect(footer?.className).toMatch(/sm:justify-end/)
+    expect(
+      dialog()!.querySelector('[role="table"]')!.compareDocumentPosition(button!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    // One Close: the corner X is gone, so a screen reader finds a single button of that name.
+    expect(
+      dialog()?.querySelector('[data-slot="dialog-close"]:not([data-licenses-close])'),
+    ).toBeNull()
+    button?.click()
+    await flush()
+    expect(licensesOpen.value).toBe(false)
+    expect(dialog()).toBeNull()
   })
 })
 

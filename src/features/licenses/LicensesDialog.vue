@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { Search, X } from '@lucide/vue'
+import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { describe } from '@/documents/store'
 import { FALLBACK_VIEWPORT_HEIGHT, visibleWindow } from '@/features/tree/model'
 import { getHost } from '@/platform'
@@ -21,7 +26,9 @@ import { closeLicenses, focusBeforeLicenses, licensesOpen } from './state'
  * table of two columns, Software (name and version) and License. Only the rows in view exist
  * (about thirty of the several hundred), each one line high, with no borders between cells. A name
  * opens its software's page and a license its license page, both through the host command that
- * opens only the addresses of that file. `rows` is for tests.
+ * opens only the addresses of that file. A Filter field above the table keeps the rows whose name,
+ * version or license holds the typed words (any case); the order stays alphabetical. A Close button
+ * sits at the bottom right. `rows` is for tests.
  */
 const { rows = LICENSES } = defineProps<{ rows?: readonly LicenseRow[] }>()
 
@@ -47,12 +54,32 @@ watch(scroller, (element) => {
 })
 onScopeDispose(() => observer?.disconnect())
 
-const total = computed(() => rows.length)
+const query = ref('')
+const filtered = computed(() => {
+  const words = query.value
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== '')
+  if (words.length === 0) return rows
+  return rows.filter((row) => {
+    const text = `${row.software} ${row.version} ${row.license}`.toLowerCase()
+    return words.every((word) => text.includes(word))
+  })
+})
+
+/** A new filter shows its rows from the top. */
+watch(query, async () => {
+  scrollTop.value = 0
+  await nextTick()
+  if (scroller.value !== null) scroller.value.scrollTop = 0
+})
+
+const total = computed(() => filtered.value.length)
 const range = computed(() =>
   visibleWindow(scrollTop.value, viewportHeight.value, total.value, ROW_HEIGHT),
 )
 const shown = computed(() =>
-  rows.slice(range.value.start, range.value.end).map((row, offset) => ({
+  filtered.value.slice(range.value.start, range.value.end).map((row, offset) => ({
     row,
     index: range.value.start + offset,
     top: (range.value.start + offset) * ROW_HEIGHT,
@@ -70,7 +97,10 @@ watch(
   (open) => {
     releaseShortcuts?.()
     releaseShortcuts = open ? holdShortcuts() : undefined
-    if (!open) scrollTop.value = 0
+    if (!open) {
+      scrollTop.value = 0
+      query.value = ''
+    }
   },
   { immediate: true },
 )
@@ -108,6 +138,7 @@ const LINK =
     <DialogContent
       data-licenses-dialog
       class="sm:max-w-2xl"
+      :show-close-button="false"
       @close-auto-focus="giveFocusBack"
     >
       <DialogHeader>
@@ -116,6 +147,30 @@ const LINK =
           mdmate is built with these packages, crates, fonts and icons.
         </DialogDescription>
       </DialogHeader>
+      <div class="relative">
+        <Search
+          class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          v-model="query"
+          type="search"
+          placeholder="Filter"
+          aria-label="Filter the list"
+          class="pr-7 pl-8"
+          data-licenses-filter
+        />
+        <button
+          v-if="query !== ''"
+          type="button"
+          aria-label="Clear the filter"
+          class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          data-licenses-filter-clear
+          @click="query = ''"
+        >
+          <X class="size-3.5" />
+        </button>
+      </div>
       <div
         role="table"
         aria-label="Open-source software and its licenses"
@@ -137,6 +192,13 @@ const LINK =
           class="relative h-[min(24rem,55vh)] overflow-x-hidden overflow-y-auto overscroll-none rounded-md bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
           @scroll.passive="onScroll"
         >
+          <p
+            v-if="total === 0"
+            data-licenses-empty
+            class="px-2 py-1.5 text-muted-foreground"
+          >
+            Nothing matches "{{ query }}".
+          </p>
           <div
             role="rowgroup"
             class="relative w-full"
@@ -196,6 +258,16 @@ const LINK =
           </div>
         </div>
       </div>
+      <DialogFooter>
+        <DialogClose as-child>
+          <Button
+            variant="outline"
+            data-licenses-close
+          >
+            Close
+          </Button>
+        </DialogClose>
+      </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>
