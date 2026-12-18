@@ -1,0 +1,23 @@
+/*
+ * An unfocused pane, with its active tab and its text surfaces, fades a quarter of the way toward the
+ * tab strip color, so the focused pane stands out as it does in Sublime Text: slightly lighter on a
+ * dark theme, slightly shaded on a light one, in each theme's own hue (P9.3-T77). Each surface blends
+ * its own token (`--background`, `--tab-active`, `--gutter`), so a theme that sets them apart keeps
+ * the difference. Written out per surface, not as a redefined `--background` on the pane, which
+ * would be cyclic and would not reach `--gutter` or `--tab-active`, resolved at the root. The
+ * focused pane, every text color, popovers, the Find bar and the Theme preview are left alone. Not in
+ * tokens.css, which keeps every color out (a theme file is the only place a color changes); these are
+ * derived from theme colors, never chosen.
+ */
+[data-pane-id][data-active='false'],
+[data-pane-id][data-active='false'] .cm-editor,
+[data-pane-id][data-active='false'] .cm-md-minimap,
+[data-pane-id][data-active='false'] [data-image-info] {
+  background-color: color-mix(in srgb, var(--background) 75%, var(--tabstrip));
+}
+[data-pane-id][data-active='false'] .cm-editor .cm-gutters {
+  background-color: color-mix(in srgb, var(--gutter) 75%, var(--tabstrip));
+}
+[data-pane-id][data-active='false'] [role='tab'][aria-selected='true'] {
+  background-color: color-mix(in srgb, var(--tab-active) 75%, var(--tabstrip));
+}

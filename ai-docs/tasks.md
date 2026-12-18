@@ -337,7 +337,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T74: Settings Preset Preview respects user font size, line height, heading scale and family overrides first, then Comfort/Compact density, live (owner request, after T73) — closes ISC-1440, ISC-1441; refines ISC-1211
 - [x] P9.3-T75: Keep the Theme Editor Sheet color filter intact after picking a color and closing the color picker, plus owner review (owner request, after T74) — closes ISC-1442; ISC-1443 closed on owner review 2026-12-18
 - [x] P9.3-T76: ActivityBar polish: remove left primary bar, mute inactive icons (`text-muted-foreground/60`, stroke `1.75`), make active icon bolder (`text-sidebar-accent-foreground` on `bg-sidebar-accent`, stroke `2`), no new tokens (owner request, after T75) — closes ISC-1444 to ISC-1446; refines ISC-1433
-- [ ] P9.3-T77: Sublime-style inactive pane background: blend `--background` 25% toward `--tabstrip` on inactive panes' active tab and content/editor/gutter surfaces, keeping active pane and all text unchanged, no new tokens (owner request, after T76) — closes ISC-1447 to ISC-1449; ISC-1450 is the owner's
+- [x] P9.3-T77: Sublime-style inactive pane background: blend each surface's own token (`--background`, `--gutter`, `--tab-active`) 25% toward `--tabstrip` on inactive panes' selected tab and content/editor/gutter/minimap surfaces (`src/styles/panes.css`), keeping active pane and all text unchanged, no new tokens (owner request, after T76) — closes ISC-1447 to ISC-1449; ISC-1450 is the owner's
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 
