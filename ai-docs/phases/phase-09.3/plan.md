@@ -469,6 +469,40 @@ Settled with the owner in a brainstorm (2026-12-18, D77), after they used T77. C
 - **Lit tab (removed, 2026-12-19).** The owner did not like the ring or a glow in its place; ISC-1452 is dropped.
 - **Tests.** `tests/workbench/inactivePane.test.ts`; `pnpm dev` screenshots in Dark, Light and Onyx (ISC-1453); owner real-window review (ISC-1454).
 
+## P9.3-T79 to T82: Keyboard polish, shared Find bar, Full Screen / Zen modes, and minimap stroke consistency
+
+Settled with the owner in a grill (2026-12-19, D78). Claims are F26 in the ISA (ISC-1455 to ISC-1467).
+
+**T79, Keyboard settings polish.** Closes ISC-1455 to ISC-1457, ISC-1465 (after T78).
+
+- **Restore short description.** In `src/features/settings/KeyboardPanel.vue`, restore `'Fixed: the editor handles this key itself.'` (reversing commit `2f51eae` / T54's inline `nativeKeyNote` wording).
+- **Label tooltip & cursor.** Keep `nativeKeyNote` in `src/workbench/editCommands.ts` and render it in a delayed `HoverHint` tooltip on hovering the fixed Edit command label (matching `ThemeColors.vue`, wide enough for ~2–3 lines), with `cursor-default` on setting labels.
+- **Steady recording hint.** Render `Esc cancels. Backspace removes the shortcut.` on a single line aligned to the right end below the shortcut button without changing row or section height.
+- **Tests.** Update `tests/features/keyboardGroups.test.ts` and `tests/workbench/editCommands.test.ts`; `pnpm dev` screenshot (ISC-1465).
+
+**T80, single shared Find/Replace bar below all panes.** Closes ISC-1458 to ISC-1460 (after T79).
+
+- **Move `FindBar` to workbench level.** Render one `FindBar` below all split panes (Sublime Text style) targeting the active pane's tab instead of mounting one `FindBar` per pane.
+- **Active pane only.** Apply `findEffect` highlights and status bar match count to the active pane's tab only; switching panes clears highlights from the previous tab and applies them to the newly active tab.
+- **Reading view.** Hide or disable the Replace row when the active tab is in reading view.
+- **Tests.** `tests/workbench/findBar.test.ts`.
+
+**T81, Full Screen (`F11`) and Distraction Free / Zen mode (`Shift+F11`).** Closes ISC-1461 to ISC-1463 (after T80).
+
+- **Platform fullscreen.** Add `setFullscreen` behind `src/platform/` (Tauri window API + browser mock).
+- **Modes.**
+  - `F11` (Full Screen): hides title bar; keeps menu bar if `ui.menuBar === 'visible'`; in Compact mode, `Alt+letter` menu shortcuts (`src/shell/menuState.ts`) still work and temporarily show the menu bar with the submenu open; keeps sidebar, activity bar, and status bar as-is.
+  - `Shift+F11` (Zen / Distraction Free): hides title bar, menu bar, sidebar, activity bar, status bar, and all pane tab strips, leaving only active tab content areas and pane separators. Tab cycling and `Mod+Alt+Arrow` move-tab shortcuts keep working; Find bar stays manually toggled.
+  - Direct switching between normal / Full Screen / Zen; `Escape` does not exit either mode.
+- **Commands & menu.** Register both commands in the command registry/palette and View menu.
+- **Tests.** `tests/workbench/windowModes.test.ts`, `tests/shell/menuState.test.ts`.
+
+**T82, consistent minimap line thickness.** Closes ISC-1464, ISC-1466; ISC-1467 is the owner's (after T81).
+
+- **Root cause.** `src/editor/minimap.ts` draws `block = Math.max(1, rowHeight - Math.max(1, Math.round(size.unit / 2)))` (`1px` at 1× DPI), while `src/editor/minimapPreview.ts` draws `glyph = Math.max(1, Math.round(read.lineHeight * GLYPH_SCALE * unit * GLYPH))` (`2px` at 1× DPI).
+- **Fix.** Share one stroke-height helper using Source view's formula so Source, Edit, and Reading views all render matching `1px` lines at 1× DPI.
+- **Tests.** `tests/editor/minimap.test.ts`, `tests/editor/minimapPreview.test.ts`; `pnpm dev` screenshot (ISC-1466); owner real-window review (ISC-1467).
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

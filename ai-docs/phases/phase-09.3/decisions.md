@@ -159,6 +159,15 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D78: Keyboard polish, shared Find bar, Full Screen / Zen, minimap stroke (grill, 2026-12-19)
+
+Settled with the owner in a grill before code, after T78 closed ISC-1454. Planned as P9.3-T79 to P9.3-T82, claims F26 (ISC-1455 to ISC-1467).
+
+- **Keyboard fixed Edit keys (T79).** Reverses T54's inline `nativeKeyNote` description in `KeyboardPanel.vue` back to `'Fixed: the editor handles this key itself.'`. Keeps `nativeKeyNote` on each Edit command and shows it in a delayed `HoverHint` tooltip on the command label (matching `ThemeColors.vue`, wide enough for 2–3 lines) with `cursor-default` on labels. The recording hint stays on one right-aligned line below the shortcut field without changing row or section height.
+- **Shared Find bar (T80).** Chose one workbench-level `FindBar` below all split panes (Sublime Text style) over per-pane independent bars or a teleporting bar. Highlights and status bar match count apply to the active pane only; switching panes moves highlights and updates the count. Eliminates cross-pane shared `findSpec` surprises and competing `FIND_COUNT_EVENT` handlers.
+- **Full Screen and Zen modes (T81).** `F11` hides only the title bar (keeping sidebar, activity bar, status bar, and `ui.menuBar: visible` menu bar; Compact mode still reveals the menu bar on `Alt+letter`). `Shift+F11` hides title bar, menu bar, sidebar, activity bar, status bar, and all pane tab strips (leaving content areas and pane separators; Find bar stays manually toggled). Direct switching between normal / Full Screen / Zen; `Escape` does not exit either mode.
+- **Minimap stroke (T82).** Standardized both `minimap.ts` and `minimapPreview.ts` on Source view's stroke formula (`1px` at 1× DPI) instead of Live Preview/Reading's thicker `glyph` formula (`2px` at 1× DPI).
+
 ### D77: Which pane has the focus (brainstorm, 2026-12-18)
 
 The owner used T77 and found the fade right in Dark but too faint in Light and Onyx. Planned as P9.3-T78, claims F25 (ISC-1451 to ISC-1454). No new theme tokens.
