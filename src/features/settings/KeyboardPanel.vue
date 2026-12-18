@@ -140,7 +140,7 @@ function openFile(): void {
 }
 
 function describeDefault(command: Command): string {
-  if (hasNativeKey(command.id)) return `${command.nativeKeyNote ?? ''} The key is fixed.`.trim()
+  if (hasNativeKey(command.id)) return 'Fixed: the editor handles this key itself.'
   const first = defaultShortcutLabel(command.id, platform)
   return first === undefined ? 'No default shortcut.' : `Default: ${first}.`
 }
@@ -199,6 +199,7 @@ function buttonText(command: Command): string {
           :key="command.id"
           :setting-key="command.id"
           :label="command.title"
+          :label-hint="hasNativeKey(command.id) ? command.nativeKeyNote : undefined"
           :description="describeDefault(command)"
           :modified="isRebound(command.id)"
           :error="refusal?.id === command.id ? refusal.message : null"
@@ -212,25 +213,30 @@ function buttonText(command: Command): string {
           >
             {{ buttonText(command) }}
           </span>
-          <Button
+          <div
             v-else
-            type="button"
-            variant="outline"
-            size="sm"
-            class="justify-between font-normal"
-            :aria-label="`Shortcut for ${command.title}`"
-            data-shortcut-button
-            @click="startRecording(command.id)"
-            @blur="recordingId === command.id && stopRecording()"
+            class="relative flex flex-col items-stretch"
           >
-            {{ buttonText(command) }}
-          </Button>
-          <p
-            v-if="recordingId === command.id"
-            class="text-xs text-muted-foreground"
-          >
-            Esc cancels. Backspace removes the shortcut.
-          </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="justify-between font-normal"
+              :aria-label="`Shortcut for ${command.title}`"
+              data-shortcut-button
+              @click="startRecording(command.id)"
+              @blur="recordingId === command.id && stopRecording()"
+            >
+              {{ buttonText(command) }}
+            </Button>
+            <p
+              v-if="recordingId === command.id && refusal?.id !== command.id"
+              class="pointer-events-none absolute top-full right-0 z-10 mt-0.5 whitespace-nowrap text-right text-xs leading-tight text-muted-foreground"
+              data-shortcut-recording-hint
+            >
+              Esc cancels. Backspace removes the shortcut.
+            </p>
+          </div>
           <div
             v-if="conflict?.id === command.id"
             role="alert"

@@ -23,6 +23,7 @@ const {
   alsoKey = undefined,
   stacked = false,
   inline = false,
+  labelHint = undefined,
 } = defineProps<{
   /** The key in the file, or null for a row that is an action and not a setting. */
   settingKey: string | null
@@ -46,6 +47,8 @@ const {
    * toggle group in a narrow place, such as the theme Sheet).
    */
   inline?: boolean
+  /** Optional delayed tooltip text shown when hovering the setting label. */
+  labelHint?: string | undefined
 }>()
 
 const emit = defineEmits<{ reset: [] }>()
@@ -66,7 +69,26 @@ const emit = defineEmits<{ reset: [] }>()
   >
     <div class="min-w-0">
       <div class="flex items-center gap-2">
-        <span class="text-sm font-medium text-foreground">{{ label }}</span>
+        <HoverHint
+          v-if="labelHint !== undefined"
+          :text="labelHint"
+          side="top"
+          content-class="max-w-sm"
+        >
+          <span
+            class="cursor-default text-sm font-medium text-foreground"
+            data-setting-label
+          >
+            {{ label }}
+          </span>
+        </HoverHint>
+        <span
+          v-else
+          class="cursor-default text-sm font-medium text-foreground"
+          data-setting-label
+        >
+          {{ label }}
+        </span>
         <HoverHint
           v-if="modified"
           text="Changed from the default"

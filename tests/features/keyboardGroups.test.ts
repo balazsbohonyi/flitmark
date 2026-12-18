@@ -329,19 +329,19 @@ describe('ISC-550: the content width toggle is in the Keyboard category', () => 
   })
 })
 
-describe('ISC-1347: the Edit commands on the Keyboard page', () => {
+describe('ISC-1347 & F26 (ISC-1455..1457): the Edit commands on the Keyboard page', () => {
   it('lists the six under Edit with their keys as fixed text, and finds them by key', async () => {
     await mount()
     expect(headings()[1]).toBe('Edit')
     const row = document.querySelector(`[data-setting-row="${COMMAND_IDS.copy}"]`)
     expect(row?.querySelector('[data-shortcut-fixed]')?.textContent.trim()).toBe('Ctrl+C')
     expect(row?.querySelector('[data-shortcut-button]')).toBeNull()
-    expect(row?.textContent).toContain('The key is fixed.')
+    expect(row?.textContent).toContain('Fixed: the editor handles this key itself.')
     await type('ctrl+v')
     expect(rowIds()).toEqual([COMMAND_IDS.paste])
   })
 
-  it('ISC-1377: explains each of the six fixed keys in its own words', async () => {
+  it('ISC-1455 & ISC-1456: shows the short fixed description inline and explains each key via a label tooltip with cursor-default', async () => {
     await mount()
     const ids = [
       COMMAND_IDS.undo,
@@ -351,23 +351,73 @@ describe('ISC-1347: the Edit commands on the Keyboard page', () => {
       COMMAND_IDS.paste,
       COMMAND_IDS.selectAll,
     ]
-    const texts = ids.map((id) => {
+    const tooltipTexts: string[] = []
+    for (const id of ids) {
       const row = document.querySelector(`[data-setting-row="${id}"]`)
       expect(row?.querySelector('[data-shortcut-fixed]')).not.toBeNull()
-      return row?.textContent ?? ''
-    })
-    for (const text of texts) {
-      expect(text).not.toContain('handles this key itself')
-      expect(text).toContain('The key is fixed.')
+      expect(row?.textContent).toContain('Fixed: the editor handles this key itself.')
+      expect(row?.textContent).not.toContain('The key is fixed.')
+      const label = row?.querySelector<HTMLElement>('[data-setting-label]')
+      expect(label).not.toBeNull()
+      expect(label?.classList.contains('cursor-default')).toBe(true)
+      const note = listCommands().find((c) => c.id === id)?.nativeKeyNote ?? ''
+      expect(note.length).toBeGreaterThan(0)
+      expect(row?.textContent).not.toContain(note)
+
+      label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+      label?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+      await flush()
+      const hints = [...document.body.querySelectorAll<HTMLElement>('[data-hover-hint]')]
+      const match = hints.find((el) => el.textContent.includes(note))
+      expect(match, id).toBeDefined()
+      expect(match?.classList.contains('max-w-sm')).toBe(true)
+      tooltipTexts.push(note)
     }
-    // Each explains its own action: no two rows share a sentence.
-    const sentences = texts.map((text) => text.replace(/\s+/g, ' '))
-    expect(new Set(sentences).size).toBe(ids.length)
-    expect(texts[0]).toContain('history')
-    expect(texts[2]).toContain('removes it from the file')
-    expect(texts[3]).toContain('reading view')
-    expect(texts[4]).toContain('line endings')
-    expect(texts[5]).toContain('all the text')
+    expect(new Set(tooltipTexts).size).toBe(ids.length)
+    expect(tooltipTexts[0]).toContain('history')
+    expect(tooltipTexts[2]).toContain('removes it from the file')
+    expect(tooltipTexts[3]).toContain('reading view')
+    expect(tooltipTexts[4]).toContain('line endings')
+    expect(tooltipTexts[5]).toContain('all the text')
+
+    // A non-fixed command label shows no tooltip on hover.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flush()
+    const newFileLabel = document.querySelector<HTMLElement>(
+      `[data-setting-row="${COMMAND_IDS.newFile}"] [data-setting-label]`,
+    )
+    expect(newFileLabel?.classList.contains('cursor-default')).toBe(true)
+    newFileLabel?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+    newFileLabel?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    await flush()
+    expect(document.querySelector('[data-hover-hint]')).toBeNull()
+  })
+
+  it('ISC-1457: renders the recording hint on one right-aligned line out of flow and hides it on refusal', async () => {
+    await mount()
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-setting-row="${COMMAND_IDS.newFile}"] [data-shortcut-button]`,
+    )
+    if (button === null) throw new Error('no shortcut button')
+    button.click()
+    await flush()
+    const hint = document.querySelector<HTMLElement>('[data-shortcut-recording-hint]')
+    expect(hint).not.toBeNull()
+    expect(hint?.parentElement?.classList.contains('relative')).toBe(true)
+    expect(hint?.textContent?.trim()).toBe('Esc cancels. Backspace removes the shortcut.')
+    expect(hint?.classList.contains('absolute')).toBe(true)
+    expect(hint?.classList.contains('top-full')).toBe(true)
+    expect(hint?.classList.contains('right-0')).toBe(true)
+    expect(hint?.classList.contains('whitespace-nowrap')).toBe(true)
+    expect(hint?.classList.contains('text-right')).toBe(true)
+
+    // Pressing a refused key (plain letter) replaces the hint with the error so they never overlap.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', cancelable: true }))
+    await flush()
+    expect(document.querySelector('[data-shortcut-recording-hint]')).toBeNull()
+    expect(
+      document.querySelector('[data-setting-error]')?.textContent?.trim().length,
+    ).toBeGreaterThan(0)
   })
 
   it('says a fixed key cannot be taken, with no way to replace it', async () => {

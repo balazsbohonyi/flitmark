@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cn } from 'cn'
 import { ref } from 'vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -13,11 +14,13 @@ const {
   side = 'top',
   delayDuration = undefined,
   whenTruncated = false,
+  contentClass = undefined,
 } = defineProps<{
   text: string | null | undefined
   side?: 'top' | 'right' | 'bottom' | 'left'
   delayDuration?: number | undefined
   whenTruncated?: boolean
+  contentClass?: string | undefined
 }>()
 
 const open = ref(false)
@@ -53,7 +56,7 @@ function onOpenChange(next: boolean): void {
     <TooltipContent
       data-hover-hint
       :side="side"
-      class="break-words whitespace-pre-line"
+      :class="cn('break-words whitespace-pre-line', contentClass)"
     >
       {{ text }}
     </TooltipContent>
