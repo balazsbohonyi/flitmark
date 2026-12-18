@@ -14,11 +14,17 @@ import { clearCommands, commandForEvent, getCommand, runCommand } from '@/workbe
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { FIND_COUNT_EVENT, type FindCount } from '@/editor/find'
 import { focusActiveEditor } from '@/workbench/focus'
-import { findBars, findCounts, findSpec, resetFind, setFind } from '@/workbench/find'
+import { findBar, findCount, findSpec, resetFind, setFind } from '@/workbench/find'
 import { installKeybindings } from '@/workbench/keyboard'
 import { blockNativeMenu } from '@/lib/nativeMenu'
 import { findPane } from '@/workbench/splitTree'
-import { resetWorkbench, setTabView, splitActivePane, workbenchLayout } from '@/workbench/store'
+import {
+  resetWorkbench,
+  selectTab,
+  setTabView,
+  splitActivePane,
+  workbenchLayout,
+} from '@/workbench/store'
 import WorkbenchView from '@/workbench/WorkbenchView.vue'
 
 class FakeObserver {
@@ -108,8 +114,8 @@ const replaceBox = (): HTMLInputElement => {
   if (input === null) throw new Error('no replace box')
   return input
 }
-/** What the status bar shows for the active pane's bar; the bar publishes it there. */
-const countText = (): string => findCounts.get(workbenchLayout.value.activePane) ?? ''
+/** What the status bar shows for the active pane; the single bar publishes it there. */
+const countText = (): string => findCount.value
 const marks = (): number => document.querySelectorAll('.cm-md-find').length
 const editorText = (): string => followerOfTab(activeTab() ?? '')?.state.doc.toString() ?? ''
 const selection = (): string => {
@@ -297,7 +303,7 @@ describe('Ctrl+F finds text in the file (ISC-133)', () => {
     await type(findBox(), 'alpha')
     const pane = document.querySelector('[data-pane-id]')
     const report = async (detail: FindCount): Promise<string> => {
-      pane?.dispatchEvent(new CustomEvent(FIND_COUNT_EVENT, { detail }))
+      pane?.dispatchEvent(new CustomEvent(FIND_COUNT_EVENT, { bubbles: true, detail }))
       await flush()
       return countText()
     }
@@ -555,18 +561,97 @@ describe('the bar belongs to the pane', () => {
     expect(marks()).toBe(0)
   })
 
-  it('each pane has its own bar, sharing the query', async () => {
-    await openA()
+  it('renders a single workbench Find bar below all panes and highlights the active pane only (ISC-1458, ISC-1459)', async () => {
+    const a = await openA()
+    const paneA = workbenchLayout.value.activePane
     splitActivePane('row')
+    await flush()
+    const paneB = workbenchLayout.value.activePane
+    const b = await openPath('/w/b.md')
+    await flush()
+
+    const { focusPane } = await import('@/workbench/store')
+    focusPane(paneA)
     await flush()
     await runCommand(COMMAND_IDS.find)
     await flush()
     expect(bars()).toHaveLength(1)
+    expect(bar().closest('[data-pane-id]')).toBeNull()
+    expect(findBar.value).not.toBeNull()
+
     await type(findBox(), 'alpha')
     expect(findSpec.value.search).toBe('alpha')
-    const firstPane = workbenchLayout.value.activePane
-    expect([...findBars.keys()]).toEqual([firstPane])
-    expect(document.querySelectorAll('[data-pane-id]')).toHaveLength(2)
+    expect(document.querySelectorAll(`[data-pane-id="${paneA}"] .cm-md-find`).length).toBe(3)
+    expect(document.querySelectorAll(`[data-pane-id="${paneB}"] .cm-md-find`).length).toBe(0)
+    expect(countText()).toContain('3')
+
+    // Switching focus to pane B clears pane A's highlights and updates the status count.
+    focusPane(paneB)
+    await flush()
+    expect(bars()).toHaveLength(1)
+    expect(document.querySelectorAll(`[data-pane-id="${paneA}"] .cm-md-find`).length).toBe(0)
+    expect(document.querySelectorAll(`[data-pane-id="${paneB}"] .cm-md-find`).length).toBe(0)
+    expect(countText()).toBe('No results')
+
+    // Typing a query matching pane B highlights pane B only.
+    await type(findBox(), 'beta')
+    expect(document.querySelectorAll(`[data-pane-id="${paneA}"] .cm-md-find`).length).toBe(0)
+    expect(document.querySelectorAll(`[data-pane-id="${paneB}"] .cm-md-find`).length).toBe(2)
+    expect(countText()).toContain('2')
+
+    // Switching back to pane A moves highlights back to pane A.
+    expect(a).not.toBe(b)
+    focusPane(paneA)
+    await flush()
+    expect(document.querySelectorAll(`[data-pane-id="${paneA}"] .cm-md-find`).length).toBe(1)
+    expect(document.querySelectorAll(`[data-pane-id="${paneB}"] .cm-md-find`).length).toBe(0)
+    expect(countText()).toContain('1')
+  })
+
+  it('hides the Replace row and read-only warning when the active pane switches to a reading-view tab (ISC-1460)', async () => {
+    const a = await openA()
+    splitActivePane('row')
+    await flush()
+    const paneB = workbenchLayout.value.activePane
+    const locked = await openPath('/w/locked.md')
+    setTabView(locked, 'reading')
+    await flush()
+
+    const { focusPane } = await import('@/workbench/store')
+    focusPane(findPane(workbenchLayout.value, paneB)?.id ?? paneB)
+    selectTab(a)
+    await flush()
+    await runCommand(COMMAND_IDS.replace)
+    await flush()
+    expect(bar().querySelector('[data-replace-input]')).not.toBeNull()
+
+    selectTab(locked)
+    await flush()
+    expect(bar().querySelector('[data-replace-input]')).toBeNull()
+    expect(bar().textContent).not.toContain('read-only')
+
+    setTabView(locked, 'live')
+    await flush()
+    expect(bar().querySelector('[data-replace-input]')).not.toBeNull()
+    expect(bar().textContent).toContain('read-only')
+  })
+
+  it('clears highlights on the previous tab even when closing Find after switching to an empty or non-document tab', async () => {
+    const a = await openA()
+    await runCommand(COMMAND_IDS.find)
+    await flush()
+    await type(findBox(), 'alpha')
+    expect(document.querySelectorAll('.cm-md-find').length).toBe(3)
+
+    const { closeFind } = await import('@/workbench/find')
+    const { openSettingsTab } = await import('@/workbench/store')
+    openSettingsTab()
+    closeFind(false)
+    await flush()
+    expect(followerOfTab(a)?.state.doc.toString()).toContain('alpha')
+    selectTab(a)
+    await flush()
+    expect(document.querySelectorAll('.cm-md-find').length).toBe(0)
   })
 })
 

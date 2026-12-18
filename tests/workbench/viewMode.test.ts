@@ -17,7 +17,7 @@ import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommand
 import PaneView from '@/workbench/PaneView.vue'
 import type { TabView } from '@/workbench/tabs'
 import { toggleReading } from '@/workbench/viewMode'
-import { closeFind, findBars, openFind } from '@/workbench/find'
+import { closeFind, findBar, openFind } from '@/workbench/find'
 import { panesOf } from '@/workbench/splitTree'
 import {
   dropTabOnEdge,
@@ -125,11 +125,11 @@ describe('ISC-1113: the find bar of a tab in reading view', () => {
     setTabView(a, 'reading')
     selectTab(a)
     openFind(true)
-    expect(findBars.get(workbenchLayout.value.activePane)?.replace).toBe(false)
-    closeFind(workbenchLayout.value.activePane, false)
+    expect(findBar.value?.replace).toBe(false)
+    closeFind(false)
     setTabView(a, 'live')
     openFind(true)
-    expect(findBars.get(workbenchLayout.value.activePane)?.replace).toBe(true)
+    expect(findBar.value?.replace).toBe(true)
   })
 })
 

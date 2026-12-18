@@ -23,7 +23,7 @@ import { createMockHost, type MockHost } from '@/platform/mock'
 import SidebarFrame from '@/shell/SidebarFrame.vue'
 import { clearCommands, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
-import { findBars, openFind, resetFind } from '@/workbench/find'
+import { findBar, openFind, resetFind } from '@/workbench/find'
 import { installKeybindings } from '@/workbench/keyboard'
 import { resetSidebar } from '@/workbench/sidebar'
 import { findPane } from '@/workbench/splitTree'
@@ -161,8 +161,8 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
 
     openFind(false)
     await flush()
-    expect(findBars.has(paneId)).toBe(true)
-    expect(paneEl(paneId).querySelector('[data-find-bar]')).not.toBeNull()
+    expect(findBar.value).not.toBeNull()
+    expect(document.querySelector('[data-find-bar]')).not.toBeNull()
 
     const content = editorContent(paneId)
     content.focus()
@@ -170,8 +170,8 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
 
     const event = await pressEscape(content)
     expect(event.defaultPrevented).toBe(true)
-    expect(findBars.has(paneId)).toBe(false)
-    expect(paneEl(paneId).querySelector('[data-find-bar]')).toBeNull()
+    expect(findBar.value).toBeNull()
+    expect(document.querySelector('[data-find-bar]')).toBeNull()
     expect(document.activeElement).toBe(content)
   })
 
@@ -183,20 +183,20 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
 
     openFind(true)
     await flush()
-    expect(findBars.get(paneId)?.replace).toBe(true)
-    expect(paneEl(paneId).querySelector('[data-replace-input]')).not.toBeNull()
+    expect(findBar.value?.replace).toBe(true)
+    expect(document.querySelector('[data-replace-input]')).not.toBeNull()
 
     const content = editorContent(paneId)
     content.focus()
 
     const event = await pressEscape(content)
     expect(event.defaultPrevented).toBe(true)
-    expect(findBars.has(paneId)).toBe(false)
-    expect(paneEl(paneId).querySelector('[data-find-bar]')).toBeNull()
+    expect(findBar.value).toBeNull()
+    expect(document.querySelector('[data-find-bar]')).toBeNull()
     expect(document.activeElement).toBe(content)
   })
 
-  it('closes only the Find bar of the pane where Escape was pressed', async () => {
+  it('closes the single shared Find bar from either pane in a split', async () => {
     await mountApp()
     await openPath('/work/a.md')
     await flush()
@@ -212,8 +212,8 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
     openFind(false)
     await flush()
 
-    expect(findBars.has(paneA)).toBe(true)
-    expect(findBars.has(paneB)).toBe(true)
+    expect(findBar.value).not.toBeNull()
+    expect(document.querySelectorAll('[data-find-bar]')).toHaveLength(1)
 
     focusPane(paneA)
     await flush()
@@ -221,9 +221,10 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
     contentA.focus()
 
     await pressEscape(contentA)
-    expect(findBars.has(paneA)).toBe(false)
-    expect(findBars.has(paneB)).toBe(true)
+    expect(findBar.value).toBeNull()
+    expect(document.querySelectorAll('[data-find-bar]')).toHaveLength(0)
     expect(document.activeElement).toBe(contentA)
+    expect(paneB).not.toBe(paneA)
   })
 
   it('closes Find bar in Reading view when focus is in the editor', async () => {
@@ -236,7 +237,7 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
 
     openFind(false)
     await flush()
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     const content = editorContent(paneId)
     content.focus()
@@ -244,7 +245,7 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
 
     const event = await pressEscape(content)
     expect(event.defaultPrevented).toBe(true)
-    expect(findBars.has(paneId)).toBe(false)
+    expect(findBar.value).toBeNull()
     expect(document.activeElement).toBe(content)
   })
 
@@ -258,7 +259,7 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
 
     openFind(false)
     await flush()
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     const scroller = paneEl(paneId).querySelector<HTMLElement>('.cm-scroller')
     if (scroller === null) throw new Error('no scroller')
@@ -267,7 +268,7 @@ describe('Escape in the editor closes Find/Replace (ISC-1438)', () => {
 
     const event = await pressEscape(scroller)
     expect(event.defaultPrevented).toBe(true)
-    expect(findBars.has(paneId)).toBe(false)
+    expect(findBar.value).toBeNull()
     expect(document.activeElement).toBe(editorContent(paneId))
   })
 })
@@ -290,10 +291,10 @@ describe('layered Escape precedence with Find open (ISC-1439)', () => {
 
     await pressEscape(content)
     expect(follower.state.selection.main.empty).toBe(true)
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     await pressEscape(content)
-    expect(findBars.has(paneId)).toBe(false)
+    expect(findBar.value).toBeNull()
     expect(document.activeElement).toBe(content)
   })
 
@@ -320,10 +321,10 @@ describe('layered Escape precedence with Find open (ISC-1439)', () => {
 
     await pressEscape(content)
     expect(follower.state.selection.ranges).toHaveLength(1)
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     await pressEscape(content)
-    expect(findBars.has(paneId)).toBe(false)
+    expect(findBar.value).toBeNull()
     expect(document.activeElement).toBe(content)
   })
 
@@ -351,10 +352,10 @@ describe('layered Escape precedence with Find open (ISC-1439)', () => {
 
     await pressEscape(content)
     expect(selectedImageOf(follower.state)).toBeNull()
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     await pressEscape(content)
-    expect(findBars.has(paneId)).toBe(false)
+    expect(findBar.value).toBeNull()
     expect(document.activeElement).toBe(content)
   })
 
@@ -381,16 +382,16 @@ describe('layered Escape precedence with Find open (ISC-1439)', () => {
     // 1st Escape: exits diagram source and selects the drawn diagram; Find stays open.
     await pressEscape(content)
     expect(selectedImageOf(follower.state)).toEqual({ from, to })
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     // 2nd Escape: deselects the diagram; Find stays open.
     await pressEscape(content)
     expect(selectedImageOf(follower.state)).toBeNull()
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     // 3rd Escape: closes Find and keeps focus in the editor.
     await pressEscape(content)
-    expect(findBars.has(paneId)).toBe(false)
+    expect(findBar.value).toBeNull()
     expect(document.activeElement).toBe(content)
   })
 
@@ -419,14 +420,14 @@ describe('layered Escape precedence with Find open (ISC-1439)', () => {
 
     openFind(false)
     await flush()
-    expect(findBars.has(paneId)).toBe(true)
+    expect(findBar.value).not.toBeNull()
 
     const content = editorContent(paneId)
     content.focus()
 
     // 1st Escape: closes Find while folder-search marks remain.
     await pressEscape(content)
-    expect(findBars.has(paneId)).toBe(false)
+    expect(findBar.value).toBeNull()
     expect(searchHitsOf(follower.state).length).toBeGreaterThan(0)
 
     // 2nd Escape: dismisses folder-search marks.

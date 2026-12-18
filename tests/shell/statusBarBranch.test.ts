@@ -13,7 +13,7 @@ import { createMockHost, type MockHost } from '@/platform/mock'
 import StatusBar from '@/shell/StatusBar.vue'
 import { clearCommands, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
-import { findCounts } from '@/workbench/find'
+import { findCount } from '@/workbench/find'
 import { openSettingsTab, resetWorkbench, selectTab } from '@/workbench/store'
 
 const FILES: Record<string, string> = {
@@ -85,7 +85,7 @@ afterEach(() => {
   resetTree()
   resetDocuments()
   resetWorkbench()
-  findCounts.clear()
+  findCount.value = ''
   setHost(undefined)
   document.body.replaceChildren()
 })

@@ -13,8 +13,8 @@ import { setHost } from '@/platform'
 import { IDLE_INDEX, parseIndexStatus } from '@/platform/indexStatus'
 import { createMockHost } from '@/platform/mock'
 import StatusBar from '@/shell/StatusBar.vue'
-import { findCounts } from '@/workbench/find'
-import { resetWorkbench, workbenchLayout } from '@/workbench/store'
+import { findCount } from '@/workbench/find'
+import { resetWorkbench } from '@/workbench/store'
 
 let mounted: { app: App; root: HTMLElement } | undefined
 
@@ -26,7 +26,7 @@ afterEach(() => {
   setHost(undefined)
   resetDocuments()
   resetWorkbench()
-  findCounts.clear()
+  findCount.value = ''
 })
 
 async function mountBar(): Promise<HTMLElement> {
@@ -78,7 +78,7 @@ describe('the indexing label and percent bar', () => {
     expect(root.textContent).toContain('notes, big')
     expect(root.textContent).toContain('1,000,000')
 
-    findCounts.set(workbenchLayout.value.activePane, '3 of 12')
+    findCount.value = '3 of 12'
     await nextTick()
     expect(root.textContent).toContain('3 of 12')
     expect(root.textContent).not.toContain('notes, big')

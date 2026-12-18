@@ -9,9 +9,8 @@ import { createMockHost } from '@/platform/mock'
 import { runCommand, setKeybindingOverrides } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { openFind, resetFind } from '@/workbench/find'
-import PaneView from '@/workbench/PaneView.vue'
-import { panesOf } from '@/workbench/splitTree'
-import { resetWorkbench, workbenchLayout } from '@/workbench/store'
+import { resetWorkbench } from '@/workbench/store'
+import WorkbenchView from '@/workbench/WorkbenchView.vue'
 
 // A small limit stands in for the real one, so that a "large" text opens and parses quickly.
 vi.mock('@/documents/largeFile', async (original) => ({
@@ -33,11 +32,7 @@ let removeCommands: () => void
 function mountPanes(): void {
   const parent = document.createElement('div')
   document.body.append(parent)
-  const panes = () =>
-    panesOf(workbenchLayout.value).map((pane) =>
-      h(PaneView, { key: pane.id, pane, active: pane.id === workbenchLayout.value.activePane }),
-    )
-  app = createApp({ render: () => h(TooltipProvider, null, { default: panes }) })
+  app = createApp({ render: () => h(TooltipProvider, null, () => h(WorkbenchView)) })
   app.mount(parent)
 }
 
@@ -94,14 +89,16 @@ describe('ISC-890: a Markdown tab shown as source because of its size', () => {
     expect(strips()[0]?.querySelector('button')).toBeNull()
   })
 
-  it('keeps it under the find bar, with and without the replace row', async () => {
+  it('keeps it at the foot of the pane above the workbench find bar, with and without the replace row', async () => {
     await open('/n/large.md')
     for (const replace of [false, true]) {
       openFind(replace)
       await until(() => document.querySelector('[role="search"]') !== null)
-      const parts = [...(document.querySelector('[data-pane-body]')?.children ?? [])]
-      expect(parts.at(-1)).toBe(strips()[0])
-      expect(parts.at(-2)?.getAttribute('role')).toBe('search')
+      const body = document.querySelector('[data-pane-body]')
+      const bar = document.querySelector('[role="search"]')
+      expect(body?.lastElementChild).toBe(strips()[0])
+      expect(bar).not.toBeNull()
+      expect(bar?.closest('[data-pane-id]')).toBeNull()
     }
   })
 

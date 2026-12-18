@@ -3,8 +3,7 @@ import { computed, defineAsyncComponent } from 'vue'
 import { requestCloseTab } from '@/documents/store'
 import { newUntitledTab } from '@/documents/untitled'
 import EditorHost from './EditorHost.vue'
-import FindBar from './FindBar.vue'
-import { closeFind, findBars } from './find'
+import { closeFind, findBar } from './find'
 import { focusActiveEditor } from './focus'
 import ImageView from './ImageView.vue'
 import LargeFileStrip from './LargeFileStrip.vue'
@@ -105,10 +104,10 @@ function onPanePress(event: PointerEvent): void {
   focusPane(pane.id, event.button !== 0 || onButton ? 'never' : onStrip ? 'soon' : 'now')
 }
 
-/** Closes this pane's Find/Replace bar when Escape reaches the pane from inside the editor. */
+/** Closes the Find/Replace bar when Escape reaches the pane from inside the editor. */
 function onEditorEscape(): boolean {
-  if (!findBars.has(pane.id)) return false
-  closeFind(pane.id, false)
+  if (findBar.value === null) return false
+  closeFind(false)
   return true
 }
 
@@ -166,12 +165,6 @@ function startDrag(id: string, event: PointerEvent): void {
             :on-escape="onEditorEscape"
           />
         </div>
-        <FindBar
-          v-if="findBars.has(pane.id)"
-          :pane-id="pane.id"
-          :tab-id="pane.activeTab"
-          :doc-id="activeDocId"
-        />
         <LargeFileStrip
           :doc-id="activeDocId"
           :tab-id="pane.activeTab"

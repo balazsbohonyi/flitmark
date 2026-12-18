@@ -11,8 +11,8 @@ import { createApp, nextTick, type App } from 'vue'
 import { resetDocuments } from '@/documents/store'
 import StatusBar from '@/shell/StatusBar.vue'
 import { reportError } from '@/shell/toasts'
-import { findCounts } from '@/workbench/find'
-import { resetWorkbench, workbenchLayout } from '@/workbench/store'
+import { findCount } from '@/workbench/find'
+import { resetWorkbench } from '@/workbench/store'
 
 let mounted: { app: App; root: HTMLElement } | undefined
 
@@ -22,7 +22,7 @@ afterEach(() => {
   mounted = undefined
   resetDocuments()
   resetWorkbench()
-  findCounts.clear()
+  findCount.value = ''
 })
 
 describe('the status bar (UAT round 2)', () => {
@@ -71,18 +71,16 @@ describe('the status bar (UAT round 2)', () => {
     expect(root.textContent.trim()).toBe('')
   })
 
-  it('shows the match count of the focused pane, and does not show a reported problem', async () => {
+  it('shows the match count of the active pane, and does not show a reported problem', async () => {
     const root = await mountBar()
-    const pane = workbenchLayout.value.activePane
-    findCounts.set(pane, '3 of 12')
-    findCounts.set('another-pane', '9 results')
+    findCount.value = '3 of 12'
     await nextTick()
     expect(root.textContent.trim()).toBe('3 of 12')
     // A thing that went wrong is a toast now; the bar does not show it.
     reportError('Could not open x.md')
     await nextTick()
     expect(root.textContent.trim()).toBe('3 of 12')
-    findCounts.clear()
+    findCount.value = ''
     await nextTick()
     expect(root.textContent.trim()).toBe('')
   })

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { watch } from 'vue'
+import FindBar from './FindBar.vue'
+import { findBar } from './find'
 import SplitNodeView from './SplitNodeView.vue'
 import { followFocusSoon, holdFollow, workbenchLayout } from './store'
 import { tabDrag } from './tabDrag'
@@ -18,11 +20,14 @@ watch(
 </script>
 
 <template>
-  <div class="h-full min-h-0 w-full min-w-0 flex-1">
-    <SplitNodeView
-      :node="workbenchLayout.root"
-      :active-pane="workbenchLayout.activePane"
-    />
+  <div class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col">
+    <div class="min-h-0 flex-1">
+      <SplitNodeView
+        :node="workbenchLayout.root"
+        :active-pane="workbenchLayout.activePane"
+      />
+    </div>
+    <FindBar v-if="findBar !== null" />
     <TabDragLayer />
   </div>
 </template>

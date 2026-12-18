@@ -14,8 +14,7 @@ import { createMockHost } from '@/platform/mock'
 import { getCommand, runCommand, shortcutLabel } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { installKeybindings } from '@/workbench/keyboard'
-import PaneView from '@/workbench/PaneView.vue'
-import { panesOf } from '@/workbench/splitTree'
+import WorkbenchView from '@/workbench/WorkbenchView.vue'
 import {
   closeTabById,
   openSettingsTab,
@@ -24,7 +23,6 @@ import {
   selectTab,
   setTabView,
   tabView,
-  workbenchLayout,
 } from '@/workbench/store'
 import { toggleReading } from '@/workbench/viewMode'
 import { beforeReadingOf } from '@/workbench/store'
@@ -35,15 +33,7 @@ let removeCommands: () => void
 function mountPanes(): void {
   const parent = document.createElement('div')
   document.body.append(parent)
-  const panes = () =>
-    panesOf(workbenchLayout.value).map((pane) =>
-      h(PaneView, {
-        key: pane.id,
-        pane,
-        active: pane.id === workbenchLayout.value.activePane,
-      }),
-    )
-  app = createApp({ render: () => h(TooltipProvider, null, { default: panes }) })
+  app = createApp({ render: () => h(TooltipProvider, null, () => h(WorkbenchView)) })
   app.mount(parent)
 }
 
