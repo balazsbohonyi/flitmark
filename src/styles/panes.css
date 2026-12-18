@@ -1,5 +1,5 @@
 /*
- * Which pane has the focus, told three ways (P9.3-T77, P9.3-T78). Not in tokens.css, which keeps every
+ * Which pane has the focus, told two ways (P9.3-T77, P9.3-T78). Not in tokens.css, which keeps every
  * color out (a theme file is the only place a color changes); everything here is derived from theme
  * colors, never chosen, so a theme of the user gets it too.
  *
@@ -12,9 +12,6 @@
  *    The focused pane, every text color, popovers, the Find bar and the Theme preview are left alone.
  * 2. Quiet chrome. The buttons at the end of an unfocused pane's tab strip are dimmed until the
  *    pointer is over them.
- * 3. Lit tab. The selected tab of the focused pane has a 1px ring of `--primary`, drawn by a pseudo
- *    element as a gradient that is solid at the top and gone within a few pixels down the sides, so it
- *    runs over the rounded top corners and fades out along the side edges, as if lit from behind.
  */
 [data-pane-id][data-active='false'],
 [data-pane-id][data-active='false'] .cm-editor,
@@ -34,21 +31,6 @@
 }
 [data-pane-id][data-active='false'] [data-tab-actions]:hover {
   opacity: 1;
-}
-
-[role='tab'][aria-selected='true'][data-pane-focused='true']::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--primary), transparent 14px);
-  /* Keep only the 1px ring: the whole box minus the box inside the padding. */
-  mask:
-    linear-gradient(black 0 0) content-box,
-    linear-gradient(black 0 0);
-  mask-composite: exclude;
 }
 
 /* Surfaces tuned against the page keep their step from it: the sticky headings sit one step above it. */

@@ -147,35 +147,6 @@ describe('the buttons of a pane that is not focused are quiet (ISC-1451)', () =>
   })
 })
 
-describe('the selected tab of the focused pane is lit from behind (ISC-1452, ISC-1453)', () => {
-  const LIT = "[role='tab'][aria-selected='true'][data-pane-focused='true']::after"
-
-  it('hangs on the selected tab of the focused pane only', () => {
-    expect(css).toContain(LIT)
-    expect(css).not.toMatch(/data-pane-focused='false'/)
-  })
-
-  it('draws a 1px ring that follows the tab corners and takes no room', () => {
-    const body = bodyOf(LIT)
-    expect(body).toMatch(/position:\s*absolute/)
-    expect(body).toMatch(/inset:\s*0\s*;/)
-    expect(body).toMatch(/padding:\s*1px\s*;/)
-    expect(body).toMatch(/border-radius:\s*inherit/)
-    expect(body).toMatch(/pointer-events:\s*none/)
-    expect(body).toMatch(/mask-composite:\s*exclude/)
-  })
-
-  it('is the primary color, solid at the top and gone within a few pixels down the sides', () => {
-    const body = bodyOf(LIT)
-    const gradient =
-      /linear-gradient\(to bottom,\s*var\(--primary\),\s*transparent\s+(\d+)px\)/.exec(body)
-    expect(gradient).not.toBeNull()
-    expect(Number(gradient?.[1])).toBeLessThanOrEqual(16)
-    expect(body).not.toMatch(/(^|[;\s])--[\w-]+\s*:/)
-    expect(THEME_TOKEN_NAMES.has('primary')).toBe(true)
-  })
-})
-
 describe('the markup the rules hang on (ISC-1447, ISC-1448)', () => {
   let app: App | null = null
 

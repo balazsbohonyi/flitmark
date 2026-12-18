@@ -461,12 +461,12 @@ Settled with the owner in a grill (2026-12-18, D76). Claims are F24 in the ISA (
 
 ## P9.3-T78: Which pane has the focus, told three ways
 
-Settled with the owner in a brainstorm (2026-12-18, D77), after they used T77. Claims are F25 in the ISA (ISC-1451 to ISC-1454). No new theme tokens; everything is in `src/styles/panes.css`.
+Settled with the owner in a brainstorm (2026-12-18, D77), after they used T77. Claims are F25 in the ISA (ISC-1451 to ISC-1454; ISC-1452 dropped). No new theme tokens; everything is in `src/styles/panes.css`.
 
 - **Stronger fade.** The blend goes from 25% to 50% toward `--tabstrip` for every theme (refines ISC-1447). It has to hold for user themes, so it stays a share of the theme's own gap between `--background` and `--tabstrip`, not a per-theme number.
 - **Surfaces with their own step.** The sticky headings, inline code, table header, code block fill (`--box-background`) and diagram page fill (`--pele-bg`) blend their own token the same way, or at 50% they would sit on the wrong side of the faded page.
 - **Quiet buttons.** `[data-pane-id][data-active='false'] [data-tab-actions]` has `opacity: 0.6`, `1` on hover (ISC-1451).
-- **Lit tab.** `[role='tab'][aria-selected='true'][data-pane-focused='true']::after` is a 1px ring of `--primary` (ISC-1452): the tab's box minus its padding box through `mask-composite: exclude`, with `border-radius: inherit` so it follows the rounded top corners, filled by `linear-gradient(to bottom, var(--primary), transparent 14px)` so it is solid at the top and gone down the sides. Absolute, so it takes no room.
+- **Lit tab (removed, 2026-12-19).** The owner did not like the ring or a glow in its place; ISC-1452 is dropped.
 - **Tests.** `tests/workbench/inactivePane.test.ts`; `pnpm dev` screenshots in Dark, Light and Onyx (ISC-1453); owner real-window review (ISC-1454).
 
 ## Checks for the phase
