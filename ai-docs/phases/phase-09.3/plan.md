@@ -448,7 +448,7 @@ Settled with the owner in a grill (2026-12-18, D76). Claims are F24 in the ISA (
 
 - **Styling.** In `src/shell/ActivityBar.vue`:
   - Remove the left vertical primary bar (`before:bg-primary` and its `before:*` classes) and drop its exemption in `tests/styles/colorPairs.test.ts`.
-  - Active state (`sidebarVisible && sidebarPanel === id`): `bg-sidebar-accent text-foreground` with Lucide `:stroke-width="2"`.
+  - Active state (`sidebarVisible && sidebarPanel === id`): `bg-sidebar-accent text-sidebar-accent-foreground` with Lucide `:stroke-width="2"` (`text-foreground` would break the fill/text pair rule, ISC-534).
   - Inactive state (or collapsed sidebar): `text-muted-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` with Lucide `:stroke-width="1.75"`.
 - **Tests.** `tests/shell/activityBar.test.ts`, `tests/styles/colorPairs.test.ts`, `tests/styles/themes.test.ts`; `pnpm dev` screenshots in Dark and Light (ISC-1446).
 

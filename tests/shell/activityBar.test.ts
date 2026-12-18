@@ -252,16 +252,48 @@ describe('activity strip click behavior and titlebar toggle (ISC-1431)', () => {
     expect(searchOptions.value.include).toBe('./notes')
     expect(filtersOpen.value).toBe(true)
   })
+})
 
-  it('draws the primary active indicator bar only on the active icon while open', async () => {
+describe('activity strip active and inactive styling (P9.3-T76, ISC-1444, ISC-1445)', () => {
+  const strokeOf = (button: HTMLElement): string | null =>
+    button.querySelector('svg')?.getAttribute('stroke-width') ?? null
+
+  it('marks the active icon with a heavier line and a fill, and no left primary bar', async () => {
     const root = await mountBar()
     showSidebar('outline')
     await flush()
-    expect(tabButton(root, 'outline').className).toContain('before:bg-primary')
-    expect(tabButton(root, 'folders').className).not.toContain('before:bg-primary')
+    const active = tabButton(root, 'outline')
+    expect(active.className).toContain('bg-sidebar-accent')
+    expect(active.className).toContain('text-sidebar-accent-foreground')
+    expect(active.className).not.toContain('text-muted-foreground')
+    expect(strokeOf(active)).toBe('2')
+    for (const button of tabButtons(root)) {
+      expect(button.className).not.toContain('before:')
+      expect(button.className).not.toContain('bg-primary')
+    }
+  })
 
+  it('mutes the inactive icons and gives them a lighter line', async () => {
+    const root = await mountBar()
+    showSidebar('outline')
+    await flush()
+    for (const id of ['folders', 'search']) {
+      const inactive = tabButton(root, id)
+      expect(inactive.className).toContain('text-muted-foreground/60')
+      expect(strokeOf(inactive)).toBe('1.75')
+    }
+  })
+
+  it('mutes every icon while the sidebar is collapsed', async () => {
+    const root = await mountBar()
+    showSidebar('outline')
     toggleSidebar()
     await flush()
-    expect(tabButton(root, 'outline').className).not.toContain('before:bg-primary')
+    expect(sidebarVisible.value).toBe(false)
+    for (const button of tabButtons(root)) {
+      expect(button.className).toContain('text-muted-foreground/60')
+      expect(button.className).not.toContain('before:')
+      expect(strokeOf(button)).toBe('1.75')
+    }
   })
 })

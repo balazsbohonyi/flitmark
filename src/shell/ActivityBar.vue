@@ -33,6 +33,10 @@ const items = computed<readonly ActivityItem[]>(() =>
   referencesState.value === null ? PERMANENT_ITEMS : [...PERMANENT_ITEMS, REFERENCES_ITEM],
 )
 
+// Lucide has no bold variants, so the line weight carries the active state (no left bar).
+const ACTIVE_STROKE = 2
+const INACTIVE_STROKE = 1.75
+
 function isActive(id: SidebarPanel): boolean {
   return sidebarVisible.value && sidebarPanel.value === id
 }
@@ -63,18 +67,18 @@ function onSelect(id: SidebarPanel): void {
         :data-sidebar-tab="item.id"
         :aria-label="item.label"
         :aria-pressed="isActive(item.id)"
-        class="relative flex size-8 cursor-default items-center justify-center rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        class="flex size-8 cursor-default items-center justify-center rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
         :class="
           isActive(item.id)
-            ? 'bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1 before:-left-1 before:w-0.5 before:rounded-r-sm before:bg-primary'
-            : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+            ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+            : 'text-muted-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
         "
         @click="onSelect(item.id)"
       >
         <component
           :is="item.icon"
           class="size-4"
-          :stroke-width="1.5"
+          :stroke-width="isActive(item.id) ? ACTIVE_STROKE : INACTIVE_STROKE"
         />
       </button>
     </HoverHint>
