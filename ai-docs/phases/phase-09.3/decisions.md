@@ -159,6 +159,13 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D76: ActivityBar & inactive pane polish (grill, 2026-12-18)
+
+Settled with the owner in a grill before code, after they verified and closed ISC-1443 for T69–T75. Planned as P9.3-T76 and P9.3-T77, claims F24 (ISC-1444 to ISC-1450). Neither task introduces new theme tokens.
+
+- **ActivityBar (T76):** Remove the left vertical primary-color bar (`before:bg-primary`). Active buttons use `bg-sidebar-accent text-foreground` with Lucide `stroke-width="2"`; inactive buttons (and all buttons when the sidebar is collapsed) use `text-muted-foreground/60` with `stroke-width="1.75"`.
+- **Inactive pane background (T77):** Derive the inactive pane background by blending `--background` 25% toward `--tabstrip` (`color-mix(in oklch, var(--background) 75%, var(--tabstrip))`), which lifts dark/Onyx themes slightly and shades Light/Sepia slightly in each theme's own hue. Apply it to inactive panes' (`data-active="false"`) active tab and content/editor/gutter backgrounds via scoped CSS rules (never cyclic `--background` self-redefinition). Active pane (`data-active="true"`, including single-pane) and all tab/editor text stay completely unchanged.
+
 ### D75: Workbench & search polish (grill, 2026-12-17)
 
 Settled with the owner in a grill before code. Planned as P9.3-T69 to T75, claims F23 (ISC-1424 to ISC-1443).

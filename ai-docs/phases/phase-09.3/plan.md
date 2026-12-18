@@ -440,6 +440,25 @@ Settled with the owner in a grill (2026-12-17, D75). Claims are F23 in the ISA (
 - **Fix.** Reproduce why `filter` in `src/features/themes/ThemeSheet.vue` clears when picking a color and closing `ColorPicker.vue` (e.g., transient `user === null` / sheet watch reset or remount during `flushThemeColors()` / `rebuild()`), and keep `filter` intact across color picks while still clearing it when the sheet closes or switches edit/draft mode.
 - **Tests.** Regression test in `tests/features/themeSheet.test.ts`; owner real-window review (ISC-1443).
 
+## P9.3-T76 to T77: ActivityBar & inactive pane polish
+
+Settled with the owner in a grill (2026-12-18, D76). Claims are F24 in the ISA (ISC-1444 to ISC-1450). Neither task adds new theme tokens.
+
+**T76, ActivityBar visual polish.** Closes ISC-1444 to ISC-1446; refines ISC-1433 (after T75).
+
+- **Styling.** In `src/shell/ActivityBar.vue`:
+  - Remove the left vertical primary bar (`before:bg-primary` and its `before:*` classes) and drop its exemption in `tests/styles/colorPairs.test.ts`.
+  - Active state (`sidebarVisible && sidebarPanel === id`): `bg-sidebar-accent text-foreground` with Lucide `:stroke-width="2"`.
+  - Inactive state (or collapsed sidebar): `text-muted-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground` with Lucide `:stroke-width="1.75"`.
+- **Tests.** `tests/shell/activityBar.test.ts`, `tests/styles/colorPairs.test.ts`, `tests/styles/themes.test.ts`; `pnpm dev` screenshots in Dark and Light (ISC-1446).
+
+**T77, subtle inactive pane background distinction.** Closes ISC-1447 to ISC-1449; ISC-1450 is the owner's (after T76).
+
+- **Surface derivation.** No new theme tokens (`THEME_TOKEN_NAMES` unchanged). Derive the inactive pane background from existing tokens via `color-mix(in oklch, var(--background) 75%, var(--tabstrip))` — slightly lighter on Dark, Fjord, Moss, Onyx, and Monochrome; slightly shaded on Light and Sepia; works automatically on user themes.
+- **Scoping (avoid cyclic CSS custom properties).** Do NOT redefine `--background` in terms of `var(--background)` on the pane (which would be cyclic/IACVT in CSS). Instead, apply the blended background via scoped CSS rules in `src/styles/tokens.css` (or a dedicated utility/selector) targeting `[data-pane-id][data-active="false"]`, its active tab (`[role="tab"][aria-selected="true"]`), and its content surfaces (`.cm-editor`, `.cm-gutters`, and any `bg-background` pane-body surface such as `ImageView` / `SettingsView` / empty pane — without altering popovers, dialogs, `FindBar`, `LargeFileStrip`, or `PresetSpecimen`).
+- **Active pane & text untouched.** The active pane (`data-active="true"`, including a lone pane) keeps `--background` and `--tab-active` unchanged; inactive panes keep `text-tab-active-foreground` and full editor text opacity unchanged.
+- **Tests.** New `tests/workbench/inactivePane.test.ts` + `tests/styles/themes.test.ts`; `pnpm dev` screenshots of a two-pane split in Dark, Light, and Onyx (ISC-1449); owner real-window review (ISC-1450).
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
