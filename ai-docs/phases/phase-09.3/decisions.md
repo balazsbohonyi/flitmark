@@ -159,6 +159,15 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D77: Which pane has the focus (brainstorm, 2026-12-18)
+
+The owner used T77 and found the fade right in Dark but too faint in Light and Onyx. Planned as P9.3-T78, claims F25 (ISC-1451 to ISC-1454). No new theme tokens.
+
+- **Stronger fade for every theme, not per theme.** 25% to 50% toward `--tabstrip`. A per-theme number would not reach a theme of the user; a share of the gap does. 50% is a choice: 100% would reach `--tabstrip` itself and blur the pane into its strip. Read as 8-bit pixels, the unfocused page is Onyx `13,13,13` (was `7,7,7` at 25%), Light `236,234,230`, Dark `43,47,54`.
+- **Surfaces with their own step.** At 50% the page moves more than the surfaces tuned a step above or below it, so the sticky headings, inline code, table header, code block fill and diagram page fill blend their own token the same way and keep their step. The advisor flagged the sticky band, which sat below the page after the fade; the sweep found the rest.
+- **Quiet buttons.** The tab strip buttons of an unfocused pane at 60% opacity, full on hover.
+- **Lit tab.** A 1px primary ring on the focused pane's selected tab, fading out down the sides. Chosen over a bottom border tint and over muting the unfocused tab label, which the owner had asked to keep unchanged.
+
 ### D76: ActivityBar & inactive pane polish (grill, 2026-12-18)
 
 Settled with the owner in a grill before code, after they verified and closed ISC-1443 for T69–T75. Planned as P9.3-T76 and P9.3-T77, claims F24 (ISC-1444 to ISC-1450). Neither task introduces new theme tokens.

@@ -1,23 +1,71 @@
 /*
- * An unfocused pane, with its active tab and its text surfaces, fades a quarter of the way toward the
- * tab strip color, so the focused pane stands out as it does in Sublime Text: slightly lighter on a
- * dark theme, slightly shaded on a light one, in each theme's own hue (P9.3-T77). Each surface blends
- * its own token (`--background`, `--tab-active`, `--gutter`), so a theme that sets them apart keeps
- * the difference. Written out per surface, not as a redefined `--background` on the pane, which
- * would be cyclic and would not reach `--gutter` or `--tab-active`, resolved at the root. The
- * focused pane, every text color, popovers, the Find bar and the Theme preview are left alone. Not in
- * tokens.css, which keeps every color out (a theme file is the only place a color changes); these are
- * derived from theme colors, never chosen.
+ * Which pane has the focus, told three ways (P9.3-T77, P9.3-T78). Not in tokens.css, which keeps every
+ * color out (a theme file is the only place a color changes); everything here is derived from theme
+ * colors, never chosen, so a theme of the user gets it too.
+ *
+ * 1. Fade. An unfocused pane, with its selected tab and its text surfaces, fades halfway toward the
+ *    tab strip color: lighter on a dark theme, shaded on a light one, in each theme's own hue. Each
+ *    surface blends its own token (`--background`, `--tab-active`, `--gutter`), so a theme that sets
+ *    them apart keeps the difference. Written out per surface, not as a redefined `--background` on
+ *    the pane, which would be cyclic and would not reach `--gutter` or `--tab-active`, resolved at the
+ *    root. The blend is in sRGB: in OKLCH, black moves to `rgb(1, 1, 1)`, which is still black.
+ *    The focused pane, every text color, popovers, the Find bar and the Theme preview are left alone.
+ * 2. Quiet chrome. The buttons at the end of an unfocused pane's tab strip are dimmed until the
+ *    pointer is over them.
+ * 3. Lit tab. The selected tab of the focused pane has a 1px ring of `--primary`, drawn by a pseudo
+ *    element as a gradient that is solid at the top and gone within a few pixels down the sides, so it
+ *    runs over the rounded top corners and fades out along the side edges, as if lit from behind.
  */
 [data-pane-id][data-active='false'],
 [data-pane-id][data-active='false'] .cm-editor,
 [data-pane-id][data-active='false'] .cm-md-minimap,
 [data-pane-id][data-active='false'] [data-image-info] {
-  background-color: color-mix(in srgb, var(--background) 75%, var(--tabstrip));
+  background-color: color-mix(in srgb, var(--background) 50%, var(--tabstrip));
 }
 [data-pane-id][data-active='false'] .cm-editor .cm-gutters {
-  background-color: color-mix(in srgb, var(--gutter) 75%, var(--tabstrip));
+  background-color: color-mix(in srgb, var(--gutter) 50%, var(--tabstrip));
 }
 [data-pane-id][data-active='false'] [role='tab'][aria-selected='true'] {
-  background-color: color-mix(in srgb, var(--tab-active) 75%, var(--tabstrip));
+  background-color: color-mix(in srgb, var(--tab-active) 50%, var(--tabstrip));
+}
+
+[data-pane-id][data-active='false'] [data-tab-actions] {
+  opacity: 0.6;
+}
+[data-pane-id][data-active='false'] [data-tab-actions]:hover {
+  opacity: 1;
+}
+
+[role='tab'][aria-selected='true'][data-pane-focused='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--primary), transparent 14px);
+  /* Keep only the 1px ring: the whole box minus the box inside the padding. */
+  mask:
+    linear-gradient(black 0 0) content-box,
+    linear-gradient(black 0 0);
+  mask-composite: exclude;
+}
+
+/* Surfaces tuned against the page keep their step from it: the sticky headings sit one step above it. */
+[data-pane-id][data-active='false'] .cm-md-sticky {
+  background-color: color-mix(in srgb, var(--sticky-background) 50%, var(--tabstrip));
+}
+/* The fill a drawn diagram uses for "the page", so its labels and halos do not show as patches. */
+[data-pane-id][data-active='false'] .cm-md-mermaid-block > .cm-md-diagram-frame {
+  --pele-bg: color-mix(in srgb, var(--background) 50%, var(--tabstrip));
+}
+[data-pane-id][data-active='false'] .cm-md-code {
+  background-color: color-mix(in srgb, var(--syntax-code-background) 50%, var(--tabstrip));
+}
+[data-pane-id][data-active='false'] .cm-md-table th {
+  background-color: color-mix(in srgb, var(--muted) 50%, var(--tabstrip));
+}
+/* The fill of a code block (and of a diagram box): it keeps its step from the page. */
+[data-pane-id][data-active='false'] .cm-md-box {
+  --box-background: color-mix(in srgb, var(--syntax-code-background) 50%, var(--tabstrip));
 }
