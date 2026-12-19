@@ -140,8 +140,9 @@ const frame = EditorView.theme({
 /**
  * Keys the app's own commands use, taken out of CodeMirror's default keymap so they reach the
  * command registry. The app listens in the bubble phase and leaves a key the editor handled alone,
- * so an editor binding for the same key would win. On Windows, Alt+Left and Alt+Right are
- * CodeMirror's syntax-wise caret moves; here they are history (P5-T3).
+ * so an editor binding for the same key would win. Alt+Left and Alt+Right are CodeMirror's
+ * syntax-wise caret moves on Windows. They were history until P9.3-T89 and now do nothing, rather than
+ * move the caret for someone who still expects to go back.
  */
 export const APP_KEYS: ReadonlySet<string> = new Set([
   'Alt-ArrowLeft',

@@ -213,9 +213,11 @@ const FORMATS = [
  * them. Anything already registered under these ids is replaced, because hot reload in development
  * mounts the new shell before the old one has removed its commands.
  *
- * The shortcuts avoid Ctrl+Alt, which many Windows layouts send for AltGr. Ctrl+B, Ctrl+I, Ctrl+K
- * and Ctrl+` are the format commands (P5-T4); the owner chose them, and the keys the editor also
- * uses are taken out of its keymap (`APP_KEYS`).
+ * The shortcuts avoid Ctrl+Alt with a key that types something, since many Windows layouts send
+ * Ctrl+Alt for AltGr. The arrows (move tab) type nothing, and neither do the comma and period on a
+ * US or German layout (Back and Forward; they carry < and > on a US keyboard). Ctrl+B, Ctrl+I,
+ * Ctrl+K and Ctrl+` are the format commands (P5-T4); the owner chose them, and the keys the editor
+ * also uses are taken out of its keymap (`APP_KEYS`).
  */
 export function registerDefaultCommands(): () => void {
   for (const id of Object.values(COMMAND_IDS)) removeCommand(id)
@@ -918,7 +920,7 @@ export function registerDefaultCommands(): () => void {
       title: 'Go Back',
       menuTitle: 'Back',
       description: 'Navigates backward to your previous cursor location or tab.',
-      keybinding: 'Alt+ArrowLeft',
+      keybinding: 'Mod+Alt+,',
       enabled: canGoBack,
       run: async () => {
         await goBack()
@@ -930,7 +932,7 @@ export function registerDefaultCommands(): () => void {
       title: 'Go Forward',
       menuTitle: 'Forward',
       description: 'Navigates forward in your cursor and tab history.',
-      keybinding: 'Alt+ArrowRight',
+      keybinding: 'Mod+Alt+.',
       enabled: canGoForward,
       run: async () => {
         await goForward()

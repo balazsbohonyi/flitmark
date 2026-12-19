@@ -44,7 +44,7 @@ The first user is the author, who wants a daily Markdown tool. Beyond that, mdma
 
 **US-010: See one file twice.** As a writer, I want the same file in two panes, staying in sync, so I can read one part while editing another. Acceptance: ISC-41, ISC-42, ISC-43.
 
-**US-011: Follow links.** As a reader, I want Ctrl+click to follow any link and Alt+Left to come back, so documentation reads like a website. Acceptance: ISC-74 to ISC-82.
+**US-011: Follow links.** As a reader, I want Ctrl+click to follow any link and Go Back to come back, so documentation reads like a website. Acceptance: ISC-74 to ISC-82.
 
 **US-012: Format quickly.** As a writer, I want shortcuts and smart lists, so formatting stays in my fingers. Acceptance: ISC-83 to ISC-95.
 

@@ -349,6 +349,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T86: Back and Forward remember tab switches, caret moves and every jump, through one observer (owner report, after T85) — closes ISC-80, ISC-81, ISC-1484 to ISC-1490, ISC-1494
 - [x] P9.3-T87: Going back lands right: places follow edits, unreachable ones are passed over, no needless scroll; docs (after T86) — closes ISC-1491 to ISC-1493
 - [x] P9.3-T88: The mouse's back and forward buttons walk the same history; owner review (after T87) — closes ISC-1496, ISC-1497; ISC-1495 is the owner's
+- [x] P9.3-T89: Go Back and Go Forward default to Ctrl+Alt+comma and Ctrl+Alt+period (owner request, after T88) — closes ISC-1498
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

@@ -13,7 +13,7 @@ import {
 } from './store'
 
 /**
- * Where the user has been, for Alt+Left and Alt+Right. One observer sees every move: the active tab
+ * Where the user has been, for Go Back and Go Forward. One observer sees every move: the active tab
  * changing, and the caret of the active tab moving. Nothing that jumps has to say so, which is why
  * no other module imports a recording function (D81).
  */
@@ -227,12 +227,12 @@ async function step(direction: -1 | 1): Promise<boolean> {
   }
 }
 
-/** Alt+Left: back to the previous location. */
+/** Go Back: back to the previous location. */
 export function goBack(): Promise<boolean> {
   return step(-1)
 }
 
-/** Alt+Right: forward again after going back. */
+/** Go Forward: forward again after going back. */
 export function goForward(): Promise<boolean> {
   return step(1)
 }

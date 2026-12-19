@@ -175,6 +175,8 @@ Found while building T86: a jump by `reveal` (link, outline, search hit, referen
 
 Rejected: a recording call in each jump, because the next new jump would miss it.
 
+**Shortcuts (T89, owner request).** Ctrl+Alt+< and Ctrl+Alt+> replace Alt+Left and Alt+Right. They are bound as `Mod+Alt+,` and `Mod+Alt+.`, the same keys on a US keyboard pressed without Shift, and menus show them that way. A literal < would need Shift on a US keyboard, and on a German one its key with AltGr types a pipe, which tables need. Alt+Left and Alt+Right stay out of the editor's keymap, so an old habit does nothing instead of moving the caret. Layouts not checked: any other than US and German, and a Mac, where Option changes what comma and period type.
+
 ### D80: Standalone SVG (grill, 2026-12-19)
 
 The owner opened a web clipping whose two charts are inline SVG and saw pages of markup. The owner's answers:

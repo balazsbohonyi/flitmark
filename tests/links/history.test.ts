@@ -57,7 +57,7 @@ afterEach(() => {
 })
 
 describe('location history', () => {
-  it('Alt+Left returns to where the caret was before a link jump to another tab (ISC-80)', async () => {
+  it('Go Back returns to where the caret was before a link jump to another tab (ISC-80)', async () => {
     const a = await openPath('C:/notes/a.md')
     const linkPos = files['C:/notes/a.md'].indexOf('[b]') + 1
     putCaret(a, linkPos)
@@ -68,7 +68,7 @@ describe('location history', () => {
     expect(caret()).toBe(linkPos)
   })
 
-  it('Alt+Right moves forward again (ISC-81)', async () => {
+  it('Go Forward moves forward again (ISC-81)', async () => {
     const a = await openPath('C:/notes/a.md')
     await followLinkFrom(a, 'b.md#part')
     const b = activeTab()
@@ -133,7 +133,7 @@ describe('location history', () => {
   })
 })
 
-describe('the Alt+Left and Alt+Right keys', () => {
+describe('the Ctrl+Alt+comma and Ctrl+Alt+period keys', () => {
   let uninstall: () => void
   let removeCommands: () => void
   beforeEach(() => {
@@ -146,26 +146,42 @@ describe('the Alt+Left and Alt+Right keys', () => {
     clearCommands()
   })
 
-  const press = (key: 'ArrowLeft' | 'ArrowRight') => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key, code: key, altKey: true, cancelable: true }),
-    )
+  const press = (key: string, code: string, ctrlKey = true) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      code,
+      ctrlKey,
+      altKey: true,
+      cancelable: true,
+    })
+    window.dispatchEvent(event)
+    return event
   }
 
   it('go back and forward through the command registry', async () => {
     const a = await openPath('C:/notes/a.md')
     await followLinkFrom(a, 'b.md')
-    press('ArrowLeft')
+    press(',', 'Comma')
     await settle()
     await settle()
     expect(activeTab()).toBe(a)
-    press('ArrowRight')
+    press('.', 'Period')
     await settle()
     await settle()
     expect(activeName()).toBe('b.md')
   })
 
-  it('are not taken by the editor first', () => {
+  it('leave alone AltGr+< on a German keyboard, which types |, and the old Alt+Left', async () => {
+    const a = await openPath('C:/notes/a.md')
+    await followLinkFrom(a, 'b.md')
+    expect(press('|', 'IntlBackslash').defaultPrevented).toBe(false)
+    expect(press('ArrowLeft', 'ArrowLeft', false).defaultPrevented).toBe(false)
+    await settle()
+    await settle()
+    expect(activeName()).toBe('b.md')
+  })
+
+  it('keep the old Alt+Left and Alt+Right from moving the caret', () => {
     for (const key of ['Alt-ArrowLeft', 'Alt-ArrowRight']) {
       expect(APP_KEYS.has(key)).toBe(true)
       expect(editorKeymap.some((binding) => binding.key === key)).toBe(false)
@@ -186,8 +202,9 @@ describe('the Alt+Left and Alt+Right keys', () => {
     follower.show(view)
     view.contentDOM.dispatchEvent(
       new KeyboardEvent('keydown', {
-        key: 'ArrowLeft',
-        code: 'ArrowLeft',
+        key: ',',
+        code: 'Comma',
+        ctrlKey: true,
         altKey: true,
         bubbles: true,
         cancelable: true,

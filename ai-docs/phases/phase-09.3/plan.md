@@ -563,6 +563,10 @@ Owner report, 2026-12-19 (D81). Claims are F28 in the ISA (ISC-1484 to ISC-1497)
 
 - One window listener in the capture phase runs the two commands for buttons 3 and 4, and stops the press there, so the editor does not place its caret and WebView2 does not navigate. Nothing while a dialog is open.
 
+**T89, new default shortcuts.** Closes ISC-1498 (after T88).
+
+- `Mod+Alt+,` and `Mod+Alt+.` replace Alt+Left and Alt+Right, which then do nothing.
+
 **Not in this work:** keeping history over a restart, a history list, separate history per pane.
 
 ## Checks for the phase

@@ -3,7 +3,7 @@ task: "Build mdmate, a fast inline Markdown editor"
 slug: 20261107-mdmate
 project: mdmate
 phase: climbing
-progress: 1475/1488
+progress: 1477/1489
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-19T10:56:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1556,6 +1556,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1495 | manual | switch tabs and move the caret in the real window, then use both shortcuts, both menu items and both mouse buttons | owner verdict | owner review | literal |  | |
 | ISC-1496 | bash | press buttons 3 and 4 over the editor, the sidebar and the tab strip | the place before, then the place after | pnpm test:web tests/workbench/mouseHistory.test.ts | derived: owner request |  | |
 | ISC-1497 | bash | press buttons 3 and 4 over other text, and with a dialog open | caret and selection as they were; nothing moves behind the dialog | pnpm test:web tests/workbench/mouseHistory.test.ts | derived: owner request |  | |
+| ISC-1498 | bash | read the default shortcuts; press both, German AltGr+< and the old Alt+Left | both commands run; the other two presses are left alone | pnpm test:web tests/links/history.test.ts tests/workbench/defaultCommands.test.ts | literal |  | |
 
 ## Features
 
@@ -1828,8 +1829,8 @@ Why: documentation is a web of files, so following a link has to cost one gestur
 - [x] ISC-77: Ctrl+click on a web link opens the default browser.
 - [x] ISC-78: A confirmed link to another file that opens no tab opens its default app.
 - [x] ISC-79: Links with missing targets show a broken style.
-- [x] ISC-80: Alt+Left returns to the previous location.
-- [x] ISC-81: Alt+Right moves forward again.
+- [x] ISC-80: Go Back returns to the previous location.
+- [x] ISC-81: Go Forward moves forward again.
 - [x] ISC-82: Anti: a plain click on a link never navigates.
 - [x] ISC-757: A relative link ending in `:line`, `:line:column`, `#Lline` or `#Lline-Lline` resolves to its file, is not drawn as broken when the file exists, and opens at that line.
 - [x] ISC-758: In a link to a Markdown file a heading whose slug matches the fragment wins over the `#L` line form.
@@ -3158,7 +3159,7 @@ Why: Web clippings keep their charts as inline SVG, which shows as pages of mark
 ### F28 · Back and Forward
 Why: Back and Forward walked only the links that were followed, so for someone who moves by tabs and clicks they were always disabled.
 
-- [x] ISC-1484: After a switch to another tab, made in any way (a press on a tab, Ctrl+Tab, another pane taking the focus, a file opened), Alt+Left returns to the tab that was left, with its caret.
+- [x] ISC-1484: After a switch to another tab, made in any way (a press on a tab, Ctrl+Tab, another pane taking the focus, a file opened), Go Back returns to the tab that was left, with its caret.
 - [x] ISC-1485: A caret move of 10 lines or more within a document is a location to go back to; a shorter move only updates the current one.
 - [x] ISC-1486: Jumps from a link, the outline, a search hit, a reference, Go to Line, a Find match and a sticky heading are all recorded by one observer, with no history call of their own; the first four count however near they land.
 - [x] ISC-1487: Anti: typing, pasting, undo and redo never add a location.
@@ -3169,9 +3170,10 @@ Why: Back and Forward walked only the links that were followed, so for someone w
 - [x] ISC-1492: One press passes over every location that cannot be reached any more.
 - [x] ISC-1493: Going back to a place that is already on screen in its tab does not scroll it.
 - [x] ISC-1494: Go > Back and Go > Forward are enabled exactly when there is a location to go to.
-- [ ] ISC-1495: The owner finds Back and Forward right in the real window, by shortcut, by menu and by mouse button. (after: ISC-1484, ISC-1485, ISC-1494, ISC-1496)
-- [x] ISC-1496: The mouse's back and forward buttons do what Alt+Left and Alt+Right do, wherever in the window they are pressed.
+- [x] ISC-1495: The owner finds Back and Forward right in the real window, by shortcut, by menu and by mouse button. (after: ISC-1484, ISC-1485, ISC-1494, ISC-1496)
+- [x] ISC-1496: The mouse's back and forward buttons do what Go Back and Go Forward do, wherever in the window they are pressed.
 - [x] ISC-1497: Anti: a press of either button never moves the caret, changes a selection or acts behind an open dialog.
+- [x] ISC-1498: Go Back defaults to `Mod+Alt+,` and Go Forward to `Mod+Alt+.` (the keys with < and > on a US keyboard, without Shift), and neither takes a character that AltGr types on a US or German layout.
 
 ## Decisions
 
@@ -3598,6 +3600,7 @@ Why: Back and Forward walked only the links that were followed, so for someone w
 - 2026-12-19 (Phase 9.3, `progress` 1460/1488 to 1470/1488, task T86): refined: ISC-1486. Closed ISC-80, ISC-81, ISC-1484 to ISC-1490 and ISC-1494. (1) A jump made by `Follower.reveal` counts at any distance, or a link to a heading 4 lines down would have stopped being a place to go back from; the follower counts its jumps and the observer reads the count. (2) The observer listens to `watchDocuments` and the layout, not to `Document.forward`: the same moments, with no new hook. (3) While the Go to Line box is open nothing counts, so typing a number slowly, or calling it off, leaves no places.
 - 2026-12-19 (Phase 9.3, `progress` 1470/1488 to 1473/1488, task T87): closed ISC-1491 to ISC-1493. (1) A press also passes over the very place the user is at, which closing a tab can leave beside itself; both menu items follow the same rule. (2) A closed tab comes back as another tab of its document when there is one. (3) Which lines were on screen is noted when a tab is left, from what is measured already, because asking for a fresh measure there lays the page out on every tab switch. (4) Speed: the history code takes 0.034 ms per key at p95 with 100 places in a 1 MB file. `pnpm perf typing-1mb` read 21.5 ms, over the 16 ms of ISC-7, but on battery (22%) with a debug app open, against 12.1 ms on 2026-12-03; it is to be measured again on mains.
 - 2026-12-19 (Phase 9.3, `progress` 1473/1488 to 1475/1488, task T88): closed ISC-1496 and ISC-1497; ISC-1495 waits for the owner. The command runs on `pointerdown`: a browser sends no `mousedown` after a cancelled `pointerdown`, which the first version waited for. The first test sent both and passed; the real window did nothing. The test now sends what a browser sends. An open menu holds the buttons back as a dialog does.
+- 2026-12-19 (Phase 9.3, `progress` 1475/1488 to 1477/1489, task T89, owner request): closed ISC-1495 on the owner's word that Back and Forward work as planned; added and closed ISC-1498; reworded ISC-80, ISC-81, ISC-1484 and ISC-1496 to name the commands, not the keys. The owner asked for Ctrl+Alt+< and Ctrl+Alt+>. Bound as comma and period, because a press without Shift reports those, and the German < key with AltGr types a pipe.
 - 2026-12-17: refined: ISC-1211 (P9.3-T74). Settings Preset Preview (`PresetSpecimen.vue`) now resolves effective metrics and stacks through `resolveFontMetrics(settings.fonts, preset).effective`, `familyStack` and `inlineCodeScaleFor` (applying user font overrides first and Comfort/Compact density after, live) instead of displaying only un-overridden preset defaults.
 - 2026-12-17: refined: ISC-1019 (P9.3-T73). Under ISC-1439, diagram source Escape (`diagramEscape`) moves from `Prec.lowest` to default precedence so exiting diagram source editing happens after popups/appKeys/imageSelect/simplifySelection and before `Prec.low` pane Escape (closing Find/Replace) and folder-search mark dismissal.
 - 2026-12-17: refined: ISC-636 (P9.3-T71). Replacing the horizontal sidebar tab strip with `ActivityBar.vue` and a single-title sidebar heading means `sidebarMinimum` now keeps `SIDEBAR_MIN` (192 px) as its floor and grows above it if the single-title header plus actions measures wider at large UI font sizes or zoom.
@@ -3618,6 +3621,9 @@ Why: Back and Forward walked only the links that were followed, so for someone w
 - ISC-1458 to ISC-1460 (2026-12-19, P9.3-T80): `tests/workbench/find.test.ts` (31/31), `tests/workbench/findEscape.test.ts` (11/11), `tests/workbench/largeStrip.test.ts` (9/9), `tests/workbench/readingToggle.test.ts` (11/11), `tests/workbench/viewMode.test.ts` (9/9).
 - ISC-1461 to ISC-1463 (2026-12-19, P9.3-T81): `tests/workbench/windowModes.test.ts` (5/5), `tests/workbench/defaultCommands.test.ts` (29/29), `tests/shell/menuModel.test.ts` (26/26), `pnpm check:rust` (exit 0).
 - ISC-1464 (2026-12-19, P9.3-T82): `tests/editor/minimapPreview.test.ts` and `tests/editor/minimap.test.ts` (1× and 2× DPR rendered stroke heights).
+- ISC-1498 (2026-12-19, P9.3-T89): `tests/links/history.test.ts` (11 tests) and `tests/workbench/defaultCommands.test.ts`. Windows' own layout tables (`ToUnicodeEx`): AltGr with comma or period types nothing on the US and German layouts; AltGr+< types a pipe on the German one. Release app with trusted key events: back twice and forward twice across two tabs, nothing typed into the text, the old Alt+Left does nothing, and the Go menu shows the new keys.
+- ISC-1495 (2026-12-19): the owner, in the real window: "it works as planned".
+- ISC-7, ISC-774 (2026-12-19, commit 901a11d, mains power, Windows 11 release build, 5 runs each, CPU 62 to 77% idle with the owner's debug app open): `typing-1mb` 13.4 ms p95 (13.1 to 13.7), repeatable; `typing-status` 14.0 ms (13.4 to 16.3), not repeatable, one run of five over 16 ms.
 - ISC-1496, ISC-1497 (2026-12-19, P9.3-T88): `tests/workbench/mouseHistory.test.ts` (7 tests). Release app with trusted presses of both buttons over the text, the tab strip and the window: the places before and after, the caret kept when there is nowhere to go, nothing behind the Go to Line box, and no page navigation.
 - ISC-1491 to ISC-1493 (2026-12-19, P9.3-T87): `tests/links/historyMoves.test.ts` (20 tests). Release app with trusted input: a scroll of 2468 px kept to the pixel, a place off screen brought to the middle, a place 3 new lines lower found on its text, a closed untitled tab passed over in one press, a closed file opened again.
 - ISC-80, ISC-81 and ISC-1484 to ISC-1490, ISC-1494 (2026-12-19, P9.3-T86): `tests/links/historyMoves.test.ts` (15 tests, 12 of them fail on the code before) and `tests/links/history.test.ts` (10, unchanged). Release app with trusted input: tabs and clicks in three files, then Alt+Left, Alt+Right and both menu items; a held arrow over 80 lines; back from Settings; both items off right after a restore.
@@ -4620,7 +4626,6 @@ Why: Back and Forward walked only the links that were followed, so for someone w
 
 ## Remaining Work
 
-- [ ] Measure `pnpm perf typing-1mb typing-status` again on mains power: 21.5 ms p95 on battery on 2026-12-19, and `typing-status --skip-build` ended with exit code 101 before it measured anything.
 - [x] A block layer edge case found while fixing ISC-334: a table that a selection touches is not drawn, so nothing remembers how far it reached. An edit that makes it swallow the lines after it (a picture two lines below becomes a row) leaves that picture drawn, and an edit that makes it let them go leaves a picture undrawn until the next change near it. Reached only by a random-edit property test (seed 11, picture-and-table document); not seen in use. Fixing it needs the field to keep each hidden block's extent. Not part of Phase 9. Fixed in Phase 9 (P9-T5 follow-up): see the Decisions row of 2026-11-13.
 - [ ] Ship the bundled fonts' OFL-1.1 notices (`public/fonts-LICENSE.txt`, covering Inter and the 9 bundled document fonts: Montserrat, Lora, Raleway, Open Sans, Oswald, Merriweather, JetBrains Mono, Fira Code, IBM Plex Mono) with the installer and portable zip, and credit them in the README; waits on P10-T3 to P10-T5.
 - [ ] Ship the icon licences (`public/file-icons-LICENSE.txt`: Pierre, T3 Code, Lucide and Simple Icons, which the sprite of the file icons needs) with the installer and portable zip, and credit it in the README next to the Inter notice; waits on P10-T3 to P10-T5.
