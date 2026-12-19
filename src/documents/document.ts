@@ -408,6 +408,11 @@ export class Document implements FollowerHost {
     return { anchor, head }
   }
 
+  /** How often a tab's caret was taken somewhere by a jump. */
+  jumpsOf(tabId: string): number {
+    return this.#followers.get(tabId)?.jumps ?? 0
+  }
+
   /** Sets where a tab's caret will be when its follower is made. Positions are clamped to the text. */
   seedCaret(tabId: string, caret: Caret): void {
     const length = this.#master.doc.length

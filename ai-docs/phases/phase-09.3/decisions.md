@@ -171,6 +171,8 @@ Proposed by the agent and agreed by the owner:
 - **One history** for all panes, kept for the session only.
 - **Mouse buttons.** The back and forward buttons do the same (T88).
 
+Found while building T86: a jump by `reveal` (link, outline, search hit, reference) counts at any distance, and nothing counts while the Go to Line box is open. The observer uses `watchDocuments` instead of `Document.forward`.
+
 Rejected: a recording call in each jump, because the next new jump would miss it.
 
 ### D80: Standalone SVG (grill, 2026-12-19)

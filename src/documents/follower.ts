@@ -210,6 +210,13 @@ export class Follower implements FollowerLink {
     })
   }
 
+  /** How often `reveal` took the caret somewhere. Back and Forward keep such a jump however short. */
+  #jumps = 0
+
+  get jumps(): number {
+    return this.#jumps
+  }
+
   /** A position to scroll to the top of the view when this state is next shown. */
   #revealOnShow: number | null = null
 
@@ -220,6 +227,7 @@ export class Follower implements FollowerLink {
    * moves. Only a folder search gives one, so the mark goes and comes with its other marks.
    */
   reveal(pos: number, length = 0): void {
+    this.#jumps += 1
     const doc = this.state.doc
     const at = Math.max(0, Math.min(pos, doc.length))
     const selection = EditorSelection.cursor(at)
