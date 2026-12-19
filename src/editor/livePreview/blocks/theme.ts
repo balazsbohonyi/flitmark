@@ -283,6 +283,9 @@ export const blockTheme = EditorView.baseTheme({
   },
   '.cm-md-frontmatter-label': { fontWeight: '650', color: 'var(--foreground)' },
   '.cm-md-image-block': { padding: '14px 0' },
+  // A standalone SVG: a box of the size it states, no wider than the text (svgBlock.ts).
+  '.cm-md-svg-block': { padding: '14px 2px 14px 6px' },
+  '.cm-md-svg-card img': { display: 'block', width: '100%' },
   // An HTML block: its own whitespace is not text (the editor keeps spaces and line breaks).
   '.cm-md-html-block': {
     padding: '0.45em 2px 0.45em 6px',

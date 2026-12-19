@@ -859,6 +859,15 @@ describe('pictures that cannot be drawn and HTML blocks in the preview minimap (
     expect((logo?.y ?? 0) - (found?.y ?? 0)).toBe(2)
   })
 
+  it('paints a standalone SVG the same way (ISC-1481)', async () => {
+    await open(['first', '', '<svg width="200" height="100"><g></g></svg>', '', ...filler])
+    const boxes = color('muted')
+    expect(boxes).toHaveLength(1)
+    expect(boxes[0]?.x).toBe(0)
+    expect(boxes[0]?.height).toBeGreaterThan(1)
+    expect(shapes.map((shape) => shape.path)).toEqual([HTML5_PATH])
+  })
+
   it('paints the lines of an HTML block the caret is in as text, not a box', async () => {
     const view = await open(['first', '', ...block, '', ...filler])
     expect(color('muted')).toHaveLength(1)

@@ -159,6 +159,18 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D80: Standalone SVG (grill, 2026-12-19)
+
+The owner opened a web clipping whose two charts are inline SVG and saw pages of markup. The owner's answers:
+
+- **Scope.** Only an SVG that stands alone, with blank lines around it.
+- **Method.** An isolated picture (`<img>`), not elements in the page. Given up for it: selecting the text, and `currentColor` following the theme.
+- **Dark themes.** A light card, with the SVG's own colors unchanged. The reported chart's `#333333` text is about 1.7:1 on black.
+- **Setting.** `editor.html`, no new one.
+- **Timing.** In Phase 9.3, before Phase 10.
+
+Chosen by the agent from existing behavior, not asked: size, caret and press rules, source for an SVG that cannot be drawn, the 200,000 character limit, the minimap box, `data:` over `blob:`, and no way yet to turn the card off for an SVG made for dark pages.
+
 ### D79: Minimap shade polish and flush left edge (grill, 2026-12-19)
 
 Planned as P9.3-T83, claims ISC-1468 to ISC-1470 (refines ISC-930 and ISC-938).

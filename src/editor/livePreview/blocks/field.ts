@@ -38,6 +38,7 @@ import { diagramEscape } from './diagramSource'
 import { imageSelection, isSelected, selectedImageOf, type SelectedImage } from './imageSelect'
 import { isReading, revealRanges } from '../../readingView'
 import { scanBlocks, touchesRange, type BlockItem } from './scan'
+import { SvgBlockWidget } from './svgBlock'
 import { blockTheme } from './theme'
 import {
   FrontmatterWidget,
@@ -108,6 +109,12 @@ function decorationFor(
   if (item.kind === 'html') {
     return Decoration.replace({
       widget: new HtmlBlockWidget(item),
+      block: true,
+    }).range(item.from, item.to)
+  }
+  if (item.kind === 'svg') {
+    return Decoration.replace({
+      widget: new SvgBlockWidget(item, column),
       block: true,
     }).range(item.from, item.to)
   }
@@ -302,11 +309,17 @@ export const pictureColumn = StateEffect.define<PictureColumn>()
 function* unseen(
   set: DecorationSet,
   drawn: Span,
-): Generator<{ from: number; to: number; value: Decoration; widget: ImageWidget }> {
+): Generator<{
+  from: number
+  to: number
+  value: Decoration
+  widget: ImageWidget | SvgBlockWidget
+}> {
   for (const at = set.iter(); at.value !== null; at.next()) {
     const { from, to, value } = at
     const widget = (value.spec as { widget: BlockWidget }).widget
-    if (!(widget instanceof ImageWidget) || !widget.block) continue
+    if (!(widget instanceof SvgBlockWidget) && !(widget instanceof ImageWidget && widget.block))
+      continue
     if (from <= drawn.to && to >= drawn.from) continue
     yield { from, to, value, widget }
   }

@@ -19,6 +19,7 @@ import { imageSizeOf } from './livePreview/blocks/image'
 import type { Inline, TableModel } from './livePreview/blocks/scan'
 import { MermaidWidget } from './livePreview/blocks/diagramWidget'
 import { HtmlBlockWidget } from './livePreview/blocks/htmlBlock'
+import { SvgBlockWidget } from './livePreview/blocks/svgBlock'
 import type { HtmlNode, HtmlPicture } from './livePreview/blocks/htmlModel'
 import {
   FrontmatterWidget,
@@ -628,18 +629,19 @@ export function paintPage(
         const height = Math.max(1, Math.round((block.height - 2 * padding) * scale))
         brush.fill('muted', boxLeft, top, width, height)
         mark(whole instanceof MermaidWidget ? logo : sigma, boxLeft, top, width, height)
-      } else if (whole instanceof HtmlBlockWidget) {
+      } else if (whole instanceof HtmlBlockWidget || whole instanceof SvgBlockWidget) {
         // An HTML block is a box across its column with the HTML mark: its pictures and text are not
         // drawn, and an empty stretch would read as a gap in the page.
         const padding = Math.min(MATH_PADDING, block.height / 4)
-        const boxLeft = x(whole.indent.length)
+        const svg = whole instanceof SvgBlockWidget
+        const boxLeft = svg ? 0 : x(whole.indent.length)
         const width = Math.max(1, across - boxLeft)
         const top = y(block.top + padding)
         const height = Math.max(1, Math.round((block.height - 2 * padding) * scale))
         brush.fill('muted', boxLeft, top, width, height)
         // Each picture of the block where the page has it: its thumbnail, or a box with the picture mark.
-        const frames = framesOf(whole, read.frames.get(block.from))
-        picturesOf(whole.nodes).forEach((found, at) => {
+        const frames = svg ? [] : framesOf(whole, read.frames.get(block.from))
+        picturesOf(svg ? [] : whole.nodes).forEach((found, at) => {
           const frame = frames[at]
           if (frame === undefined || frame.width <= 0 || frame.height <= 0) return
           picture(

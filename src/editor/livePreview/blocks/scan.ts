@@ -23,6 +23,7 @@ import { imageContext, resolveImageAddress, type ImageAddress } from './image'
 import { infoWidth } from './diagramEdit'
 import { buildHtmlModel, type HtmlNode } from './htmlModel'
 import { parseImgTag } from './imageTag'
+import { MAX_SVG, opensSvg, readSvg, type SvgPicture } from './svgModel'
 
 type Tree = ReturnType<typeof syntaxTree>
 type SyntaxNode = Tree['topNode']
@@ -208,8 +209,24 @@ export interface HtmlBlockItem {
   readonly listEnd: boolean
 }
 
+/** An `<svg>` alone between blank lines, drawn as a picture (svgModel.ts), over its whole lines. */
+export interface SvgBlockItem {
+  readonly kind: 'svg'
+  readonly from: number
+  readonly to: number
+  readonly picture: SvgPicture
+  /** The SVG's own text, which is what makes two widgets for it the same widget. */
+  readonly source: string
+}
+
 export type BlockItem =
-  TableItem | ImageItem | FrontmatterItem | MathBlockItem | MermaidItem | HtmlBlockItem
+  | TableItem
+  | ImageItem
+  | FrontmatterItem
+  | MathBlockItem
+  | MermaidItem
+  | HtmlBlockItem
+  | SvgBlockItem
 
 /** True when any selection range touches `[from, to]`, edges included. */
 export function touchesRange(
@@ -646,6 +663,43 @@ function markerOf(doc: Text, item: SyntaxNode, typed: string): ItemMarker | null
   return { column, text, after }
 }
 
+/** What the parser can cut the lines of one SVG into. */
+const SVG_PARTS = new Set([
+  'Paragraph',
+  'HTMLBlock',
+  'CommentBlock',
+  'ProcessingInstructionBlock',
+  'CodeBlock',
+])
+
+/**
+ * The lines of the `<svg>` that the top-level block `node` is part of, or null when it is part of
+ * none. To the parser an SVG is a paragraph (its first line holds more than the opening tag, or less),
+ * an HTML block, or one and then the other: a `<title>` or `<style>` that starts a line ends a
+ * paragraph. So the run is every such block
+ * that meets the next with no blank line between.
+ */
+function svgLines(doc: Text, node: SyntaxNode): { from: number; to: number } | null {
+  const meets = (before: SyntaxNode, after: SyntaxNode): boolean =>
+    SVG_PARTS.has(before.name) &&
+    SVG_PARTS.has(after.name) &&
+    doc.lineAt(after.from).number - doc.lineAt(before.to).number <= 1
+  let first = node
+  for (
+    let prev = first.prevSibling;
+    prev !== null && meets(prev, first);
+    prev = first.prevSibling
+  ) {
+    if (node.to - prev.from > MAX_SVG) return null
+    first = prev
+  }
+  if (!opensSvg(doc.sliceString(first.from, first.from + 5))) return null
+  let last = node
+  for (let next = last.nextSibling; next !== null && meets(last, next); next = last.nextSibling)
+    last = next
+  return { from: doc.lineAt(first.from).from, to: doc.lineAt(last.to).to }
+}
+
 /** The block widget for the HTML block `[from, to)`, or null when HTML is off or it stays source. */
 function htmlBlockItem(state: EditorState, node: SyntaxNode, nested = false): HtmlBlockItem | null {
   if (!htmlEnabled(state)) return null
@@ -737,7 +791,10 @@ export function scanBlocks(
   const seen = new Set<number>()
   const tree = syntaxTree(state)
   const frontmatter = frontmatterEnd(state.doc)
+  const html = htmlEnabled(state)
   for (const { from, to } of ranges) {
+    // The end of the last SVG met. The blocks it is made of are its own, drawn or not.
+    let svgEnd = -1
     if (frontmatter !== null && from < frontmatter && !seen.has(0)) {
       seen.add(0)
       const source = state.doc.sliceString(0, frontmatter)
@@ -800,6 +857,20 @@ export function scanBlocks(
             if (item !== null) items.push(item)
           }
           return false
+        }
+        if (node.from < svgEnd) return false
+        if (html && (node.name === 'Paragraph' || node.name === 'HTMLBlock')) {
+          const svg = svgLines(state.doc, node.node)
+          if (svg !== null) {
+            svgEnd = svg.to
+            if (!seen.has(svg.from)) {
+              seen.add(svg.from)
+              const source = state.doc.sliceString(svg.from, svg.to)
+              const picture = readSvg(source)
+              if (picture !== null) items.push({ kind: 'svg', ...svg, picture, source })
+            }
+            return false
+          }
         }
         if (node.name === 'BulletList' || node.name === 'OrderedList') return
         if (node.name === 'Table') {

@@ -23,6 +23,7 @@ export {
   type Inline,
   type MathBlockItem,
   type MermaidItem,
+  type SvgBlockItem,
   type TableItem,
   type TableModel,
 } from './scan'

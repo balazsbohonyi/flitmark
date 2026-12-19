@@ -510,6 +510,31 @@ Settled with the owner in a grill (2026-12-19, D78). Claims are F26 in the ISA (
 - **No empty left strip.** Set `MINIMAP_PAD = 0` in `src/editor/minimapModel.ts` and remove `canvas.style.marginLeft` in `src/editor/minimap.ts` so the minimap draws flush from left to right.
 - **Tests.** Update `tests/editor/minimapPointer.test.ts`, `tests/editor/minimap.test.ts`, and `tests/styles/minimapShade.test.ts`.
 
+## P9.3-T84 to T85: Standalone SVG
+
+Settled with the owner in a grill (2026-12-19, D80). Claims are F27 in the ISA (ISC-1471 to ISC-1483). No new setting and no new theme token.
+
+**T84, draw a standalone SVG as a picture.** Closes ISC-1471 to ISC-1473, ISC-1475, ISC-1477 to ISC-1481; refines ISC-1074 (after T83).
+
+- **Finding it.** In `blocks/scan.ts`, two parser shapes lead to one new `svg` block item: a top-level `Paragraph` that starts with `<svg` (an SVG with content on its first line is a paragraph to the parser, as in the reported note), and a top-level `HTMLBlock` that starts with it (`<svg …>` alone on its first line). The check for `<svg` comes first, so other paragraphs cost nothing more.
+- **Reading it.** A new pure module, `blocks/svgModel.ts`: the inert `DOMParser` reads the text as HTML, as a browser would, so a missing `xmlns` is no problem. It is drawn only when the text ends with `</svg>` and the result is exactly one `<svg>` with nothing beside it. `XMLSerializer` writes it back as a standalone file. Limit 200,000 characters, its own constant: `MAX_HTML_BLOCK` is 20,000 and one reported chart is about 21,700. The result is cached by source text.
+- **Drawing it.** A new `SvgBlockWidget` (`blocks/svgBlock.ts`, a `BlockWidget`) holds one `<img>` with a `data:image/svg+xml` address. `data:` rather than `blob:`, because there is no address to release. The alt text is the SVG's `<title>` or `aria-label`, else "SVG image".
+- **No sanitizer.** The picture's isolation is the protection; nothing of the SVG is put in the page.
+- **Content policy.** `data:` joins `img-src` in `csp` and `devCsp` in `tauri.conf.json`. `resolveImageAddress` goes on refusing `data:` in documents.
+- **Size.** The stated width and height, or the viewBox size, capped at the column; a percent width follows the column. `estimatedHeight` comes from the same numbers, so scrolling does not jump. No resize handle.
+- **Caret, press, reading view, switch.** The same as `HtmlBlockWidget`. An SVG that cannot be drawn shows its source, with no error box.
+- **Minimap.** The HTML block's box and mark.
+- **Tests.** New `tests/editor/svgBlock.test.ts`; `tests/editor/images.test.ts`, `tests/editor/htmlBlock.test.ts`, `tests/editor/minimapPreview.test.ts`.
+
+**T85, light card, checks and docs.** Closes ISC-1474, ISC-1476, ISC-1482; ISC-1483 is the owner's (after T84).
+
+- **Card.** A new `src/styles/svg.css`: `light-dark()` gives a light background in dark themes and none in light ones, so user themes follow their base. The `<img>` gets `color-scheme: light`, so an SVG with its own dark-mode styles does not draw light text on the light card; check this in WebView2.
+- **Fixture.** `tests/fixtures/svg-gallery.md`: two charts of our own in the shapes of the reported note (one-line, `width="100%"`, `#333` text, `currentColor`, clip paths), a several-line SVG, a hostile one and the cases that stay source. The reported note is someone else's article and stays out of the repo.
+- **Hostile check.** In `pnpm dev` on a port other than 1420 and in the real window, with a control that does change the page.
+- **Docs.** The Security section of `architecture.md` (SVG in a document, `data:` images).
+
+**Not in this work:** SVGs in sentences, `<div>`s, lists or quotes; selecting text in the picture; recoloring; a way to turn the card off for an SVG made for dark pages; zoom, resize and export.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
