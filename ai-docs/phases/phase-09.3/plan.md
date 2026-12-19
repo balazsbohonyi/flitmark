@@ -569,6 +569,36 @@ Owner report, 2026-12-19 (D81). Claims are F28 in the ISA (ISC-1484 to ISC-1497)
 
 **Not in this work:** keeping history over a restart, a history list, separate history per pane.
 
+## P9.3-T90: Frontmatter row and opening caret
+
+Owner request, 2026-12-19 (D82). Claims are F29 in the ISA (ISC-1499 to ISC-1513); ISC-238 is reworded and reopened. No new setting. One task, one commit (after T89).
+
+**Cause.** A new document's master state has its selection at 0, every tab without a saved caret starts from it, and a caret that touches the block opens it.
+
+**Opening caret.** Closes ISC-1499 to ISC-1504.
+
+- **First.** A failing test: open a file with frontmatter and find the caret at 0.
+- **One function.** `landingAfterFrontmatter(doc)` in `src/editor/livePreview/frontmatter.ts`, beside `frontmatterEnd`: the first empty line (blanks count as empty) in the 10 lines after the closing line; the line right after it when there is none or a code fence starts first; null with no frontmatter or no line after it.
+- **New documents.** The `Document` constructor puts the master's selection there for Markdown files only (a `.yaml` file uses `---` between its documents), with no undo entry and no text change. A second tab of an open document still takes the caret of the first.
+- **Restored tabs.** Both `seedCaret` calls in `src/documents/session.ts` treat a saved `{ anchor: 0, head: 0 }` as never placed. The place is worked out from the text the tab shows, an unsaved buffer included.
+- **Not touched.** Jumps (links, search, outline, Go to Line), Ctrl+Home and a reload from disk work as today.
+- **Scroll.** `Follower.show` centers the caret of a tab that has no remembered scroll, so a long frontmatter in Source view would open scrolled down. A caret nobody has placed yet opens the page at 0 instead; a placed or restored one is still centered. jsdom has no layout, so check this in the browser too.
+- **Check.** The history of T86 starts with the new place as its only location.
+
+**The row.** Closes ISC-238 and ISC-1505 to ISC-1512; ISC-1513 is the owner's.
+
+- **Look.** shadcn's Item, outline variant, drawn in the widget's own DOM with theme tokens, since `src/editor/` imports no Vue: text column width, the border, radius and background of the existing blocks, accent on hover. Chevron, "Frontmatter", and the count at the right end in `--muted-foreground`. The chevron uses `icon()` from `codeCopy.ts`. Padding only, no margins.
+- **Count.** Top-level keys read from the text: lines inside the fences that start in column 0 with a key and a colon. No YAML parser.
+- **Closed.** Replaces the block, as the pill does. Pressing it puts the caret on the opening `---`, as today.
+- **Open.** A second block widget before line 1, from the same `StateField`, chevron down. Pressing it puts the caret on `landingAfterFrontmatter`. No row when that is null. It takes no text, so `stepIntoBlock`, `textDrag.ts` and the hidden spans in `blocks/field.ts` must not treat it as a block to step into or drop on.
+- **Hints.** "Show the frontmatter" and "Hide the frontmatter", through `data-hint`.
+- **Reading view.** The block is replaced by nothing. Today the pill is drawn there and pressing it shows no YAML (read from the code; confirm first).
+- **Minimap and line numbers.** `minimapPreview.ts` draws a full-width bar; `lineNumbers.ts` gives neither form of the row a number.
+- **Tests.** New `tests/editor/frontmatterCaret.test.ts` and `tests/documents/frontmatterRestore.test.ts`; `frontmatter`, `lineNumbers` and `minimapPreview` in `tests/editor/`. Tests that count on a caret at 0 in a file with frontmatter change with it.
+- **Docs.** The frontmatter, line number and minimap lines of `architecture.md`; "pill" becomes "row" in ISC-68, ISC-226 and ISC-614.
+
+**Not in this work:** files without frontmatter (a first heading still shows its `#`), editing fields in a form, listing field names, remembering whether the block was open.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

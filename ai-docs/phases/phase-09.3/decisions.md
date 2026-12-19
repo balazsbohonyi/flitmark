@@ -159,6 +159,22 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D82: Frontmatter row and opening caret (grill, 2026-12-19)
+
+A note with frontmatter always opened with the YAML showing, because the caret starts on line 1, and the pill looked like nothing else in the app. The owner's answers:
+
+- **Caret.** The first empty line after the closing `---`, even when it comes after a heading. The agent had proposed the line right after it; the owner's choice also keeps a heading's `#` hidden.
+- **Limit.** 10 lines. With no empty line there, or a code block first, the line right after the block.
+- **Nothing after the block.** It opens expanded. The file is never changed to make room.
+- **Restored tabs.** A saved caret at 0 counts as never placed; every other one is kept.
+- **Source view.** The same place.
+- **Look.** shadcn's Item: a full-width outlined row with a chevron and a field count. Not chosen: a Collapsible trigger with no box (the agent's proposal) and a small outline Button. Badge was left out, being a pill too.
+- **Open state.** The row stays above the YAML and closes it.
+- **Reading view.** Hidden.
+- **Files without frontmatter.** Unchanged.
+
+Proposed by the agent and agreed by the owner: the count is of top-level keys, with none shown for zero; a full-width bar in the minimap; no line number; the caret on the opening `---` after a press on the closed row.
+
 ### D81: Back and Forward remember every move (owner report, 2026-12-19)
 
 The owner switched tabs and moved the caret, and found Alt+Left, Alt+Right and both Go menu items dead. P5-T3 had recorded followed links only, on purpose ("Tab switches, clicks and searches are not recorded"). That choice is withdrawn: the commands' own descriptions promise "your previous cursor location or tab".
