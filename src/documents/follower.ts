@@ -22,6 +22,27 @@ import { revealMarkEffect } from '@/editor/revealMark'
 import { syncAnnotation, type FollowerLink } from '@/editor/sync'
 import type { Endings } from '@/lib/endings'
 
+/** True when the line of text at `pos` is drawn inside the view's box. */
+function isOnScreen(view: EditorView, pos: number): boolean {
+  const place = view.coordsAtPos(pos)
+  const box = view.scrollDOM.getBoundingClientRect()
+  return place !== null && place.top >= box.top && place.bottom <= box.bottom
+}
+
+/**
+ * The first and last position of the lines that are wholly inside the view's box, or null when
+ * there is none. From what is measured already, since it runs on every tab switch.
+ */
+function linesOnScreen(view: EditorView): { from: number; to: number } | null {
+  const box = view.scrollDOM.getBoundingClientRect()
+  const top = box.top - view.documentTop
+  const bottom = box.bottom - view.documentTop
+  const whole = view.viewportLineBlocks.filter((line) => line.top >= top && line.bottom <= bottom)
+  const first = whole[0]
+  const last = whole.at(-1)
+  return first === undefined || last === undefined ? null : { from: first.from, to: last.to }
+}
+
 /** What a follower needs from the document it follows. */
 export interface FollowerHost {
   forward(origin: Follower, transactions: readonly Transaction[]): void
@@ -101,6 +122,9 @@ export class Follower implements FollowerLink {
 
   /** How far the last view had drawn when this tab left it, or null before it was ever shown. */
   #seen: number | null = null
+
+  /** The whole lines that were on screen when this tab last left it, or null before that. */
+  #onScreen: { from: number; to: number } | null = null
 
   /** True while this tab of a file above the size limit is asked to be drawn rendered. */
   #rendered = false
@@ -246,11 +270,40 @@ export class Follower implements FollowerLink {
     this.#revealOnShow = at
   }
 
+  /**
+   * Puts the caret back at `pos`, for Back and Forward. Unlike a jump, it leaves the scroll alone
+   * when the place is on screen already, or was when this tab was last shown; otherwise it brings
+   * the place to the middle.
+   */
+  returnTo(pos: number): void {
+    const { doc, selection } = this.state
+    const at = Math.max(0, Math.min(pos, doc.length))
+    if (selection.main.head === at) return
+    const view = this.#view
+    const onScreen =
+      view === null
+        ? this.#onScreen !== null && at >= this.#onScreen.from && at <= this.#onScreen.to
+        : isOnScreen(view, at)
+    const mark = revealMarkEffect.of(null)
+    const toMiddle = EditorView.scrollIntoView(at, { y: 'center' })
+    this.dispatch({
+      selection: EditorSelection.cursor(at),
+      effects: view === null || onScreen ? mark : [mark, toMiddle],
+      ...(view === null ? { annotations: parseLater.of(true) } : {}),
+    })
+    // With no scroll remembered, the tab opens with its caret in the middle.
+    if (view === null) {
+      this.#revealOnShow = null
+      if (!onScreen) this.#scroll = null
+    }
+  }
+
   /** Takes the state back from its view, which is about to show something else. */
   park(): void {
     if (this.#view === null) return
     this.#scroll = this.#view.scrollSnapshot()
     this.#seen = this.#view.viewport.to
+    this.#onScreen = linesOnScreen(this.#view)
     this.#state = this.#view.state
     this.#view = null
   }
@@ -292,6 +345,10 @@ export class Follower implements FollowerLink {
   #mapScroll(changes: ChangeDesc): void {
     this.#scroll = this.#scroll?.map(changes) ?? null
     if (this.#seen !== null) this.#seen = changes.mapPos(this.#seen)
+    if (this.#onScreen !== null) {
+      const { from, to } = this.#onScreen
+      this.#onScreen = { from: changes.mapPos(from), to: changes.mapPos(to) }
+    }
   }
 
   /** Applies a setting change the document made, such as the file turning read-only. */

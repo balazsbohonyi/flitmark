@@ -5,10 +5,11 @@ import { join } from 'node:path'
 import { EditorView } from '@codemirror/view'
 import { nextTick } from 'vue'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { goBack, goForward, historySnapshot, resetHistory } from '@/documents/history'
+import { canGoBack, goBack, goForward, historySnapshot, resetHistory } from '@/documents/history'
 import { followLinkFrom } from '@/documents/links'
 import { flushSession, resetSession, restoreSession, startJournal } from '@/documents/session'
 import { documentOfTab, followerOfTab, openPath, resetDocuments } from '@/documents/store'
+import { newUntitledTab } from '@/documents/untitled'
 import { EMPTY_FIND, findEffect, findNext } from '@/editor/find'
 import { openHeading, outlineState, resetOutline } from '@/features/outline/store'
 import { startLineJump } from '@/features/palette/lineJump'
@@ -23,6 +24,7 @@ import { registerDefaultCommands } from '@/workbench/defaultCommands'
 import { installKeybindings } from '@/workbench/keyboard'
 import { findPane, panesOf } from '@/workbench/splitTree'
 import {
+  closeTabById,
   focusPane,
   openSettingsTab,
   openTabFor,
@@ -385,4 +387,105 @@ it('enables Go > Back and Go > Forward exactly when there is a place to go to (I
   expect(state()).toEqual([false, true])
   click(50)
   expect(state()).toEqual([true, false])
+})
+
+describe('landing in the right place (P9.3-T87)', () => {
+  it('follows the edits made before a place, in whichever tab they are made (ISC-1491)', async () => {
+    const a = await openPath(A)
+    click(50)
+    rest()
+    await openPath(B)
+    rest()
+    followerOf(a).dispatch({ changes: { from: 0, insert: 'new\n'.repeat(5) } })
+    documentOfTab(a)?.undo(followerOf(a))
+    documentOfTab(a)?.redo(followerOf(a))
+    await goBack()
+    expect(active()).toBe(a)
+    expect(caretLine()).toBe(55)
+    expect(followerOf(a).state.doc.lineAt(caret()).text).toBe('line050')
+
+    // The same for an older place in a document the caret has moved on in.
+    click(150)
+    rest()
+    followerOf(a).dispatch({ changes: { from: 0, insert: 'more\n' } })
+    await goBack()
+    expect(followerOf(a).state.doc.lineAt(caret()).text).toBe('line050')
+  })
+
+  it('passes over everything that is gone in one press (ISC-1492)', async () => {
+    const a = await openPath(A)
+    click(50)
+    rest()
+    await newUntitledTab()
+    const untitled = active()
+    rest()
+    const settings = openSettingsTab()
+    rest()
+    const c = await openPath(C)
+    rest()
+    const b = await openPath(B)
+    rest()
+    closeTabById(untitled)
+    closeTabById(settings)
+    closeTabById(c)
+    host.files.delete(C)
+    expect(active()).toBe(b)
+    expect(await goBack()).toBe(true)
+    expect(active()).toBe(a)
+    expect(caretLine()).toBe(50)
+    expect(canGoBack()).toBe(true) // the top of the file, before the click
+    expect(await goForward()).toBe(true)
+    expect(active()).toBe(b)
+  })
+
+  it('is off when only closed tabs lie behind, and never stops at the place it is at', async () => {
+    const a = await openPath(A)
+    rest()
+    const settings = openSettingsTab()
+    rest()
+    closeTabById(settings)
+    expect(active()).toBe(a)
+    expect(canGoBack()).toBe(false)
+    expect(await goBack()).toBe(false)
+  })
+
+  it('opens another tab of the document when the one it was in has closed', async () => {
+    const a = await openPath(A)
+    click(50)
+    splitActivePane('row')
+    const right = active()
+    rest()
+    await openPath(B)
+    rest()
+    closeTabById(a)
+    await goBack()
+    expect(active()).toBe(right)
+  })
+
+  it('does not scroll to a place that is on screen, and centers one that is not (ISC-1493)', async () => {
+    const a = await openPath(A)
+    const follower = followerOf(a)
+    const view = shown()
+    vi.spyOn(view.scrollDOM, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 500, 400))
+    let top = 100
+    vi.spyOn(view, 'coordsAtPos').mockImplementation(() => new DOMRect(0, top, 1, 20))
+    const scrolls: string[] = []
+    const dispatch = view.dispatch.bind(view)
+    vi.spyOn(view, 'dispatch').mockImplementation((...specs: unknown[]) => {
+      for (const { effects } of specs as { effects?: unknown }[]) {
+        for (const effect of [effects].flat()) {
+          const value = (effect as { value?: { y?: string } } | undefined)?.value
+          if (value?.y !== undefined) scrolls.push(value.y)
+        }
+      }
+      dispatch(...(specs as Parameters<typeof dispatch>))
+    })
+    follower.returnTo(at(5))
+    expect(caretLine()).toBe(5)
+    expect(scrolls).toEqual([])
+    top = 900
+    follower.returnTo(at(100))
+    expect(caretLine()).toBe(100)
+    expect(scrolls).toEqual(['center'])
+  })
 })

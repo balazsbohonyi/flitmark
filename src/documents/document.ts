@@ -101,6 +101,8 @@ export interface DocumentOptions {
   readonly imageBoundary?: (path: string) => string | null
   /** Called whenever something a session snapshot holds may have changed: text, caret, saved state. */
   readonly touched?: () => void
+  /** Called with every change of the text, whoever made it, before `touched`. */
+  readonly edited?: (changes: ChangeSet) => void
   /** Called on Ctrl+click on a link in a tab of this document, with the target as written. */
   readonly followLink?: (tabId: string, href: string) => void
   /** The number in the name of an untitled document, which has no path. */
@@ -450,6 +452,7 @@ export class Document implements FollowerHost {
         annotations: tr.docChanged ? carriedAnnotations(tr) : Transaction.addToHistory.of(false),
       }).state
       if (!tr.docChanged) continue
+      this.#options.edited?.(tr.changes)
       for (const follower of this.#followers.values()) {
         if (follower !== origin) follower.receive(tr.changes)
       }
@@ -472,6 +475,7 @@ export class Document implements FollowerHost {
       master.lineBreak,
     )
     this.#master = master.update({ changes, userEvent: 'input.rewrite' }).state
+    this.#options.edited?.(changes)
     for (const follower of this.#followers.values()) follower.receive(changes)
     this.#touched()
     this.#refreshDirty()
@@ -512,6 +516,7 @@ export class Document implements FollowerHost {
     const step = steps[0]
     if (!ran || step === undefined) return false
     this.#master = step.state
+    this.#options.edited?.(step.changes)
     for (const follower of this.#followers.values()) {
       if (follower === origin) follower.receive(step.changes, step.newSelection)
       else follower.receive(step.changes)
@@ -585,6 +590,7 @@ export class Document implements FollowerHost {
       changes,
       annotations: Transaction.addToHistory.of(false),
     }).state
+    this.#options.edited?.(changes)
     for (const follower of this.#followers.values()) follower.receive(changes)
   }
 
@@ -612,6 +618,7 @@ export class Document implements FollowerHost {
     this.encoding = opened.encoding
     this.#applyReadOnly(opened.readOnly)
     if (changes !== null) {
+      this.#options.edited?.(changes)
       for (const follower of this.#followers.values()) follower.receive(changes)
     }
     this.#touched()

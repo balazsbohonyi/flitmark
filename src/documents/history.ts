@@ -1,8 +1,16 @@
+import type { ChangeDesc } from '@codemirror/state'
 import { watch } from 'vue'
 import { paletteMode } from '@/features/palette/state'
-import { selectTab, tabRecord, workbenchLayout } from '@/workbench/store'
+import { selectTab, tabRecord, tabsOfDocument, workbenchLayout } from '@/workbench/store'
 import { findPane, type TabId } from '@/workbench/splitTree'
-import { documentById, documentOfTab, followerOfTab, openPath, watchDocuments } from './store'
+import {
+  documentById,
+  documentOfTab,
+  followerOfTab,
+  onDocumentEdited,
+  openPath,
+  watchDocuments,
+} from './store'
 
 /**
  * Where the user has been, for Alt+Left and Alt+Right. One observer sees every move: the active tab
@@ -136,24 +144,56 @@ function observe(): void {
   look(now)
 }
 
+/** Keeps every place in an open document on its text when the text before it changes. */
+function follow(docId: number, changes: ChangeDesc): void {
+  const moved = (entry: Location): Location =>
+    entry.docId === docId
+      ? { ...entry, pos: changes.mapPos(Math.min(entry.pos, changes.length), 1) }
+      : entry
+  entries = entries.map(moved)
+  if (here !== null) here = moved(here)
+}
+
+/** True when a location can still be shown: its tab is open, or its document or file can be. */
+function reachable(location: Location): boolean {
+  if (tabRecord(location.tabId) !== undefined) return true
+  if (location.docId === null) return false
+  return location.path !== '' || documentById(location.docId) !== undefined
+}
+
+/**
+ * The nearest entry in a direction that a press can go to, or -1. It passes over places that are
+ * gone, and over the very place the user is at, which closing a tab can leave next to itself.
+ */
+function nextStop(direction: -1 | 1): number {
+  for (let at = index + direction; at >= 0 && at < entries.length; at += direction) {
+    const entry = entries[at]
+    if (entry === undefined || !reachable(entry)) continue
+    if (entry.tabId !== here?.tabId || entry.pos !== here.pos) return at
+  }
+  return -1
+}
+
 /** Puts the caret back at a location: its tab if it is still open, its file otherwise. */
 async function visit(location: Location): Promise<boolean> {
   if (tabRecord(location.tabId) !== undefined) {
     selectTab(location.tabId)
-    if (location.docId !== null) followerOfTab(location.tabId)?.reveal(location.pos)
+    if (location.docId !== null) followerOfTab(location.tabId)?.returnTo(location.pos)
     return true
   }
   if (location.docId === null) return false
-  // The tab closed. The file comes back in a new tab, if it can still be opened.
+  // The tab closed. Another tab on its document does, or its file in a new tab, if it still opens.
   const open = documentById(location.docId)
+  const other = tabsOfDocument(location.docId)[0]
   try {
-    const tabId = await openPath(open?.path ?? location.path)
+    const tabId = other ?? (await openPath(open?.path ?? location.path))
+    if (other !== undefined) selectTab(other)
     const docId = documentOfTab(tabId)?.id ?? null
     // Every other place in the closed tab is in this one now.
     entries = entries.map((entry) =>
       entry.tabId === location.tabId ? { ...entry, tabId, docId } : entry,
     )
-    followerOfTab(tabId)?.reveal(location.pos)
+    followerOfTab(tabId)?.returnTo(location.pos)
     return true
   } catch {
     return false
@@ -164,20 +204,21 @@ async function visit(location: Location): Promise<boolean> {
 async function step(direction: -1 | 1): Promise<boolean> {
   if (walking) return false
   observe()
-  const target = index + direction
-  const location = entries[target]
-  if (location === undefined) return false
   settle()
   walking = true
   try {
-    if (await visit(location)) {
-      index = target
-      return true
+    for (;;) {
+      const target = nextStop(direction)
+      const location = entries[target]
+      if (location === undefined) return false
+      if (await visit(location)) {
+        index = target
+        return true
+      }
+      // A file that is gone is dropped, and the same press goes on past it.
+      entries.splice(target, 1)
+      if (direction === -1) index -= 1
     }
-    // A place that cannot be reached any more is dropped; the next press goes on past it.
-    entries.splice(target, 1)
-    if (direction === -1) index -= 1
-    return false
   } finally {
     walking = false
     madeBy = null
@@ -197,11 +238,11 @@ export function goForward(): Promise<boolean> {
 }
 
 export function canGoBack(): boolean {
-  return index > 0
+  return nextStop(-1) !== -1
 }
 
 export function canGoForward(): boolean {
-  return index < entries.length - 1
+  return nextStop(1) !== -1
 }
 
 /** Starts over from where the user is now: after the session is restored, and in tests. */
@@ -221,6 +262,7 @@ export function historySnapshot(): { entries: readonly Location[]; index: number
 }
 
 watchDocuments(observe)
+onDocumentEdited(follow)
 // At once, so each stop of a quick run of changes is seen in its order.
 watch(workbenchLayout, observe, { flush: 'sync' })
 // Once the box has closed and, when it was called off, the caret is back.
