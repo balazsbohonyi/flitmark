@@ -13,6 +13,7 @@ import { runCommand } from '@/workbench/commands'
 import { registerDefaultCommands } from '@/workbench/defaultCommands'
 import { refreshDevtools } from '@/workbench/devtools'
 import { installKeybindings } from '@/workbench/keyboard'
+import { installMouseHistory } from '@/workbench/mouseHistory'
 import { installZoomWheel } from '@/workbench/zoomWheel'
 import { activeTabId } from '@/workbench/tabMenu'
 import { sidebarVisible } from '@/workbench/sidebar'
@@ -33,9 +34,11 @@ const PaletteHost = defineAsyncComponent(() => import('@/features/palette/Palett
 // The menu and the shortcuts both run commands from the registry, through `runCommand`.
 const removeCommands = registerDefaultCommands()
 const removeKeybindings = installKeybindings(window)
+const removeMouseHistory = installMouseHistory(window)
 const removeZoomWheel = installZoomWheel(window)
 onUnmounted(() => {
   removeZoomWheel()
+  removeMouseHistory()
   removeKeybindings()
   removeCommands()
 })
