@@ -351,6 +351,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T88: The mouse's back and forward buttons walk the same history; owner review (after T87) — closes ISC-1496, ISC-1497; ISC-1495 is the owner's
 - [x] P9.3-T89: Go Back and Go Forward default to Ctrl+Alt+comma and Ctrl+Alt+period (owner request, after T88) — closes ISC-1498
 - [x] P9.3-T90: A document with frontmatter opens with its caret below it, and the frontmatter pill becomes a full-width row with a field count that opens and closes, hidden in Reading view (owner request, after T89) — closes ISC-238, ISC-1499 to ISC-1513; refines ISC-68, ISC-226, ISC-614
+- [x] P9.3-T91: The preview minimap holds still while scrolling: heights of its own, worked out from the text and kept, in place of the editor’s estimates (owner report, after T90) — closes ISC-1514 to ISC-1525; refines ISC-946, ISC-948, ISC-955, ISC-1011
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

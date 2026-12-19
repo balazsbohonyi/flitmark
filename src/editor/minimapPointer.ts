@@ -19,8 +19,8 @@ export interface Drawn {
   readonly shade: { readonly top: number; readonly height: number }
   /** What a press outside the shade brings to the middle: a position, or a place. */
   press(at: number): { readonly show: number } | { readonly place: number } | null
-  /** The place of the screen's top for the shade's top dragged to `top`. */
-  drag(top: number): number | 'end'
+  /** For the shade's top dragged to `top`: a place, and how far below the screen's top it goes. */
+  drag(top: number): { readonly place: number; readonly below: number } | 'end'
 }
 
 /** The position in lines, from 0, at a height of the document. */
@@ -134,7 +134,9 @@ export function watchPointer(
       end()
       return
     }
-    goTo(held.drag(heightIn(event) - grab))
+    const asked = held.drag(heightIn(event) - grab)
+    if (asked === 'end') goTo('end')
+    else goTo(asked.place, asked.below)
   })
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     box.addEventListener(type, end)

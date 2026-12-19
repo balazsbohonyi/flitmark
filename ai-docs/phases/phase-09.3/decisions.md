@@ -159,6 +159,52 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D83: A minimap that holds still (owner report and grill, 2026-12-19)
+
+The owner showed in a video that the minimap makes small jumps while scrolling, because what it draws grows taller. Measured in a browser on `pnpm dev`, 60 px steps from the top, a first pass (the gallery in 120 px steps):
+
+| Document | Page height, start to end of the pass | Biggest jump on the minimap |
+| --- | --- | --- |
+| Short one-line text | 0% | none |
+| A note of headings and short list items, 200 lines | +2% | 6 px |
+| A guide with lists, code, tables and one diagram, 250 lines | -1% | 13 px |
+| Generated headings and paragraphs | +15% | 13 px |
+| `math-mermaid.md` | +9% | 35 px |
+| `math-mermaid-gallery.md` | +57% | 105 px |
+
+- **Cause.** `readPage` places everything by CodeMirror's height map. A line that was never on screen has a guessed height, and each correction moves all that is below it.
+- **When.** A second pass is nearly still (under 3 px). The jumps come back after a tab switch, because `view.setState` drops the measured heights.
+- **What is off.** Headings, guessed at body height; wrapped text; in the gallery, 58 diagrams guessed at 220 px that are about 420 px on average.
+
+The owner's answers:
+
+- **Heights of its own.** The minimap works heights out from the text, the heading sizes and the real fonts, and measured heights never replace them while scrolling. A block may be a little taller or shorter there than on the page. Not chosen: better guesses alone, which make the jumps smaller but leave them; easing the jumps over a few frames, which cannot help a page that fits the minimap whole.
+- **Diagrams, formulas, HTML blocks.** They keep the first guess while the tab stays shown and take the real height the next time it is. Not chosen: correcting them when the scroll stops, a visible shift each time.
+- **What may lay it out again.** Edits, the width of the pane, fonts and themes, and picture sizes once the page was still for 200 ms, as today.
+- **Scope.** Live preview and Reading view. Source view is placed by lines. The editor's own scrollbar moves for the same reason and is separate work.
+
+Found while building it (2026-12-20):
+
+- **Width of the minimap.** It came from CodeMirror's letter width, which is measured again from a short line that comes into view. In the real window the minimap went from 96 to 91 columns in the middle of a scroll; the browser never showed it. In a live preview tab it now comes from the page's own font.
+- **Tab switch.** Reading the whole text on each switch took it to 60 ms, over the 50 ms of ISC-6. The heights of a tab are kept when it is hidden, and edits made meanwhile are read in when it comes back.
+- **Late blocks.** A block the parser reaches after the tab was shown is taken in like a picture, once the page was still for 200 ms.
+- **Resizing the pane.** A text of more than a million letters keeps its heights until the width has held for 150 ms.
+- **Formulas.** No drawn height is remembered for them, so they keep their guess after a tab switch too.
+- **What is left.** Where a block is much shorter on the page than its guess, the scroll passes it quickly, so the whole picture moves faster for a step or two. Nothing is stretched. It shows in the gallery only, where the picture moves up to 23 px in a step that usually moves it 8. That missed the 1 px of ISC-1515; the owner tried it and accepted it, and the claim says so now.
+
+| Measured after | Before | After |
+| --- | --- | --- |
+| Plain notes, biggest jump in the browser | 20.5 px | 0.3 px |
+| `math-mermaid.md` | 35.4 px | 0 |
+| `math-mermaid-gallery.md` | 105 px | 1.5 px at the first and last step, at most 1 px elsewhere |
+| Gallery in the release app, steps out of line of 508 | 25 | 13 on the first pass, 6 after a tab switch |
+| Tab switch, p95, Windows release | 44 ms | 36.5 ms |
+| Typing in 1 MiB, p95, Windows release, two runs each | 14.5 and 12.9 ms | 14.2 and 13.7 ms |
+
+**The shade keeps its size (owner review, 2026-12-20).** The shade reached from the first to the last line on screen, so beside a diagram taller or shorter than its guess it changed its size. It now has the height of the screen, always. One line of the screen says where it goes: the top one at the start of the text, the bottom one at its end, and one as far down the screen as the page is scrolled in between. So it starts and ends at the edges of the minimap and never jumps. Beside a wrong guess its edges are a little off the lines at the edges of the screen, and a drag can have it a few px from the pointer. Not chosen: drawing all diagrams ahead of time to learn their heights, which costs work on every open.
+
+The browser rows were measured before the width fix and the last speed change; the release rows on the final code.
+
 ### D82: Frontmatter row and opening caret (grill, 2026-12-19)
 
 A note with frontmatter always opened with the YAML showing, because the caret starts on line 1, and the pill looked like nothing else in the app. The owner's answers:

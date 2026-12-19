@@ -1,5 +1,12 @@
 import { syntaxTree } from '@codemirror/language'
-import { StateEffect, type EditorState, type Extension } from '@codemirror/state'
+import {
+  StateEffect,
+  StateField,
+  type ChangeSet,
+  type EditorState,
+  type Extension,
+  type Text,
+} from '@codemirror/state'
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { highlightTree } from '@lezer/highlight'
 import { settings } from '@/lib/settings'
@@ -21,7 +28,10 @@ import {
   type Span,
 } from './minimapModel'
 import { pictureColumn, picturesNeedColumn } from './livePreview/blocks/field'
-import { draggedPlace, pressedPlace, shadeOf } from './minimapPage'
+import { blocksIn, blocksKnownTo, frontmatterIn } from './minimapBlocks'
+import { PageHeights } from './minimapHeights'
+import { forgetPageStyles, letterWidth, pageMetrics } from './minimapMetrics'
+import { draggedPlace, pinOf, pressedPlace, shadeOf } from './minimapPage'
 import { handOverSizes, onThumbnail } from './minimapPictures'
 import { linePosition, watchPointer, type Drawn } from './minimapPointer'
 import { drawsPreview, paintPage, readPage, type PageRead } from './minimapPreview'
@@ -141,13 +151,50 @@ function heightAtFullWidth(scroller: HTMLElement): number {
 /** The size the minimap has in this view as it is now, or null for none. */
 function sizeIn(view: EditorView): MinimapSize | null {
   if (!settings.editor.minimap) return null
-  return minimapSize(view.dom.clientWidth, view.defaultCharacterWidth, pixelRatio())
+  const letter = drawsPreview(view.state) ? letterWidth(view) : view.defaultCharacterWidth
+  return minimapSize(view.dom.clientWidth, letter, pixelRatio())
 }
+
+/** The last heights of each text, for when its tab is shown again: a long one takes a while to read. */
+const shownBefore = new WeakMap<Text, PageHeights>()
+
+/**
+ * The edits since a text whose heights are known. A tab that is not shown takes the edits made to
+ * its document in another pane, and only the lines they touch are to be read when it is shown.
+ */
+const sinceShown = StateField.define<{ readonly base: Text; readonly changes: ChangeSet } | null>({
+  create: () => null,
+  update(since, tr) {
+    if (!tr.docChanged) return since
+    const base = tr.startState.doc
+    if (shownBefore.has(base)) return { base, changes: tr.changes }
+    return since === null ? null : { base: since.base, changes: since.changes.compose(tr.changes) }
+  },
+})
+
+/** The heights `state`'s text had when it was last shown with these metrics, brought up to date. */
+function heightsBefore(state: EditorState, key: string): PageHeights | null {
+  const same = shownBefore.get(state.doc)
+  if (same?.metrics.key === key) return same
+  const since = state.field(sinceShown, false) ?? null
+  const before = since === null ? undefined : shownBefore.get(since.base)
+  if (since === null || before?.metrics.key !== key) return null
+  return before.edited(since.base, since.changes, state.doc).heights
+}
+
+/** A text of more letters than this keeps its heights while its width is changing. */
+const SLOW_LENGTH = 1_000_000
+/** How long the width has to have stayed the same then, in ms. */
+const REFLOW_MS = 150
 
 /** How long picture sizes are gathered before the editor is told of them, in ms. */
 const SIZES_MS = 50
 /** How long the page has to have been still before they are told, in ms (ISC-72). */
 export const SIZES_STILL_MS = 200
+
+/** The fonts of the page, where the platform tells of them. */
+const fontsOf = (view: EditorView): FontFaceSet | undefined =>
+  (view.dom.ownerDocument as { fonts?: FontFaceSet }).fonts
 
 const pixelRatio = (): number => window.devicePixelRatio || 1
 
@@ -229,6 +276,15 @@ class Minimap {
   private scrolled = Number.NEGATIVE_INFINITY
   /** The column of the page sizes were last told for from here, null before a page is drawn. */
   private told: number | null = null
+  /** The heights of the lines of a preview page, null where there is none. They outlast a scroll. */
+  private heights: PageHeights | null = null
+  /** Where blocks may still turn up, as the parser had not come so far when the heights were taken. */
+  private late: { from: number; to: number } | null = null
+  /** The metrics a long text waits for before its heights are worked out anew, and the wait. */
+  private awaited: string | null = null
+  private reflowing: number | undefined
+  /** True while the editor has not been told of sizes learned here, or of a new column. */
+  private owing = false
   /** What the last drawing showed, for what points at the minimap. */
   drawn: Drawn | null = null
   /** The room the minimap takes at the right of the scroller, in CSS pixels; 0 for none. */
@@ -240,18 +296,25 @@ class Minimap {
     this.measure()
   }
 
+  private readonly onFonts = (): void => {
+    forgetPageStyles()
+    this.measure()
+  }
+
   constructor(view: EditorView) {
     this.view = view
     view.scrollDOM.addEventListener('scroll', this.onScroll, { passive: true })
     // A theme is put on the root element: its name, its class and the colors a theme file sets.
     this.themes = new MutationObserver(() => {
       this.colors.clear()
+      forgetPageStyles()
       this.measure()
     })
     this.themes.observe(view.dom.ownerDocument.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme', 'class', 'style'],
     })
+    fontsOf(view)?.addEventListener('loadingdone', this.onFonts)
     views.add(view)
     owners.set(view, this)
     this.measure()
@@ -278,13 +341,85 @@ class Minimap {
       syntaxTree(update.state) !== syntaxTree(update.startState) ||
       update.transactions.some((tr) => tr.effects.some((effect) => effect.is(refresh)))
     this.wrapped = wrapped
+    this.follow(update)
     if (changed) this.measure()
+  }
+
+  /** Keeps the heights in step with an edit, reading again only the lines around it. */
+  private follow(update: ViewUpdate): void {
+    const { state } = update
+    if (this.heights === null) return
+    if (!drawsPreview(state)) {
+      this.heights = null
+      return
+    }
+    if (update.docChanged) {
+      const { heights, first, last } = this.heights.edited(
+        update.startState.doc,
+        update.changes,
+        state.doc,
+      )
+      const from = state.doc.line(first).from
+      const to = last < first ? from : state.doc.line(last).to
+      this.heights = heights.withBlocks(blocksIn(state, this.view.contentDOM.clientWidth, from, to))
+      const known = blocksKnownTo(state)
+      const late = this.late
+      this.late =
+        late === null
+          ? null
+          : { from: update.changes.mapPos(late.from), to: update.changes.mapPos(late.to) }
+      if (known < to) {
+        this.late = {
+          from: Math.min(from, this.late?.from ?? from),
+          to: Math.max(to, this.late?.to ?? to),
+        }
+      }
+    }
+    this.heights = this.heights.withBlocks(frontmatterIn(state, this.heights.metrics.line))
+    if (update.docChanged) shownBefore.set(state.doc, this.heights)
+    if (this.late !== null && blocksKnownTo(state) > this.late.from) this.settle()
+  }
+
+  /**
+   * The heights of the page as it is now. They are worked out when the tab is shown, and again only
+   * when its width, its fonts or what it draws have changed, never for what a scroll brings.
+   */
+  private heightsIn(view: EditorView): PageHeights {
+    const metrics = pageMetrics(view)
+    const { state } = view
+    if (this.heights?.metrics.key === metrics.key) return this.heights
+    if (this.heights !== null && state.doc.length > SLOW_LENGTH) {
+      // While a pane is being resized a long text keeps the heights it has.
+      this.reflow(metrics.key)
+      return this.heights
+    }
+    const known = blocksKnownTo(state)
+    this.late = known < state.doc.length ? { from: known, to: state.doc.length } : null
+    const text = heightsBefore(state, metrics.key) ?? PageHeights.of(state.doc, metrics)
+    this.heights = text
+      .withBlocks(blocksIn(state, view.contentDOM.clientWidth, 0, state.doc.length))
+      .withBlocks(frontmatterIn(state, metrics.line))
+    shownBefore.set(state.doc, this.heights)
+    return this.heights
+  }
+
+  /** Works the heights out anew once the page has kept the metrics `key` for a moment. */
+  private reflow(key: string): void {
+    if (this.awaited === key) return
+    this.awaited = key
+    window.clearTimeout(this.reflowing)
+    this.reflowing = window.setTimeout(() => {
+      this.awaited = null
+      this.heights = null
+      if (!this.gone) this.measure()
+    }, REFLOW_MS)
   }
 
   destroy(): void {
     this.gone = true
     this.view.scrollDOM.removeEventListener('scroll', this.onScroll)
     this.themes?.disconnect()
+    fontsOf(this.view)?.removeEventListener('loadingdone', this.onFonts)
     this.take()
     views.delete(this.view)
     if (owners.get(this.view) !== this) return
@@ -301,12 +436,14 @@ class Minimap {
       read: (view) => {
         const scroller = view.scrollDOM
         const above = scroller.scrollTop - view.documentPadding.top
+        // Read first: the minimap's width hangs on the page's letters.
+        const heights = drawsPreview(view.state) ? this.heightsIn(view) : null
         const size = sizeIn(view)
         const ratio = pixelRatio()
         const height = scroller.clientHeight
         const page =
-          size !== null && height > 0 && drawsPreview(view.state)
-            ? readPage(view, (size.columns * size.unit) / ratio, height)
+          size !== null && height > 0 && heights !== null
+            ? readPage(view, (size.columns * size.unit) / ratio, height, heights)
             : null
         return {
           size,
@@ -337,6 +474,8 @@ class Minimap {
     this.unhear?.()
     this.unhear = null
     window.clearTimeout(this.telling)
+    window.clearTimeout(this.reflowing)
+    this.awaited = null
     this.telling = undefined
     this.box?.remove()
     this.box = null
@@ -371,7 +510,8 @@ class Minimap {
     })
     this.unhear = onThumbnail((learned) => {
       this.measure()
-      if (learned) this.tellSizes()
+      if (learned) this.owing = true
+      this.settle()
     })
     return { box, canvas }
   }
@@ -422,7 +562,8 @@ class Minimap {
       const { column } = measured.page
       if (this.told === null || (this.view.lineWrapping && this.told !== column)) {
         this.told = column
-        this.tellSizes()
+        this.owing = true
+        this.settle()
       }
       return
     }
@@ -444,7 +585,10 @@ class Minimap {
         const under = layout.rows[Math.min(layout.rows.length - 1, Math.floor(at / row))]
         return under === undefined ? null : { show: under.from }
       },
-      drag: (top) => positionForShade(this.view.state.doc, asked, layout, top / row),
+      drag: (top) => {
+        const place = positionForShade(this.view.state.doc, asked, layout, top / row)
+        return place === 'end' ? 'end' : { place, below: 0 }
+      },
     })
     const context = canvas.getContext('2d')
     if (context === null) return
@@ -515,27 +659,56 @@ class Minimap {
   }
 
   /**
-   * Has the editor guess the heights of the pictures it has not drawn from the sizes known now
-   * and the column as it is. In a task of its own, as a drawing may not change the state, and only
-   * once the page is still: heights changed in the middle of a scroll moved the text. The scroll
-   * position is held through the change.
+   * Takes in what was learned of heights, once the page is still: changed in the middle of a scroll
+   * they moved the text, and the minimap. In a task of its own, as a drawing may not change the
+   * state.
    */
-  private tellSizes(wait: number = SIZES_MS): void {
+  private settle(wait: number = SIZES_MS): void {
     if (this.telling !== undefined) return
     this.telling = window.setTimeout(() => {
       this.telling = undefined
       if (this.gone || !drawsPreview(this.view.state)) return
       const still = performance.now() - this.scrolled
       if (still < SIZES_STILL_MS) {
-        this.tellSizes(SIZES_STILL_MS - still)
+        this.settle(SIZES_STILL_MS - still)
         return
       }
-      handOverSizes()
-      const { contentDOM, viewport } = this.view
-      const told = { column: contentDOM.clientWidth, drawn: viewport }
-      if (!picturesNeedColumn(this.view.state, told)) return
-      this.view.dispatch({ effects: [pictureColumn.of(told), this.view.scrollSnapshot()] })
+      if (this.owing) this.tellSizes()
+      this.takeHeights()
     }, wait)
+  }
+
+  /** Gives pictures, and blocks the parser has come to since, the heights known now. */
+  private takeHeights(): void {
+    if (this.heights === null) return
+    const { state, contentDOM } = this.view
+    const column = contentDOM.clientWidth
+    const before = this.heights
+    let heights = before.withBlocks(blocksIn(state, column, 0, state.doc.length, true))
+    if (this.late !== null) {
+      const { from, to } = this.late
+      const known = Math.min(to, blocksKnownTo(state))
+      if (known > from) {
+        heights = heights.withBlocks(blocksIn(state, column, from, known))
+        this.late = known < to ? { from: known, to } : null
+      }
+    }
+    if (heights === before) return
+    this.heights = heights
+    this.measure()
+  }
+
+  /**
+   * Has the editor guess the heights of the pictures it has not drawn from the sizes known now
+   * and the column as it is. The scroll position is held through the change.
+   */
+  private tellSizes(): void {
+    this.owing = false
+    handOverSizes()
+    const { contentDOM, viewport } = this.view
+    const told = { column: contentDOM.clientWidth, drawn: viewport }
+    if (!picturesNeedColumn(this.view.state, told)) return
+    this.view.dispatch({ effects: [pictureColumn.of(told), this.view.scrollSnapshot()] })
   }
 
   /** Puts the shade where the drawing has the screen, and keeps the drawing for the pointer. */
@@ -549,13 +722,17 @@ class Minimap {
   private drawPage(page: PageRead, canvas: HTMLCanvasElement, ratio: number): void {
     const { screen, scale, top } = page
     const down = canvas.height / ratio
-    const place = (height: number): number => linePosition(this.view, height)
+    // A height on the minimap is not the one on the page, so places go by their lines.
+    const place = (height: number): number => this.heights?.placeOf(height) ?? 0
     this.show({
       shade: shadeOf(screen, scale, top),
       press: (at) => ({ place: place(pressedPlace(screen, scale, top, at)) }),
       drag: (to) => {
         const above = draggedPlace(screen, scale, down, to)
-        return above === 'end' ? 'end' : place(above)
+        if (above === 'end') return 'end'
+        // The line the shade is pinned to goes where it is pinned, so the shade stays in hand.
+        const below = pinOf(above, screen.total - screen.height) * screen.height
+        return { place: place(above + below), below }
       },
     })
     const context = canvas.getContext('2d')
@@ -676,7 +853,7 @@ const theme = EditorView.baseTheme({
 
 /** The minimap of a document tab. The theme preview does not take it. */
 export function minimap(): Extension {
-  return [plugin, margins, theme]
+  return [sinceShown, plugin, margins, theme]
 }
 
 /** Gives every view that is showing one update, so it asks the setting again. */

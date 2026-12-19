@@ -599,6 +599,33 @@ Owner request, 2026-12-19 (D82). Claims are F29 in the ISA (ISC-1499 to ISC-1513
 
 **Not in this work:** files without frontmatter (a first heading still shows its `#`), editing fields in a form, listing field names, remembering whether the block was open.
 
+## P9.3-T91: A minimap that holds still
+
+Owner report, 2026-12-19 (D83, with the measurements). Claims are F30 in the ISA (ISC-1514 to ISC-1525). No new setting. One task, one commit (after T90).
+
+**Cause.** `readPage` in `minimapPreview.ts` places the page by CodeMirror's height map, where a line that was never drawn has a guessed height. Scrolling corrects the guesses, and everything below moves. `setState` on a tab switch drops the corrections.
+
+**The height table.** `src/editor/minimapHeights.ts`, pure, no page.
+
+- One height per line of the document and their running sums, from the text alone: no syntax tree, so a parser that is still catching up changes nothing. A light scan of lines tells headings, fenced code, tables, formulas, rules and text apart, in units that each start from a clean slate.
+- Wrapping is counted with the width of each letter in the page's own fonts, breaking where the page does.
+- What cannot be told from the text (the height of a drawn diagram, a formula, a picture, an HTML block, the frontmatter row) comes from the block widgets, read once when the tab is shown and for the lines an edit touches.
+- An edit scans again from the unit before it until the units line up with the old ones.
+
+**The page's measures.** `src/editor/minimapMetrics.ts`: hidden sample lines in the minimap's box, wearing the preview's own classes, give the height of a body line, each heading level and the lines of a code block; a canvas gives the letter widths. A change of any of them, or of the column, works the table out anew.
+
+**Placing.** `readPage`, `pageTop`, `shadeOf`, `pressedPlace` and `draggedPlace` work in the table's heights. A place on screen is turned into the table through the block it is in, and back for a press and a drag. The shade keeps the height of the screen (ISC-1525, owner review). The minimap's window follows the top of the screen, not its height on the minimap, which changes as a block is drawn.
+
+**Pictures.** The table takes a picture's height at the moment the editor is told of it, after 200 ms of stillness.
+
+**Diagram guess.** `diagramWidget.ts` guesses an undrawn diagram from its kind and how many lines its source has, fitted to the gallery's drawn heights. The editor's own estimate uses it too.
+
+**Tests.** New `tests/editor/minimapHeights.test.ts` and `tests/editor/diagramGuess.test.ts`; `minimapPage`, `minimapPreview` and `minimapEstimates` change with the functions. New fixture `tests/fixtures/plain-notes.md`: made-up headings, paragraphs, lists, code and a table.
+
+**Check.** Real browser walk over the fixtures, first pass and after a tab switch; the real window; speed of typing and tab switch; `architecture.md`.
+
+**Not in this work:** the editor's own scrollbar, Source view, drawing diagrams ahead of time to learn their size.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.

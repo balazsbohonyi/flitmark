@@ -8,19 +8,18 @@ import {
   flowLine,
   marksIn,
   pageTop,
+  pinOf,
   pressedPlace,
   runsOf,
+  screenAt,
   shadeOf,
   tableShares,
+  type PageScreen,
   type Part,
 } from '@/editor/minimapPage'
 
 /** A page 20,000 px tall on a screen of 600, drawn an eighth as large on a canvas 600 px tall. */
-const screen = (above: number): { above: number; height: number; total: number } => ({
-  above,
-  height: 600,
-  total: 20_000,
-})
+const screen = (above: number): PageScreen => ({ above, height: 600, total: 20_000 })
 const SCALE = 0.125
 const CANVAS = 600
 
@@ -35,11 +34,33 @@ describe('the window of the preview minimap (ISC-926, ISC-946, ISC-955)', () => 
     expect(pageTop(screen(0), SCALE, CANVAS)).toBe(0)
     // 4800 px of page fill the canvas; at the end it ends with the page.
     expect(pageTop(screen(19_400), SCALE, CANVAS)).toBe(15_200)
-    expect(pageTop(screen(30_000), SCALE, CANVAS)).toBe(15_200)
     for (const above of [0, 1, 700, 9000, 15_000, 19_400]) {
       const shade = shadeOf(screen(above), SCALE, pageTop(screen(above), SCALE, CANVAS))
       expect(shade.top).toBeGreaterThanOrEqual(0)
       expect(shade.top + shade.height).toBeLessThanOrEqual(CANVAS)
+    }
+  })
+
+  it('keeps the shade one size, on the canvas, past blocks taller or shorter there (ISC-1521, ISC-1525)', () => {
+    // A block of 1000 px at 9000 on the page is `tall` on the minimap.
+    for (const tall of [100, 400, 1000, 2500]) {
+      const total = 19_000 + tall
+      const onMinimap = (y: number): number =>
+        y < 9000 ? y : y < 10_000 ? 9000 + ((y - 9000) * tall) / 1000 : y - 1000 + tall
+      let before = -1
+      for (let scrolled = 0; scrolled <= 19_400; scrolled += 50) {
+        const pin = pinOf(scrolled, 19_400)
+        const at = screenAt(onMinimap(scrolled + pin * 600), pin, 600, total)
+        const top = pageTop(at, SCALE, CANVAS)
+        const shade = shadeOf(at, SCALE, top)
+        expect(shade.height).toBe(75)
+        expect(shade.top).toBeGreaterThanOrEqual(0)
+        expect(shade.top + shade.height).toBeLessThanOrEqual(CANVAS + 1e-6)
+        expect(shade.top).toBeGreaterThanOrEqual(before)
+        before = shade.top
+        if (scrolled === 0) expect(at.above).toBe(0)
+        if (scrolled === 19_400) expect(shade.top + shade.height).toBeCloseTo(CANVAS)
+      }
     }
   })
 

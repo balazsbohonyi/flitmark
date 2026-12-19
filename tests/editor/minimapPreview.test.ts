@@ -17,8 +17,11 @@ import {
   resetLoadedPictures,
 } from '@/editor/livePreview/blocks/image'
 import { setSearchHits } from '@/editor/matchTicks'
-import { minimap, refreshMinimap } from '@/editor/minimap'
+import type { MermaidWidget } from '@/editor/livePreview/blocks/diagramWidget'
+import { minimap, minimapWidth, refreshMinimap } from '@/editor/minimap'
+import { PageHeights } from '@/editor/minimapHeights'
 import { minimapStrokeHeight } from '@/editor/minimapModel'
+import { forgetPageStyles, pageMetrics } from '@/editor/minimapMetrics'
 import { resetThumbnails } from '@/editor/minimapPictures'
 import { HTML5_PATH, MERMAID_PATH } from '@/editor/minimapGlyphs'
 import { resetRememberedFrames } from '@/editor/minimapPreview'
@@ -647,6 +650,164 @@ describe('the sizes the minimap hands the editor (ISC-957, ISC-958)', () => {
   })
 })
 
+describe('a minimap that holds still (ISC-1514, ISC-1517, ISC-1518)', () => {
+  const scroll = async (view: EditorView): Promise<void> => {
+    view.scrollDOM.dispatchEvent(new Event('scroll'))
+    await new Promise((resolve) => setTimeout(resolve, 40))
+  }
+  const still = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 400))
+
+  it('moves nothing when the editor finds its lines taller on the way', async () => {
+    const view = await open(['# Title', '', '| a | b |', '| - | - |', '| c | d |', '', ...filler])
+    const before = JSON.stringify(painted)
+    expect(painted.length).toBeGreaterThan(50)
+    const at = view.lineBlockAt.bind(view)
+    vi.spyOn(view, 'lineBlockAt').mockImplementation((position) => {
+      const { from, to, top, height, bottom, type } = at(position)
+      return { from, to, type, top: top * 3, height: height * 3, bottom: bottom * 3 } as ReturnType<
+        typeof at
+      >
+    })
+    await scroll(view)
+    await wait()
+    expect(JSON.stringify(painted)).toBe(before)
+  })
+
+  it('keeps the size of the shade past a diagram taller than its guess, and drags it there (ISC-1525)', async () => {
+    const view = await open([...filler, '```mermaid', 'pie', '"a": 1', '```', ...filler])
+    const start = view.state.doc.line(61).from
+    const at = view.lineBlockAtHeight.bind(view)
+    const of = view.lineBlockAt.bind(view)
+    const block = of(start)
+    const grown = 700
+    const real = (found: ReturnType<typeof of>): ReturnType<typeof of> => {
+      const { from, to, type } = found
+      const top = found.top + (from > block.from ? grown : 0)
+      const height = found.height + (from === block.from ? grown : 0)
+      return { from, to, type, top, height, bottom: top + height } as ReturnType<typeof of>
+    }
+    vi.spyOn(view, 'lineBlockAt').mockImplementation((position) => real(of(position)))
+    vi.spyOn(view, 'lineBlockAtHeight').mockImplementation((height) =>
+      real(at(height < block.top ? height : Math.max(block.top, height - grown))),
+    )
+    const tall = view.contentHeight + grown
+    vi.spyOn(view, 'contentHeight', 'get').mockReturnValue(tall)
+    let scrolled = 0
+    Object.defineProperty(view.scrollDOM, 'scrollTop', {
+      configurable: true,
+      get: () => scrolled,
+      set: (value: number) => {
+        scrolled = value
+      },
+    })
+    const shade = (): { top: number; height: number } => {
+      const style = box(view).querySelector<HTMLElement>('[data-minimap-shade]')?.style
+      return {
+        top: Number.parseFloat(style?.top ?? ''),
+        height: Number.parseFloat(style?.height ?? ''),
+      }
+    }
+    let before = -1
+    for (scrolled = 0; scrolled <= tall - 400; scrolled += 100) {
+      await scroll(view)
+      expect(shade().height).toBeCloseTo((400 * 112) / 900, 1)
+      expect(shade().top).toBeGreaterThanOrEqual(before)
+      before = shade().top
+    }
+    // Dragged over the diagram, the shade is where the pointer has it, give or take what a guess
+    // this far off in so short a note makes of the place.
+    const press = (type: string, y: number): void => {
+      const event = new MouseEvent(type, { bubbles: true, clientY: y, button: 0, buttons: 1 })
+      Object.defineProperty(event, 'pointerId', { value: 1 })
+      box(view).dispatchEvent(event)
+    }
+    scrolled = 0
+    await scroll(view)
+    press('pointerdown', 10)
+    for (const to of [60, 90, 110, 130]) {
+      press('pointermove', to)
+      await scroll(view)
+      expect(Math.abs(shade().top - (to - 10))).toBeLessThan(5)
+    }
+  })
+
+  it('keeps its width when the editor measures its letters on another line', async () => {
+    const view = await open(['# Title', '', ...filler])
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 600, 27),
+    )
+    const letters = { font: '', measureText: (text: string) => ({ width: text.length * 50 }) }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      letters as unknown as CanvasRenderingContext2D,
+    )
+    forgetPageStyles()
+    expect(pageMetrics(view).letter).toBeGreaterThan(0)
+    const width = minimapWidth(view)
+    vi.spyOn(view, 'defaultCharacterWidth', 'get').mockReturnValue(20)
+    expect(minimapWidth(view)).toBe(width)
+    forgetPageStyles()
+    expect(minimapWidth(view)).not.toBe(width)
+  })
+
+  it('keeps the height of a diagram drawn since, until its tab is shown again', async () => {
+    const view = await open(['first', '', '```mermaid', 'pie', '"held": 1', '```', '', ...filler])
+    const first = color('muted')[0]?.height
+    const widget = blocksOf(view.state)[0]?.widget
+    if (widget === undefined) throw new Error('no diagram')
+    vi.spyOn(
+      Object.getPrototypeOf(widget) as MermaidWidget,
+      'estimatedHeight',
+      'get',
+    ).mockReturnValue(900)
+    await scroll(view)
+    await still()
+    expect(color('muted')[0]?.height).toBe(first)
+    view.setState(view.state)
+    await wait()
+    expect(color('muted')[0]?.height).toBeGreaterThan((first ?? 0) * 2)
+  })
+
+  it('reads no text anew for a tab that comes back, with edits made to it meanwhile (ISC-1522)', async () => {
+    const view = await open(['# Title', '', ...filler])
+    const whole = vi.spyOn(PageHeights, 'of')
+    const last = view.state.doc.length
+    const away = view.state
+      .update({ changes: { from: last, insert: '\n\n# More' } })
+      .state.update({ changes: { from: 0, to: 2 } }).state
+    view.setState(away)
+    await wait()
+    expect(whole).not.toHaveBeenCalled()
+    const painting = JSON.stringify(painted)
+    // The same text opened anew is painted alike.
+    for (const shown of views.splice(0)) shown.destroy()
+    await open(away.doc.toString().split('\n'))
+    expect(whole).toHaveBeenCalled()
+    expect(JSON.stringify(painted)).toBe(painting)
+  })
+
+  it('takes the size of a picture once the scroll has stopped, not during it', async () => {
+    let load = (): void => undefined
+    gate = new Promise((resolve) => {
+      load = resolve
+    })
+    await open(['first', '', '![a](pic.png)', '', 'after', ...filler])
+    const view = views[0]
+    if (view === undefined) throw new Error('no view')
+    /** Where the line below the picture is: the second row of text. */
+    const after = (): number | undefined =>
+      [...new Set(color('foreground').map((block) => block.y))].sort((a, b) => a - b)[1]
+    const before = after()
+    load()
+    for (let step = 0; step < 10; step++) await scroll(view)
+    expect(pictures).toHaveLength(1)
+    const held = pictures[0]?.height ?? 0
+    expect(after()).toBe(before)
+    await still()
+    expect(pictures[0]?.height).toBeGreaterThan(held * 2)
+    expect(after()).toBeGreaterThan((before ?? 0) + 20)
+  })
+})
+
 describe('marks in the preview minimap (ISC-954)', () => {
   const find = async (view: EditorView, search: string): Promise<void> => {
     view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search, literal: true })) })
@@ -1031,6 +1192,8 @@ describe('the minimap is quiet (P9.2-T38, ISC-1149)', () => {
     await open(['first', '', '![a](a.png)', '', ...filler])
     expect(pictures).toHaveLength(1)
     expect(pictures[0]?.alpha).toBeLessThan(1)
+    // The canvas is one for all here, and this page would be drawn again as its picture's size is told.
+    for (const view of views.splice(0)) view.destroy()
     await open(['first', '', '```mermaid', 'flowchart LR', '  A --> B', '```', '', ...filler])
     expect(shapes).toHaveLength(1)
     expect(shapes[0]?.alpha).toBeLessThan(1)

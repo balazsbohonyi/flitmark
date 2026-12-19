@@ -1,7 +1,7 @@
 /**
- * The minimap of a live preview tab: a picture of the page, painted from the editor's heights and
- * the preview's own rules, since only the lines near the view are in the page. The text column is
- * scaled to the minimap's width, and each line or block takes the height it has on the page. What
+ * The minimap of a live preview tab: a picture of the page, painted from heights worked out from
+ * the text (`minimapHeights.ts`) and the preview's own rules, since only the lines near the view are in the page. The text column is
+ * scaled to the minimap's width, and each line or block takes about the height it has on the page. What
  * the page hides is left out, headings are body size in their color and heavier, tables are grids,
  * and pictures are thumbnails.
  *
@@ -11,7 +11,7 @@
  */
 import { syntaxTree } from '@codemirror/language'
 import { Facet, type EditorState } from '@codemirror/state'
-import type { BlockInfo, EditorView } from '@codemirror/view'
+import type { BlockInfo as EditorBlock, EditorView } from '@codemirror/view'
 import { highlightTree, type Highlighter } from '@lezer/highlight'
 import type { Stretch } from './findScan'
 import { blockField } from './livePreview/blocks/field'
@@ -39,18 +39,22 @@ import {
   pictureRects,
   sigmaRects,
 } from './minimapGlyphs'
+import type { PageHeights } from './minimapHeights'
 import { minimapStrokeHeight, minimapUnit, rowRuns } from './minimapModel'
 import {
   fitted,
   flowLine,
   marksIn,
   pageTop,
+  pinOf,
+  screenAt,
   runsOf,
   tableShares,
   type PageScreen,
   type Part,
 } from './minimapPage'
 import { thumbnailOf } from './minimapPictures'
+import { linePosition } from './minimapPointer'
 
 /** Keeps the minimap of the text, whatever the tab draws: for a file above the size limit. */
 export const minimapOfText = Facet.define<boolean, boolean>({
@@ -77,6 +81,9 @@ const MARK_TOKEN = 'syntax-marker'
 const TABLE_PADDING = 8
 /** What stands for a picture inside text whose size is not known, in the page's pixels. */
 const INLINE_BOX = 20
+
+/** A line or block of the editor, with its place and height on the minimap. */
+type BlockInfo = Pick<EditorBlock, 'from' | 'to' | 'type' | 'top' | 'bottom' | 'height'>
 
 /** Where a picture of an HTML block sits in it, in the page's pixels from the block's top left. */
 export interface FrameRect {
@@ -205,43 +212,36 @@ function picturesOf(nodes: readonly HtmlNode[]): HtmlPicture[] {
   )
 }
 
-/**
- * Each block as tall as the way to the next one. Where the editor has not measured the lines, a
- * line's height is an estimate that need not end at the next line's top (a long paragraph's own
- * height can be far less than the room the stretch gives it), and the page is painted by spreading
- * a line's rows over its height, so the difference was an empty strip that went as the lines were
- * measured. Measured lines meet, and are left as they are.
- */
-function reachingTheNext(blocks: readonly BlockInfo[]): BlockInfo[] {
-  return blocks.map((block, at) => {
-    const next = blocks[at + 1]
-    const height = next === undefined ? block.height : next.top - block.top
-    if (Math.abs(height - block.height) < 0.01) return block
-    return Object.create(block, {
-      height: { value: height, enumerable: true },
-      bottom: { value: block.top + height, enumerable: true },
-    }) as BlockInfo
-  })
-}
-
 /** What the canvas of `across` by `down` CSS pixels shows. Reads layout: for a measure's read. */
-export function readPage(view: EditorView, across: number, down: number): PageRead {
+export function readPage(
+  view: EditorView,
+  across: number,
+  down: number,
+  heights: PageHeights,
+): PageRead {
   const doc = view.state.doc
   const textWidth = Math.max(1, columnWidth(view))
   const scale = across / textWidth
-  const screen: PageScreen = {
-    above: view.scrollDOM.scrollTop - view.documentPadding.top,
-    height: view.scrollDOM.clientHeight,
-    total: view.lineBlockAt(doc.length).bottom,
-  }
+  const above = view.scrollDOM.scrollTop - view.documentPadding.top
+  const height = view.scrollDOM.clientHeight
+  const pin = pinOf(view.scrollDOM.scrollTop, view.contentHeight - height)
+  const pinned = heights.heightOf(linePosition(view, above + pin * height))
+  const screen = screenAt(pinned, pin, height, heights.total)
   const top = pageTop(screen, scale, down)
   const end = top + down / scale
   const blocks: BlockInfo[] = []
-  let block = view.lineBlockAtHeight(top)
+  // Each line or block of the editor, at the place and height the minimap has for its lines: the
+  // editor's own are guesses for what was never on screen, corrected as it scrolls.
+  let block = view.lineBlockAt(doc.line(heights.lineAt(top) + 1).from)
+  let line = doc.lineAt(block.from).number - 1
   for (;;) {
-    blocks.push(block)
-    if (block.bottom >= end || block.to >= doc.length) break
-    block = view.lineBlockAt(block.to + 1)
+    const { from, to, type } = block
+    const start = heights.topOf(line)
+    line = doc.lineAt(to).number
+    const bottom = heights.topOf(line)
+    blocks.push({ from, to, type, top: start, bottom, height: bottom - start })
+    if (bottom >= end || to >= doc.length) break
+    block = view.lineBlockAt(to + 1)
   }
   return {
     screen,
@@ -249,9 +249,9 @@ export function readPage(view: EditorView, across: number, down: number): PageRe
     top,
     textWidth,
     column: view.contentDOM.clientWidth,
-    charWidth: Math.max(1, view.defaultCharacterWidth),
-    lineHeight: Math.max(1, view.defaultLineHeight),
-    blocks: reachingTheNext(blocks),
+    charWidth: Math.max(1, heights.metrics.letter),
+    lineHeight: Math.max(1, heights.metrics.line),
+    blocks,
     frames: htmlFrames(view),
   }
 }
@@ -651,6 +651,9 @@ export function paintPage(
         picturesOf(svg ? [] : whole.nodes).forEach((found, at) => {
           const frame = frames[at]
           if (frame === undefined || frame.width <= 0 || frame.height <= 0) return
+          // The block may be shorter here than on the page, and what is below it keeps its place.
+          const room = block.height - frame.top
+          if (room <= 0) return
           picture(
             {
               src: found.src,
@@ -661,7 +664,7 @@ export function paintPage(
             Math.round(frame.left * scale),
             block.top + frame.top,
             frame.width,
-            frame.height,
+            Math.min(frame.height, room),
             'border',
           )
         })

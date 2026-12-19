@@ -3,9 +3,9 @@ task: "Build mdmate, a fast inline Markdown editor"
 slug: 20261107-mdmate
 project: mdmate
 phase: climbing
-progress: 1492/1504
+progress: 1504/1516
 started: 2026-11-07T00:30:52Z
-updated: 2026-12-19T10:56:00Z
+updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
 principal_stated_goal_source: prompt
 principal_stated_goal_signal: 2
@@ -1572,6 +1572,18 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1511 | bash | turn line numbers on with a 5-line frontmatter, collapsed and open | no number beside the row; body starts at 6; YAML lines 1 to 5 when open | pnpm test:web tests/editor/lineNumbers.test.ts | derived: reported-by-owner |  | |
 | ISC-1512 | screenshot | `pnpm dev` on a port other than 1420: closed, hovered and open in each built-in theme; arrow down and up through the block | edges and text visible in each; caret visits each line | real browser, mock host | derived: owner grill |  | |
 | ISC-1513 | manual | open, close, edit and restore notes with frontmatter in `pnpm tauri dev` | owner verdict | owner review | literal |  | |
+| ISC-1514 | bash | draw a page, let the editor find its lines taller, scroll and draw again | every block has the place and height it had | pnpm test:web tests/editor/minimapPreview.test.ts | derived: reported-by-owner |  |  |
+| ISC-1515 | bash | walk each fixture in 60 px steps, freshly opened, and again after a tab switch; compare the heights the minimap has before and after each step | no step over 1 px; in the gallery all parts of the picture move alike | real browser, mock host | derived: owner grill |  |  |
+| ISC-1516 | bash | compare the total with the height of the fully drawn page | within 5% on the plain notes fixture | real browser, mock host; pnpm test:web tests/editor/minimapHeights.test.ts | derived: owner grill |  |  |
+| ISC-1517 | bash | draw a diagram of a known size after its tab was shown, then show the tab again | the guess, then the real height | pnpm test:web tests/editor/minimapPreview.test.ts | derived: owner grill |  |  |
+| ISC-1518 | bash | load a picture while scroll events go on, then stop | the old height, then the real one | pnpm test:web tests/editor/minimapPreview.test.ts | derived: owner grill |  |  |
+| ISC-1519 | bash | random edits over Markdown with fences, tables, headings and lists | equal to the heights worked out from scratch, every time | pnpm test:web tests/editor/minimapHeights.test.ts | derived: project call |  |  |
+| ISC-1520 | bash | a page whose drawn heights differ from the minimap’s: shade at several places, a press, a drag to the end | the lines on screen are under the shade; the pressed line is in the middle; the end is reached | pnpm test:web tests/editor/minimapHeights.test.ts tests/editor/minimapPage.test.ts tests/editor/minimapPreview.test.ts | derived: owner grill |  |  |
+| ISC-1521 | bash | places from start to end, with the screen taller and shorter on the minimap than on the page | the shade is inside the canvas each time | pnpm test:web tests/editor/minimapPage.test.ts | derived: project call |  |  |
+| ISC-1522 | bash | time the update of the heights over 200 keys in the 1 MiB fixture; rerun the two scenarios | p95 at most 1 ms; 50 ms and 16 ms | pnpm perf tab-switch; pnpm perf typing-1mb; real browser | derived: ISC-956 |  | deep |
+| ISC-1523 | bash | sum the error of the guess against the drawn heights recorded from the gallery | under half of the flat guess’s | pnpm test:web tests/editor/diagramGuess.test.ts | derived: owner grill |  |  |
+| ISC-1524 | manual | scroll several notes and the gallery, switching tabs between, in `pnpm tauri dev` | owner verdict | owner review | literal |  |  |
+| ISC-1525 | bash | walk past a diagram taller than its guess, then drag the shade over it; walk the gallery in the release app | one height at every step; the shade within 5 px of the pointer | pnpm test:web tests/editor/minimapPreview.test.ts tests/editor/minimapPage.test.ts; Real app run | derived: reported-by-owner |  |  |
 
 ## Features
 
@@ -2607,16 +2619,16 @@ Why: the shape of a long file is seen at a glance, and any part of it is one pre
 - [x] ISC-939: The minimap’s shade has rounded corners of 4 to 8 px.
 - [x] ISC-940: A text that would fit its pane at the full width, without scrolling, has no minimap and has the minimap’s room; the minimap comes when the text would no longer fit so and goes when it would again.
 - [x] ISC-941: Anti: the minimap does not come and go on its own, nor with the keys typed in a text that stays on one side of that line.
-- [x] ISC-946: In a live preview tab of a file within the size limit the minimap paints a preview of the page: the text column scaled to the minimap’s width, each part taking height in the same proportion as on the page.
+- [x] ISC-946: In a live preview tab of a file within the size limit the minimap paints a preview of the page: the text column scaled to the minimap’s width, each part taking about the height it has on the page (worked out from the text and held still, F30).
 - [x] ISC-947: Syntax that live preview hides is not painted in the preview minimap.
-- [x] ISC-948: The preview minimap paints heading text at body size, set apart by the heading colour and a heavier stroke, with the height the heading takes on the page.
+- [x] ISC-948: The preview minimap paints heading text at body size, set apart by the heading colour and a heavier stroke, with the height a heading of its level takes.
 - [x] ISC-949: The preview minimap paints a table as a grid with the text of its cells as blocks, at the table’s share of the width.
 - [x] ISC-950: The preview minimap paints a picture as a thumbnail where it is on the page, at its share of the width and of the height the page gives it, within its line; one inside a line of text, or from the web, that the editor has not drawn may be a sliver or a box until it is scrolled to.
 - [x] ISC-951: The preview minimap loads a picture from disk for itself when the stretch it shows reaches it, and paints it though the editor has not.
 - [x] ISC-952: Anti: the preview minimap asks the network for nothing the editor has not: a web picture is a box until the editor has loaded it.
 - [x] ISC-953: The preview minimap paints a code block’s fill behind its text.
 - [x] ISC-954: The preview minimap marks the selection, the Find matches and the folder search hits where their words are painted, and a mark inside a table or other block marks the block’s row.
-- [x] ISC-955: In the preview minimap the shade covers what is on screen, and a press, a drag and the wheel take the text where they point.
+- [x] ISC-955: In the preview minimap the shade lies over the part on screen, as tall as the screen is, and a press, a drag and the wheel take the text where they point.
 - [x] ISC-957: In a live preview tab with the minimap, a picture from disk on a line of its own that the minimap has loaded takes on the page, before the editor draws it, the height it will be drawn at, one wider than the column included.
 - [x] ISC-958: Anti: a picture size handed to the editor moves no text on screen and draws no picture anew that the editor has on the page.
 - [ ] ISC-959: [DROPPED — see Decisions 2026-11-30]
@@ -2712,7 +2724,7 @@ Why: a diagram written as text is seen as a diagram where it is written, and can
 - [x] ISC-1008: A keystroke costs at most 16 ms at p95 on the math and diagram typing scenario (300 inline formulas, 40 display blocks, 25 diagrams), release build.
 - [x] ISC-1009: Scrolling the math and diagram note up and down keeps the top line within ISC-72’s limit.
 - [x] ISC-1010: The first diagram on the page is drawn within 150 ms of its chunk loading, release build.
-- [x] ISC-1011: The preview minimap paints math and diagrams as boxes at the height they take on the page.
+- [x] ISC-1011: The preview minimap paints math and diagrams as boxes at the height known or guessed when the tab was shown (ISC-1517).
 - [x] ISC-1012: The Theme preview note shows a formula and a diagram, drawn in each theme.
 - [x] ISC-1013: The owner finds diagrams, their controls and the preview panel right in the real window in all four themes, compared with MarkdownWeave’s.
 - [x] ISC-1014: With `editor.mermaidLivePreview` on, a tab shown with its caret inside a Mermaid source (restored at the start, or come back to) opens the preview panel on that diagram at once; one opened with the expand control is not brought back.
@@ -3209,6 +3221,22 @@ Why: the caret always opened on line 1, so the frontmatter was never seen collap
 - [x] ISC-1512: In `pnpm dev`, the row looks right closed, hovered and open in every built-in theme, and arrow keys move past it without skipping a line. (after: ISC-1505, ISC-1507)
 - [x] ISC-1513: The owner finds the opening caret and the frontmatter row right in the real window. (after: ISC-1512)
 
+### F30 · A minimap that holds still
+Why: the preview minimap was laid out by the editor's line heights, which are guesses until a line has been on screen, so it stretched and jumped on every first scroll through a document.
+
+- [x] ISC-1514: Anti: while a live preview page only scrolls, no line or block changes its height on the minimap, whatever the editor learns of the real heights on the way.
+- [x] ISC-1515: In a real browser, a first scroll from the top to the end of `math-mermaid.md` and of a plain notes fixture moves no line on the minimap by more than 1 px beyond what the scroll itself moves it; in the Mermaid gallery the picture may move faster, as a whole, past a diagram shorter than its guess. (after: ISC-1514)
+- [x] ISC-1516: The heights the minimap works out follow the page: headings by level, wrapped rows, code lines, tables and the gap below a list, so plain notes are within 5% of their drawn height.
+- [x] ISC-1517: A diagram, formula or HTML block keeps the height it was first given for as long as its tab stays shown, and takes the real one, where it is known, the next time the tab is shown.
+- [x] ISC-1518: A picture on a line of its own takes its real height on the minimap once the page has been still for 200 ms, and never during a scroll.
+- [x] ISC-1519: After any edit the minimap has the heights it would have for the same text opened anew.
+- [x] ISC-1520: The shade, a press and a drag land on the same lines as the page, though a block is taller or shorter on the minimap; next to such a block the edges of the shade can be a little off (ISC-1525). (after: ISC-1514)
+- [x] ISC-1521: Anti: the part on screen never leaves the minimap, and a page too long for it starts with the first line at the top and ends with the last at the bottom.
+- [x] ISC-1522: Keeping the heights costs at most 1 ms at p95 for a keystroke in a 1 MiB file, and the tab switch and typing limits (ISC-6, ISC-7) still hold.
+- [x] ISC-1523: A diagram that was never drawn is guessed from its source: over the gallery’s diagrams the guesses are off by less than half of what a flat 220 px is off by.
+- [x] ISC-1524: The owner sees no jumps in the minimap while scrolling in the real window. (after: ISC-1515)
+- [x] ISC-1525: The shade has the height of the screen, the same at every place of the page, whatever is drawn taller or shorter than the minimap has it, and it stays under the pointer in a drag.
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -3639,6 +3667,10 @@ Why: the caret always opened on line 1, so the frontmatter was never seen collap
 - 2026-12-19 (Phase 9.3, `progress` 1476/1504 to 1491/1504, task T90): closed ISC-238 and ISC-1499 to ISC-1512; ISC-1513 waits for the owner. ISC-68, ISC-226 and ISC-614 say "row" now. (1) The row above an open block has a state field of its own, not the block layer's as planned: it replaces no text, and everything that reads the block layer takes what it holds to be drawn in place of text. (2) The browser showed two faults jsdom cannot: Up from the line below a block that starts the document went to line 1 and not to its last line, and leaving Reading view at the top of the page scrolled the row half away, since the first line with any height there is the one below the block. Both are fixed, for any view switch at scroll 0. (3) Ctrl+Home ends at the same place as that step up and is told apart by its missing goal column.
 - 2026-12-19 (Phase 9.3, `progress` 1491/1504 to 1492/1504, owner review): closed ISC-1513 on the owner's word that the frontmatter changes look good.
 - 2026-12-19 (old test failures, `progress` unchanged): refined: ISC-462, which now names the Markdown source group that T63 added. 17 tests failed because of the tests, not the app: 16 read the editor's rules through a helper that cut only digits from CodeMirror's generated class, which is a base-36 counter, and one listed the color groups from before T63.
+- 2026-12-19 (Phase 9.3, `progress` 1492/1504 to 1492/1515, task T91, D83, planned): added F30 (ISC-1514 to ISC-1524). refined: ISC-946, ISC-948 and ISC-1011, which promised the height on the page. The minimap keeps heights of its own, worked out from the text, and may be a little off from the page; the owner chose that over a minimap that corrects itself, since the corrections are the jumps.
+- 2026-12-20 (Phase 9.3, `progress` 1492/1515 to 1501/1515, task T91): closed ISC-1514 and ISC-1516 to ISC-1523; ISC-1515 and ISC-1524 wait for the owner. ISC-1515 holds for plain notes and `math-mermaid.md`, but the gallery is over 1 px at two steps in the browser and has uneven steps in the release app. The width of the minimap comes from the page font, since CodeMirror measures its letter width again from whatever line is in view, which changed the width during a scroll in the real window only. Where a block is much shorter on the page than its guess, the picture moves faster while that block goes by, and as a whole: no line changes height (decisions.md, D83).
+- 2026-12-20 (Phase 9.3, `progress` 1501/1515 to 1502/1516, task T91, owner review): added and closed ISC-1525. refined: ISC-955 and ISC-1520. The owner saw the shade change its size beside a diagram that was not as tall as its guess, since it reached from the first to the last line on screen. It now keeps the height of the screen, and is placed by one line of it.
+- 2026-12-20 (Phase 9.3, `progress` 1502/1516 to 1504/1516, task T91, owner review): closed ISC-1524 on the owner’s word. refined: ISC-1515, then closed. It asked 1 px of the gallery too, which is over it at a few steps past diagrams much shorter than their guess; the owner tried the gallery, knowing of these, and accepted it. Mending them would need every diagram drawn when a note opens.
 - 2026-12-17: refined: ISC-1211 (P9.3-T74). Settings Preset Preview (`PresetSpecimen.vue`) now resolves effective metrics and stacks through `resolveFontMetrics(settings.fonts, preset).effective`, `familyStack` and `inlineCodeScaleFor` (applying user font overrides first and Comfort/Compact density after, live) instead of displaying only un-overridden preset defaults.
 - 2026-12-17: refined: ISC-1019 (P9.3-T73). Under ISC-1439, diagram source Escape (`diagramEscape`) moves from `Prec.lowest` to default precedence so exiting diagram source editing happens after popups/appKeys/imageSelect/simplifySelection and before `Prec.low` pane Escape (closing Find/Replace) and folder-search mark dismissal.
 - 2026-12-17: refined: ISC-636 (P9.3-T71). Replacing the horizontal sidebar tab strip with `ActivityBar.vue` and a single-title sidebar heading means `sidebarMinimum` now keeps `SIDEBAR_MIN` (192 px) as its floor and grows above it if the single-title header plus actions measures wider at large UI font sizes or zoom.
@@ -3664,6 +3696,14 @@ Why: the caret always opened on line 1, so the frontmatter was never seen collap
 - ISC-238, ISC-1505 to ISC-1509, ISC-1511 (2026-12-19, P9.3-T90): `tests/editor/frontmatter.test.ts` and `tests/editor/lineNumbers.test.ts`. Edge: trusted clicks open and close the row, which stays at the same place and height.
 - ISC-1510 (2026-12-19, P9.3-T90): `tests/editor/minimapPreview.test.ts` ("the frontmatter row"), fails on the code before.
 - ISC-1512 (2026-12-19, P9.3-T90): Edge over DevTools on port 1437, screenshots of the row closed, hovered and open in Dark, Light, Onyx, Monochrome, Sepia, Fjord and Moss; Down visits lines 1 to 13 one by one, Up visits 12 to 1.
+- ISC-1514, ISC-1517, ISC-1518 (2026-12-20, P9.3-T91): `tests/editor/minimapPreview.test.ts` ("a minimap that holds still").
+- ISC-1516 (2026-12-20, P9.3-T91): browser, plain notes 8819 px worked out against 8868 px drawn (0.6%), measured before the last speed change, which the same tests cover; `tests/editor/minimapHeights.test.ts`.
+- ISC-1519 to ISC-1521 (2026-12-20, P9.3-T91): `tests/editor/minimapHeights.test.ts` (random edits), `tests/editor/minimapPage.test.ts`, `tests/editor/minimapPreview.test.ts`.
+- ISC-1522 (2026-12-20, P9.3-T91): browser, 1 MiB, heights for each key p95 0.6 ms. Windows release build: tab switch p95 36.5 ms against 50; typing p95 14.2 and 13.7 ms against 16, with the code before at 14.5 and 12.9 in the same session.
+- ISC-1523 (2026-12-20, P9.3-T91): `tests/editor/diagramGuess.test.ts`.
+- ISC-1525 (2026-12-20, P9.3-T91): `tests/editor/minimapPreview.test.ts` and `tests/editor/minimapPage.test.ts`. Windows release app, 60 px steps through plain notes, `math-mermaid.md`, the Mermaid gallery and the HTML gallery, first pass and after a tab switch: the shade is 89.1 px at every step and never goes back. Dragged down the whole minimap it is at most 1.7 px from the pointer in `math-mermaid.md` and 0.3 px in the gallery.
+- ISC-1515 (2026-12-20, P9.3-T91): browser over the mock host, 60 px steps, first pass and after a tab switch: plain notes 0.3 px at most (20.5 before), `math-mermaid.md` 0 (35.4). Windows release app, pixels compared from step to step: no uneven step in either; in the gallery 11 of 508 on the first pass and 5 after a tab switch, all parts of the picture alike.
+- ISC-1524 (2026-12-20): the owner, after trying it: "everything works as expected and smoothly".
 - ISC-1498 (2026-12-19, P9.3-T89): `tests/links/history.test.ts` (11 tests) and `tests/workbench/defaultCommands.test.ts`. Windows' own layout tables (`ToUnicodeEx`): AltGr with comma or period types nothing on the US and German layouts; AltGr+< types a pipe on the German one. Release app with trusted key events: back twice and forward twice across two tabs, nothing typed into the text, the old Alt+Left does nothing, and the Go menu shows the new keys.
 - ISC-1495 (2026-12-19): the owner, in the real window: "it works as planned".
 - ISC-7, ISC-774 (2026-12-19, commit 901a11d, mains power, Windows 11 release build, 5 runs each, CPU 62 to 77% idle with the owner's debug app open): `typing-1mb` 13.4 ms p95 (13.1 to 13.7), repeatable; `typing-status` 14.0 ms (13.4 to 16.3), not repeatable, one run of five over 16 ms.

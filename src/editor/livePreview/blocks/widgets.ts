@@ -9,6 +9,7 @@ import {
 import { cancelDrag, createHandle } from './imageHandle'
 import { selectImage } from './imageSelect'
 import { icon } from '../codeCopy'
+import { guessMathHeight } from './guesses'
 import { frontmatterFields, landingAfterFrontmatter } from '../frontmatter'
 import { createMath } from '../mathWidget'
 import { createSwatch, hexColor } from '../swatch'
@@ -283,11 +284,6 @@ export class TableWidget extends BlockWidget {
   }
 }
 
-/** The height of a display formula with the room around it, in px, before it is drawn. */
-const MATH_HEIGHT = 56
-/** The height a further line of TeX adds to that guess, in px. */
-const MATH_LINE = 28
-
 /**
  * A display formula: a centred block that gives way to its source when a selection touches it. In
  * a list item it is drawn after the item's own indentation, as a table is, and in a block quote
@@ -316,7 +312,7 @@ export class MathBlockWidget extends BlockWidget {
 
   override get estimatedHeight(): number {
     const lines = this.item.tex.split('\n').length
-    return MATH_HEIGHT + (lines - 1) * MATH_LINE + (this.item.listEnd ? LIST_GAP_EXTRA : 0)
+    return guessMathHeight(lines) + (this.item.listEnd ? LIST_GAP_EXTRA : 0)
   }
 
   override toDOM(view: EditorView): HTMLElement {

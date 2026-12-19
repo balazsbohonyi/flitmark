@@ -3,7 +3,8 @@
  * drawn small, how a line of shown text wraps into rows, where a mark lands in them, and the
  * columns of a table. `minimapPreview.ts` reads the editor and paints.
  *
- * Heights are the page's CSS pixels. `scale` is the minimap's pixels for one pixel of the page.
+ * Heights are the minimap's own for the page (`minimapHeights.ts`), in the page's CSS pixels.
+ * `scale` is the minimap's pixels for one pixel of the page.
  */
 
 /** A tab moves to the next multiple of this many columns. */
@@ -12,10 +13,13 @@ const TAB = 4
 /** Stands in the shown text for each column of a box, so no row breaks at it. */
 const BOX = '\u0001'
 
+/**
+ * The screen as it lies on the minimap. It keeps its own height there: what is on it can be taller
+ * or shorter on the minimap, and a shade of that height changed size with each such block.
+ */
 export interface PageScreen {
-  /** How far the top of the screen is below the top of the document. */
+  /** How far the top of the screen is below the top of the document, from 0 to the end's. */
   readonly above: number
-  /** The height of the screen. */
   readonly height: number
   /** The height of the document. */
   readonly total: number
@@ -25,25 +29,41 @@ const within = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value))
 
 /**
+ * The part of the screen, from 0 at its top to 1 at its bottom, whose line is under the same part of
+ * the shade. It goes down the screen as the text goes by: the top of the text is at the top of the
+ * shade, the end of it at the bottom, and no place in between makes it jump.
+ */
+export function pinOf(above: number, room: number): number {
+  return room > 0 ? within(above / room, 0, 1) : 0
+}
+
+/** The screen on the minimap, given the height there of the line at `pin` of it. */
+export function screenAt(pinned: number, pin: number, height: number, total: number): PageScreen {
+  const room = Math.max(0, total - height)
+  return { above: within(pinned - pin * height, 0, room), height, total }
+}
+
+/**
  * The height of the page at the top of a canvas `canvas` pixels tall. A page that fits starts at
  * its top. A longer one moves with the screen: at its start the canvas starts there, and at its end
- * the canvas ends there, so what is on screen is always on it.
+ * the canvas ends there, so the shade is always on it.
  */
 export function pageTop(screen: PageScreen, scale: number, canvas: number): number {
   const span = canvas / scale
   if (screen.total <= span) return 0
-  const room = screen.total - screen.height
-  return (room > 0 ? within(screen.above / room, 0, 1) : 0) * (screen.total - span)
+  const last = screen.total - span
+  // A screen taller than the canvas has its top on it.
+  if (screen.height > span) return within(screen.above, 0, last)
+  return pinOf(screen.above, screen.total - screen.height) * last
 }
 
-/** Where the shade over the part on screen lies on the minimap, never above its top. */
+/** Where the shade over the screen lies on the minimap. */
 export function shadeOf(
   screen: PageScreen,
   scale: number,
   top: number,
 ): { readonly top: number; readonly height: number } {
-  // The room above the first line has no place on the minimap.
-  return { top: Math.max(0, (screen.above - top) * scale), height: screen.height * scale }
+  return { top: (screen.above - top) * scale, height: screen.height * scale }
 }
 
 /** The height of the page pressed at `at` on the minimap. */
