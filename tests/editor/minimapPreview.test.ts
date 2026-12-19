@@ -18,6 +18,7 @@ import {
 } from '@/editor/livePreview/blocks/image'
 import { setSearchHits } from '@/editor/matchTicks'
 import { minimap, refreshMinimap } from '@/editor/minimap'
+import { minimapStrokeHeight } from '@/editor/minimapModel'
 import { resetThumbnails } from '@/editor/minimapPictures'
 import { HTML5_PATH, MERMAID_PATH } from '@/editor/minimapGlyphs'
 import { resetRememberedFrames } from '@/editor/minimapPreview'
@@ -294,10 +295,19 @@ describe('what the preview minimap paints (ISC-946 to ISC-949, ISC-953)', () => 
         strokes.push([...new Set(color('syntax-heading').map((block) => block.height))])
       }
     }
-    expect(strokes[0]).toHaveLength(1)
+    expect(strokes[0]).toEqual([minimapStrokeHeight(1)])
+    expect(minimapStrokeHeight(1)).toBe(1)
+    expect(minimapStrokeHeight(2)).toBe(3)
     for (let at = 2; at < strokes.length; at += 2) expect(strokes[at]).toEqual(strokes[0])
     for (let at = 3; at < strokes.length; at += 2) expect(strokes[at]).toEqual(strokes[1])
     expect(strokes[1]?.[0]).toBe((strokes[0]?.[0] ?? 0) + 1)
+
+    // At 2x DPR (unit = 2), paintPage itself must draw 3px body strokes and 4px heading strokes.
+    vi.stubGlobal('devicePixelRatio', 2)
+    await open(['first', '', '## Title', '', 'body', ...filler])
+    await redraw()
+    expect([...new Set(color('foreground').map((block) => block.height))]).toEqual([3])
+    expect([...new Set(color('syntax-heading').map((block) => block.height))]).toEqual([4])
   })
 
   it('paints the fill of a code block behind its rows', async () => {

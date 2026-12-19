@@ -37,7 +37,7 @@ import {
   pictureRects,
   sigmaRects,
 } from './minimapGlyphs'
-import { rowRuns } from './minimapModel'
+import { minimapStrokeHeight, minimapUnit, rowRuns } from './minimapModel'
 import {
   fitted,
   flowLine,
@@ -61,15 +61,6 @@ export const drawsPreview = (state: EditorState): boolean =>
 
 /** A line longer than this is read only where the canvas shows it. */
 const LONG = 4000
-/** The part of a line's height a letter's block takes. */
-const GLYPH = 0.55
-/**
- * The scale a letter's stroke is worked out at, whatever the pane: that of a text column that fills
- * a pane alone in the window. The stroke is a whole number of pixels, so working it out from the
- * pane's own scale made a narrower pane (a split) round up to twice the stroke of a wide one while
- * its text grew a quarter. The rows still sit where the page puts them.
- */
-const GLYPH_SCALE = 0.12
 /** The padding above and below a block picture, as in its theme. */
 const PICTURE_PADDING = 14
 /** The room above and below a display formula: 0.5em of the 16 px body size (`.cm-md-math-block`, blocks/theme.ts). */
@@ -483,9 +474,9 @@ export function paintPage(
   const scale = read.scale * ratio
   const column = read.charWidth * scale
   const columns = Math.max(1, Math.floor((read.textWidth - LINE_PADDING) / read.charWidth))
-  // A column is `unit` device pixels (minimapModel.ts), so the page's scale in device pixels is its columns times `unit`.
-  const unit = Math.max(1, Math.round(ratio))
-  const glyph = Math.max(1, Math.round(read.lineHeight * GLYPH_SCALE * unit * GLYPH))
+  // A column is `unit` device pixels (minimapModel.ts), shared with Source view so stroke thickness matches.
+  const unit = minimapUnit(ratio)
+  const glyph = minimapStrokeHeight(unit)
   const y = (height: number): number => Math.round((height - read.top) * scale)
   const x = (at: number): number => Math.round(at * column)
   const span = (from: number, length: number): [number, number] => [
@@ -598,12 +589,13 @@ export function paintPage(
         const inner = Math.max(1, share - 2)
         const text = row[cell] ?? ''
         const wrapped = lines[at] ?? 1
+        const stroke = at === 0 ? glyph + 1 : glyph
         for (let n = 0; n < wrapped; n++) {
           const piece = text.slice(n * inner, (n + 1) * inner)
-          const middle = y(from + line * (n + 0.5)) - Math.floor(glyph / 2)
+          const middle = y(from + line * (n + 0.5)) - Math.floor(stroke / 2)
           for (const run of rowRuns(piece, [], inner)) {
             const [start, length] = span(left + 1 + run.column, run.length)
-            brush.fill('foreground', start, middle, length, at === 0 ? glyph + 1 : glyph)
+            brush.fill('foreground', start, middle, length, stroke)
           }
         }
         left += share
@@ -792,13 +784,14 @@ export function paintPage(
     }
     const found = rowMarks(over)
 
+    const stroke = heading ? glyph + 1 : glyph
     flow.rows.forEach((_, at) => {
       const [start, height] = row(at)
       if (start > down || start + height < 0) return
-      const middle = start + Math.max(0, Math.floor((height - glyph) / 2))
+      const middle = start + Math.max(0, Math.floor((height - stroke) / 2))
       for (const run of runsOf(flow, at)) {
         const [left, width] = span(run.column, run.length)
-        brush.fill(run.token ?? 'foreground', left, middle, width, heading ? glyph + 1 : glyph)
+        brush.fill(run.token ?? 'foreground', left, middle, width, stroke)
       }
     })
     for (const box of flow.boxes) {

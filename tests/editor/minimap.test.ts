@@ -193,6 +193,7 @@ describe('the minimap in the editor', () => {
     readonly x: number
     readonly y: number
     readonly width: number
+    readonly height: number
   }
   let painted: Block[] = []
   let drawings = 0
@@ -212,8 +213,8 @@ describe('the minimap in the editor', () => {
         drawings++
         painted = []
       },
-      fillRect(x: number, y: number, width: number) {
-        painted.push({ color: this.fillStyle, x, y, width })
+      fillRect(x: number, y: number, width: number, height: number) {
+        painted.push({ color: this.fillStyle, x, y, width, height })
       },
     }
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -529,5 +530,19 @@ describe('the minimap in the editor', () => {
     )
     expect(colors().join()).toContain('--syntax-number')
     expect(colors().join()).toContain('--syntax-string')
+  })
+
+  it('draws Source view lines using minimapStrokeHeight at 1x and 2x DPR (ISC-1464)', async () => {
+    for (const [ratio, expected] of [
+      [1, 1],
+      [2, 3],
+    ] as const) {
+      vi.stubGlobal('devicePixelRatio', ratio)
+      painted = []
+      await open('plain line one\nplain line two\nplain line three')
+      const heights = [...new Set(painted.map((b) => b.height))]
+      expect(heights, `DPR ${String(ratio)}`).toEqual([expected])
+    }
+    vi.unstubAllGlobals()
   })
 })

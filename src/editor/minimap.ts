@@ -14,6 +14,7 @@ import {
   markRuns,
   MINIMAP_PAD,
   minimapSize,
+  minimapStrokeHeight,
   positionForShade,
   rowRuns,
   type MinimapRow,
@@ -452,7 +453,7 @@ class Minimap {
     context.clearRect(0, 0, across, down)
     const tree = syntaxTree(state)
     // A block is a little shorter than its row, so lines stay apart.
-    const block = Math.max(1, rowHeight - Math.max(1, Math.round(size.unit / 2)))
+    const block = minimapStrokeHeight(size.unit)
     let color = ''
     const paint = (token: string, x: number, y: number, width: number, height: number): void => {
       const wanted = this.inkOf(token)

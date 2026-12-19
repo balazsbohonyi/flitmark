@@ -33,17 +33,32 @@ export interface MinimapSize {
  * the same proportion to the pane as one column is to a letter of the text, up to
  * `MINIMAP_COLUMNS`. A column is a whole number of device pixels, so the blocks stay sharp.
  */
+/** One minimap column in device pixels for a given `devicePixelRatio`. */
+export function minimapUnit(pixelRatio: number): number {
+  return Math.max(1, Math.round(pixelRatio))
+}
+
 export function minimapSize(
   paneWidth: number,
   charWidth: number,
   pixelRatio: number,
 ): MinimapSize | null {
   if (paneWidth < MINIMAP_PANE_MIN) return null
-  const unit = Math.max(1, Math.round(pixelRatio))
+  const unit = minimapUnit(pixelRatio)
   const columnWidth = unit / pixelRatio
   const share = Math.floor(paneWidth / ((Math.max(1, charWidth) + 1) * columnWidth))
   const columns = Math.min(MINIMAP_COLUMNS, Math.max(COLUMNS_MIN, share))
   return { columns, unit, width: columns * columnWidth + MINIMAP_PAD }
+}
+
+/**
+ * The vertical stroke height (in device pixels) of a single minimap text line for a given column
+ * `unit`. Shared by Source/text view and Live Preview/Reading view so line thickness stays
+ * consistent across all views (`1px` at 1x DPI, `3px` at 2x DPI).
+ */
+export function minimapStrokeHeight(unit: number): number {
+  const rowHeight = unit * 2
+  return Math.max(1, rowHeight - Math.max(1, Math.round(unit / 2)))
 }
 
 /** The part of CodeMirror's `Text` that the layout reads. */
