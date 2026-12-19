@@ -207,10 +207,29 @@ describe('ISC-1463: Distraction Free / Zen (Shift+F11) mode', () => {
     expect(tabStrips()).toHaveLength(0)
     expect(document.querySelectorAll('[data-pane-id]')).toHaveLength(2)
 
-    // Alt+F does not open the menu while in Zen.
-    openMenuByAlt('File')
+    // Alt+F temporarily reveals the menu bar and opens the File submenu in Zen (same as compact Full Screen).
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', altKey: true, cancelable: true }),
+    )
     await flush()
-    expect(openMenuName.value).toBe('')
+    expect(openMenuName.value).toBe('File')
+    expect(menuRow()).not.toBeNull()
+    expect(menuRow()?.querySelector('[data-tauri-drag-region]')).toBeNull()
+    expect(document.querySelector('[data-menu-content]')).not.toBeNull()
+
+    // Dismissing the menu hides the menu row again without leaving Zen.
+    openMenuName.value = ''
+    await flush()
+    expect(menuRow()).toBeNull()
+    expect(windowMode.value).toBe('zen')
+
+    // Open Menu (Ctrl+.) also works in Zen mode.
+    expect(await runCommand(COMMAND_IDS.openMenu)).toBe(true)
+    await flush()
+    expect(openMenuName.value).toBe('File')
+    expect(menuRow()).not.toBeNull()
+    openMenuName.value = ''
+    await flush()
     expect(menuRow()).toBeNull()
 
     // Manual Find bar toggle still works in Zen.

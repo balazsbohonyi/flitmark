@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { keepQuestionFocus } from '@/components/questionKeys'
 import { Menubar, MenubarContent, MenubarMenu, MenubarTrigger } from '@/components/ui/menubar'
 import { focusActiveEditor } from '@/workbench/focus'
-import { isFullscreen } from '@/workbench/windowMode'
+import { windowMode } from '@/workbench/windowMode'
 import MenuItems from './MenuItems.vue'
 import MenuLabel from './MenuLabel.vue'
 import { fitCount, MENU_TRIGGER_CLASS, MORE_MENU } from './menuFit'
@@ -259,7 +259,7 @@ function moreOpened(): void {
       </MenubarMenu>
     </Menubar>
     <div
-      :data-tauri-drag-region="isFullscreen ? undefined : ''"
+      :data-tauri-drag-region="windowMode !== 'normal' ? undefined : ''"
       class="min-w-0 flex-1"
     ></div>
     <!-- Never seen: the width each name takes, folded or not, and the width of `…`. -->

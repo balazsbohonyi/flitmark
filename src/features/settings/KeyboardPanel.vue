@@ -199,7 +199,7 @@ function buttonText(command: Command): string {
           :key="command.id"
           :setting-key="command.id"
           :label="command.title"
-          :label-hint="hasNativeKey(command.id) ? command.nativeKeyNote : undefined"
+          :label-hint="command.description ?? command.nativeKeyNote"
           :description="describeDefault(command)"
           :modified="isRebound(command.id)"
           :error="refusal?.id === command.id ? refusal.message : null"

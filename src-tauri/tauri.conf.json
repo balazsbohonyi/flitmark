@@ -21,7 +21,8 @@
         "visible": false,
         "decorations": false,
         "backgroundColor": "#1d2027",
-        "devtools": false
+        "devtools": false,
+        "additionalBrowserArgs": "--disable-direct-composition --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection"
       }
     ],
     "security": {

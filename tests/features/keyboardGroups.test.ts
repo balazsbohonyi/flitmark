@@ -343,9 +343,20 @@ describe('ISC-1347 & F26 (ISC-1455..1457): the Edit commands on the Keyboard pag
     expect(rowIds()).toEqual([COMMAND_IDS.paste])
   })
 
-  it('ISC-1455 & ISC-1456: shows the short fixed description inline and explains each key via a label tooltip with cursor-default', async () => {
+  it('ISC-1455 & ISC-1456: shows the short fixed description inline and explains every command via a label tooltip with cursor-default', async () => {
     await mount()
-    const ids = [
+    const allCommands = listCommands()
+    for (const command of allCommands) {
+      const note = command.description ?? command.nativeKeyNote ?? ''
+      expect(note.length, command.id).toBeGreaterThan(10)
+      const label = document.querySelector<HTMLElement>(
+        `[data-setting-row="${command.id}"] [data-setting-label]`,
+      )
+      expect(label, command.id).not.toBeNull()
+      expect(label?.classList.contains('cursor-default'), command.id).toBe(true)
+    }
+
+    const editIds = [
       COMMAND_IDS.undo,
       COMMAND_IDS.redo,
       COMMAND_IDS.cut,
@@ -354,16 +365,13 @@ describe('ISC-1347 & F26 (ISC-1455..1457): the Edit commands on the Keyboard pag
       COMMAND_IDS.selectAll,
     ]
     const tooltipTexts: string[] = []
-    for (const id of ids) {
+    for (const id of editIds) {
       const row = document.querySelector(`[data-setting-row="${id}"]`)
       expect(row?.querySelector('[data-shortcut-fixed]')).not.toBeNull()
       expect(row?.textContent).toContain('Fixed: the editor handles this key itself.')
       expect(row?.textContent).not.toContain('The key is fixed.')
       const label = row?.querySelector<HTMLElement>('[data-setting-label]')
-      expect(label).not.toBeNull()
-      expect(label?.classList.contains('cursor-default')).toBe(true)
-      const note = listCommands().find((c) => c.id === id)?.nativeKeyNote ?? ''
-      expect(note.length).toBeGreaterThan(0)
+      const note = allCommands.find((c) => c.id === id)?.nativeKeyNote ?? ''
       expect(row?.textContent).not.toContain(note)
 
       label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
@@ -375,24 +383,35 @@ describe('ISC-1347 & F26 (ISC-1455..1457): the Edit commands on the Keyboard pag
       expect(match?.classList.contains('max-w-sm')).toBe(true)
       tooltipTexts.push(note)
     }
-    expect(new Set(tooltipTexts).size).toBe(ids.length)
+    expect(new Set(tooltipTexts).size).toBe(editIds.length)
     expect(tooltipTexts[0]).toContain('history')
     expect(tooltipTexts[2]).toContain('removes it from the file')
     expect(tooltipTexts[3]).toContain('reading view')
     expect(tooltipTexts[4]).toContain('line endings')
     expect(tooltipTexts[5]).toContain('all the text')
 
-    // A non-fixed command label shows no tooltip on hover.
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    await flush()
-    const newFileLabel = document.querySelector<HTMLElement>(
-      `[data-setting-row="${COMMAND_IDS.newFile}"] [data-setting-label]`,
-    )
-    expect(newFileLabel?.classList.contains('cursor-default')).toBe(true)
-    newFileLabel?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
-    newFileLabel?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
-    await flush()
-    expect(document.querySelector('[data-hover-hint]')).toBeNull()
+    // Commands in every other group also show their action description in a max-w-sm label tooltip.
+    for (const id of [
+      COMMAND_IDS.newFile,
+      COMMAND_IDS.find,
+      COMMAND_IDS.bold,
+      COMMAND_IDS.toggleFullScreen,
+      COMMAND_IDS.splitRight,
+      COMMAND_IDS.openSettings,
+      COMMAND_IDS.about,
+    ]) {
+      const note = allCommands.find((c) => c.id === id)?.description ?? ''
+      const label = document.querySelector<HTMLElement>(
+        `[data-setting-row="${id}"] [data-setting-label]`,
+      )
+      label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+      label?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+      await flush()
+      const hints = [...document.body.querySelectorAll<HTMLElement>('[data-hover-hint]')]
+      const match = hints.find((el) => el.textContent.includes(note))
+      expect(match, id).toBeDefined()
+      expect(match?.classList.contains('max-w-sm')).toBe(true)
+    }
   })
 
   it('ISC-1457: renders the recording hint on one right-aligned line out of flow and hides it on refusal', async () => {

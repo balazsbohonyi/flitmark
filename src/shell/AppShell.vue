@@ -16,7 +16,7 @@ import { installKeybindings } from '@/workbench/keyboard'
 import { installZoomWheel } from '@/workbench/zoomWheel'
 import { activeTabId } from '@/workbench/tabMenu'
 import { sidebarVisible } from '@/workbench/sidebar'
-import { isFullscreen, isZen, windowMode } from '@/workbench/windowMode'
+import { isZen, windowMode } from '@/workbench/windowMode'
 import WorkbenchView from '@/workbench/WorkbenchView.vue'
 import ActivityBar from './ActivityBar.vue'
 import { buildMenuBar, findMenuItem } from './menuModel'
@@ -83,9 +83,12 @@ watch([menuBarVisible, windowMode], () => {
   openMenuName.value = ''
 })
 
-/** Whether the top menu row renders: always in visible mode (outside Zen), or temporarily on Alt/shortcut in Full Screen compact mode. */
+/**
+ * Whether the top menu row renders: always in visible mode (outside Zen), or temporarily while a
+ * menu is open (e.g. Alt+F or Ctrl+.) in Full Screen compact mode and Zen mode.
+ */
 const showMenuRow = computed(
-  () => !isZen.value && (menuBarVisible.value || (isFullscreen.value && menuOpen.value)),
+  () => (!isZen.value && menuBarVisible.value) || (windowMode.value !== 'normal' && menuOpen.value),
 )
 
 // A menu that stays open while another window has the focus would be a stray bar on screen.

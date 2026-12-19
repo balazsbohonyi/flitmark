@@ -49,8 +49,13 @@ export interface Command {
    */
   readonly nativeKey?: string
   /**
-   * One or two sentences on what the command does, shown on the Keyboard page beside the fixed key
-   * of a `nativeKey` command (where the default shortcut's text would otherwise go).
+   * Short explanation of what the command does, shown as a delayed tooltip on the command's label
+   * on the Keyboard settings page.
+   */
+  readonly description?: string
+  /**
+   * One or two sentences on what the command does, shown as the label tooltip on the Keyboard page
+   * for a `nativeKey` command.
    */
   readonly nativeKeyNote?: string
   /**
