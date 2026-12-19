@@ -346,6 +346,9 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T83: Minimap shade polish: hover/drag-only with quick fade, sharp corners, more transparent `--minimap-shade` (22%/15%/16%), and no empty left strip (`MINIMAP_PAD = 0`) (owner request, after T82) — closes ISC-1468 to ISC-1470; refines ISC-930, ISC-938
 - [x] P9.3-T84: Draw a standalone `<svg>` as an isolated picture, in live preview and reading view, under `editor.html` (owner request, after T83) — closes ISC-1471 to ISC-1473, ISC-1475, ISC-1477 to ISC-1481; refines ISC-1074
 - [x] P9.3-T85: Light card for SVGs in dark themes, fixture, hostile-file check in both windows, docs and owner review (after T84) — closes ISC-1474, ISC-1476, ISC-1482; ISC-1483 is the owner's
+- [ ] P9.3-T86: Back and Forward remember tab switches, caret moves and every jump, through one observer (owner report, after T85) — closes ISC-80, ISC-81, ISC-1484 to ISC-1490, ISC-1494
+- [ ] P9.3-T87: Going back lands right: places follow edits, unreachable ones are passed over, no needless scroll; docs (after T86) — closes ISC-1491 to ISC-1493
+- [ ] P9.3-T88: The mouse's back and forward buttons walk the same history; owner review (after T87) — closes ISC-1496, ISC-1497; ISC-1495 is the owner's
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

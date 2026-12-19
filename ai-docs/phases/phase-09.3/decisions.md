@@ -159,6 +159,20 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D81: Back and Forward remember every move (owner report, 2026-12-19)
+
+The owner switched tabs and moved the caret, and found Alt+Left, Alt+Right and both Go menu items dead. P5-T3 had recorded followed links only, on purpose ("Tab switches, clicks and searches are not recorded"). That choice is withdrawn: the commands' own descriptions promise "your previous cursor location or tab".
+
+Proposed by the agent and agreed by the owner:
+
+- **Distance.** 10 lines make a new location.
+- **Journey.** Moves less than 500 ms apart count as one.
+- **Tabs with no caret.** Settings and image tabs count while they are open.
+- **One history** for all panes, kept for the session only.
+- **Mouse buttons.** The back and forward buttons do the same (T88).
+
+Rejected: a recording call in each jump, because the next new jump would miss it.
+
 ### D80: Standalone SVG (grill, 2026-12-19)
 
 The owner opened a web clipping whose two charts are inline SVG and saw pages of markup. The owner's answers:

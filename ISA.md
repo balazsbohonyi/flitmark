@@ -3,7 +3,7 @@ task: "Build mdmate, a fast inline Markdown editor"
 slug: 20261107-mdmate
 project: mdmate
 phase: climbing
-progress: 1462/1474
+progress: 1460/1488
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-19T10:56:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1542,6 +1542,20 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1481 | bash | the minimap of a note with a drawn SVG | the SVG is a box of its drawn height with the HTML mark | pnpm test:web tests/editor/minimapPreview.test.ts | derived: same rule as HTML blocks |  | |
 | ISC-1482 | screenshot | `pnpm dev`, the fixture `tests/fixtures/svg-gallery.md` in Dark, Onyx, Light and Sepia | both charts are readable in all four, text included, and scrolling past them does not jump | Edge over DevTools | derived: owner request |  | |
 | ISC-1483 | manual | the two charts of the note the owner reported, in the real window | owner verdict | owner review | literal |  | |
+| ISC-1484 | bash | switch tabs by each of the four ways, then go back | the tab that was left is active and its caret is unchanged | pnpm test:web tests/links/history.test.ts | literal |  | |
+| ISC-1485 | bash | move the caret 9 lines, then 10 lines, and go back after each | 9 lines adds no location, 10 lines adds one | pnpm test:web tests/links/history.test.ts | literal |  | |
+| ISC-1486 | bash | make each of the seven jumps and go back; list the modules that import a recording function | each returns to where it began, and only the observer records | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1487 | bash | type, paste 20 lines, undo and redo | the number of locations is unchanged | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1488 | bash | hold an arrow key over 100 lines; type a line number in Go to Line | one location is added by each, and going back returns to the start | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1489 | bash | go back and forward five times; restore a session of three tabs | the number of locations is unchanged, and one after the restore | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1490 | bash | switch from a note to Settings and to an image tab, then go back twice | the first press returns to Settings and the second to the note | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1491 | bash | insert 5 lines above a recorded place, then go back | the caret lands on the same text, not the same offset | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1492 | bash | close an untitled tab and a Settings tab between two notes, then go back once | the press lands on the earlier note | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1493 | bash | switch tabs and go back, with the caret in the middle of the view | the scroll position is the one the tab had | pnpm test:web tests/links/history.test.ts | derived: link-navigation |  | |
+| ISC-1494 | bash | build the Go menu at the start, after a tab switch, after going back and after a new jump | Back off, on, off, on; Forward off, off, on, off | pnpm test:web tests/links/history.test.ts | literal |  | |
+| ISC-1495 | manual | switch tabs and move the caret in the real window, then use both shortcuts, both menu items and both mouse buttons | owner verdict | owner review | literal |  | |
+| ISC-1496 | bash | press buttons 3 and 4 over the editor, the sidebar and the tab strip | the place before, then the place after | pnpm test:web tests/workbench/mouseHistory.test.ts | derived: owner request |  | |
+| ISC-1497 | bash | press buttons 3 and 4 over other text, and with a dialog open | caret and selection as they were; nothing moves behind the dialog | pnpm test:web tests/workbench/mouseHistory.test.ts | derived: owner request |  | |
 
 ## Features
 
@@ -1814,8 +1828,8 @@ Why: documentation is a web of files, so following a link has to cost one gestur
 - [x] ISC-77: Ctrl+click on a web link opens the default browser.
 - [x] ISC-78: A confirmed link to another file that opens no tab opens its default app.
 - [x] ISC-79: Links with missing targets show a broken style.
-- [x] ISC-80: Alt+Left returns to the previous location.
-- [x] ISC-81: Alt+Right moves forward again.
+- [ ] ISC-80: Alt+Left returns to the previous location.
+- [ ] ISC-81: Alt+Right moves forward again.
 - [x] ISC-82: Anti: a plain click on a link never navigates.
 - [x] ISC-757: A relative link ending in `:line`, `:line:column`, `#Lline` or `#Lline-Lline` resolves to its file, is not drawn as broken when the file exists, and opens at that line.
 - [x] ISC-758: In a link to a Markdown file a heading whose slug matches the fragment wins over the `#L` line form.
@@ -3141,6 +3155,24 @@ Why: Web clippings keep their charts as inline SVG, which shows as pages of mark
 - [x] ISC-1482: In `pnpm dev`, the charts of the SVG fixture are readable in Dark, Onyx, Light and Sepia. (after: ISC-1471, ISC-1475, ISC-1476)
 - [x] ISC-1483: The owner finds the two charts of the reported note right in the real window. (after: ISC-1474, ISC-1482)
 
+### F28 · Back and Forward
+Why: Back and Forward walked only the links that were followed, so for someone who moves by tabs and clicks they were always disabled.
+
+- [ ] ISC-1484: After a switch to another tab, made in any way (a press on a tab, Ctrl+Tab, another pane taking the focus, a file opened), Alt+Left returns to the tab that was left, with its caret.
+- [ ] ISC-1485: A caret move of 10 lines or more within a document is a location to go back to; a shorter move only updates the current one.
+- [ ] ISC-1486: Jumps from a link, the outline, a search hit, a reference, Go to Line, a Find match and a sticky heading are all recorded by one observer, with no history call of their own.
+- [ ] ISC-1487: Anti: typing, pasting, undo and redo never add a location.
+- [ ] ISC-1488: Moves less than 500 ms apart count as one: the last place replaces the ones passed on the way, and the place they began from stays.
+- [ ] ISC-1489: Anti: going back or forward and restoring the session never add a location.
+- [ ] ISC-1490: A tab with no caret (Settings, an image) is a location too while it is open.
+- [ ] ISC-1491: A location in an open document moves with the edits made before it.
+- [ ] ISC-1492: One press passes over every location that cannot be reached any more.
+- [ ] ISC-1493: Going back to a place that is already on screen in its tab does not scroll it.
+- [ ] ISC-1494: Go > Back and Go > Forward are enabled exactly when there is a location to go to.
+- [ ] ISC-1495: The owner finds Back and Forward right in the real window, by shortcut, by menu and by mouse button. (after: ISC-1484, ISC-1485, ISC-1494, ISC-1496)
+- [ ] ISC-1496: The mouse's back and forward buttons do what Alt+Left and Alt+Right do, wherever in the window they are pressed.
+- [ ] ISC-1497: Anti: a press of either button never moves the caret, changes a selection or acts behind an open dialog.
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -3562,6 +3594,7 @@ Why: Web clippings keep their charts as inline SVG, which shows as pages of mark
 - 2026-12-19 (Phase 9.3, `progress` 1449/1474 to 1458/1474, task T84): refined: ISC-1074. Closed ISC-1471 to ISC-1473, ISC-1475 and ISC-1477 to ISC-1481. (1) The parser cuts an SVG whose opening tag runs over lines (what drawing programs save) into a paragraph and an HTML block at its `<title>` or `<style>`, so the scan reads the whole run of blocks up to the blank line, from whichever of them it meets first. (2) The text is read as HTML and written back as a file; attributes HTML takes and XML cannot hold (`@click`, a prefix nobody declared) are dropped, and the file is parsed once more, so one that is not well formed stays source and is never a broken picture. (3) An SVG meant not to be seen (`width="0"`, `display:none`, a sheet of symbols) stays source. (4) The picture's box is worked out from the text, so it is right before the picture loads.
 - 2026-12-19 (Phase 9.3, `progress` 1458/1474 to 1461/1474, task T85): closed ISC-1474, ISC-1476 and ISC-1482; ISC-1483 waits for the owner. The card's edge is a 10 px shadow spread, not padding: `light-dark()` picks colors only, so padding would have stayed in the light themes as a step to the side. The shadow takes no room, so the picture has one size and lines up with the text in every theme. The picture is `color-scheme: light`, which WebView2 and Edge pass on to `prefers-color-scheme` inside it. The tool of ISC-1474 and ISC-1482 is Edge over DevTools, not the T3 preview browser, so the page under test was a fresh profile on its own port.
 - 2026-12-19 (Phase 9.3, `progress` 1461/1474 to 1462/1474, owner review): closed ISC-1483 on the owner's word that the charts look great in all the themes.
+- 2026-12-19 (Phase 9.3, `progress` 1462/1474 to 1460/1488, tasks T86 to T88, D81): reopened ISC-80 and ISC-81 and planned F28 (ISC-1484 to ISC-1497). The owner reported both shortcuts and both menu items dead after switching tabs and moving the caret. Reproduced: two tab switches and two caret moves leave 0 locations. Only a followed link was recorded, which P5-T3 chose on purpose; that choice is withdrawn. Every move is seen by one observer rather than a call in each jump. The owner agreed to 10 lines and 500 ms, to Settings and image tabs as locations, and to the mouse buttons.
 - 2026-12-17: refined: ISC-1211 (P9.3-T74). Settings Preset Preview (`PresetSpecimen.vue`) now resolves effective metrics and stacks through `resolveFontMetrics(settings.fonts, preset).effective`, `familyStack` and `inlineCodeScaleFor` (applying user font overrides first and Comfort/Compact density after, live) instead of displaying only un-overridden preset defaults.
 - 2026-12-17: refined: ISC-1019 (P9.3-T73). Under ISC-1439, diagram source Escape (`diagramEscape`) moves from `Prec.lowest` to default precedence so exiting diagram source editing happens after popups/appKeys/imageSelect/simplifySelection and before `Prec.low` pane Escape (closing Find/Replace) and folder-search mark dismissal.
 - 2026-12-17: refined: ISC-636 (P9.3-T71). Replacing the horizontal sidebar tab strip with `ActivityBar.vue` and a single-title sidebar heading means `sidebarMinimum` now keeps `SIDEBAR_MIN` (192 px) as its floor and grows above it if the single-title header plus actions measures wider at large UI font sizes or zoom.

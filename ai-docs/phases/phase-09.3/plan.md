@@ -535,6 +535,36 @@ Settled with the owner in a grill (2026-12-19, D80). Claims are F27 in the ISA (
 
 **Not in this work:** SVGs in sentences, `<div>`s, lists or quotes; selecting text in the picture; recoloring; a way to turn the card off for an SVG made for dark pages; zoom, resize and export.
 
+## P9.3-T86 to T88: Back and Forward
+
+Owner report, 2026-12-19 (D81). Claims are F28 in the ISA (ISC-1484 to ISC-1497); ISC-80 and ISC-81 are reopened. No new setting.
+
+**Cause.** `recordJump` in `src/documents/history.ts` has one caller, `followLinkFrom`. Tab switches, clicks, outline, search, references and Go to Line record nothing, so `canGoBack` and `canGoForward` stay false. Two suspects ruled out: the keys reach the command, and the menu is built again each time it opens, so its state is not stale.
+
+**T86, record every move.** Closes ISC-80, ISC-81, ISC-1484 to ISC-1490, ISC-1494 (after T85).
+
+- **First.** A failing test: two tab switches and two caret moves, then Alt+Left.
+- **One observer.** It sees a change of the active tab (from the workbench layout) and caret moves (from `Document.forward`, which every follower's own selection change already goes through, with or without a view). Only moves in the active tab count. `recordJump` and its call in `links.ts` go, or a link would be recorded twice.
+- **What counts.** Another tab, or 10 lines or more from the current location. A shorter move updates the current location. A transaction that changes text never adds one.
+- **One journey.** A move less than 500 ms after the last one replaces the newest location, by comparing times, with no timer. Covers a held arrow key, the Go to Line preview and stepping through Find.
+- **Guards.** Off during `visit()`, including the file it may open; reset after the session is restored, with the active tab as the only location.
+- **Tabs with no caret.** `Location` gets a form with only a tab, so Back from Settings returns to the note and not to the place before it.
+- **Cost.** One line lookup per caret move. Rerun the typing scenarios of `pnpm perf`.
+
+**T87, land in the right place.** Closes ISC-1491 to ISC-1493 (after T86).
+
+- **Edits.** Locations of an open document are mapped through each change of its master text. A closed document keeps the clamp.
+- **Unreachable.** `step` goes on to the next location in the same press. A closed file is reopened, as today.
+- **Scroll.** `reveal` puts the caret's line at the top, which is right for a jump and wrong here. Back selects the tab, and scrolls only when the place is off screen, to the middle.
+- **Docs.** The history line of `architecture.md`; a note in the Phase 5 decisions that D81 replaces the links-only choice.
+- **Real window.** Shortcuts and menu, two panes, Settings tab, closed tab.
+
+**T88, mouse buttons.** Closes ISC-1496, ISC-1497; ISC-1495 is the owner's (after T87).
+
+- One window listener in the capture phase runs the two commands for buttons 3 and 4, and stops the press there, so the editor does not place its caret and WebView2 does not navigate. Nothing while a dialog is open.
+
+**Not in this work:** keeping history over a restart, a history list, separate history per pane.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
