@@ -345,7 +345,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T82: Share one minimap stroke-height helper using Source view's formula so Source, Edit, and Reading views match (`1px` at 1x DPR) (owner request, after T81) — closes ISC-1464, ISC-1466, ISC-1467
 - [x] P9.3-T83: Minimap shade polish: hover/drag-only with quick fade, sharp corners, more transparent `--minimap-shade` (22%/15%/16%), and no empty left strip (`MINIMAP_PAD = 0`) (owner request, after T82) — closes ISC-1468 to ISC-1470; refines ISC-930, ISC-938
 - [x] P9.3-T84: Draw a standalone `<svg>` as an isolated picture, in live preview and reading view, under `editor.html` (owner request, after T83) — closes ISC-1471 to ISC-1473, ISC-1475, ISC-1477 to ISC-1481; refines ISC-1074
-- [ ] P9.3-T85: Light card for SVGs in dark themes, fixture, hostile-file check in both windows, docs and owner review (after T84) — closes ISC-1474, ISC-1476, ISC-1482; ISC-1483 is the owner's
+- [x] P9.3-T85: Light card for SVGs in dark themes, fixture, hostile-file check in both windows, docs and owner review (after T84) — closes ISC-1474, ISC-1476, ISC-1482; ISC-1483 is the owner's
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

@@ -201,6 +201,14 @@ describe('the size it states (ISC-1475)', () => {
   })
 })
 
+describe('the fixture note (ISC-1482)', () => {
+  it('has five SVGs that are drawn, and the rest stay source', () => {
+    const text = readFileSync('tests/fixtures/svg-gallery.md', 'utf8').replace(/\r\n/g, '\n')
+    const items = kinds(text).map((block) => block.split(' ')[0])
+    expect(items).toEqual(['svg', 'svg', 'svg', 'svg', 'svg', 'html'])
+  })
+})
+
 describe('the caret, a press and reading view (ISC-1477)', () => {
   it('shows the source while a selection touches it, and the picture after', () => {
     const doc = around(ONE_LINE)

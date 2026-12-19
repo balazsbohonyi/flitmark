@@ -528,7 +528,7 @@ Settled with the owner in a grill (2026-12-19, D80). Claims are F27 in the ISA (
 
 **T85, light card, checks and docs.** Closes ISC-1474, ISC-1476, ISC-1482; ISC-1483 is the owner's (after T84).
 
-- **Card.** A new `src/styles/svg.css`: `light-dark()` gives a light background in dark themes and none in light ones, so user themes follow their base. The `<img>` gets `color-scheme: light`, so an SVG with its own dark-mode styles does not draw light text on the light card; check this in WebView2.
+- **Card.** A new `src/styles/svg.css`: `light-dark()` gives a light background in dark themes and none in light ones, so user themes follow their base. Its edge is a shadow spread, which takes no room (T85). The `<img>` gets `color-scheme: light`, so an SVG with its own dark-mode styles does not draw light text on the light card; check this in WebView2.
 - **Fixture.** `tests/fixtures/svg-gallery.md`: two charts of our own in the shapes of the reported note (one-line, `width="100%"`, `#333` text, `currentColor`, clip paths), a several-line SVG, a hostile one and the cases that stay source. The reported note is someone else's article and stays out of the repo.
 - **Hostile check.** In `pnpm dev` on a port other than 1420 and in the real window, with a control that does change the page.
 - **Docs.** The Security section of `architecture.md` (SVG in a document, `data:` images).
