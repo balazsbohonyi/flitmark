@@ -1,15 +1,20 @@
 // @vitest-environment jsdom
 /**
- * ISC-68: YAML frontmatter collapses to a pill, and a caret that touches it puts the YAML back.
+ * ISC-68: YAML frontmatter collapses to a row, and a caret that touches it puts the YAML back.
  * Where the block is comes from the text alone (`frontmatterEnd`); the block layer and the inline
  * layer both read that, so the tests check the answer, what each layer does with it, and the page.
  */
-import { Text } from '@codemirror/state'
+import { EditorSelection, Text, type Extension } from '@codemirror/state'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { EditorView } from '@codemirror/view'
 import { blocksOf, scanBlocks } from '@/editor/livePreview/blocks'
 import { FrontmatterWidget } from '@/editor/livePreview/blocks/widgets'
-import { FRONTMATTER_MAX_LINES, frontmatterEnd } from '@/editor/livePreview/frontmatter'
+import {
+  FRONTMATTER_MAX_LINES,
+  frontmatterEnd,
+  frontmatterFields,
+} from '@/editor/livePreview/frontmatter'
+import { readingEffect, readingSlot } from '@/editor/readingView'
 import { blockStateOf, drawn, mountPreview } from '../helpers/blocks'
 import { scanPreview } from '@/editor/livePreview/scan'
 import { bulletsOf, lineClasses, scanAll, stateOf } from '../helpers/preview'
@@ -19,8 +24,8 @@ afterEach(() => {
   for (const view of views.splice(0)) view.destroy()
   document.body.replaceChildren()
 })
-function mount(doc: string, caret: number): EditorView {
-  const view = mountPreview(doc, caret)
+function mount(doc: string, caret: number, extensions: Extension = []): EditorView {
+  const view = mountPreview(doc, caret, extensions)
   views.push(view)
   return view
 }
@@ -28,6 +33,19 @@ function mount(doc: string, caret: number): EditorView {
 const FRONT = '---\ntitle: Hello\ntags: [a, b]\n---'
 const DOC = `${FRONT}\n\n# Body\n\ntext\n`
 const END = FRONT.length
+
+const RIGHT = 'm9 18 6-6-6-6'
+const DOWN = 'm6 9 6 6 6-6'
+
+function rowOf(view: EditorView): HTMLElement | null {
+  return view.contentDOM.querySelector<HTMLElement>('.cm-md-frontmatter-row')
+}
+
+function press(view: EditorView): void {
+  rowOf(view)?.dispatchEvent(
+    new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }),
+  )
+}
 
 function endOf(text: string): number | null {
   return frontmatterEnd(Text.of(text.split('\n')))
@@ -75,7 +93,7 @@ describe('where frontmatter is', () => {
 })
 
 describe('the block layer', () => {
-  it('draws the block as one pill over the whole range', () => {
+  it('draws the block as one row over the whole range', () => {
     expect(drawn(blockStateOf(DOC, DOC.length))).toEqual([`frontmatter 0-${String(END)}`])
   })
 
@@ -159,7 +177,7 @@ describe('the block layer', () => {
     expect(drawn(changed)).toEqual([])
   })
 
-  it('follows an edit inside the block once the caret leaves: one pill, the new label', () => {
+  it('follows an edit inside the block once the caret leaves: one row, the new label', () => {
     let state = blockStateOf(DOC, 10)
     state = state.update({ changes: { from: 4, insert: 'author: me\n' } }).state
     expect(drawn(state)).toEqual([])
@@ -170,7 +188,7 @@ describe('the block layer', () => {
     expect(pills[0]?.to).toBe(state.doc.toString().indexOf('\n\n# Body'))
   })
 
-  it('comes back as one pill after the caret goes in and out', () => {
+  it('comes back as one row after the caret goes in and out', () => {
     let state = blockStateOf(DOC, DOC.length)
     for (const caret of [5, DOC.length, 0, DOC.length]) {
       state = state.update({ selection: { anchor: caret } }).state
@@ -237,33 +255,121 @@ describe('the inline layer leaves the block alone', () => {
 })
 
 describe('the page', () => {
-  it('shows a pill that says only Frontmatter, no key names and none of the YAML (ISC-238)', () => {
+  it('shows a row with a count, no key names and none of the YAML (ISC-238, ISC-1505)', () => {
     const view = mount(DOC, DOC.length)
-    const pill = view.contentDOM.querySelector('.cm-md-frontmatter-pill')
-    expect(pill?.querySelector('.cm-md-frontmatter-label')?.textContent).toBe('Frontmatter')
-    expect(pill?.textContent).toBe('Frontmatter')
-    expect(pill?.children).toHaveLength(1)
+    const row = rowOf(view)
+    expect(row?.querySelector('.cm-md-frontmatter-label')?.textContent).toBe('Frontmatter')
+    expect(row?.querySelector('.cm-md-frontmatter-count')?.textContent).toBe('2 fields')
+    expect(row?.textContent).toBe('Frontmatter2 fields')
+    expect(row?.querySelector('path')?.getAttribute('d')).toBe(RIGHT)
+    expect(row?.getAttribute('aria-expanded')).toBe('false')
     expect(view.contentDOM.textContent).not.toContain('title: Hello')
     expect(view.contentDOM.textContent).toContain('Body')
   })
 
   it('says what a click does in an editor hint, not a native title (ISC-226)', () => {
-    const pill = mount(DOC, DOC.length).contentDOM.querySelector('.cm-md-frontmatter-pill')
-    expect(pill?.getAttribute('data-hint')).toBe('Show the frontmatter')
-    expect(pill?.hasAttribute('title')).toBe(false)
+    const view = mount(DOC, DOC.length)
+    expect(rowOf(view)?.getAttribute('data-hint')).toBe('Show the frontmatter')
+    expect(rowOf(view)?.hasAttribute('title')).toBe(false)
+    view.dispatch({ selection: { anchor: 0 } })
+    expect(rowOf(view)?.getAttribute('data-hint')).toBe('Hide the frontmatter')
   })
 
   it('opens to the YAML when it is pressed, and closes when the caret leaves', () => {
     const view = mount(DOC, DOC.length)
-    const wrap = view.contentDOM.querySelector<HTMLElement>('.cm-md-frontmatter')
-    expect(wrap).not.toBeNull()
-    wrap?.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }))
+    press(view)
     expect(view.state.selection.main.head).toBe(0)
-    expect(view.contentDOM.querySelector('.cm-md-frontmatter')).toBeNull()
     expect(view.contentDOM.textContent).toContain('title: Hello')
     view.dispatch({ selection: { anchor: DOC.length } })
-    expect(view.contentDOM.querySelector('.cm-md-frontmatter-pill')).not.toBeNull()
+    expect(rowOf(view)?.getAttribute('aria-expanded')).toBe('false')
     expect(view.contentDOM.textContent).not.toContain('title: Hello')
+  })
+
+  it('keeps the row above the open YAML, and a press on it closes the block (ISC-1507)', () => {
+    const view = mount(DOC, DOC.length)
+    for (const caret of [0, 8, END]) {
+      view.dispatch({ selection: { anchor: caret } })
+      const first = view.contentDOM.firstElementChild
+      expect(first?.className).toContain('cm-md-frontmatter')
+      expect(first?.nextElementSibling?.textContent).toBe('---')
+      expect(rowOf(view)?.querySelector('path')?.getAttribute('d')).toBe(DOWN)
+      press(view)
+      expect(view.state.selection.main.head).toBe(END + 1)
+      expect(view.contentDOM.textContent).not.toContain('title: Hello')
+      expect(view.contentDOM.querySelectorAll('.cm-md-frontmatter')).toHaveLength(1)
+    }
+  })
+
+  it('is entered on its last line by a step up from below (ISC-1512)', () => {
+    const view = mount(DOC, END + 1)
+    // Where CodeMirror lands in the real window: it finds no line of text above the row.
+    const up = EditorSelection.create([EditorSelection.cursor(0, undefined, undefined, 0)])
+    view.dispatch({ selection: up, userEvent: 'select' })
+    expect(view.state.selection.main.head).toBe(END)
+    // Ctrl+Home goes to the same place with no goal column, and means it.
+    view.dispatch({ selection: { anchor: END + 1 } })
+    view.dispatch({ selection: { anchor: 0 }, userEvent: 'select' })
+    expect(view.state.selection.main.head).toBe(0)
+  })
+
+  it('keeps one row while the YAML is edited, and counts anew', () => {
+    const view = mount(DOC, 4)
+    view.dispatch({ changes: { from: 4, insert: 'date: x\n' }, selection: { anchor: 11 } })
+    expect(rowOf(view)?.textContent).toBe('Frontmatter3 fields')
+    view.dispatch({ changes: { from: 0, insert: 'a' }, selection: { anchor: 0 } })
+    expect(rowOf(view)).toBeNull()
+    view.dispatch({ changes: { from: 0, to: 1 }, selection: { anchor: 0 } })
+    expect(view.contentDOM.querySelectorAll('.cm-md-frontmatter')).toHaveLength(1)
+  })
+
+  it('shows no row above a block that nothing follows, since it could not close (ISC-1508)', () => {
+    const view = mount(FRONT, 0)
+    expect(rowOf(view)).toBeNull()
+    expect(view.contentDOM.textContent).toContain('title: Hello')
+  })
+
+  it('shows nothing of the block in reading view, and brings it back after (ISC-1509)', () => {
+    for (const caret of [0, 8, DOC.length]) {
+      const view = mount(DOC, caret, readingSlot())
+      const before = view.contentDOM.textContent
+      view.dispatch({ effects: readingEffect(view.state, true) ?? [] })
+      expect(rowOf(view)).toBeNull()
+      expect(view.contentDOM.textContent).not.toContain('title: Hello')
+      expect(view.contentDOM.textContent).not.toContain('Frontmatter')
+      expect(view.contentDOM.textContent).toContain('Body')
+      view.dispatch({ effects: readingEffect(view.state, false) ?? [] })
+      expect(view.contentDOM.textContent).toBe(before)
+    }
+  })
+
+  it('counts top-level keys only, and shows no count for none (ISC-1506)', () => {
+    const block = (...lines: string[]): string => ['---', ...lines, '---'].join('\n')
+    expect(
+      frontmatterFields(
+        block(
+          'type: wiki',
+          'status: active',
+          'created: 2026-12-19',
+          'updated: 2026-12-19',
+          'source_count: 1',
+          'sources:',
+          '  - "[[A: b]]"',
+          'tags:',
+          '  - x',
+          '  nested: y',
+          '# note: no',
+          '- item: no',
+          '',
+          '  text: more',
+        ),
+      ),
+    ).toBe(7)
+    expect(frontmatterFields(block('"a key": 1', "'b': 2", 'no colon', 'http://x.y'))).toBe(2)
+    const label = (text: string): string | undefined =>
+      rowOf(mount(`${text}\n\nbody`, text.length + 4))?.textContent
+    expect(label(block('a: 1'))).toBe('Frontmatter1 field')
+    expect(label(block())).toBe('Frontmatter')
+    expect(label(block('# only a comment'))).toBe('Frontmatter')
   })
 
   it('leaves the document itself alone', () => {

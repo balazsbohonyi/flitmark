@@ -23,8 +23,8 @@ import { isReading } from './readingView'
  *
  * The numbers are source line numbers. A wrapped line has one number, on its first row. A block
  * widget that replaces lines (a table, a picture) shows the number of its first source line and the
- * lines it hides have none. The frontmatter pill has no number of its own, so the first line after a
- * five-line frontmatter is 6; with the caret inside it the pill goes and its lines show 1 to 5.
+ * lines it hides have none. The frontmatter row has no number, so the first line after a five-line
+ * frontmatter is 6; with the caret inside it the row moves above its lines, which show 1 to 5.
  *
  * A heading line is taller than body text and its text sits lower (a heading has top padding), so the
  * gutter element of a heading line carries its level (`cm-gutter-hN`) and the theme moves the number
@@ -117,7 +117,7 @@ const numbers = gutter({
     return shown(view.state) ? numberOf(view, line.from) : null
   },
   // A block widget (a table, a picture) shows the number of its first source line. The frontmatter
-  // pill has none.
+  // row has none.
   widgetMarker(view, widget, block) {
     return shown(view.state) && !(widget instanceof FrontmatterWidget)
       ? numberOf(view, block.from)

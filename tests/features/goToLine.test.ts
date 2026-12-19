@@ -216,7 +216,7 @@ describe('the jump while typing (ISC-753)', () => {
     await flush()
     remove()
     expect(paletteMode.value).toBeNull()
-    expect(caret(shown)).toBe('1:1')
+    expect(caret(shown)).toBe('4:1')
   })
 
   it('goes back when a click outside or another picker closes it', async () => {
@@ -226,14 +226,14 @@ describe('the jump while typing (ISC-753)', () => {
     await type('12')
     document.querySelector('[data-palette]')!.dispatchEvent(new MouseEvent('mousedown'))
     await flush()
-    expect(caret(shown)).toBe('1:1')
+    expect(caret(shown)).toBe('4:1')
     await runCommand(COMMAND_IDS.goToLine)
     await flush()
     await type('11')
     await runCommand(COMMAND_IDS.commandPalette)
     await flush()
     expect(paletteMode.value).toBe('commands')
-    expect(caret(shown)).toBe('1:1')
+    expect(caret(shown)).toBe('4:1')
     expect(document.activeElement).toBe(input())
   })
 
@@ -266,10 +266,10 @@ describe('the jump while typing (ISC-753)', () => {
     await flush()
     expect(document.querySelector('[data-palette-summary]')?.textContent).toContain('1 to 12')
     await type('abc')
-    expect(caret(shown)).toBe('1:1')
+    expect(caret(shown)).toBe('4:1')
     await key('Enter')
     expect(paletteMode.value).toBe('line')
-    expect(caret(shown)).toBe('1:1')
+    expect(caret(shown)).toBe('4:1')
   })
 })
 

@@ -29,6 +29,7 @@ import {
   type DiagramPanelHost,
 } from '@/editor/livePreview/blocks/diagramPanel'
 import { codeCopy } from '@/editor/livePreview/codeCopy'
+import { landingAfterFrontmatter } from '@/editor/livePreview/frontmatter'
 import { brokenLinks, LinkStatus, linkStatus } from '@/editor/brokenLinks'
 import { linkNavigation } from '@/editor/links'
 import { renameEdits } from './draftLinks'
@@ -188,6 +189,8 @@ export class Document implements FollowerHost {
   readonly #touched: () => void
   /** Carets restored from a session, for tabs whose follower does not exist yet. */
   readonly #seeds = new Map<string, EditorSelection>()
+  /** The selections this document opened with below its frontmatter, as against ones a user placed. */
+  readonly #unplaced = new WeakSet<EditorSelection>()
 
   constructor(opened: OpenedFile, changed: (doc: Document) => void, options: DocumentOptions = {}) {
     this.id = opened.id
@@ -211,6 +214,21 @@ export class Document implements FollowerHost {
       readOnlyFacet(opened.readOnly),
     ])
     this.#saved = { doc: this.#master.doc, endings: endingsOf(this.#master) }
+    const landing = this.#landing()
+    if (landing !== null) this.#master = this.#master.update({ selection: landing }).state
+  }
+
+  /**
+   * Where the caret opens when nobody has placed it: below the frontmatter, so that the block is
+   * collapsed. Null to open at the start. Only Markdown has frontmatter: a YAML file may hold `---`
+   * between its documents.
+   */
+  #landing(): EditorSelection | null {
+    const pos = this.kind === 'markdown' ? landingAfterFrontmatter(this.#master.doc) : null
+    if (pos === null) return null
+    const selection = EditorSelection.single(pos)
+    this.#unplaced.add(selection)
+    return selection
   }
 
   /**
@@ -263,10 +281,11 @@ export class Document implements FollowerHost {
   followerFor(tabId: string): Follower {
     let follower = this.#followers.get(tabId)
     if (follower === undefined) {
+      const selection = this.#seeds.get(tabId) ?? this.#master.selection
       follower = new Follower(tabId, this, (link) =>
         createFollowerState({
           doc: this.#master.doc,
-          selection: this.#seeds.get(tabId) ?? this.#master.selection,
+          selection,
           parser: this.#options.parser,
           needingParser: this.#needingParser(),
           extensions: [
@@ -287,6 +306,7 @@ export class Document implements FollowerHost {
           ],
         }),
       )
+      if (this.#unplaced.has(selection)) follower.openAtTop()
       this.#followers.set(tabId, follower)
       this.#seeds.delete(tabId)
     }
@@ -415,11 +435,15 @@ export class Document implements FollowerHost {
     return this.#followers.get(tabId)?.jumps ?? 0
   }
 
-  /** Sets where a tab's caret will be when its follower is made. Positions are clamped to the text. */
+  /**
+   * Sets where a tab's caret will be when its follower is made. Positions are clamped to the text. A
+   * caret at the very start counts as never placed, so it goes where a newly opened document has it.
+   */
   seedCaret(tabId: string, caret: Caret): void {
     const length = this.#master.doc.length
     const clamp = (position: number): number => Math.max(0, Math.min(length, position))
-    const selection = EditorSelection.single(clamp(caret.anchor), clamp(caret.head))
+    const landing = caret.anchor === 0 && caret.head === 0 ? this.#landing() : null
+    const selection = landing ?? EditorSelection.single(clamp(caret.anchor), clamp(caret.head))
     const follower = this.#followers.get(tabId)
     if (follower === undefined) this.#seeds.set(tabId, selection)
     else follower.dispatch({ selection })

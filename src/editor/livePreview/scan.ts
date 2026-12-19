@@ -478,9 +478,9 @@ export function scanPreview(
   const selection = revealRanges(state)
   const doc = state.doc
   const tree = syntaxTree(state)
-  // The parser sees a rule and a paragraph there; the frontmatter pill owns that range.
+  // The parser sees a rule and a paragraph there; the frontmatter row owns that range.
   const frontmatter = frontmatterEnd(doc)
-  // While a selection touches it the pill is gone and the YAML shows as plain text. The tree still
+  // While a selection touches it the block is open and the YAML shows as plain text. The tree still
   // says "heading" over it, and the highlighter would style it as one, so each line says otherwise.
   const plain = frontmatter !== null && touched(selection, 0, frontmatter)
   /** Starts of the lines a block quote already styled, so a nested quote adds nothing twice. */

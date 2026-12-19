@@ -27,7 +27,7 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
   'secondary-foreground':
     'Text on secondary buttons. No screen of the app has one yet; only the Theme preview shows it.',
   muted:
-    'A quiet surface: notices above a pane, the find bar, notices and chips in Settings, markdown table headers, the front matter pill, the strip at the foot of a dialog, and the checkerboard behind a translucent color.',
+    'A quiet surface: notices above a pane, the find bar, notices and chips in Settings, markdown table headers, the strip at the foot of a dialog, and the checkerboard behind a translucent color.',
   'muted-foreground':
     'Secondary text: descriptions, hints, keyboard shortcuts, and text on a muted surface.',
   accent:
@@ -132,8 +132,9 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
     'Markdown headings in the editor, and the rows of the sticky headings at the top of it.',
   'syntax-link': 'Links in the editor.',
   'syntax-code': 'The text of inline code.',
-  'syntax-code-background': 'The background behind inline code and code blocks.',
-  'syntax-code-border': 'The thin outline around inline code and code blocks.',
+  'syntax-code-background':
+    'The background behind inline code, code blocks and the frontmatter row.',
+  'syntax-code-border': 'The thin outline around inline code, code blocks and the frontmatter row.',
   'syntax-highlight':
     'The fill behind text marked with the HTML <mark> tag, like a highlighter pen.',
   'syntax-highlight-foreground': 'The text of the HTML <mark> tag, on the highlight fill.',

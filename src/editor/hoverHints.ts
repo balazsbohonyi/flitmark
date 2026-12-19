@@ -2,7 +2,7 @@ import { type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 
 /**
- * Hints for things drawn inside the editor: a broken link, the frontmatter pill, an image that did
+ * Hints for things drawn inside the editor: a broken link, the frontmatter row, an image that did
  * not load (ISC-226). The editor is a CodeMirror DOM outside Vue, so the shadcn Tooltip cannot wrap
  * them; instead any element carrying `data-hint="..."` gets a hint drawn here with the same tokens
  * as the shadcn tooltip (popover colors, ring, shadow, arrow; the look is `.editor-hint` in

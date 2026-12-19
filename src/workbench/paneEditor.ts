@@ -28,6 +28,9 @@ interface TopLine {
 }
 
 function topLine(view: EditorView): TopLine {
+  // The top of the page is its first line, also in reading view, where a frontmatter takes no room
+  // and the first line with any is the one below it.
+  if (view.scrollDOM.scrollTop === 0) return { pos: 0, offset: view.lineBlockAt(0).top }
   const block = view.lineBlockAtHeight(view.scrollDOM.scrollTop + 1)
   return { pos: block.from, offset: block.top - view.scrollDOM.scrollTop }
 }

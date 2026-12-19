@@ -3,7 +3,7 @@ task: "Build mdmate, a fast inline Markdown editor"
 slug: 20261107-mdmate
 project: mdmate
 phase: climbing
-progress: 1476/1504
+progress: 1492/1504
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-19T10:56:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -137,7 +137,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-65 | bash | caret enters table range | widget removed | pnpm test:web tests/editor/table.test.ts | literal | | |
 | ISC-66 | screenshot | render relative image with mock host | image shown | Interceptor on pnpm dev | literal | | |
 | ISC-67 | screenshot | render https image | image shown | Interceptor on pnpm dev | literal | | |
-| ISC-68 | bash | frontmatter fixture | pill replaces block | pnpm test:web tests/editor/frontmatter.test.ts | literal | | |
+| ISC-68 | bash | frontmatter fixture | row replaces block | pnpm test:web tests/editor/frontmatter.test.ts | literal | | |
 | ISC-69 | bash | click checkbox, diff document | one byte | pnpm test:web tests/editor/checkbox.test.ts | derived: byte-exact | | |
 | ISC-70 | screenshot | code block fixture | token colors shown | Interceptor on pnpm dev | literal | | |
 | ISC-71 | bash | inspect build chunks | no parser in entry beyond the three Markdown imports | node scripts/check-arch.mjs languages-lazy | derived: fast | | |
@@ -571,7 +571,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-223 | bash | hover a tab until its tooltip shows, then press the right button on it | the tab menu opens and the tooltip closes | pnpm test:web tests/workbench/tabStripMenu.test.ts | derived: owner-uat-findings |  |  |
 | ISC-224 | bash | hover a tab whose name fits and one that is cut off; time the tooltip of a tab and of a tree row | no tooltip for the fitting name; 1000 ms for tabs and tree rows, 300 ms for the rest | pnpm test:web tests/components/hoverHint.test.ts tests/workbench/tabStripMenu.test.ts tests/features/tree.test.ts | derived: owner-uat-findings |  |  |
 | ISC-225 | screenshot | show a tooltip on each side in dark and light | the box is whole and the arrow only points out of it | Real window screenshot | derived: owner-uat-findings |  |  |
-| ISC-226 | bash | scan every .ts file for a native title; hover a broken link, the frontmatter pill and a failed image | none has the attribute; each shows the themed tooltip | pnpm test:web tests/shell/noNativeTitle.test.ts tests/editor/brokenLinks.test.ts | derived: owner-uat-findings |  |  |
+| ISC-226 | bash | scan every .ts file for a native title; hover a broken link, the frontmatter row and a failed image | none has the attribute; each shows the themed tooltip | pnpm test:web tests/shell/noNativeTitle.test.ts tests/editor/brokenLinks.test.ts | derived: owner-uat-findings |  |  |
 | ISC-227 | bash | ask to delete, then cancel; ask again and confirm | cancel leaves the entry; confirm deletes it | pnpm test:web tests/features/fileOps.test.ts | derived: owner-uat-findings |  |  |
 | ISC-228 | bash | delete a file with an open tab and a folder holding open and unsaved tabs | no tab is left on a deleted path; the dialog names the count and the unsaved ones | pnpm test:web tests/features/fileOps.test.ts | derived: owner-uat-findings |  |  |
 | ISC-229 | bash | open the menu on a file, a folder and a root and run each item | the right items show; the clipboard and the References panel get the right path | pnpm test:web tests/features/treeMenu.test.ts | derived: owner-uat-findings |  |  |
@@ -678,7 +678,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-611 | manual | in `pnpm tauri dev` and in the release exe close the window with the X button, with Alt+F4, and by closing the last tab, each with a clean and a dirty document | the console shows no `Failed to unregister class Chrome_WidgetWin_0` line and unsaved work is still saved on close | Owner review in the real window, stderr of the run | derived: reported-by-owner | | |
 | ISC-612 | bash | read the default of `editor.lineNumbers`; switch it in the settings file, the Settings row and the palette command with an open document | it is off by default, the three ways change it, the gutter appears and goes live in every editor with no restart, and the value is kept in the settings file | pnpm test:web tests/editor/lineNumbers.test.ts tests/workbench/settingToggles.test.ts tests/features/settingsView.test.ts | derived: reported-by-owner | | |
 | ISC-613 | bash | mount a Markdown, a plain text and a JSON tab with line numbers on, with word wrap on and off | each shows the gutter; with wrap on the gutter sits at the left edge of the centred column and not at the window edge; with wrap off it sits at the left | pnpm test:web tests/editor/lineNumbers.test.ts | derived: reported-by-owner | | |
-| ISC-614 | bash | open a document with a 5-line frontmatter, collapsed and then with the caret inside it | the first body line is numbered 6; the collapsed pill shows no number; with the caret in it the lines are numbered 1 to 5 again | pnpm test:web tests/editor/lineNumbers.test.ts | derived: reported-by-owner | | |
+| ISC-614 | bash | open a document with a 5-line frontmatter, collapsed and then with the caret inside it | the first body line is numbered 6; the collapsed row shows no number; with the caret in it the lines are numbered 1 to 5 again | pnpm test:web tests/editor/lineNumbers.test.ts | derived: reported-by-owner | | |
 | ISC-615 | bash | mount a long wrapped line, a table and an image block, and move the caret between lines | a wrapped line has its number once on its first row, a table or image shows the number of its first source line and the hidden lines are skipped, and the line with the caret has its number marked | pnpm test:web tests/editor/lineNumbers.test.ts | derived: reported-by-owner | | |
 | ISC-616 | manual | the owner turns line numbers on in `pnpm tauri dev` in Dark, Light and Sepia with a frontmatter, a table and a wrapped line | the gutter looks right and does not disturb the caret, arrow keys or scrolling | Owner review in the real window | derived: reported-by-owner | | |
 | ISC-617 | bash | save and read back the window geometry with a normal, a maximised and a moved window | size, position and the maximised state are written and read back, and the old session files without the field still load | pnpm test:web tests/documents/session.test.ts; pnpm test:rust window_state | derived: reported-by-owner | | |
@@ -1792,7 +1792,7 @@ Why: documents mix prose with tables, images and code, and a page full of raw sy
 - [x] ISC-65: A caret entering a table reveals its raw source.
 - [x] ISC-66: Local images render inline from relative paths.
 - [x] ISC-67: Remote `https` images render inline.
-- [x] ISC-68: YAML frontmatter collapses to a pill.
+- [x] ISC-68: YAML frontmatter collapses to a row.
 - [x] ISC-69: Clicking a checkbox changes exactly one byte.
 - [x] ISC-70: Fenced code highlights using token colors.
 - [x] ISC-71: The entry bundle holds no language parser beyond the ones Markdown itself imports (HTML, CSS and JavaScript); every other language loads when a fence names it.
@@ -2236,7 +2236,7 @@ Why: the look must be yours to change without rebuilding, which is why everythin
 - [x] ISC-430: A comment in a `.json` or `.jsonc` file is shown in the comment color, in italics, with the strings and numbers inside it in that color too, and a `//` inside a string is not taken for a comment.
 - [x] ISC-612: A setting `editor.lineNumbers`, off by default, shows a line-number gutter in every editor; the settings file, its Settings row and a palette command (no default shortcut) change it live and it is kept across restarts.
 - [x] ISC-613: The gutter is shown for Markdown, plain text and JSON tabs; when the text is a centred column it sits at the left edge of the column, and otherwise at the left of the pane.
-- [x] ISC-614: Line numbers count the frontmatter lines, so the first body line after a 5-line frontmatter is 6; the collapsed frontmatter pill shows no number, and with the caret in it the lines show numbers 1 to 5.
+- [x] ISC-614: Line numbers count the frontmatter lines, so the first body line after a 5-line frontmatter is 6; the collapsed frontmatter row shows no number, and with the caret in it the lines show numbers 1 to 5.
 - [x] ISC-615: A wrapped line shows its number once, on its first row; a table or image block shows the number of its first source line and the lines it hides are skipped; the number of the line with the caret is marked.
 - [x] ISC-616: The owner finds the line numbers right in the real window in Dark, Light and Sepia, with a frontmatter, a table and a wrapped line.
 - [x] ISC-625: Settings `fonts.lineHeight` and `fonts.codeLineHeight` exist, hold the line heights of today by default, take a unitless number from 1 to 3 in steps of 0.05, and refuse anything else.
@@ -2389,7 +2389,7 @@ Why: an everyday editor starts, keeps and manages files without sending you to E
 - [x] ISC-223: Anti: a right click on a tab never fails to open the tab menu, with or without a tooltip showing on that tab.
 - [x] ISC-224: A tab shows its tooltip only when its name is cut off, and a tab, a tree file and a tree folder wait 1 s before showing one; every other hint keeps 300 ms.
 - [x] ISC-225: Anti: the tooltip arrow never draws over the tooltip box.
-- [x] ISC-226: Anti: no tooltip drawn inside the editor is a native `title` attribute; a broken link, the frontmatter pill and an image that did not load show a themed tooltip that follows dark and light.
+- [x] ISC-226: Anti: no tooltip drawn inside the editor is a native `title` attribute; a broken link, the frontmatter row and an image that did not load show a themed tooltip that follows dark and light.
 - [x] ISC-227: Deleting a file or a folder from the tree, to the Recycle Bin or for good, by the menu, the Delete key or Shift+Delete, asks first in a themed shadcn dialog, and nothing is deleted until the owner confirms.
 - [x] ISC-228: Confirming a delete closes every tab of the deleted file, or under the deleted folder, even one with unsaved edits; the dialog says how many tabs close and whether any is unsaved.
 - [x] ISC-229: The tree menu has Copy Path and Copy Relative Path for a file, a folder and (path only) a workspace folder, and Find File References for a file.
@@ -2401,7 +2401,7 @@ Why: an everyday editor starts, keeps and manages files without sending you to E
 - [x] ISC-235: Anti: a tooltip, an editor hint or the delete dialog never splits a word that fits on a line by itself; the whole word moves to the next line, and only a word longer than the line (a path) is cut.
 - [x] ISC-236: Anti: the status bar never shows the operating system name, nor the shown file's path or name (those are in the title bar).
 - [x] ISC-237: The key shown at the right of a menu item sits on the same text baseline as the item label, with the font sizes unchanged (label 14 px, key 12 px).
-- [ ] ISC-238: The frontmatter row says "Frontmatter" and how many fields the block has; it never lists their names.
+- [x] ISC-238: The frontmatter row says "Frontmatter" and how many fields the block has; it never lists their names.
 - [x] ISC-239: While Ctrl (Cmd) is held and the pointer is over a link that Ctrl+click follows, the cursor is a pointer; over plain text, a missing link, a table-cell link or with the keys let go, it is not.
 - [x] ISC-240: While a tree row is dragged the cursor is a closed hand over a folder it may move into and a not-allowed sign everywhere else; the normal cursor is back after a drop or Escape.
 - [x] ISC-241: Pressing a resize handle, the sidebar edge or a split handle between panes, gives the handle keyboard focus, so the Left and Right arrow keys resize it and never move the editor caret.
@@ -3193,21 +3193,21 @@ Why: Back and Forward walked only the links that were followed, so for someone w
 ### F29 · Frontmatter row and opening caret
 Why: the caret always opened on line 1, so the frontmatter was never seen collapsed, and its pill looked like nothing else in the app.
 
-- [ ] ISC-1499: A newly opened document with frontmatter has its caret on the first empty line in the 10 lines after the closing line, passing over a heading or text on the way, so the frontmatter is collapsed.
-- [ ] ISC-1500: With no empty line in those 10 lines, or a code block that starts before it, the caret is on the line right after the closing line.
-- [ ] ISC-1501: Anti: a file that ends with its frontmatter opens with it expanded, and opening never changes a byte or marks the document edited.
-- [ ] ISC-1502: Anti: a document without frontmatter, and any file that is not Markdown, still opens with its caret at the very start.
-- [ ] ISC-1503: The caret starts in the same place in Source view, and in every view the newly opened page is at its top.
-- [ ] ISC-1504: A restored tab whose saved caret is at 0 opens like a new one; any other saved caret or selection is kept.
-- [ ] ISC-1505: The collapsed frontmatter is an outlined row as wide as the text column, with a right-pointing chevron and the label "Frontmatter"; pressing it opens the YAML.
-- [ ] ISC-1506: The row shows at its right end how many top-level keys the block has ("7 fields", "1 field"), and nothing there when it has none.
-- [ ] ISC-1507: While the frontmatter is open in live preview, the row stays above the YAML with its chevron pointing down; pressing it closes the block and puts the caret where a newly opened document has it. (after: ISC-1499, ISC-1505)
-- [ ] ISC-1508: Anti: an open frontmatter with no line after it shows no row, since it could not close.
-- [ ] ISC-1509: Reading view shows neither the row nor the YAML.
-- [ ] ISC-1510: The minimap shows the row as a bar as wide as the text column, and nothing for it in Reading view.
-- [ ] ISC-1511: The row has no line number, open or closed, and the lines after it keep their source numbers.
-- [ ] ISC-1512: In `pnpm dev`, the row looks right closed, hovered and open in every built-in theme, and arrow keys move past it without skipping a line. (after: ISC-1505, ISC-1507)
-- [ ] ISC-1513: The owner finds the opening caret and the frontmatter row right in the real window. (after: ISC-1512)
+- [x] ISC-1499: A newly opened document with frontmatter has its caret on the first empty line in the 10 lines after the closing line, passing over a heading or text on the way, so the frontmatter is collapsed.
+- [x] ISC-1500: With no empty line in those 10 lines, or a code block that starts before it, the caret is on the line right after the closing line.
+- [x] ISC-1501: Anti: a file that ends with its frontmatter opens with it expanded, and opening never changes a byte or marks the document edited.
+- [x] ISC-1502: Anti: a document without frontmatter, and any file that is not Markdown, still opens with its caret at the very start.
+- [x] ISC-1503: The caret starts in the same place in Source view, and in every view the newly opened page is at its top.
+- [x] ISC-1504: A restored tab whose saved caret is at 0 opens like a new one; any other saved caret or selection is kept.
+- [x] ISC-1505: The collapsed frontmatter is an outlined row as wide as the text column, with a right-pointing chevron and the label "Frontmatter"; pressing it opens the YAML.
+- [x] ISC-1506: The row shows at its right end how many top-level keys the block has ("7 fields", "1 field"), and nothing there when it has none.
+- [x] ISC-1507: While the frontmatter is open in live preview, the row stays above the YAML with its chevron pointing down; pressing it closes the block and puts the caret where a newly opened document has it. (after: ISC-1499, ISC-1505)
+- [x] ISC-1508: Anti: an open frontmatter with no line after it shows no row, since it could not close.
+- [x] ISC-1509: Reading view shows neither the row nor the YAML.
+- [x] ISC-1510: The minimap shows the row as a bar as wide as the text column, and nothing for it in Reading view.
+- [x] ISC-1511: The row has no line number, open or closed, and the lines after it keep their source numbers.
+- [x] ISC-1512: In `pnpm dev`, the row looks right closed, hovered and open in every built-in theme, and arrow keys move past it without skipping a line. (after: ISC-1505, ISC-1507)
+- [x] ISC-1513: The owner finds the opening caret and the frontmatter row right in the real window. (after: ISC-1512)
 
 ## Decisions
 
@@ -3636,6 +3636,8 @@ Why: the caret always opened on line 1, so the frontmatter was never seen collap
 - 2026-12-19 (Phase 9.3, `progress` 1473/1488 to 1475/1488, task T88): closed ISC-1496 and ISC-1497; ISC-1495 waits for the owner. The command runs on `pointerdown`: a browser sends no `mousedown` after a cancelled `pointerdown`, which the first version waited for. The first test sent both and passed; the real window did nothing. The test now sends what a browser sends. An open menu holds the buttons back as a dialog does.
 - 2026-12-19 (Phase 9.3, `progress` 1475/1488 to 1477/1489, task T89, owner request): closed ISC-1495 on the owner's word that Back and Forward work as planned; added and closed ISC-1498; reworded ISC-80, ISC-81, ISC-1484 and ISC-1496 to name the commands, not the keys. The owner asked for Ctrl+Alt+< and Ctrl+Alt+>. Bound as comma and period, because a press without Shift reports those, and the German < key with AltGr types a pipe.
 - 2026-12-19 (Phase 9.3, `progress` 1477/1489 to 1476/1504, task T90, D82, planned): added F29 (ISC-1499 to ISC-1513); refined and reopened ISC-238, since the row now says how many fields there are. Names are still never listed, which is what the owner asked for on 2026-11-11. The owner chose the first empty line over the line right after the block, because a caret on a heading shows its `#`; the 10-line limit keeps the caret near the top. ISC-68 and ISC-614 say "pill" until T90 ships, when their wording follows.
+- 2026-12-19 (Phase 9.3, `progress` 1476/1504 to 1491/1504, task T90): closed ISC-238 and ISC-1499 to ISC-1512; ISC-1513 waits for the owner. ISC-68, ISC-226 and ISC-614 say "row" now. (1) The row above an open block has a state field of its own, not the block layer's as planned: it replaces no text, and everything that reads the block layer takes what it holds to be drawn in place of text. (2) The browser showed two faults jsdom cannot: Up from the line below a block that starts the document went to line 1 and not to its last line, and leaving Reading view at the top of the page scrolled the row half away, since the first line with any height there is the one below the block. Both are fixed, for any view switch at scroll 0. (3) Ctrl+Home ends at the same place as that step up and is told apart by its missing goal column.
+- 2026-12-19 (Phase 9.3, `progress` 1491/1504 to 1492/1504, owner review): closed ISC-1513 on the owner's word that the frontmatter changes look good.
 - 2026-12-19 (old test failures, `progress` unchanged): refined: ISC-462, which now names the Markdown source group that T63 added. 17 tests failed because of the tests, not the app: 16 read the editor's rules through a helper that cut only digits from CodeMirror's generated class, which is a base-36 counter, and one listed the color groups from before T63.
 - 2026-12-17: refined: ISC-1211 (P9.3-T74). Settings Preset Preview (`PresetSpecimen.vue`) now resolves effective metrics and stacks through `resolveFontMetrics(settings.fonts, preset).effective`, `familyStack` and `inlineCodeScaleFor` (applying user font overrides first and Comfort/Compact density after, live) instead of displaying only un-overridden preset defaults.
 - 2026-12-17: refined: ISC-1019 (P9.3-T73). Under ISC-1439, diagram source Escape (`diagramEscape`) moves from `Prec.lowest` to default precedence so exiting diagram source editing happens after popups/appKeys/imageSelect/simplifySelection and before `Prec.low` pane Escape (closing Find/Replace) and folder-search mark dismissal.
@@ -3657,6 +3659,11 @@ Why: the caret always opened on line 1, so the frontmatter was never seen collap
 - ISC-1458 to ISC-1460 (2026-12-19, P9.3-T80): `tests/workbench/find.test.ts` (31/31), `tests/workbench/findEscape.test.ts` (11/11), `tests/workbench/largeStrip.test.ts` (9/9), `tests/workbench/readingToggle.test.ts` (11/11), `tests/workbench/viewMode.test.ts` (9/9).
 - ISC-1461 to ISC-1463 (2026-12-19, P9.3-T81): `tests/workbench/windowModes.test.ts` (5/5), `tests/workbench/defaultCommands.test.ts` (29/29), `tests/shell/menuModel.test.ts` (26/26), `pnpm check:rust` (exit 0).
 - ISC-1464 (2026-12-19, P9.3-T82): `tests/editor/minimapPreview.test.ts` and `tests/editor/minimap.test.ts` (1× and 2× DPR rendered stroke heights).
+- ISC-1513 (2026-12-19): the owner, after trying it: "it looks good".
+- ISC-1499 to ISC-1504 (2026-12-19, P9.3-T90): `tests/editor/frontmatterCaret.test.ts` (7 tests) and `tests/documents/frontmatterRestore.test.ts`; 5 of these 8 fail on the code before, the others are checks that nothing moves. Edge over DevTools, mock host: a note with a 150-line frontmatter opens with its caret on line 153 and scroll 0 in live preview, Source and Reading view; a `.yaml` file opens on line 1.
+- ISC-238, ISC-1505 to ISC-1509, ISC-1511 (2026-12-19, P9.3-T90): `tests/editor/frontmatter.test.ts` and `tests/editor/lineNumbers.test.ts`. Edge: trusted clicks open and close the row, which stays at the same place and height.
+- ISC-1510 (2026-12-19, P9.3-T90): `tests/editor/minimapPreview.test.ts` ("the frontmatter row"), fails on the code before.
+- ISC-1512 (2026-12-19, P9.3-T90): Edge over DevTools on port 1437, screenshots of the row closed, hovered and open in Dark, Light, Onyx, Monochrome, Sepia, Fjord and Moss; Down visits lines 1 to 13 one by one, Up visits 12 to 1.
 - ISC-1498 (2026-12-19, P9.3-T89): `tests/links/history.test.ts` (11 tests) and `tests/workbench/defaultCommands.test.ts`. Windows' own layout tables (`ToUnicodeEx`): AltGr with comma or period types nothing on the US and German layouts; AltGr+< types a pipe on the German one. Release app with trusted key events: back twice and forward twice across two tabs, nothing typed into the text, the old Alt+Left does nothing, and the Go menu shows the new keys.
 - ISC-1495 (2026-12-19): the owner, in the real window: "it works as planned".
 - ISC-7, ISC-774 (2026-12-19, commit 901a11d, mains power, Windows 11 release build, 5 runs each, CPU 62 to 77% idle with the owner's debug app open): `typing-1mb` 13.4 ms p95 (13.1 to 13.7), repeatable; `typing-status` 14.0 ms (13.4 to 16.3), not repeatable, one run of five over 16 ms.

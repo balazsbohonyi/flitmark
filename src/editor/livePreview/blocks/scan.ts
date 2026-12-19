@@ -9,6 +9,7 @@ import type { EditorState, Text } from '@codemirror/state'
 import { htmlEnabled } from '../../html'
 import { mathEnabled } from '../../math'
 import { mermaidEnabled } from '../../mermaid'
+import { isReading } from '../../readingView'
 import { frontmatterEnd } from '../frontmatter'
 import {
   gapLine,
@@ -104,8 +105,8 @@ export interface ImageItem {
 }
 
 /**
- * The YAML frontmatter at the start of the document, drawn as a pill. It always starts at 0 and
- * ends with its closing line. The pill says only "Frontmatter"; the keys are in the text.
+ * The YAML frontmatter at the start of the document, drawn as a row. It always starts at 0 and
+ * ends with its closing line. The row says how many keys there are; their names are in the text.
  */
 export interface FrontmatterItem {
   readonly kind: 'frontmatter'
@@ -113,6 +114,8 @@ export interface FrontmatterItem {
   readonly to: number
   /** The block's own text, which is what makes two widgets for it the same widget. */
   readonly source: string
+  /** True in reading view, which shows nothing of the block. */
+  readonly reading: boolean
 }
 
 /**
@@ -803,6 +806,7 @@ export function scanBlocks(
         from: 0,
         to: frontmatter,
         source,
+        reading: isReading(state),
       })
     }
     // True while inside a top-level paragraph, the only place images are drawn.
@@ -812,7 +816,7 @@ export function scanBlocks(
       to,
       enter(node) {
         if (node.name === 'Document') return
-        // The parser sees a rule and a paragraph there; the pill owns that range.
+        // The parser sees a rule and a paragraph there; the frontmatter row owns that range.
         if (frontmatter !== null && node.from < frontmatter) return false
         if (inParagraph) {
           if (node.name !== 'Image' && node.name !== 'HTMLTag') return

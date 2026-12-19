@@ -155,10 +155,10 @@ describe('every kind of text tab (ISC-613)', () => {
 describe('the frontmatter (ISC-614)', () => {
   const FRONT = '---\ntitle: a\ntags: b\ndate: c\n---\nbody one\nbody two\n'
 
-  it('counts its lines: the first body line after a 5-line frontmatter is 6, and the pill has no number', () => {
+  it('counts its lines: the first body line after a 5-line frontmatter is 6, and the row has no number', () => {
     load({ lineNumbers: true })
     const view = markdown(FRONT)
-    // Caret at the end of the document, away from the frontmatter, so the pill is drawn.
+    // Caret at the end of the document, away from the frontmatter, so the row is drawn.
     view.dispatch({ selection: { anchor: view.state.doc.length } })
     const rows = shown(view)
     expect(rows).toContain('6')
@@ -170,6 +170,7 @@ describe('the frontmatter (ISC-614)', () => {
     load({ lineNumbers: true })
     const view = markdown(FRONT)
     view.dispatch({ selection: { anchor: view.state.doc.line(2).from } })
+    expect(view.contentDOM.querySelector('[aria-expanded="true"]')).not.toBeNull()
     expect(shown(view)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
   })
 })

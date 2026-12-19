@@ -8,6 +8,8 @@ import {
 } from './image'
 import { cancelDrag, createHandle } from './imageHandle'
 import { selectImage } from './imageSelect'
+import { icon } from '../codeCopy'
+import { frontmatterFields, landingAfterFrontmatter } from '../frontmatter'
 import { createMath } from '../mathWidget'
 import { createSwatch, hexColor } from '../swatch'
 import type {
@@ -346,48 +348,72 @@ export class MathBlockWidget extends BlockWidget {
   }
 }
 
-/** The height of the frontmatter pill with its padding, in px. */
-const PILL_HEIGHT = 44
+/** The height of the frontmatter row with its padding, in px. */
+const FRONTMATTER_HEIGHT = 48
 
 /**
- * The frontmatter block drawn as a pill that says only "Frontmatter". Pressing it puts
- * the caret at the start of the block, which is what makes the pill give way to the YAML.
+ * How the frontmatter row stands: in place of the collapsed block, above the YAML of an open one,
+ * or not at all, in reading view.
+ */
+export type FrontmatterShape = 'closed' | 'open' | 'hidden'
+
+/**
+ * The frontmatter as a row across the text column: a chevron, "Frontmatter" and how many fields it
+ * has. Pressing the closed row puts the caret at the start of the block, which is what opens it;
+ * pressing the open one puts the caret below the block, where a document opens. The look is
+ * shadcn's outlined Item, in plain DOM since the editor holds no Vue.
  */
 export class FrontmatterWidget extends BlockWidget {
   readonly kind = 'frontmatter'
   /** The block's own text, which is what makes two widgets for it the same widget. */
   readonly source: string
+  readonly shape: FrontmatterShape
+  readonly fields: number
 
-  constructor(source: string) {
+  constructor(source: string, shape: FrontmatterShape = 'closed') {
     super()
     this.source = source
+    this.shape = shape
+    this.fields = frontmatterFields(source)
   }
 
   override eq(other: WidgetType): boolean {
-    return other instanceof FrontmatterWidget && other.source === this.source
+    if (!(other instanceof FrontmatterWidget) || other.shape !== this.shape) return false
+    // The open row stands while its YAML is typed in, so only what it shows makes it another one.
+    return this.shape === 'open' ? other.fields === this.fields : other.source === this.source
   }
 
   override get estimatedHeight(): number {
-    return PILL_HEIGHT
+    return this.shape === 'hidden' ? 0 : FRONTMATTER_HEIGHT
   }
 
   override toDOM(view: EditorView): HTMLElement {
     const wrap = document.createElement('div')
+    if (this.shape === 'hidden') return wrap
+    const open = this.shape === 'open'
     wrap.className = 'cm-md-frontmatter'
-    const pill = document.createElement('span')
-    pill.className = 'cm-md-frontmatter-pill'
-    pill.dataset.hint = 'Show the frontmatter'
+    const row = document.createElement('div')
+    row.className = 'cm-md-frontmatter-row'
+    row.setAttribute('role', 'button')
+    row.setAttribute('aria-expanded', String(open))
+    row.dataset.hint = open ? 'Hide the frontmatter' : 'Show the frontmatter'
     const label = document.createElement('span')
     label.className = 'cm-md-frontmatter-label'
     label.textContent = 'Frontmatter'
-    pill.append(label)
-    wrap.append(pill)
-    wrap.addEventListener('mousedown', (event) => {
+    row.append(icon([{ d: open ? 'm6 9 6 6 6-6' : 'm9 18 6-6-6-6' }]), label)
+    if (this.fields > 0) {
+      const count = document.createElement('span')
+      count.className = 'cm-md-frontmatter-count'
+      count.textContent = this.fields === 1 ? '1 field' : `${String(this.fields)} fields`
+      row.append(count)
+    }
+    wrap.append(row)
+    row.addEventListener('mousedown', (event) => {
       if (event.button !== 0) return
-      // Where the widget is now: its DOM can outlive edits that moved it.
-      const start = view.posAtDOM(wrap)
       event.preventDefault()
-      view.dispatch({ selection: { anchor: start }, scrollIntoView: true })
+      // The block always starts the document.
+      const anchor = open ? landingAfterFrontmatter(view.state.doc) : 0
+      if (anchor !== null) view.dispatch({ selection: { anchor }, scrollIntoView: true })
       view.focus()
     })
     return wrap

@@ -23,6 +23,7 @@ import { resetThumbnails } from '@/editor/minimapPictures'
 import { HTML5_PATH, MERMAID_PATH } from '@/editor/minimapGlyphs'
 import { resetRememberedFrames } from '@/editor/minimapPreview'
 import { previewEffect } from '@/editor/previewMode'
+import { readingEffect } from '@/editor/readingView'
 import { resetSettings } from '@/lib/settings'
 
 interface Block {
@@ -232,6 +233,27 @@ describe('which minimap a tab has (ISC-924, ISC-946)', () => {
     expect(box(view).dataset.minimapKind).toBe('text')
     const plain = await open(['# one', ...filler], false)
     expect(box(plain).dataset.minimapKind).toBe('text')
+  })
+})
+
+describe('the frontmatter row (ISC-1510)', () => {
+  it('is a bar across the column, closed and open, and nothing in reading view', async () => {
+    const front = ['---', 'title: a', 'date: b', '---']
+    const view = await open([...front, '', 'body', ...filler])
+    const across = Math.max(...color('muted').map((block) => block.width))
+    const bars = (): Block[] => color('muted').filter((block) => block.x === 0)
+    // The caret starts in the block, so it is open: the bar, then the YAML under it.
+    expect(bars()).toHaveLength(1)
+    expect(across).toBeGreaterThan(100)
+    const yaml = painted.filter((block) => block.color !== 'var(--muted)' && block.y > 0)
+    expect(Math.min(...yaml.map((block) => block.y))).toBeGreaterThan(bars()[0]?.y ?? Infinity)
+    view.dispatch({ selection: { anchor: view.state.doc.length } })
+    await wait()
+    expect(bars().map((block) => block.width)).toEqual([across])
+    const effect = readingEffect(view.state, true)
+    if (effect !== null) view.dispatch({ effects: effect })
+    await wait()
+    expect(bars()).toEqual([])
   })
 })
 

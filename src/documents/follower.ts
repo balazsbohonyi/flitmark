@@ -211,6 +211,18 @@ export class Follower implements FollowerLink {
     return (this.#revealOnShow ?? this.#seen ?? state.selection.main.head) + PARSE_AHEAD
   }
 
+  /** The selection nobody has placed yet, which the tab opens at the top of the page for. */
+  #unplaced: EditorSelection | null = null
+
+  /**
+   * Says the caret is where a document with frontmatter opens, and not where anyone put it. The
+   * first show then starts at the top of the page, however far down that caret is: in source view
+   * the whole frontmatter is above it.
+   */
+  openAtTop(): void {
+    this.#unplaced = this.state.selection
+  }
+
   /** Puts this state in `view`, which must not be showing another follower. */
   show(view: EditorView): void {
     // Never source: whatever the first frame shows is parsed before the view gets it.
@@ -228,9 +240,10 @@ export class Follower implements FollowerLink {
     // The pane's one view keeps its scroll offset across `setState`, so without this a tab opens
     // wherever the tab before it was scrolled to. A tab shown before goes back to where it was; a
     // new one starts at its caret, which is the top for a new file.
+    const place = this.#unplaced?.eq(state.selection) === true ? 0 : state.selection.main.head
+    this.#unplaced = null
     view.dispatch({
-      effects:
-        this.#scroll ?? EditorView.scrollIntoView(state.selection.main.head, { y: 'center' }),
+      effects: this.#scroll ?? EditorView.scrollIntoView(place, { y: 'center' }),
     })
   }
 
@@ -294,6 +307,7 @@ export class Follower implements FollowerLink {
     // With no scroll remembered, the tab opens with its caret in the middle.
     if (view === null) {
       this.#revealOnShow = null
+      this.#unplaced = null
       if (!onScreen) this.#scroll = null
     }
   }

@@ -175,6 +175,8 @@ A note with frontmatter always opened with the YAML showing, because the caret s
 
 Proposed by the agent and agreed by the owner: the count is of top-level keys, with none shown for zero; a full-width bar in the minimap; no line number; the caret on the opening `---` after a press on the closed row.
 
+Changed while building: the open row has its own `StateField` (`blocks/frontmatterRow.ts`) instead of the block layer's, because everything that reads the block layer takes its widgets to stand in place of text. Added while building, found in the browser: a step up into a block that starts the document lands on its last line, and a view switched at the top of the page stays at the top.
+
 ### D81: Back and Forward remember every move (owner report, 2026-12-19)
 
 The owner switched tabs and moved the caret, and found Alt+Left, Alt+Right and both Go menu items dead. P5-T3 had recorded followed links only, on purpose ("Tab switches, clicks and searches are not recorded"). That choice is withdrawn: the commands' own descriptions promise "your previous cursor location or tab".

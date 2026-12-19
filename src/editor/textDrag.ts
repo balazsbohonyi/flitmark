@@ -20,7 +20,7 @@ export function onDrawnBlock(state: EditorState, pos: number): boolean {
  * click, so it collapses the selection to a caret as usual.
  *
  * Every editor state has it (`create.ts`, P5-T7). A drawn block widget (a table, a block image,
- * the frontmatter pill) is never a drop target: text dropped on its edge would join the first or
+ * the frontmatter row) is never a drop target: text dropped on its edge would join the first or
  * last line of its source, so the caret is not shown there and a release there does nothing.
  */
 

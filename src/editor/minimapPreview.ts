@@ -15,6 +15,7 @@ import type { BlockInfo, EditorView } from '@codemirror/view'
 import { highlightTree, type Highlighter } from '@lezer/highlight'
 import type { Stretch } from './findScan'
 import { blockField } from './livePreview/blocks/field'
+import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { imageSizeOf } from './livePreview/blocks/image'
 import type { Inline, TableModel } from './livePreview/blocks/scan'
 import { MermaidWidget } from './livePreview/blocks/diagramWidget'
@@ -605,6 +606,12 @@ export function paintPage(
     })
   }
 
+  const rowShown = frontmatterRowShown(state)
+  const frontmatterBar = (row: BlockInfo): void => {
+    const height = Math.max(1, Math.round(read.lineHeight * scale))
+    brush.fill('muted', 0, y(row.top + row.height / 4), across, height)
+  }
+
   // What each line or block is, and how much of a long line is read.
   const texts: Read[] = []
   const pictures = new Map<number, { from: number; to: number; widget: ImageWidget }[]>()
@@ -659,9 +666,8 @@ export function paintPage(
           )
         })
         mark(htmlMark, boxLeft, top, width, height)
-      } else if (whole instanceof FrontmatterWidget) {
-        const height = Math.max(1, Math.round(read.lineHeight * scale))
-        brush.fill('muted', 0, y(block.top + block.height / 4), x(14), height)
+      } else if (whole instanceof FrontmatterWidget && whole.shape !== 'hidden') {
+        frontmatterBar(block)
       }
       continue
     }
@@ -670,6 +676,14 @@ export function paintPage(
     let to = block.to
     let top = block.top
     let height = block.height
+    // The row above an open frontmatter is part of its first line's block.
+    const above =
+      block.from === 0 && rowShown && typeof block.type === 'object' ? block.type[0] : undefined
+    if (above !== undefined) {
+      frontmatterBar(above)
+      top += above.height
+      height -= above.height
+    }
     if (to - from > LONG) {
       const rows = wrap ? Math.ceil((to - from) / columns) : 1
       const row = block.height / rows
