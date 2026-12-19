@@ -3,7 +3,7 @@ task: "Build mdmate, a fast inline Markdown editor"
 slug: 20261107-mdmate
 project: mdmate
 phase: climbing
-progress: 1461/1474
+progress: 1462/1474
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-19T10:56:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3139,7 +3139,7 @@ Why: Web clippings keep their charts as inline SVG, which shows as pages of mark
 - [x] ISC-1480: Typing elsewhere in a note neither parses a drawn SVG again nor replaces its picture.
 - [x] ISC-1481: The minimap shows a drawn SVG as a box with the HTML mark.
 - [x] ISC-1482: In `pnpm dev`, the charts of the SVG fixture are readable in Dark, Onyx, Light and Sepia. (after: ISC-1471, ISC-1475, ISC-1476)
-- [ ] ISC-1483: The owner finds the two charts of the reported note right in the real window. (after: ISC-1474, ISC-1482)
+- [x] ISC-1483: The owner finds the two charts of the reported note right in the real window. (after: ISC-1474, ISC-1482)
 
 ## Decisions
 
@@ -3561,6 +3561,7 @@ Why: Web clippings keep their charts as inline SVG, which shows as pages of mark
 - 2026-12-19 (Phase 9.3, `progress` 1449/1461 to 1449/1474, tasks T84 and T85, grill D80): planned F27 (ISC-1471 to ISC-1483). The owner decided: (1) only an SVG that stands alone is drawn; (2) it is drawn as an `<img>`, not put in the page; (3) it sits on a light card in dark themes with its colors unchanged; (4) `editor.html` controls it, with no new setting; (5) it lands before Phase 10. Evidence: GitHub's Markdown API strips the tags and keeps the label text, so this goes past GitHub on purpose; Obsidian 1.15.1 cleans HTML with DOMPurify, whose defaults keep SVG (read in its code, not watched on screen). The diagram sanitizer is not reused: a probe showed its settings keep `<style>`, remote `<image>` and `position:fixed`, which is fine for Pele's own output and not for a stranger's file. T84 refines ISC-1074: an HTML block that is one `<svg>` is drawn or left as source, and no longer loses its tags and keeps its label text.
 - 2026-12-19 (Phase 9.3, `progress` 1449/1474 to 1458/1474, task T84): refined: ISC-1074. Closed ISC-1471 to ISC-1473, ISC-1475 and ISC-1477 to ISC-1481. (1) The parser cuts an SVG whose opening tag runs over lines (what drawing programs save) into a paragraph and an HTML block at its `<title>` or `<style>`, so the scan reads the whole run of blocks up to the blank line, from whichever of them it meets first. (2) The text is read as HTML and written back as a file; attributes HTML takes and XML cannot hold (`@click`, a prefix nobody declared) are dropped, and the file is parsed once more, so one that is not well formed stays source and is never a broken picture. (3) An SVG meant not to be seen (`width="0"`, `display:none`, a sheet of symbols) stays source. (4) The picture's box is worked out from the text, so it is right before the picture loads.
 - 2026-12-19 (Phase 9.3, `progress` 1458/1474 to 1461/1474, task T85): closed ISC-1474, ISC-1476 and ISC-1482; ISC-1483 waits for the owner. The card's edge is a 10 px shadow spread, not padding: `light-dark()` picks colors only, so padding would have stayed in the light themes as a step to the side. The shadow takes no room, so the picture has one size and lines up with the text in every theme. The picture is `color-scheme: light`, which WebView2 and Edge pass on to `prefers-color-scheme` inside it. The tool of ISC-1474 and ISC-1482 is Edge over DevTools, not the T3 preview browser, so the page under test was a fresh profile on its own port.
+- 2026-12-19 (Phase 9.3, `progress` 1461/1474 to 1462/1474, owner review): closed ISC-1483 on the owner's word that the charts look great in all the themes.
 - 2026-12-17: refined: ISC-1211 (P9.3-T74). Settings Preset Preview (`PresetSpecimen.vue`) now resolves effective metrics and stacks through `resolveFontMetrics(settings.fonts, preset).effective`, `familyStack` and `inlineCodeScaleFor` (applying user font overrides first and Comfort/Compact density after, live) instead of displaying only un-overridden preset defaults.
 - 2026-12-17: refined: ISC-1019 (P9.3-T73). Under ISC-1439, diagram source Escape (`diagramEscape`) moves from `Prec.lowest` to default precedence so exiting diagram source editing happens after popups/appKeys/imageSelect/simplifySelection and before `Prec.low` pane Escape (closing Find/Replace) and folder-search mark dismissal.
 - 2026-12-17: refined: ISC-636 (P9.3-T71). Replacing the horizontal sidebar tab strip with `ActivityBar.vue` and a single-title sidebar heading means `sidebarMinimum` now keeps `SIDEBAR_MIN` (192 px) as its floor and grows above it if the single-title header plus actions measures wider at large UI font sizes or zoom.
@@ -3573,6 +3574,7 @@ Why: Web clippings keep their charts as inline SVG, which shows as pages of mark
 
 ## Verification
 
+- ISC-1483 (2026-12-19, owner review): the owner looked at the charts in the real window, in all the themes.
 - ISC-1474, ISC-1476, ISC-1482 (2026-12-19, P9.3-T85): `tests/styles/svgCard.test.ts`; `tests/fixtures/svg-gallery.md` in headless Edge on `pnpm dev` in Dark, Onyx, Light and Sepia (screenshots; 30 scroll steps of 60 px moved no line by anything else), and in the release build in Onyx and in a user theme based on Dark. Hostile SVG: no handler ran, title and page color unchanged, no request to its host, no policy violation. Control, parts of it put in the page: the page turned magenta in both, and the real window recorded the request (Edge on `pnpm dev` recorded none, so that half rests on the real window).
 - ISC-1471 to ISC-1473, ISC-1475, ISC-1477 to ISC-1481 (2026-12-19, P9.3-T84): `tests/editor/svgBlock.test.ts`, and `tests/editor/minimapPreview.test.ts` for ISC-1481. Release build in the real window, own data folder: the gallery's five SVGs and both charts of the reported note drawn (745 px wide, the column), a real press shows the source and ArrowUp draws it again.- ISC-1450 (2026-12-18, owner review): the owner, after using T76 and T77, said everything else "looks great and works as expected" and that only the fade strength fell short; that moved to T78 (ISC-1454).
 - ISC-1454 (2026-12-19, owner review): after using T78 the owner kept the fade, the 50% blend and the dimmed tab strip buttons ("the blending part and the rest of the changes are doing a good job already") and asked for the lit tab to go (ISC-1452 dropped).
