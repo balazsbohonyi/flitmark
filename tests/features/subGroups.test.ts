@@ -114,7 +114,7 @@ const pageTitle = (): HTMLElement => {
 }
 
 describe('ISC-462: every sub-group heading is drawn in the primary color', () => {
-  it('on Appearance: Interface, Fonts and Themes (ISC-1291); the five color groups in the Sheet', async () => {
+  it('on Appearance: Interface, Fonts and Themes (ISC-1291); the six color groups in the Sheet', async () => {
     await mountScreen('appearance', SELECT_MINE)
     expect(texts()).toEqual(['Interface', 'Fonts', 'Themes'])
     openThemeSheet()
@@ -128,6 +128,7 @@ describe('ISC-462: every sub-group heading is drawn in the primary color', () =>
       'Chrome',
       'Editor',
       'Syntax',
+      'Markdown source',
     ])
     for (const heading of headings()) {
       expect(heading.classList.contains('text-primary')).toBe(true)
