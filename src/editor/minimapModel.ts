@@ -14,8 +14,8 @@ export const MINIMAP_PANE_MIN = 400
 export const MINIMAP_COLUMNS = 120
 /** The fewest columns the minimap is drawn with. */
 const COLUMNS_MIN = 20
-/** Room between the text and the first column, in CSS pixels. */
-export const MINIMAP_PAD = 4
+/** Room between the minimap's left edge and the first column, in CSS pixels (flush: 0). */
+export const MINIMAP_PAD = 0
 /** A tab moves to the next multiple of this many columns. */
 const TAB = 4
 

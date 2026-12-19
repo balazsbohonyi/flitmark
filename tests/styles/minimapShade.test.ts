@@ -24,24 +24,29 @@ function token(theme: string, name: string): Rgb {
   return parseColor(value)
 }
 
-describe('the shade over the minimap (ISC-938)', () => {
+describe('the shade over the minimap (ISC-938, refined by ISC-1469)', () => {
   const change = (theme: string): number => {
     const ground = token(theme, 'background')
     return lightness(over(token(theme, 'minimap-shade'), ground)) - lightness(ground)
   }
 
-  it.each(['dark', 'monochrome', 'onyx'])('is a clearly lighter patch in %s', (theme) => {
-    expect(change(theme)).toBeGreaterThanOrEqual(0.28)
-  })
-
-  it.each(['light', 'sepia'])('is a clearly darker patch in %s', (theme) => {
-    expect(change(theme)).toBeLessThanOrEqual(-0.1)
-  })
-
-  it.each(['dark', 'monochrome', 'onyx', 'light', 'sepia'])(
-    'lets the text beneath show through in %s',
+  it.each(['dark', 'fjord', 'monochrome', 'moss'])(
+    'is a visibly lighter translucent patch (22% alpha) in %s',
     (theme) => {
-      expect(token(theme, 'minimap-shade').alpha).toBeLessThanOrEqual(0.4)
+      expect(token(theme, 'minimap-shade').alpha).toBeCloseTo(0.22, 4)
+      expect(change(theme)).toBeGreaterThanOrEqual(0.15)
     },
   )
+
+  it('is a visibly lighter translucent patch (28% alpha) on pure-black onyx', () => {
+    expect(token('onyx', 'minimap-shade').alpha).toBeCloseTo(0.28, 4)
+    expect(change('onyx')).toBeGreaterThanOrEqual(0.2)
+  })
+
+  it('is a visibly darker translucent patch in light (15%) and sepia (16%)', () => {
+    expect(token('light', 'minimap-shade').alpha).toBeCloseTo(0.15, 4)
+    expect(token('sepia', 'minimap-shade').alpha).toBeCloseTo(0.16, 4)
+    expect(change('light')).toBeLessThanOrEqual(-0.07)
+    expect(change('sepia')).toBeLessThanOrEqual(-0.07)
+  })
 })

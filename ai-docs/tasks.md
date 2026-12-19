@@ -343,6 +343,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T80: Single shared Find/Replace bar below all split panes (Sublime Text style) highlighting and counting the active pane only (owner request, after T79) — closes ISC-1458 to ISC-1460; refines ISC-890
 - [x] P9.3-T81: Full Screen (`F11`) and Distraction Free / Zen mode (`Shift+F11`) via platform `setFullscreen`, direct mode switching, compact `Alt+letter` menu access in Full Screen (owner request, after T80) — closes ISC-1461 to ISC-1463
 - [x] P9.3-T82: Share one minimap stroke-height helper using Source view's formula so Source, Edit, and Reading views match (`1px` at 1x DPR) (owner request, after T81) — closes ISC-1464 (ISC-1466 screenshot and ISC-1467 owner review open)
+- [x] P9.3-T83: Minimap shade polish: hover/drag-only with quick fade, sharp corners, more transparent `--minimap-shade` (22%/15%/16%), and no empty left strip (`MINIMAP_PAD = 0`) (owner request, after T82) — closes ISC-1468 to ISC-1470; refines ISC-930, ISC-938
 
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 

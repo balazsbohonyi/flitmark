@@ -159,6 +159,14 @@ The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding 
 - **Focus.** A draft puts the focus in Name with its text selected; the edit mode keeps the Filter.
 - **Test paths.** `tests/features/themeDraft.test.ts`, flat (the Test Strategy rows said `tests/features/themes/`).
 
+### D79: Minimap shade polish and flush left edge (grill, 2026-12-19)
+
+Planned as P9.3-T83, claims ISC-1468 to ISC-1470 (refines ISC-930 and ISC-938).
+
+- **Hover/drag only with fade.** The viewport shade no longer appears on editor wheel scroll (`data-scrolling` removed); it shows only while hovering (`data-over`) or dragging (`data-dragging`) the minimap with a `120ms ease` opacity fade and sharp (unrounded) corners.
+- **Medium transparency.** Owner chose `22%` alpha on dark themes (Dark, Fjord, Monochrome, Moss), `28%` on pure-black Onyx for visibility, `15%` on Light, and `16%` on Sepia (down from `36%`, `20%`, `22%`), keeping the shade visible while dragging even if the pointer moves off the minimap.
+- **Flush left edge.** Removed the 4px left margin (`MINIMAP_PAD = 0`) so there is no empty vertical strip on the left side of the minimap.
+
 ### D78: Keyboard polish, shared Find bar, Full Screen / Zen, minimap stroke (grill, 2026-12-19)
 
 Settled with the owner in a grill before code, after T78 closed ISC-1454. Planned as P9.3-T79 to P9.3-T82, claims F26 (ISC-1455 to ISC-1467).

@@ -12,6 +12,7 @@ import { drawsPreview } from '@/editor/minimapPreview'
 import {
   layoutMinimap,
   MINIMAP_COLUMNS,
+  MINIMAP_PAD,
   MINIMAP_PANE_MIN,
   minimapSize,
   rowRuns,
@@ -44,15 +45,15 @@ describe('the minimap’s size (ISC-924, ISC-927)', () => {
   })
 
   it('takes columns in proportion to the pane, up to 120', () => {
-    expect(minimapSize(540, 8, 1)).toMatchObject({ columns: 60, unit: 1, width: 64 })
-    expect(minimapSize(2000, 8, 1)).toMatchObject({ columns: MINIMAP_COLUMNS, width: 124 })
+    expect(minimapSize(540, 8, 1)).toMatchObject({ columns: 60, unit: 1, width: 60 })
+    expect(minimapSize(2000, 8, 1)).toMatchObject({ columns: MINIMAP_COLUMNS, width: 120 })
   })
 
   it('draws a column on whole device pixels when the display is scaled', () => {
-    expect(minimapSize(2000, 8, 2)).toMatchObject({ unit: 2, columns: 120, width: 124 })
+    expect(minimapSize(2000, 8, 2)).toMatchObject({ unit: 2, columns: 120, width: 120 })
     const scaled = minimapSize(2000, 8, 1.25)
     expect(scaled).toMatchObject({ unit: 1, columns: 120 })
-    expect(scaled?.width).toBeCloseTo(120 / 1.25 + 4)
+    expect(scaled?.width).toBeCloseTo(120 / 1.25)
   })
 })
 
@@ -544,5 +545,17 @@ describe('the minimap in the editor', () => {
       expect(heights, `DPR ${String(ratio)}`).toEqual([expected])
     }
     vi.unstubAllGlobals()
+  })
+
+  it('draws the canvas flush with no left margin and keeps shade corners sharp with fade transition (ISC-1468, ISC-1470)', async () => {
+    const view = await open('plain line one\nplain line two\nplain line three')
+    const canvas = view.dom.querySelector<HTMLCanvasElement>('[data-minimap] canvas')
+    expect(canvas).not.toBeNull()
+    expect(canvas?.style.marginLeft).toBe('')
+    expect(MINIMAP_PAD).toBe(0)
+    const styles = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n')
+    expect(styles).toContain('transition: opacity 120ms ease')
+    expect(styles).not.toContain('data-scrolling')
+    expect(styles).not.toContain('border-radius: calc(var(--radius) * 1.5)')
   })
 })

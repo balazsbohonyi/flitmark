@@ -12,7 +12,6 @@ import { searchHitsOf } from './matchTicks'
 import {
   layoutMinimap,
   markRuns,
-  MINIMAP_PAD,
   minimapSize,
   minimapStrokeHeight,
   positionForShade,
@@ -413,7 +412,6 @@ class Minimap {
     if (canvas.height !== down) canvas.height = down
     canvas.style.width = `${String(across / ratio)}px`
     canvas.style.height = `${String(down / ratio)}px`
-    canvas.style.marginLeft = `${String(MINIMAP_PAD)}px`
 
     const state = this.view.state
     box.dataset.minimapKind = measured.page === null ? 'text' : 'page'
@@ -666,11 +664,11 @@ const theme = EditorView.baseTheme({
     left: '0',
     right: '0',
     backgroundColor: 'var(--minimap-shade)',
-    borderRadius: 'calc(var(--radius) * 1.5)',
     opacity: '0',
+    transition: 'opacity 120ms ease',
     pointerEvents: 'none',
   },
-  '.cm-md-minimap:is([data-over], [data-dragging], [data-scrolling]) .cm-md-minimap-shade': {
+  '.cm-md-minimap:is([data-over], [data-dragging]) .cm-md-minimap-shade': {
     opacity: '1',
   },
   '.cm-md-minimap span': { display: 'none' },

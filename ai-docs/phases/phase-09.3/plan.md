@@ -503,6 +503,13 @@ Settled with the owner in a grill (2026-12-19, D78). Claims are F26 in the ISA (
 - **Fix.** Share one stroke-height helper using Source view's formula so Source, Edit, and Reading views all render matching `1px` lines at 1× DPI.
 - **Tests.** `tests/editor/minimap.test.ts`, `tests/editor/minimapPreview.test.ts`; `pnpm dev` screenshot (ISC-1466); owner real-window review (ISC-1467).
 
+**T83, minimap shade polish and flush left edge.** Closes ISC-1468 to ISC-1470; refines ISC-930, ISC-938 (after T82).
+
+- **Hover/drag only + quick fade.** Remove `data-scrolling` and the editor wheel listener from `src/editor/minimapPointer.ts`. In `src/editor/minimap.ts`, show `.cm-md-minimap-shade` only on `:is([data-over], [data-dragging])` with `transition: opacity 120ms ease` and sharp corners (remove `borderRadius`).
+- **More transparent shade.** Lower `--minimap-shade` alpha across all 7 built-in themes: `22%` on Dark/Fjord/Monochrome/Moss/Onyx, `15%` on Light, `16%` on Sepia.
+- **No empty left strip.** Set `MINIMAP_PAD = 0` in `src/editor/minimapModel.ts` and remove `canvas.style.marginLeft` in `src/editor/minimap.ts` so the minimap draws flush from left to right.
+- **Tests.** Update `tests/editor/minimapPointer.test.ts`, `tests/editor/minimap.test.ts`, and `tests/styles/minimapShade.test.ts`.
+
 ## Checks for the phase
 
 - **Page tests:** themes and presets, the type scale and UI font settings, the preset list and preview, cards, the Sheet in both modes, colour formats.
