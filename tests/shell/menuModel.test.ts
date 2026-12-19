@@ -184,6 +184,9 @@ describe('ISC-1356: the eight menus', () => {
       'Reset Zoom',
       '-',
       'Switch Theme...',
+      '-',
+      'Full Screen',
+      'Distraction Free Mode',
     ])
     expect(shape(menu(bar, 'Go').items)).toEqual([
       'Go to File...',

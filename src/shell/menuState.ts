@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { settings } from '@/lib/settings'
 import { focusActiveEditor } from '@/workbench/focus'
+import { isZen } from '@/workbench/windowMode'
 
 /**
  * Which menu is open: its name, or '' when none is. The menu button, the Open Menu shortcut
@@ -66,6 +67,7 @@ function openedWithKey(): void {
 
 /** Opens the app menu on File, or closes it when it is open (Ctrl+.). */
 export function toggleMenu(): void {
+  if (isZen.value) return
   if (!menuOpen.value) {
     openedWithKey()
     openMenuName.value = FIRST_MENU
@@ -91,6 +93,7 @@ export function menuForAltKey(
 
 /** Alt+letter: shows the bar with that menu open, or closes it when that menu is the open one. */
 export function openMenuByAlt(name: string): void {
+  if (isZen.value) return
   if (openMenuName.value === name) {
     openMenuName.value = ''
     return

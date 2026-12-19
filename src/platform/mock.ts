@@ -49,6 +49,7 @@ function mockWindowControls(
   geometryListeners: ReadonlySet<() => void> = new Set(),
 ): WindowControls {
   let maximized = false
+  let fullscreen = false
   const listeners = new Set<(maximized: boolean) => void>()
   return {
     onGeometryChange(handler) {
@@ -71,6 +72,13 @@ function mockWindowControls(
     },
     isMaximized() {
       return Promise.resolve(maximized)
+    },
+    setFullscreen(next) {
+      fullscreen = next
+      return Promise.resolve()
+    },
+    isFullscreen() {
+      return Promise.resolve(fullscreen)
     },
     onMaximizedChange(handler) {
       listeners.add(handler)

@@ -84,6 +84,9 @@ export interface WindowControls {
   toggleMaximize(): Promise<void>
   close(): Promise<void>
   isMaximized(): Promise<boolean>
+  /** Enters or leaves OS fullscreen mode. */
+  setFullscreen(fullscreen: boolean): Promise<void>
+  isFullscreen(): Promise<boolean>
   /** Tells the handler each time the window is maximized or restored. Returns the stop function. */
   onMaximizedChange(handler: (maximized: boolean) => void): Promise<() => void>
   /** Tells the handler each time the window is moved or resized. Returns the stop function. */

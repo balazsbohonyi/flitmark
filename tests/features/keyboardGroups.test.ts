@@ -121,7 +121,7 @@ describe('ISC-414: the Keyboard category is grouped', () => {
     expect(titlesIn('Edit')).toHaveLength(6)
     expect(titlesIn('Find')).toHaveLength(5)
     expect(titlesIn('Formatting')).toHaveLength(7)
-    expect(titlesIn('View')).toHaveLength(21)
+    expect(titlesIn('View')).toHaveLength(23)
     expect(titlesIn('Tabs & Navigation')).toHaveLength(15)
     expect(titlesIn('App')).toHaveLength(6)
     const ids = rowIds()
@@ -157,6 +157,8 @@ describe('ISC-416: the search finds by title, id, group and shortcut', () => {
     expect(rowIds().sort()).toEqual(
       [
         COMMAND_IDS.toggleSidebar,
+        COMMAND_IDS.toggleFullScreen,
+        COMMAND_IDS.toggleZenMode,
         COMMAND_IDS.toggleRawSource,
         COMMAND_IDS.toggleReadingView,
         COMMAND_IDS.toggleWordWrap,

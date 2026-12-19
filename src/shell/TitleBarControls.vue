@@ -5,17 +5,27 @@ import { getHost } from '@/platform'
 
 const maximized = ref(false)
 let stopListening: (() => void) | undefined
+let disposed = false
 
 onMounted(async () => {
   const { windowControls } = await getHost()
-  maximized.value = await windowControls.isMaximized()
-  stopListening = await windowControls.onMaximizedChange((value) => {
+  const current = await windowControls.isMaximized()
+  if (disposed) return
+  maximized.value = current
+  const stop = await windowControls.onMaximizedChange((value) => {
     maximized.value = value
   })
+  if (disposed) {
+    stop()
+    return
+  }
+  stopListening = stop
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   stopListening?.()
+  stopListening = undefined
 })
 
 async function minimize(): Promise<void> {

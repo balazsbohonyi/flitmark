@@ -178,6 +178,9 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
       COMMAND_IDS.zoomReset,
       SEP,
       COMMAND_IDS.switchTheme,
+      SEP,
+      COMMAND_IDS.toggleFullScreen,
+      COMMAND_IDS.toggleZenMode,
     ],
   },
   {

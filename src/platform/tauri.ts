@@ -150,6 +150,12 @@ export const tauriHost: Host = {
     isMaximized() {
       return getCurrentWindow().isMaximized()
     },
+    async setFullscreen(fullscreen) {
+      await getCurrentWindow().setFullscreen(fullscreen)
+    },
+    isFullscreen() {
+      return getCurrentWindow().isFullscreen()
+    },
     onMaximizedChange(handler) {
       const current = getCurrentWindow()
       // Maximizing and restoring both resize the window, and `isMaximized` tells them apart.

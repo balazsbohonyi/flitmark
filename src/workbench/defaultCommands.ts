@@ -55,6 +55,7 @@ import {
 } from './store'
 import { switcherView, toggleRaw, toggleReading, toggleRenderedTab } from './viewMode'
 import { showSidebar, sidebarVisible, toggleSidebar } from './sidebar'
+import { isFullscreen, isZen, toggleFullScreen, toggleZenMode } from './windowMode'
 import { canCycleTabs, cycleTabs, stepTabs } from './tabCycle'
 import { devtoolsShown, toggleDevtools } from './devtools'
 import { activeTabId, findTabReferences, renameTab, tabMenuState, tabPath } from './tabMenu'
@@ -90,6 +91,8 @@ export const COMMAND_IDS = {
   nextTab: 'workbench.nextTab',
   previousTab: 'workbench.previousTab',
   toggleSidebar: 'view.toggleSidebar',
+  toggleFullScreen: 'view.toggleFullScreen',
+  toggleZenMode: 'view.toggleZenMode',
   focusSidebar: 'view.focusSidebar',
   toggleRawSource: 'view.toggleRawSource',
   toggleReadingView: 'view.toggleReadingView',
@@ -288,6 +291,7 @@ export function registerDefaultCommands(): () => void {
       group: 'App',
       title: 'Open Menu',
       keybinding: 'Mod+.',
+      enabled: () => !isZen.value,
       // The title bar's menu, with the keys it holds: Arrow keys move, Enter picks, Escape closes.
       run: toggleMenu,
     }),
@@ -751,6 +755,24 @@ export function registerDefaultCommands(): () => void {
       keybinding: 'Mod+Shift+B',
       state: () => sidebarVisible.value,
       run: toggleSidebar,
+    }),
+    registerCommand({
+      id: COMMAND_IDS.toggleFullScreen,
+      group: 'View',
+      title: 'Toggle Full Screen',
+      menuTitle: 'Full Screen',
+      keybinding: 'F11',
+      state: () => isFullscreen.value,
+      run: () => toggleFullScreen(),
+    }),
+    registerCommand({
+      id: COMMAND_IDS.toggleZenMode,
+      group: 'View',
+      title: 'Toggle Distraction Free Mode',
+      menuTitle: 'Distraction Free Mode',
+      keybinding: 'Shift+F11',
+      state: () => isZen.value,
+      run: () => toggleZenMode(),
     }),
     registerCommand({
       id: COMMAND_IDS.focusSidebar,

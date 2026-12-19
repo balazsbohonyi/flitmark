@@ -16,6 +16,7 @@ import { installKeybindings } from '@/workbench/keyboard'
 import { installZoomWheel } from '@/workbench/zoomWheel'
 import { activeTabId } from '@/workbench/tabMenu'
 import { sidebarVisible } from '@/workbench/sidebar'
+import { isFullscreen, isZen, windowMode } from '@/workbench/windowMode'
 import WorkbenchView from '@/workbench/WorkbenchView.vue'
 import ActivityBar from './ActivityBar.vue'
 import { buildMenuBar, findMenuItem } from './menuModel'
@@ -78,9 +79,14 @@ watch(menuOpen, (open) => {
 })
 
 // Changing where the menus are puts the bar somewhere else, so an open menu is put away first.
-watch(menuBarVisible, () => {
+watch([menuBarVisible, windowMode], () => {
   openMenuName.value = ''
 })
+
+/** Whether the top menu row renders: always in visible mode (outside Zen), or temporarily on Alt/shortcut in Full Screen compact mode. */
+const showMenuRow = computed(
+  () => !isZen.value && (menuBarVisible.value || (isFullscreen.value && menuOpen.value)),
+)
 
 // A menu that stays open while another window has the focus would be a stray bar on screen.
 function closeMenuOnBlur(): void {
@@ -97,12 +103,14 @@ onUnmounted(() => {
 <template>
   <div class="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
     <TitleBar
+      v-if="windowMode === 'normal'"
       :menus="menus"
       @menu-select="runMenuEntry"
     />
-    <!-- With the bar always visible it is a row of its own, across the window above everything else. -->
+    <!-- With the bar always visible it is a row of its own, across the window above everything else.
+         In Full Screen compact mode it appears temporarily while a menu is open (e.g. Alt+F). -->
     <div
-      v-if="menuBarVisible"
+      v-if="showMenuRow"
       data-menu-row
       class="flex h-menubar shrink-0 items-stretch bg-popover text-popover-foreground select-none"
     >
@@ -112,13 +120,13 @@ onUnmounted(() => {
       />
     </div>
     <div class="flex min-h-0 flex-1">
-      <ActivityBar />
-      <SidebarFrame v-if="sidebarVisible" />
+      <ActivityBar v-if="!isZen" />
+      <SidebarFrame v-if="!isZen && sidebarVisible" />
       <main class="flex min-w-0 flex-1 flex-col">
         <WorkbenchView />
       </main>
     </div>
-    <StatusBar />
+    <StatusBar v-if="!isZen" />
     <PaletteHost
       v-if="paletteMode !== null"
       :key="paletteMode"

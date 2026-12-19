@@ -26,6 +26,7 @@ import { docIdOf } from './tabs'
 import { beginTabDrag, tabDrag } from './tabDrag'
 import { cancelCycle, markedTab, tabCycle } from './tabCycle'
 import TabStrip from './TabStrip.vue'
+import { isZen } from './windowMode'
 
 // The Settings screen loads the first time its tab is shown (check-arch: settings-lazy), so a
 // window that never opens it never pays for it.
@@ -130,6 +131,7 @@ function startDrag(id: string, event: PointerEvent): void {
     @pointerdown.capture="onPanePress"
   >
     <TabStrip
+      v-if="!isZen"
       :tabs="tabs"
       :active-id="pane.activeTab"
       :focused="active"
