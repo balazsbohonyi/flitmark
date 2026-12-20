@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1509/1539
+progress: 1511/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1592,7 +1592,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1531 | bash | hash every file before and after | same files, same hashes | Real app run | derived: never-lose-work |  |  |
 | ISC-1532 | manual | show the drawings | owner verdict | owner review | literal |  |  |
 | ISC-1533 | bash | rebuild, then compare the files and the 16 px layer | no difference | pnpm test:web tests/scripts/icons.test.ts | literal |  |  |
-| ISC-1534 | manual | look at each place in a release build | new icon in all five | Real app run | literal |  |  |
+| ISC-1534 | manual | look at each place in a release build | new icon in all four | Real app run | literal |  |  |
 | ISC-1535 | bash | match each row to a text | none missing | pnpm test:web tests/scripts/notices.test.ts | literal |  |  |
 | ISC-1536 | bash | install to a scratch folder and list it | all present | pnpm tauri build | derived: release |  |  |
 | ISC-1537 | bash | read the headings against `package.json` | both present, in that order | pnpm test:web tests/scripts/changelog.test.ts | literal |  |  |
@@ -3269,9 +3269,9 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1529: The title bar, About, the generated settings files and the error messages say Flitmark in the real window.
 - [ ] ISC-1530: The renamed app opens with the owner's settings, shortcuts, themes, font presets, session and recent list.
 - [x] ISC-1531: Anti: the one-time copy changes nothing in the old data folder.
-- [ ] ISC-1532: The owner approves the redrawn folded F at 256, 48, 32 and 16 px on dark and light before any icon file is replaced.
-- [ ] ISC-1533: One command rebuilds every file in `src-tauri/icons` from the SVG sources in the repo, and the 16 px layer of `icon.ico` comes from the simpler small drawing.
-- [ ] ISC-1534: The taskbar, the title bar, Alt+Tab, Explorer and About show the new icon.
+- [x] ISC-1532: The owner approves the redrawn folded F at 256, 48, 32 and 16 px on dark and light before any icon file is replaced.
+- [x] ISC-1533: One command rebuilds every file in `src-tauri/icons` from the SVG sources in the repo, and the 16 px layer of `icon.ico` comes from the simpler small drawing.
+- [ ] ISC-1534: The taskbar, Alt+Tab, Explorer and About show the new icon.
 - [ ] ISC-1535: The third-party notices file holds the full license text of every row in `licenses.csv`.
 - [ ] ISC-1536: The NSIS installer puts `LICENSE`, the third-party notices and the font and icon notices beside the app.
 - [ ] ISC-1537: `CHANGELOG.md` has an Unreleased section above a section for the current version.
@@ -3730,6 +3730,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20: refined: ISC-168 says "builds a draft" instead of "publishes". The owner publishes by hand after checking both downloads, so a bad build never reaches anyone.
 - 2026-12-20 (Phase 9.4, `progress` 1504/1539 to 1508/1539, task T1): closed ISC-1526 to ISC-1529. The `no-old-name` rule also reads files git does not track yet, so a new file is caught before its commit, and fails when git cannot list the files.
 - 2026-12-20 (Phase 9.4, `progress` 1508/1539 to 1509/1539, task T2): closed ISC-1531. ISC-1530 waits for the owner; a scratch copy of the new folder opened with the theme, menu bar, 11 tabs, folders and 10 recent files.
+- 2026-12-20 (Phase 9.4, `progress` 1509/1539 to 1511/1539, task T3): closed ISC-1532 and ISC-1533. refined: ISC-1534 no longer names the title bar, since the app draws its own and it holds no icon. The release build shows the new icon in the taskbar, on the exe at 16, 48 and 256 px, on the installer and in About; ISC-1534 stays open until the owner has seen Alt+Tab and Explorer.
 
 ## Learning
 
@@ -3737,6 +3738,8 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1532 (2026-12-20, P9.4-T3): the owner saw the drawing at 256, 48, 32 and 16 px on dark and light and chose "Use it", before any icon file changed.
+- ISC-1533 (2026-12-20, P9.4-T3): `pnpm icons`; `tests/scripts/icons.test.ts` (a rebuild equals every file byte for byte, no file it does not write, the small drawing in the 16 px layer only).
 - ISC-1531 (2026-12-20, P9.4-T2): SHA-256 of all 35 files of the old data folder equal before and after the copy; the new folder holds the same files with the same hashes, without the index cache.
 - ISC-1526, ISC-1527 (2026-12-20, P9.4-T1): `node scripts/check-arch.mjs no-old-name`; `tests/scripts/checkArch.test.ts` (8 planted trees: each casing, inside a longer word, a file name, a folder name, the recorded line changed or moved).
 - ISC-1528 (2026-12-20, P9.4-T1): `pnpm tauri build` gave `flitmark.exe` (version info: product name Flitmark) and `Flitmark_0.1.0_x64-setup.exe`; the identifier is in `tauri.conf.json`.

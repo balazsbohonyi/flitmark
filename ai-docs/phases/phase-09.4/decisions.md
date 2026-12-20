@@ -51,3 +51,11 @@ The owner and the agent settled the phase in one interview before any code.
 
 - **Nothing points into the old data folder**, so it can be deleted once everything is seen to work.
 - **Old name left in the copy.** The header comment of `keybindings.json` still has it, and the session, recent list and folders name paths on disk that have it. They are the owner's files, so they were not edited. The paths matter at T9, when the local folder is renamed.
+
+## T3: The drawing and the script
+
+- **No cut corner.** The owner dropped the cut corner of the slate bar when the work began, which changes D12 and the plan. The end of the bar leans like the other edges.
+- **What changed against the picture:** the margin went from 10% to 3%, the tile is transparent around its corners, and the parts overlap underneath, so no seam shows.
+- **The 16 px drawing** has no folds, straight edges on whole pixels and a lighter bar. 24 px, the small icon at 150% scale, keeps the folds.
+- **One command:** `pnpm icons`, from `scripts/icons/icon.svg` and `icon-small.svg`. It also writes `src/assets/icon.png` for About. The CLI writes the parts of `icon.icns` in a random order, so the script sorts them and a rebuild gives the same bytes. The 32 px layer stays first in `icon.ico`, as it was.
+- **The installer has the icon too** (`installerIcon`), which the plan did not name.

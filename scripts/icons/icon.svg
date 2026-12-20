@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The folded F: a cyan ribbon folded at the corner, over a slate bar. Parts that meet overlap
+       underneath, so no seam shows. Transparent around the tile. -->
+  <path
+    fill="#22262b"
+    d="M322 32H702C908 32 992 116 992 322V702C992 908 908 992 702 992H322C116 992 32 908 32 702V322C32 116 116 32 322 32Z"
+  />
+  <path fill="#8c9db8" d="M430 484H697L664 631H397Z" />
+  <path fill="#73829c" d="M430 484H478L445 631H397Z" />
+  <path fill="#27cfee" d="M324 359H473L371 812H222Z" />
+  <path fill="#1f9fb8" d="M324 359H473L464.6 396Z" />
+  <path fill="#037f9f" d="M506 212H520L487 359H324Z" />
+  <path fill="#27cfee" d="M506 212H802L769 359H473Z" />
+</svg>
