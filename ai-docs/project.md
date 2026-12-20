@@ -64,7 +64,7 @@ The first user is the author, who wants a daily Markdown tool. Beyond that, Flit
 
 **US-021: Start, keep and manage files.** As a writer, I want to create, save as, reopen, drop and organize files without leaving the app, so Flitmark can be my only Markdown tool. Acceptance: ISC-192 to ISC-218.
 
-**US-020: Install it.** As a stranger, I want an installer or a portable zip and a double-click that works, so I can start in a minute. Acceptance: ISC-161 to ISC-170.
+**US-020: Install it.** As a stranger, I want an installer or a portable zip and a double-click that works, so I can start in a minute. Acceptance: ISC-161 to ISC-170, ISC-1549 to ISC-1552, ISC-1555, ISC-1559.
 
 ## Non-goals
 

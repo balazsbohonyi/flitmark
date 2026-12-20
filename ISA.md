@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1527/1539
+progress: 1527/1553
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -477,14 +477,28 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-553 | manual | in the own rig with `"wordWrap": false` and `"limitContentWidth": false` in settings.json and a file of long lines, run the width command, then do the same from the Settings switch | the column becomes the centered column at once, the Word wrap switch and the palette state of Toggle Word Wrap read On, and the file no longer has `wordWrap`; screenshots read | Real app run | derived: owner request | | |
 | ISC-161 | manual | launch twice with a file | one window, new tab | Real app run | derived: os-integration | | |
 | ISC-162 | manual | second launch with a relative path from another folder | right file | Real app run | derived: os-integration | | |
-| ISC-163 | manual | run flitmark file.md while closed | file opens | Real app run | derived: os-integration | | |
-| ISC-164 | manual | run installer with the box ticked | association set | Clean Windows run | derived: os-integration | | |
-| ISC-165 | manual | run installer with the box empty | association unchanged | Clean Windows run | derived: os-integration | | deep |
+| ISC-163 | manual | run the exe by its full path with file.md while closed | file opens | Real app run | derived: os-integration | | |
+| ISC-164 | manual | answer Yes in the installer on a Windows where no app was picked for either type, then double-click a file of each | both open in Flitmark | Clean Windows run | derived: os-integration | | |
+| ISC-165 | manual | install with No, then silently, and compare the registry before and after | association unchanged | Clean Windows run | derived: os-integration | | deep |
 | ISC-166 | bash | build installer | artifact exists | pnpm tauri build | derived: release | | deep |
 | ISC-167 | manual | extract and run the zip with the marker | app runs portable | Clean Windows run | derived: release | | deep |
 | ISC-168 | bash | push a tag, check the release | artifacts attached | gh release view | derived: release | | deep |
 | ISC-169 | bash | read the LICENSE file | MIT text | node scripts/check-arch.mjs license-mit | derived: release | | |
 | ISC-170 | manual | read the README as a stranger | install and use without help | Review by the owner | derived: release | | |
+| ISC-1549 | manual | start the app again with the window behind others, then minimized | window in front, same tabs | Real app run | derived: os-integration | |  |
+| ISC-1550 | manual | start an installed, a portable and a `FLITMARK_DATA_DIR` copy, then launch each again with a file | three windows, each file in its own copy | Real app run | derived: os-integration | |  |
+| ISC-1551 | manual | close with tabs open, then launch with another file | earlier tabs are back and the file is active | Real app run | derived: os-integration | |  |
+| ISC-1552 | manual | launch with a folder, cold and while the app runs | folder is a workspace root both times | Real app run | derived: os-integration | |  |
+| ISC-1553 | bash | ask for a path no launch named, and for one a launch did name | the first is refused, the second is granted | pnpm test:rust launch_grants | derived: safe-with-untrusted-files | critical | |
+| ISC-1554 | bash | pass every UNC spelling of the guard's table to the launch reader with a counting file system | all refused, zero calls | pnpm test:rust launch_unc | derived: safe-with-untrusted-files | critical | |
+| ISC-1555 | manual | select five files in Explorer and press Enter, cold and while the app runs | one window, five tabs | Real app run | derived: os-integration | |  |
+| ISC-1556 | bash | read the generated fixture for each kind | every kind is present | pnpm test:web tests/scripts/fixtures.test.ts | derived: safe-with-untrusted-files | |  |
+| ISC-1557 | bash | read the resolved dependency graph of the Windows target | no HTTP, TLS or WebSocket client crate | cargo tree --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc -e normal | derived: safe-with-untrusted-files | |  |
+| ISC-1558 | manual | capture the release build with an empty document, then with hostile.md, and compare | only the https image host is new | Real app run with pktmon | derived: safe-with-untrusted-files | critical | deep |
+| ISC-1559 | manual | set an earlier association, install twice with Yes, uninstall, compare the registry | same values as before | Clean Windows run | derived: os-integration | | deep |
+| ISC-1560 | manual | read both against the built app | all three are there and true | Review | derived: release | |  |
+| ISC-1561 | bash | push the test tag, read the draft, clean up, list tags and releases | draft with three files, then no test tag or release | gh release view, gh release list, git ls-remote --tags | derived: release | | deep |
+| ISC-1562 | manual | set the display to 125% and drop files on both | the target under the pointer takes the drop | Real app run | derived: os-integration | |  |
 | ISC-171 | screenshot | press the split right shortcut | two columns | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-172 | screenshot | press the split down shortcut | two rows | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-173 | bash | theme loader test with a workspace theme file | file ignored | pnpm test:web tests/features/themes.test.ts | derived: safe-with-untrusted-files | | |
@@ -2379,13 +2393,27 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [ ] ISC-161: A second launch with a file opens a tab in the first instance.
 - [ ] ISC-162: A relative path resolves against the second launch's working directory.
 - [ ] ISC-163: `flitmark file.md` opens the file on a cold launch.
-- [ ] ISC-164: The installer's opt-in sets the `.md` association.
+- [ ] ISC-164: The installer's opt-in makes Flitmark open `.md` and `.markdown` files where the user has not already picked an app for them.
 - [ ] ISC-165: Anti: the installer changes no association without the opt-in.
 - [ ] ISC-166: `pnpm tauri build` produces an NSIS installer.
 - [ ] ISC-167: The portable zip runs from any folder.
 - [ ] ISC-168: A version tag builds a draft GitHub Release with both artifacts.
 - [x] ISC-169: The repo carries an MIT `LICENSE`.
 - [ ] ISC-170: The README lets a stranger install and use Flitmark.
+- [ ] ISC-1549: A launch with no path while Flitmark runs brings its window to the front, restored if minimized, and opens no tab.
+- [ ] ISC-1550: Copies of Flitmark with different data folders run side by side, and neither takes the other's files.
+- [ ] ISC-1551: A cold launch with a file restores the session and makes that file the active tab.
+- [ ] ISC-1552: A folder given at launch opens in the sidebar.
+- [ ] ISC-1553: Anti: a path becomes readable through a launch only when the launch itself named it; the page cannot name one.
+- [ ] ISC-1554: A launch path spelled as a network path is refused with a toast, before any file system call.
+- [ ] ISC-1555: Several launches at once, as when Explorer opens several selected files, end in one window with every file in a tab.
+- [ ] ISC-1556: `hostile.md` holds hostile input for every kind of content the preview draws: HTML blocks, standalone SVG, math and Mermaid included.
+- [ ] ISC-1557: Anti: the Windows build links no crate that makes network requests.
+- [ ] ISC-1558: Anti: opening `hostile.md` adds no network traffic over an empty document, except its `https` images.
+- [ ] ISC-1559: Uninstalling after a Yes puts back the `.md` and `.markdown` associations that were there before the first install, also after a second install over the first.
+- [ ] ISC-1560: The README and the beta's changelog section describe opening from Explorer, launching with a file or folder, and the limit on network paths.
+- [ ] ISC-1561: The release workflow builds a draft from a throwaway tag, and nothing of that run is left afterwards.
+- [ ] ISC-1562: At 125% display scale a native drop lands on the tree row and the pane under the pointer.
 
 ### F12 · File lifecycle
 Why: an everyday editor starts, keeps and manages files without sending you to Explorer, and files arrive by drag as often as by dialog.
@@ -3738,6 +3766,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1522/1539 to 1523/1539, task T8): closed ISC-1546. ISC-1547 stays open until the owner has read the README, and T8 with it. The two notice items under Remaining Work are done: both downloads carry the font and icon notices, and the README credits them.
 - 2026-12-20 (Phase 9.4, `progress` 1523/1539 to 1526/1539, task T8): closed ISC-1530, ISC-1534 and ISC-1547 on the owner's review. Only T9 (ISC-1548) is open in Phase 9.4, and it waits for the merge.
 - 2026-12-20 (Phase 9.4, `progress` 1526/1539 to 1527/1539, task T9): closed ISC-1548 after the merge, on the owner's go. Phase 9.4 is done. The local folder is renamed by the owner from written steps.
+- 2026-12-20 (Phase 10 plan review, `progress` 1527/1539 to 1527/1553): ISC-1549 to ISC-1562 added and the plan rewritten after Phase 9.4, before any work, from the owner's answers (decisions.md of Phase 10, D1 to D10). The phase ends at the published 1.0.0-beta.1; 1.0.0 comes later, so `phase` stays `climbing`. refined: ISC-164 now names both file types and the case where Windows keeps an app the user has picked, since an installer cannot change that choice; the opt-in is a question, not a checkbox. The probe of ISC-163 uses the full path, because PATH stays as it is.
 
 ## Learning
 
@@ -4794,9 +4823,9 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] Ship the bundled fonts' OFL-1.1 notices (`public/fonts-LICENSE.txt`, covering Inter and the 9 bundled document fonts: Montserrat, Lora, Raleway, Open Sans, Oswald, Merriweather, JetBrains Mono, Fira Code, IBM Plex Mono) with the installer and portable zip, and credit them in the README; done in P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
 - [x] Ship the icon licences (`public/file-icons-LICENSE.txt`: Pierre, T3 Code, Lucide and Simple Icons, which the sprite of the file icons needs) with the installer and portable zip, and credit it in the README next to the Inter notice; done in P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
 - [ ] Check the resolved Rust dependency graph for network crates with `cargo tree --target all` — `no-network` reads direct dependencies only, because the lockfile lists `reqwest` and `hyper` although none is in the Windows build graph; waits on P10-T2, where ISC-20 closes.
-- [ ] Check native drop positions at 125% display scale in the real window — `allow_directory` now runs when a workspace folder opens and `toCssPosition` divides drop positions by the pixel ratio (P6-T1, unit-tested), but the real-window drops in P6-T1 ran at 100% scale only; the one place a wrong ratio would show is a drop landing one row off on the tree (P6-T2).
+- [ ] Check native drop positions at 125% display scale in the real window — `allow_directory` now runs when a workspace folder opens and `toCssPosition` divides drop positions by the pixel ratio (P6-T1, unit-tested), but the real-window drops in P6-T1 ran at 100% scale only; the one place a wrong ratio would show is a drop landing one row off on the tree (P6-T2); waits on P10-T5 (ISC-1562).
 - [x] Re-measure typing and startup once the Phase 4 block widgets (tables, images, frontmatter) land, against the 16 ms of ISC-7 and the 1500 ms of ISC-4; Phase 3 measured the inline layer only; waits on P4. Done 2026-11-10 on the Phase 6 build, which has the Phase 4 widgets: launch to editable 590 ms against 1500, typing p95 7.8 ms against 16 (decisions.md of Phase 6, Phase 6 end).
-- [ ] Decide whether the Windows 11 snap-layout hover flyout is worth answering `WM_NCHITTEST` from Rust — v1 ships custom caption buttons without it, and Win+Z and edge snapping work; waits on the owner.
+- [ ] Decide whether the Windows 11 snap-layout hover flyout is worth answering `WM_NCHITTEST` from Rust — v1 ships custom caption buttons without it, and Win+Z and edge snapping work; left until after 1.0 (owner, 2026-12-20).
 - [x] A maximize freezes its floors as percentages of the split at the moment it happens. A window resize, a sidebar toggle, or a restart in a window of another size leaves the minimized panes at other widths than 150 px and other heights than a tab strip (a taller window shows a sliver of editor under the strip). The owner judges whether it matters during ISC-1177; the fix would measure again on resize while a pane is maximized. Done 2026-12-10 (ISC-1181, ISC-1182; decisions.md of Phase 9.2, P9.2-T46 follow-up).
 - [x] Dragging a tab out of a minimized pane while another pane is maximized does not complete in one press-drag-release. Real window, 2026-12-10: the press on the tab switches the maximize to its pane (accordion), the layout moves under the pointer, and the drop on the first pane's strip moves nothing; the same drag with nothing maximized merges the tab (430/430). Kept as chosen (the press follows focus); the owner judges it during ISC-1177. The fix would hold the accordion until the pointer has moved past the drag threshold. Done 2026-12-10 (ISC-1181, ISC-1182; decisions.md of Phase 9.2, P9.2-T46 follow-up).
 - [x] A double-click on blank strip space in a minimized pane opens no tab while another pane is maximized, for the same reason: the first press moves the maximize to that pane and the layout shifts under the second click. Real window, 2026-12-10: column with the top pane maximized, double-click on the bottom strip: the bottom pane took the room and no tab opened; in the maximized pane the same double-click opened one. Kept as chosen; the owner judges it during ISC-1179. One fix would serve this and the drag-out case above. Done 2026-12-10 (ISC-1181, ISC-1182; decisions.md of Phase 9.2, P9.2-T46 follow-up).
