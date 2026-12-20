@@ -89,3 +89,11 @@ The owner and the agent settled the phase in one interview before any code.
 - **The checksums are one file,** `SHA256SUMS.txt`, which `sha256sum -c` reads.
 - **Five commands in `package.json`:** `release:version`, `release:check`, `release:notes`, `release:zip` and `release:checksums`.
 - **The workflow has not run on GitHub.** It needs a pushed tag. Its commands ran here, up to the draft.
+
+## T8: The README
+
+- **The pictures show made-up notes** from a neutral folder, because the title bar shows the full path. They come from the release build at twice the size, so they stay sharp.
+- **Double-clicking a file is not promised.** The old text said "double-click a README", which needs the file association of Phase 10. It now says "open a README".
+- **The section "What it's for" is gone.** The feature list covers it.
+- **The link test also checks headings,** and leaves web addresses alone, since some answer only after T9.
+- **T8 stays open** until the owner has read it (ISC-1547).

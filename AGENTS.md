@@ -2,7 +2,7 @@ This file provides guidance to AI coding agents working in this repository.
 
 ## Project
 
-**Status: Phases 0 to 9, including 7.1, 9.1 (polish), 9.2 (Mermaid, math, reading view and linked tabs) and 9.3 (settings polish), are done. Phase 9.4 (ready to release) is next, then Phase 10 (ship). See `ai-docs/tasks.md` for what is done.**
+**Status: Phases 0 to 9, including 7.1, 9.1 (polish), 9.2 (Mermaid, math, reading view and linked tabs) and 9.3 (settings polish), are done. Phase 9.4 (ready to release) is done except the owner's read of the README (T8) and the repository rename (T9, after the merge). Phase 10 (ship) is next. See `ai-docs/tasks.md` for what is done.**
 
 Flitmark is a fast desktop Markdown editor with Obsidian-style inline editing and a SublimeText look and feel. It ships for Windows first, and is built so macOS and Linux need only new platform implementations.
 

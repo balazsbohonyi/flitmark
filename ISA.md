@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1522/1539
+progress: 1523/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3283,7 +3283,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1543: The portable zip holds exactly `flitmark.exe`, `flitmark.portable`, its readme, `LICENSE` and the notices, at its root.
 - [x] ISC-1544: Each release carries a SHA-256 checksum for the installer and for the portable zip.
 - [x] ISC-1545: Anti: the workflow never publishes a release itself; it makes a draft, marked as a prerelease when the version has a hyphen.
-- [ ] ISC-1546: Every local link and picture in the README, the changelog and `docs/` points at a file that exists.
+- [x] ISC-1546: Every local link and picture in the README, the changelog and `docs/` points at a file that exists.
 - [ ] ISC-1547: The README names every feature of the app, grouped by area, with install steps, the SmartScreen note, portable mode, privacy and screenshots.
 - [ ] ISC-1548: The repository answers at `github.com/balazsbohonyi/flitmark`, and its earlier address redirects there.
 
@@ -3735,6 +3735,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1513/1539 to 1515/1539, task T5): closed ISC-1537 and ISC-1538. The version is 1.0.0-beta.1 from this task on, since ISC-1537 compares the changelog with it.
 - 2026-12-20 (Phase 9.4, `progress` 1515/1539 to 1516/1539, task T6): closed ISC-1539 with a real run in a fresh clone.
 - 2026-12-20 (Phase 9.4, `progress` 1516/1539 to 1522/1539, task T7): closed ISC-1540 to ISC-1545. The release scripts run the same on a developer's machine and in the workflow. No tag was pushed, so the workflow has not run yet.
+- 2026-12-20 (Phase 9.4, `progress` 1522/1539 to 1523/1539, task T8): closed ISC-1546. ISC-1547 stays open until the owner has read the README, and T8 with it. The two notice items under Remaining Work are done: both downloads carry the font and icon notices, and the README credits them.
 
 ## Learning
 
@@ -3742,6 +3743,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1546 (2026-12-20, P9.4-T8): `tests/scripts/docLinks.test.ts` (README, changelog and every page in `docs/`; it also checks links to headings). It failed on the four pictures before they were made.
 - ISC-1540, ISC-1541 (2026-12-20, P9.4-T7): `tests/scripts/version.test.ts` (all five files change and nothing else in them does; each file changed in turn fails the check and is the only one named).
 - ISC-1542 (2026-12-20, P9.4-T7): `tests/scripts/changelog.test.ts`. The command the workflow runs stops today on the missing date of 1.0.0-beta.1.
 - ISC-1543 (2026-12-20, P9.4-T7): `tests/scripts/portableZip.test.ts`. The zip of a release build was unpacked and started: it made its own `data` folder, and the installed app's data folder stayed the same.
@@ -4785,8 +4787,8 @@ Why: strangers meet the name, the icon, the README and the download page before 
 ## Remaining Work
 
 - [x] A block layer edge case found while fixing ISC-334: a table that a selection touches is not drawn, so nothing remembers how far it reached. An edit that makes it swallow the lines after it (a picture two lines below becomes a row) leaves that picture drawn, and an edit that makes it let them go leaves a picture undrawn until the next change near it. Reached only by a random-edit property test (seed 11, picture-and-table document); not seen in use. Fixing it needs the field to keep each hidden block's extent. Not part of Phase 9. Fixed in Phase 9 (P9-T5 follow-up): see the Decisions row of 2026-11-13.
-- [ ] Ship the bundled fonts' OFL-1.1 notices (`public/fonts-LICENSE.txt`, covering Inter and the 9 bundled document fonts: Montserrat, Lora, Raleway, Open Sans, Oswald, Merriweather, JetBrains Mono, Fira Code, IBM Plex Mono) with the installer and portable zip, and credit them in the README; waits on P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
-- [ ] Ship the icon licences (`public/file-icons-LICENSE.txt`: Pierre, T3 Code, Lucide and Simple Icons, which the sprite of the file icons needs) with the installer and portable zip, and credit it in the README next to the Inter notice; waits on P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
+- [x] Ship the bundled fonts' OFL-1.1 notices (`public/fonts-LICENSE.txt`, covering Inter and the 9 bundled document fonts: Montserrat, Lora, Raleway, Open Sans, Oswald, Merriweather, JetBrains Mono, Fira Code, IBM Plex Mono) with the installer and portable zip, and credit them in the README; done in P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
+- [x] Ship the icon licences (`public/file-icons-LICENSE.txt`: Pierre, T3 Code, Lucide and Simple Icons, which the sprite of the file icons needs) with the installer and portable zip, and credit it in the README next to the Inter notice; done in P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
 - [ ] Check the resolved Rust dependency graph for network crates with `cargo tree --target all` — `no-network` reads direct dependencies only, because the lockfile lists `reqwest` and `hyper` although none is in the Windows build graph; waits on P10-T2, where ISC-20 closes.
 - [ ] Check native drop positions at 125% display scale in the real window — `allow_directory` now runs when a workspace folder opens and `toCssPosition` divides drop positions by the pixel ratio (P6-T1, unit-tested), but the real-window drops in P6-T1 ran at 100% scale only; the one place a wrong ratio would show is a drop landing one row off on the tree (P6-T2).
 - [x] Re-measure typing and startup once the Phase 4 block widgets (tables, images, frontmatter) land, against the 16 ms of ISC-7 and the 1500 ms of ISC-4; Phase 3 measured the inline layer only; waits on P4. Done 2026-11-10 on the Phase 6 build, which has the Phase 4 widgets: launch to editable 590 ms against 1500, typing p95 7.8 ms against 16 (decisions.md of Phase 6, Phase 6 end).
