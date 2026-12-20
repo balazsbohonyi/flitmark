@@ -99,3 +99,8 @@ The owner and the agent settled the phase in one interview before any code.
 - **The owner read it** and found everything right (ISC-1547).
 
 - **Node 22.18 is the lowest version now,** in `engines` and in the guide. It was 22.12. Run with 22.12.0, the release scripts fail, because that version cannot run TypeScript files; with 22.18.0 they work. The owner chose to raise `engines`.
+
+## T9: The repository
+
+- **The description changed too,** from "Rust based Markdown viewer with Obsidian-style inline editing" to "Fast desktop Markdown editor with Obsidian-style inline editing", which matches the README.
+- **A second git worktree points at this folder,** so the folder steps end with `git worktree repair`. The plan did not know about it.
