@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1516/1539
+progress: 1522/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3277,12 +3277,12 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1537: `CHANGELOG.md` has an Unreleased section above a section for the current version.
 - [x] ISC-1538: Help > Release Notes opens the project's GitHub releases page, an address fixed in Rust that the page cannot change.
 - [x] ISC-1539: Following `docs/DEV-SETUP.md` in a fresh clone gives a running dev build and a passing `pnpm check`.
-- [ ] ISC-1540: One command sets the version in `package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock` and the browser mock.
-- [ ] ISC-1541: The release check fails when the tag and any version file disagree.
-- [ ] ISC-1542: The release notes are exactly the changelog section of the tagged version, and a version with no section fails the build.
-- [ ] ISC-1543: The portable zip holds exactly `flitmark.exe`, `flitmark.portable`, its readme, `LICENSE` and the notices, at its root.
-- [ ] ISC-1544: Each release carries a SHA-256 checksum for the installer and for the portable zip.
-- [ ] ISC-1545: Anti: the workflow never publishes a release itself; it makes a draft, marked as a prerelease when the version has a hyphen.
+- [x] ISC-1540: One command sets the version in `package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock` and the browser mock.
+- [x] ISC-1541: The release check fails when the tag and any version file disagree.
+- [x] ISC-1542: The release notes are exactly the changelog section of the tagged version, and a version with no section fails the build.
+- [x] ISC-1543: The portable zip holds exactly `flitmark.exe`, `flitmark.portable`, its readme, `LICENSE` and the notices, at its root.
+- [x] ISC-1544: Each release carries a SHA-256 checksum for the installer and for the portable zip.
+- [x] ISC-1545: Anti: the workflow never publishes a release itself; it makes a draft, marked as a prerelease when the version has a hyphen.
 - [ ] ISC-1546: Every local link and picture in the README, the changelog and `docs/` points at a file that exists.
 - [ ] ISC-1547: The README names every feature of the app, grouped by area, with install steps, the SmartScreen note, portable mode, privacy and screenshots.
 - [ ] ISC-1548: The repository answers at `github.com/balazsbohonyi/flitmark`, and its earlier address redirects there.
@@ -3734,6 +3734,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1511/1539 to 1513/1539, task T4): closed ISC-1535 and ISC-1536. refined: the probe of ISC-1536 lists the files inside the installer instead of installing it, because an install writes to the registry and the Start menu; the real install belongs to Phase 10.
 - 2026-12-20 (Phase 9.4, `progress` 1513/1539 to 1515/1539, task T5): closed ISC-1537 and ISC-1538. The version is 1.0.0-beta.1 from this task on, since ISC-1537 compares the changelog with it.
 - 2026-12-20 (Phase 9.4, `progress` 1515/1539 to 1516/1539, task T6): closed ISC-1539 with a real run in a fresh clone.
+- 2026-12-20 (Phase 9.4, `progress` 1516/1539 to 1522/1539, task T7): closed ISC-1540 to ISC-1545. The release scripts run the same on a developer's machine and in the workflow. No tag was pushed, so the workflow has not run yet.
 
 ## Learning
 
@@ -3741,6 +3742,11 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1540, ISC-1541 (2026-12-20, P9.4-T7): `tests/scripts/version.test.ts` (all five files change and nothing else in them does; each file changed in turn fails the check and is the only one named).
+- ISC-1542 (2026-12-20, P9.4-T7): `tests/scripts/changelog.test.ts`. The command the workflow runs stops today on the missing date of 1.0.0-beta.1.
+- ISC-1543 (2026-12-20, P9.4-T7): `tests/scripts/portableZip.test.ts`. The zip of a release build was unpacked and started: it made its own `data` folder, and the installed app's data folder stayed the same.
+- ISC-1544 (2026-12-20, P9.4-T7): `tests/scripts/checksums.test.ts` (the two published SHA-256 test values); `sha256sum -c` accepts the file written for the real installer and zip.
+- ISC-1545 (2026-12-20, P9.4-T7): `tests/scripts/releaseWorkflow.test.ts`. The workflow itself has not run on GitHub; the test tag in `docs/RELEASING.md` does that.
 - ISC-1539 (2026-12-20, P9.4-T6): followed `docs/DEV-SETUP.md` in a fresh clone of this branch on Windows 11 (Node 24.11.1, pnpm 10.30.3, Rust 1.94.0). `pnpm install` took 8 s, `pnpm check` passed, and `pnpm tauri dev` with `FLITMARK_DATA_DIR` set opened the app after 106 s. No step was missing. The tools were already installed, so their install steps were not tried.
 - ISC-1537 (2026-12-20, P9.4-T5): `tests/scripts/changelog.test.ts` (Unreleased first, then the version of `package.json`).
 - ISC-1538 (2026-12-20, P9.4-T5): `tests/features/helpCommands.test.ts` (the command passes no address); `pnpm test:rust` `the_release_notes_are_a_plain_https_address_under_the_project_page`. The release build shows Release Notes in the Help menu, between Keyboard Shortcuts and Open Config Folder.

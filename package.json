@@ -19,6 +19,11 @@
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "fixtures": "node scripts/fixtures.mjs",
     "icons": "node --disable-warning=ExperimentalWarning scripts/build-icons.ts",
+    "release:version": "node --disable-warning=ExperimentalWarning scripts/version.ts set",
+    "release:check": "node --disable-warning=ExperimentalWarning scripts/version.ts check",
+    "release:notes": "node --disable-warning=ExperimentalWarning scripts/changelog.ts",
+    "release:zip": "node --disable-warning=ExperimentalWarning scripts/portable-zip.ts",
+    "release:checksums": "node --disable-warning=ExperimentalWarning scripts/checksums.ts",
     "ui:add": "node scripts/ui-add.mjs",
     "perf": "node --disable-warning=ExperimentalWarning scripts/perf.ts",
     "format": "prettier --write ."

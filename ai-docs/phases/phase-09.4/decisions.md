@@ -79,3 +79,13 @@ The owner and the agent settled the phase in one interview before any code.
 - **The clone came from this folder,** since the address in the guide answers only after T9. The tools were already on this machine, so installing them was not tried.
 - **The guide warns about the data folder.** A dev build shares it with an installed Flitmark, so the guide shows `FLITMARK_DATA_DIR` before the first run.
 - **No editor extensions and no WiX,** unlike Riftle's guide.
+
+## T7: Releases
+
+- **No `tauri-action`.** VoxWeave uses it; here the workflow builds with `pnpm tauri build` and makes the draft with one `gh release create`. The draft then appears with all its files at once, and only that step sees the GitHub token.
+- **No Rust cache in the release job.** It is slower, but a release never holds something an earlier run left behind.
+- **The checks run before the build:** the tag, then the changelog. A mistake shows in seconds.
+- **The zip lists its licenses from `tauri.conf.json`,** so it cannot drift from the installer.
+- **The checksums are one file,** `SHA256SUMS.txt`, which `sha256sum -c` reads.
+- **Five commands in `package.json`:** `release:version`, `release:check`, `release:notes`, `release:zip` and `release:checksums`.
+- **The workflow has not run on GitHub.** It needs a pushed tag. Its commands ran here, up to the draft.

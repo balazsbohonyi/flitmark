@@ -363,7 +363,7 @@ Phase 9.4 gets the app ready for its first release (owner's decision, 2026-12-20
 - [x] P9.4-T4: License refresh, one third-party notices file, and all notices shipped with the installer (after T1) — closes ISC-1535 and ISC-1536
 - [x] P9.4-T5: `CHANGELOG.md` and Help > Release Notes (after T1) — closes ISC-1537 and ISC-1538
 - [x] P9.4-T6: `docs/DEV-SETUP.md` (after T3) — closes ISC-1539
-- [ ] P9.4-T7: Version command, release scripts, `release.yml` and the release guide; version 1.0.0-beta.1 (after T4, T5) — closes ISC-1540 to ISC-1545
+- [x] P9.4-T7: Version command, release scripts, `release.yml` and the release guide; version 1.0.0-beta.1 (after T4, T5) — closes ISC-1540 to ISC-1545
 - [ ] P9.4-T8: README with every feature and new screenshots (after T3, T6, T7) — closes ISC-1546 and ISC-1547
 - [ ] P9.4-T9: Rename the GitHub repository, then the local folder (after the pull request is merged) — closes ISC-1548
 

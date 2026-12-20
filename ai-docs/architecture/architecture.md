@@ -57,7 +57,8 @@ flitmark/
 │  ├─ window_state.rs The window's normal bounds and the fit of a saved window to today's monitors
 │  ├─ paths.rs        Data folder: `FLITMARK_DATA_DIR`, else `<exe dir>/data` beside a `flitmark.portable` file, else the app-data folder
 │  └─ platform/       Traits, bin.rs (delete to the Recycle Bin), windows/, macos/ and linux/ stubs
-├─ scripts/           check-arch.mjs, check-isa.mjs, fixtures, perf
+├─ scripts/           check-arch.mjs, check-isa.mjs, fixtures, perf, icons, licenses and notices, releases
+├─ docs/              Guides for people: DEV-SETUP.md, RELEASING.md
 └─ tests/             Vitest suites and fixtures
 ```
 
@@ -326,6 +327,16 @@ The window starts hidden on a themed background and shows after first paint. Pal
 - OS-specific Rust lives behind traits in `src-tauri/src/platform/`, with stubs for macOS and Linux from the start. Two methods serve the git work: `hide_console` (starts a console program with no console window; Windows sets `CREATE_NO_WINDOW`, the default does nothing) and `standard_git_paths` (where git usually lives; empty by default).
 - Keybindings use `Mod`, which maps to Ctrl or Cmd.
 - CI compiles on macOS and Linux on every push.
+
+## Releases
+
+A `v*` tag runs `.github/workflows/release.yml`, which builds the two downloads and makes a **draft** GitHub release. The workflow only calls commands that also run on a developer's machine; `docs/RELEASING.md` has the steps.
+
+- `scripts/version.ts` writes the version in the five files that repeat it, and checks them against a tag, naming each file that differs.
+- `scripts/changelog.ts` prints the notes of one version from `CHANGELOG.md`. It fails on a section that is missing, empty or without a date.
+- `scripts/portable-zip.ts` packs `flitmark.exe`, the `flitmark.portable` marker, `scripts/portable/README.txt` and the license files. It reads that last list from `bundle.resources` in `tauri.conf.json`, so the zip and the installer carry the same ones.
+- `scripts/checksums.ts` writes `SHA256SUMS.txt`.
+- The job publishes nothing: `gh release create --draft` is its only use of the GitHub token, and no other step can see it.
 
 ## Deleting
 

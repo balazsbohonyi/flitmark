@@ -98,7 +98,7 @@ New-Item src-tauri\target\release\flitmark.portable
 src-tauri\target\release\flitmark.exe
 ```
 
-Delete the file to go back.
+Delete the file to go back. To build the real portable zip, run `pnpm release:zip` after a release build. It lands in `release/`.
 
 ## Measuring speed
 
@@ -153,3 +153,4 @@ node scripts/build-notices.mjs
 - [Architecture](../ai-docs/architecture/architecture.md): how the parts fit together
 - [ISA](../ISA.md): what must be true, as checkable claims
 - [Standards](../ai-docs/standards/): how Rust, Vue and TypeScript are written here
+- [Releasing](RELEASING.md): how a version gets out
