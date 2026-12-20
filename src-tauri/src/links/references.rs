@@ -49,7 +49,7 @@ pub(crate) struct Found {
     pub(crate) files: usize,
     /// Text files read.
     pub(crate) scanned: usize,
-    /// Files that could not be read or that mdmate does not write; their links were not checked.
+    /// Files that could not be read or that Flitmark does not write; their links were not checked.
     pub(crate) skipped: Vec<Problem>,
     /// There were more than [`MAX_REFERENCES`]; the rest are not listed.
     pub(crate) truncated: bool,
@@ -151,7 +151,7 @@ pub(crate) fn find(
                     Scan::Binary => {}
                     Scan::Encoding => found.skipped.push(Problem {
                         path: display_path(path),
-                        reason: "its encoding is not one mdmate writes".into(),
+                        reason: "its encoding is not one Flitmark writes".into(),
                     }),
                     Scan::Links { links, .. } => {
                         found.scanned += 1;

@@ -4,7 +4,7 @@ Deviations from `plan.md` and choices it left open. The same decisions are in th
 
 ## Planning interview (2026-12-02)
 
-The owner and the agent settled the phase in one interview before any code. The facts behind it came from reading mdmate, reading MarkdownWeave's Mermaid and KaTeX code (`D:/develop/projects/MarkdownWeave`), and web research on renderers and on how other editors zoom diagrams.
+The owner and the agent settled the phase in one interview before any code. The facts behind it came from reading Flitmark, reading MarkdownWeave's Mermaid and KaTeX code (`D:/develop/projects/MarkdownWeave`), and web research on renderers and on how other editors zoom diagrams.
 
 ### What MarkdownWeave taught
 

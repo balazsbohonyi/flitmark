@@ -1,15 +1,15 @@
 [package]
-name = "mdmate"
+name = "flitmark"
 version = "0.1.0"
 description = "A fast inline Markdown editor"
 authors = ["Balazs Bohonyi"]
 license = "MIT"
-repository = "https://github.com/balazsbohonyi/mdmate"
+repository = "https://github.com/balazsbohonyi/flitmark"
 edition = "2024"
 rust-version = "1.90"
 
 [lib]
-name = "mdmate_lib"
+name = "flitmark_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]

@@ -140,7 +140,7 @@ pie title Bundle
 
 ```mermaid
 mindmap
-  root((mdmate))
+  root((Flitmark))
     Editor
       Live preview
       Minimap

@@ -777,7 +777,7 @@ fn copy_node(source: &Path, target: &Path, links: &mut u32, done: &mut u64) -> i
 /// Copies through a temporary name and renames it into place, so a copy that is cut short never
 /// leaves a half-written file under the real name.
 fn copy_file(source: &Path, target: &Path) -> io::Result<()> {
-    let temporary = target.with_file_name(format!(".{}.mdmate-copy", name_of(target)));
+    let temporary = target.with_file_name(format!(".{}.flitmark-copy", name_of(target)));
     if let Err(error) = fs::copy(source, &temporary) {
         let _ = fs::remove_file(&temporary);
         return Err(error);
@@ -1774,7 +1774,7 @@ mod tests {
         let leftovers: Vec<_> = fs::read_dir(w.root.join("tree"))
             .expect("dir")
             .map(|entry| name_of(&entry.expect("entry").path()))
-            .filter(|name| name.ends_with(".mdmate-copy"))
+            .filter(|name| name.ends_with(".flitmark-copy"))
             .collect();
         assert!(leftovers.is_empty(), "no temporary files remain");
     }

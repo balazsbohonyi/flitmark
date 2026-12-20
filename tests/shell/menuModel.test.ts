@@ -222,7 +222,7 @@ describe('ISC-1356: the eight menus', () => {
       'Keyboard Shortcuts',
       'Open Config Folder',
       '-',
-      'About mdmate',
+      'About Flitmark',
     ])
   })
 

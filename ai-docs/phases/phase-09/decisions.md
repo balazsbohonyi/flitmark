@@ -9,7 +9,7 @@ Choices the plan left open, settled with the owner in a design session on 2026-1
 ## Saving a resize
 
 - **A resized `![alt](src)` becomes `<img src alt width>`.** Other formats were weighed: Obsidian's `![alt|300](src)` stays Markdown but only Obsidian reads the size, and Typora's `=300x` makes GitHub and VS Code treat the size as part of the URL. `<img>` renders in every viewer. **Cost:** a resized image is no longer pure Markdown. The owner accepted that; an unresized image is never rewritten (ISC-160).
-- **mdmate therefore draws `<img>` tags (P9-T3).** Attributes honoured: `src`, `alt`, `title`, `width`, `height`. The address goes through the same allowlist as a Markdown image. Everything else, including `style` and `on*`, is ignored, and other HTML stays source. This is new attack surface; P10-T2 reviews it.
+- **Flitmark therefore draws `<img>` tags (P9-T3).** Attributes honoured: `src`, `alt`, `title`, `width`, `height`. The address goes through the same allowlist as a Markdown image. Everything else, including `style` and `on*`, is ignored, and other HTML stays source. This is new attack surface; P10-T2 reviews it.
 - **Width only.** The handle writes `width` and the browser scales the height, so the ratio holds. On an `<img>` that already has a `height`, the resize removes it (otherwise the image would distort); no other byte of the tag changes. MarkdownWeave writes both and lets the ratio break; this is deliberately different.
 
 ## Selecting
@@ -22,7 +22,7 @@ Choices the plan left open, settled with the owner in a design session on 2026-1
 - **Folder and name.** `assets` next to the document, created on the first paste, so the relative link always stays inside the document's folder and passes the image allowlist. The name of a pasted image is `image-YYYYMMDD-HHMMSS.png` and a taken name gets `-2`, `-3` (a dropped file keeps its own name, and the same picture is never written twice: see "One picture, one file" at the end). Rejected: one folder at the workspace root (links climb with `../`, and a document in no workspace has no root) and a folder per document.
 - **Drop links in place when it can, copies when it must.** A file inside the document's workspace folder is linked where it is. A file outside it is copied into `assets` and linked there, because an outside path would never load (ISC-180). Dropping outside the text still opens an image tab (ISC-201).
 - **An untitled document gets a draft folder per document (P9-T5).** Pasted and copied images go to `drafts/<key>/assets/` in the app data folder, with the normal relative link, and the first Save As copies them next to the saved file and removes the folder. Closing the tab without saving removes the folder too (after "Don't Save", or at once when nothing changed), but quitting the app keeps it because the session restores the tab. There is no reopen-closed-tab feature in the ISA, so a closed untitled tab never needs its images back. Weighed and rejected: base64 in the text (the session snapshot writes every unsaved buffer, so a 2 MB screenshot would be rewritten each time, and the CSP would need a `data:` exception), a link form that only works in untitled tabs, asking to Save As on the first paste (an interruption), and saving to a default folder (writes somewhere the owner did not choose). What was built is in the P9-T5 section.
-- **An undone paste leaves its file.** The text insert is one undo step; the image file stays on disk. mdmate never deletes the owner's files on its own, and deleting on undo would break a redo or an edited link.
+- **An undone paste leaves its file.** The text insert is one undo step; the image file stays on disk. Flitmark never deletes the owner's files on its own, and deleting on undo would break a redo or an edited link.
 
 ## Still to check
 
@@ -30,7 +30,7 @@ Choices the plan left open, settled with the owner in a design session on 2026-1
 
 ## P9-T1: Paste (2026-11-13)
 
-**Where it was checked.** The real debug window (`target/debug/mdmate.exe`, display scale 150%, `devicePixelRatio` 1.5) against my own Vite server on port 1420, with `MDMATE_DATA_DIR` and `WEBVIEW2_USER_DATA_FOLDER` in temp folders, driven over the DevTools port with trusted key events (`Ctrl+V` with the `paste` editing command) and a clipboard filled from PowerShell (`SetImage`, `SetFileDropList`, which is what Explorer's Copy sets).
+**Where it was checked.** The real debug window (`target/debug/flitmark.exe`, display scale 150%, `devicePixelRatio` 1.5) against my own Vite server on port 1420, with `FLITMARK_DATA_DIR` and `WEBVIEW2_USER_DATA_FOLDER` in temp folders, driven over the DevTools port with trusted key events (`Ctrl+V` with the `paste` editing command) and a clipboard filled from PowerShell (`SetImage`, `SetFileDropList`, which is what Explorer's Copy sets).
 
 **The clipboard check (the open question in the plan).** A `paste` listener on the document read `clipboardData` for each case:
 

@@ -302,14 +302,14 @@ describe('ISC-428: the restore adds nothing it should not', () => {
     expect(reset).toBe('{}\n')
     // Left holding nothing, the file takes the whole template with the next change (ISC-429).
     const next = edit(reset, ['fonts', 'size'], 13)
-    expect(next).toContain('// mdmate settings.')
+    expect(next).toContain('// Flitmark settings.')
     expect(next).toContain('  "fonts": {\n    "size": 13\n  },')
     // A hand-written file with comments of its own keeps them and gains none.
     expect(edit('{\n  // mine\n  "theme": "light"\n}\n', ['theme'], undefined)).toBe(
       '{\n  // mine\n}\n',
     )
     // The template with its header deleted is a hand-written file now.
-    const headless = template.text.replace(/^ {2}\/\/ mdmate settings\..*\n/m, '')
+    const headless = template.text.replace(/^ {2}\/\/ Flitmark settings\..*\n/m, '')
     expect(headless).not.toBe(template.text)
     const live = headless.replace(`  ${template.example(['theme']) ?? ''}`, '  "theme": "light",')
     expect(live).toContain('  "theme": "light",')
@@ -348,7 +348,7 @@ describe('ISC-429: a file that holds nothing is edited from the template', () =>
   it('leaves a file with content alone: no template is added to it', () => {
     const own = '{\n  "devtools": true\n}\n'
     const changed = editSettingsText(own, ['theme'], 'light', FILE, template)
-    expect(changed.ok && changed.text).not.toContain('mdmate settings')
+    expect(changed.ok && changed.text).not.toContain('Flitmark settings')
   })
 })
 

@@ -303,7 +303,7 @@ export interface Host {
    * Shows the save dialog and writes the document into the file the user chooses: the first save of
    * an untitled document, or Save As. Granting the chosen file happens in the host, never on the
    * page's say-so. The document then has that file; the original of a Save As is not touched, and a
-   * file in an encoding mdmate cannot write is written as UTF-8. Resolves to null when the user
+   * file in an encoding Flitmark cannot write is written as UTF-8. Resolves to null when the user
    * cancels. The images of an untitled document are copied beside the file first, so its links
    * resolve at once; a name taken there is not overwritten, and `renamedImages` says which links
    * the written text already has changed. Rejects with `invalid` for a file open in another tab or
@@ -478,7 +478,7 @@ export interface Host {
    */
   rewriteCheck(path: string, change: RewriteChange): Promise<boolean>
   /**
-   * What the environment (`MDMATE_LINKS_ON_RENAME`) says a rename or move does about links, or null
+   * What the environment (`FLITMARK_LINKS_ON_RENAME`) says a rename or move does about links, or null
    * when it says nothing the page can use. A launch-time override: while it is set it wins over
    * `settings.json`, and the Links row of the settings screen shows it read-only.
    */
@@ -686,7 +686,7 @@ export interface Host {
   /** The version of the running app, as its package says. */
   appVersion(): Promise<string>
   /**
-   * Opens mdmate's own project page in the default browser. It takes no address: the one address
+   * Opens Flitmark's own project page in the default browser. It takes no address: the one address
    * is fixed in the host, so the page cannot be made to open anything else through it.
    */
   openProjectPage(): Promise<void>

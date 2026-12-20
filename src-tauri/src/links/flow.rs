@@ -54,7 +54,7 @@ pub(crate) struct Planned {
     pub(crate) scanned: usize,
     /// Files left out as binary.
     pub(crate) binary: usize,
-    /// Files that could not be read or that mdmate does not write.
+    /// Files that could not be read or that Flitmark does not write.
     pub(crate) skipped: Vec<Problem>,
     /// Links that cannot be written relative, which stay as they are.
     pub(crate) unrelatable: usize,

@@ -14,7 +14,7 @@ A change from the screen writes only the key it touched and keeps every other ke
 
 **Keys (defaults in brackets).** `theme` (`dark`), `fonts.heading`, `fonts.body`, `fonts.code` (empty, meaning the built-in stack), `fonts.size` (15), `fonts.codeSize` (14), `fonts.headingScale` (`[1.7, 1.45, 1.25, 1.1, 1, 0.95]`, today's heading sizes), `editor.wordWrap` (`true`), `images.pasteFolder` (`assets`), `links.onRename` (`never`), `files.largeFileMB` (3), `recent.files` (10), `recent.folders` (5), `workspace.excludedFolders` (the 21 built-in names; the key is stored only once changed), `devtools` (`false` in a release build).
 
-**Environment variable.** `MDMATE_LINKS_ON_RENAME` stays as a launch-time override for tests and one-off runs. While it is set, the Links row shows its value read-only with the variable named (ISC-369).
+**Environment variable.** `FLITMARK_LINKS_ON_RENAME` stays as a launch-time override for tests and one-off runs. While it is set, the Links row shows its value read-only with the variable named (ISC-369).
 
 ## P8-T1b: The behaviour behind each key
 
@@ -59,7 +59,7 @@ User theme files in `themes/` override any token, are read as data, and reload o
 
 ## P8-T4: Portable mode
 
-A `mdmate.portable` file beside the exe moves all data to `<exe dir>/data`, following Riftle's `paths.rs` approach, so settings, keybindings and themes move too. `MDMATE_DATA_DIR` still works and wins over the marker; the marker must be a file; an exe path that cannot be read means "not portable" (ISC-459 to ISC-461).
+A `flitmark.portable` file beside the exe moves all data to `<exe dir>/data`, following Riftle's `paths.rs` approach, so settings, keybindings and themes move too. `FLITMARK_DATA_DIR` still works and wins over the marker; the marker must be a file; an exe path that cannot be read means "not portable" (ISC-459 to ISC-461).
 
 **Done when:** path tests pass with and without the marker (ISC-152).
 

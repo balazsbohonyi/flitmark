@@ -11,7 +11,7 @@ import { SETTING_ROWS } from './rows'
  */
 
 const HEADER = [
-  'mdmate settings. Each line below is a setting, shown with its default value.',
+  'Flitmark settings. Each line below is a setting, shown with its default value.',
   'To change one, remove the // in front of it, edit the value and save.',
   'A setting you leave out keeps its default. Trailing commas are fine.',
   'The Settings screen edits this file too and keeps these comments.',

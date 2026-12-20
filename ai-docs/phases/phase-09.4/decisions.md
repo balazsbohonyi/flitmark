@@ -40,3 +40,9 @@ The owner and the agent settled the phase in one interview before any code.
 | D18 | Formats | NSIS installer and portable zip. No MSI |
 | D19 | Code signing | Not for 1.0. The README explains the SmartScreen warning |
 | D20 | Order | Rename, data, icons, licenses, changelog, setup, releases, README last so its screenshots are right |
+
+## T1: Choices the plan left open
+
+- **Frontmatter too.** The `slug` and `project` fields of `ISA.md` changed with the rest (D4), and so did names inside old evidence, such as test folders and exe paths.
+- **The rule reads untracked files.** It lists what git tracks and what it would track, so a new file with the old name fails before it is committed.
+- **Test time limit.** The full web suite timed out in 5 to 6 of the theme screen tests at 5 s, and all 147 pass alone. Phase 9.3 raised single tests (D39 there); the limit is now 20 s for all, in its own commit.

@@ -65,7 +65,7 @@ impl Watching {
         let watcher =
             notify::recommended_watcher(tx).map_err(|error| AppError::Watch(error.to_string()))?;
         std::thread::Builder::new()
-            .name("mdmate-index-watch".into())
+            .name("flitmark-index-watch".into())
             .spawn(move || run(&rx, relevant.as_ref(), sink.as_ref()))
             .map_err(|error| AppError::Watch(error.to_string()))?;
         Ok(Self {

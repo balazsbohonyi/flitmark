@@ -576,7 +576,7 @@ export class Document implements FollowerHost {
 
   /**
    * Gives the document the file a Save As wrote: it follows the file, `snapshot` is what that file
-   * holds, and the history stays. A document that could not be saved (a file in an encoding mdmate
+   * holds, and the history stays. A document that could not be saved (a file in an encoding Flitmark
    * cannot write) can be saved from now on, since what was written is UTF-8. Images that got
    * another name beside the file are renamed in the links of the text too, as one change that is
    * not a step of history (the written file has it already).

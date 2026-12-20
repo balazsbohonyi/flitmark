@@ -379,7 +379,7 @@ export function registerDefaultCommands(): () => void {
     registerCommand({
       id: COMMAND_IDS.about,
       group: 'Help',
-      title: 'About mdmate',
+      title: 'About Flitmark',
       description: 'Shows app version, license details, and third-party open-source credits.',
       run: openAbout,
     }),
@@ -953,7 +953,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.exit,
       group: 'App',
       title: 'Exit',
-      description: 'Saves the current session and closes mdmate.',
+      description: 'Saves the current session and closes Flitmark.',
       run: async () => {
         await (await getHost()).windowControls.close()
       },

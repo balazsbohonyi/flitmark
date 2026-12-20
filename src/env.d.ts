@@ -10,5 +10,5 @@ declare module '*.vue' {
 
 interface ImportMetaEnv {
   /** Set to `1` by `pnpm perf`. A normal build leaves it unset, so the perf driver drops out. */
-  readonly VITE_MDMATE_PERF?: string
+  readonly VITE_FLITMARK_PERF?: string
 }

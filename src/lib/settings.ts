@@ -138,7 +138,7 @@ export const DEFAULT_HEADING_SCALE: readonly number[] = PRESET_HEADING_SCALE
  * The settings the page reads, as they are after `settings.json` is read: the file's value for a
  * key it holds a good value for, the last good value for a key it holds a bad one, and the default
  * for a key it does not hold. Nothing here is set from code except by `features/settings/store`.
- * `links.onRename` can also be set for one run by the `MDMATE_LINKS_ON_RENAME` environment
+ * `links.onRename` can also be set for one run by the `FLITMARK_LINKS_ON_RENAME` environment
  * variable, which wins over this object (see `host.linksOnRenameOverride`).
  */
 export interface Settings {

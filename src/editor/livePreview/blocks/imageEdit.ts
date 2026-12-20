@@ -28,7 +28,7 @@ export interface ResizeTarget {
    * True for a Markdown image alone on the first line of a paragraph that goes on after it. An
    * `<img>` tag alone on a line starts an HTML block that runs to the next blank line, so the lines
    * after it would turn into raw HTML (their Markdown would stop rendering in every other viewer,
-   * and mdmate would stop drawing an image written on the next line). The resize then ends the tag
+   * and Flitmark would stop drawing an image written on the next line). The resize then ends the tag
    * with one line break, which makes the next line a paragraph of its own again.
    */
   readonly joinsNext: boolean

@@ -1,8 +1,8 @@
-# mdmate
+# Flitmark
 
 A fast desktop Markdown editor. Markdown renders where you type, and the syntax shows up only at the caret.
 
-mdmate opens any Markdown file almost instantly, lets you edit it in place the way Obsidian's live preview does, and leaves the file on disk exactly as you wrote it. The window works like Sublime Text: tabs, a folder sidebar, free splits and command palettes.
+Flitmark opens any Markdown file almost instantly, lets you edit it in place the way Obsidian's live preview does, and leaves the file on disk exactly as you wrote it. The window works like Sublime Text: tabs, a folder sidebar, free splits and command palettes.
 
 ## Why it exists
 
@@ -22,7 +22,7 @@ I'm building it first for myself, as the Markdown tool I'd open every day. If it
 
 ## Principles
 
-- **Your file belongs to you.** The Markdown text is the document. mdmate never parses and re-serializes it, so git diffs show only the lines you changed. Line endings, encodings and odd formatting survive a save untouched.
+- **Your file belongs to you.** The Markdown text is the document. Flitmark never parses and re-serializes it, so git diffs show only the lines you changed. Line endings, encodings and odd formatting survive a save untouched.
 - **Speed is a feature, with numbers.** Startup, opening a large file, switching tabs and typing all have targets, measured on real files in the release build.
 - **Never lose work.** Unsaved edits survive closing the app or a crash. Close it mid-sentence and your words are there tomorrow.
 - **Other people's files are untrusted.** Opening a hostile document should be harmless.
@@ -30,7 +30,7 @@ I'm building it first for myself, as the Markdown tool I'd open every day. If it
 
 ## Why Rust
 
-mdmate is built with [Tauri](https://tauri.app), so the app has two halves. The interface and the editor run in the system web view (Vue and CodeMirror 6). Everything that touches the operating system runs in Rust.
+Flitmark is built with [Tauri](https://tauri.app), so the app has two halves. The interface and the editor run in the system web view (Vue and CodeMirror 6). Everything that touches the operating system runs in Rust.
 
 I chose that split for four reasons:
 
@@ -45,7 +45,7 @@ Windows 11 comes first. The code is kept portable, but macOS and Linux builds ar
 
 ## Scope
 
-mdmate stays small on purpose. It has no wiki links, multi-cursor, spellcheck, plugins, sync, export, accounts or telemetry. Those are different products.
+Flitmark stays small on purpose. It has no wiki links, multi-cursor, spellcheck, plugins, sync, export, accounts or telemetry. Those are different products.
 
 ## Documentation
 
@@ -57,4 +57,4 @@ The reasoning and the details live in the repo:
 
 ## License
 
-mdmate is open source under the [MIT License](LICENSE).
+Flitmark is open source under the [MIT License](LICENSE).

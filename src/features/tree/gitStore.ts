@@ -17,7 +17,7 @@ import {
 /**
  * What git says about the files under each workspace root, kept beside the tree (`git_status` in
  * Rust). A question per root is asked when a root opens or goes, when the window gets the focus
- * back, when mdmate saves, creates, renames, deletes or moves a file, and when Rust says an open
+ * back, when Flitmark saves, creates, renames, deletes or moves a file, and when Rust says an open
  * folder changed. A folder that opens asks about its own root only, so a repository too deep to be
  * found from the root shows once the folder holding it is open. Questions that arrive close
  * together are one, though triggers that keep coming never hold one back for long. One question

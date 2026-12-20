@@ -288,7 +288,7 @@ describe('a new theme file', () => {
       'light',
       effectiveTokens({ palette: 'light', overrides: new Map() }),
     )
-    expect(text).toContain('// An mdmate theme.')
+    expect(text).toContain('// A Flitmark theme.')
     for (const heading of ['Core', 'Sidebar', 'Chrome', 'Editor', 'Syntax'])
       expect(text).toContain(`// ${heading}`)
   })

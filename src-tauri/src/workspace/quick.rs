@@ -772,7 +772,7 @@ mod tests {
         // What the owner saw in Ctrl+P with the loose matching, each with how it used to match.
         let index = of(&[
             "AGENTS.md",
-            "projects/mdmate/AGENTS.md",
+            "projects/flitmark/AGENTS.md",
             "agents.md",
             "AgentSystem.md",
             "multi-agent-support-plan.md",
@@ -792,7 +792,7 @@ mod tests {
         found.sort_unstable();
         assert_eq!(
             found,
-            ["AGENTS.md", "agents.md", "projects/mdmate/AGENTS.md"]
+            ["AGENTS.md", "agents.md", "projects/flitmark/AGENTS.md"]
         );
         assert_eq!(answer.total, 3);
         let item = &answer.items[0];

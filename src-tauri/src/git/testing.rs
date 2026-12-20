@@ -38,7 +38,7 @@ pub(crate) fn run_git(git: &Path, dir: &Path, args: &[&str]) {
 pub(crate) fn init_repo(git: &Path, dir: &Path) {
     std::fs::create_dir_all(dir).expect("the folder can be made");
     run_git(git, dir, &["init", "-q"]);
-    run_git(git, dir, &["config", "user.name", "mdmate test"]);
+    run_git(git, dir, &["config", "user.name", "Flitmark test"]);
     run_git(git, dir, &["config", "user.email", "test@example.invalid"]);
 }
 

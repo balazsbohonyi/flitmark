@@ -1,7 +1,7 @@
 Bundled Font Licenses
 =====================
 
-mdmate bundles the following open-source font families locally via Fontsource.
+Flitmark bundles the following open-source font families locally via Fontsource.
 Each typeface is licensed under the SIL Open Font License, Version 1.1, copied below.
 
 - Inter (@fontsource-variable/inter)

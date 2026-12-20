@@ -83,7 +83,7 @@ export interface SettingRowSpec {
 }
 
 /** The environment variable that sets what a rename does about links for one run. */
-export const LINKS_ENV_VAR = 'MDMATE_LINKS_ON_RENAME'
+export const LINKS_ENV_VAR = 'FLITMARK_LINKS_ON_RENAME'
 
 export const SETTING_ROWS: readonly SettingRowSpec[] = [
   {

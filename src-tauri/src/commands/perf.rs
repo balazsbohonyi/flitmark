@@ -27,7 +27,7 @@ pub(crate) fn mark_started() {
 /// The harness reads fixtures by path, so its fixtures folder counts as an open workspace. Only a
 /// perf build does this, and the folder comes from the environment the harness launched us with.
 pub(crate) fn allow_fixtures(state: &AppState) {
-    if let Some(dir) = std::env::var_os("MDMATE_PERF_FIXTURES") {
+    if let Some(dir) = std::env::var_os("FLITMARK_PERF_FIXTURES") {
         // A missing folder just leaves the harness unable to read fixtures, which it will report.
         // Access only: the harness's fixtures folder holds a generated workspace of thousands of
         // files, and indexing it in every run would put a walk under scenarios that do not ask
@@ -54,9 +54,9 @@ fn env(name: &str) -> String {
 #[tauri::command]
 pub(crate) fn perf_config() -> PerfConfig {
     PerfConfig {
-        scenario: env("MDMATE_PERF_SCENARIO"),
-        fixtures_dir: env("MDMATE_PERF_FIXTURES"),
-        params: env("MDMATE_PERF_PARAMS"),
+        scenario: env("FLITMARK_PERF_SCENARIO"),
+        fixtures_dir: env("FLITMARK_PERF_FIXTURES"),
+        params: env("FLITMARK_PERF_PARAMS"),
         rust_started_ms: STARTED_MS.get().copied().unwrap_or(0),
     }
 }
@@ -65,9 +65,9 @@ pub(crate) fn perf_config() -> PerfConfig {
 /// environment and never from the page, so the page cannot choose where to write.
 #[tauri::command]
 pub(crate) async fn perf_report(app: tauri::AppHandle, json: String) -> Result<(), AppError> {
-    let out = std::env::var_os("MDMATE_PERF_OUT")
+    let out = std::env::var_os("FLITMARK_PERF_OUT")
         .map(PathBuf::from)
-        .ok_or_else(|| AppError::Task("MDMATE_PERF_OUT is not set".into()))?;
+        .ok_or_else(|| AppError::Task("FLITMARK_PERF_OUT is not set".into()))?;
     tauri::async_runtime::spawn_blocking(move || std::fs::write(out, json))
         .await
         .map_err(|error| AppError::Task(error.to_string()))??;
@@ -79,9 +79,9 @@ pub(crate) async fn perf_report(app: tauri::AppHandle, json: String) -> Result<(
 /// crash-restore scenario reports here once its edits are journaled.
 #[tauri::command]
 pub(crate) async fn perf_ready(json: String) -> Result<(), AppError> {
-    let out = std::env::var_os("MDMATE_PERF_OUT")
+    let out = std::env::var_os("FLITMARK_PERF_OUT")
         .map(PathBuf::from)
-        .ok_or_else(|| AppError::Task("MDMATE_PERF_OUT is not set".into()))?;
+        .ok_or_else(|| AppError::Task("FLITMARK_PERF_OUT is not set".into()))?;
     tauri::async_runtime::spawn_blocking(move || std::fs::write(out, json))
         .await
         .map_err(|error| AppError::Task(error.to_string()))??;

@@ -8,7 +8,7 @@
 //! nothing in an opened workspace can stand in for it.
 //!
 //! Until the page can name the environment variable's value itself, what a rename does about links
-//! can also come from `MDMATE_LINKS_ON_RENAME`, which wins over the file for that run.
+//! can also come from `FLITMARK_LINKS_ON_RENAME`, which wins over the file for that run.
 
 pub(crate) mod folder_store;
 pub(crate) mod font_presets;
@@ -43,7 +43,7 @@ const QUIET: Duration = Duration::from_millis(100);
 /// Names what a rename or move does about the links that point at the file: `ask`, `update` or
 /// `never`. A launch-time override for tests and one-off runs: while it holds one of the three
 /// values it wins over the file, and the page locks the row.
-pub(crate) const LINKS_ON_RENAME_ENV: &str = "MDMATE_LINKS_ON_RENAME";
+pub(crate) const LINKS_ON_RENAME_ENV: &str = "FLITMARK_LINKS_ON_RENAME";
 
 /// The value of [`LINKS_ON_RENAME_ENV`] when it is one of the three, spaces and case aside. Anything
 /// else, including nothing, is None and the file's value (or the default, `never`) stands.
@@ -194,7 +194,7 @@ impl SettingsStore {
             .map_err(|error| AppError::Watch(error.to_string()))?;
         let (sink, name) = (Arc::clone(&self.sink), self.name);
         std::thread::Builder::new()
-            .name("mdmate-settings-watch".into())
+            .name("flitmark-settings-watch".into())
             .spawn(move || run(&rx, &sink, |event| about_event(event, name)))
             .map_err(|error| AppError::Watch(error.to_string()))?;
         *watcher = Some(made);
@@ -381,7 +381,7 @@ mod tests {
         assert!(!about(Path::new("C:/data/session.json"), FILE));
         assert!(!about(Path::new("C:/data/settings.json.tmp"), FILE));
         assert!(!about(
-            Path::new("C:/data/.settings.json.mdmate-1-0.tmp"),
+            Path::new("C:/data/.settings.json.flitmark-1-0.tmp"),
             FILE
         ));
     }

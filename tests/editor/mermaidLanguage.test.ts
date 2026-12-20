@@ -316,11 +316,11 @@ describe('a gantt chart, a pie chart, a journey and a mind map', () => {
   })
 
   it('colours the root and the labels of a mind map', () => {
-    expectPieces('mindmap\n  root((mdmate))\n    Editor\n', [
+    expectPieces('mindmap\n  root((Flitmark))\n    Editor\n', [
       ['mindmap', 'type'],
       ['root', 'keyword'],
       ['((', 'bracket'],
-      ['mdmate', 'string'],
+      ['Flitmark', 'string'],
       ['))', 'bracket'],
     ])
   })

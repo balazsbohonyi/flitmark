@@ -572,5 +572,5 @@ export const tauriHost: Host = {
     }
   },
   // Only `pnpm perf` sets the flag. A normal build drops the bridge and its command names.
-  ...(import.meta.env.VITE_MDMATE_PERF ? { perf: perfBridge } : {}),
+  ...(import.meta.env.VITE_FLITMARK_PERF ? { perf: perfBridge } : {}),
 }

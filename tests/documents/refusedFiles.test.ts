@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Files mdmate does not open as text (P9.1-T54), as the page sees them against the mock host:
+ * Files Flitmark does not open as text (P9.1-T54), as the page sees them against the mock host:
  * ISC-809 to ISC-812 (binary and oversized files are refused on the ways in), ISC-813 (an open
  * document whose file becomes refused keeps its tab, text and edits) and ISC-814 (a restore never
  * loses the unsaved text of such a file), with the words of the two notices (ISC-822 to ISC-824).
@@ -107,7 +107,7 @@ describe('a refused file (ISC-809, ISC-810)', () => {
   it.each(BINARY)('refuses %s by its extension, with no tab', async (name) => {
     await expect(openPath(`/w/${name}`)).rejects.toMatchObject({
       kind: 'binary-file',
-      message: `${name} is not a text file, so mdmate cannot open it`,
+      message: `${name} is not a text file, so Flitmark cannot open it`,
     })
     expect(tabs()).toEqual([])
     expect(host.openDocuments().size).toBe(0)
@@ -122,7 +122,7 @@ describe('a refused file (ISC-809, ISC-810)', () => {
     picked = ['/w/pack.zip', B]
     await openFromDialog()
     expect(toasts.messages).toEqual([
-      'Could not open /w/pack.zip: pack.zip is not a text file, so mdmate cannot open it',
+      'Could not open /w/pack.zip: pack.zip is not a text file, so Flitmark cannot open it',
     ])
     expect(tabs()).toHaveLength(1)
   })
@@ -206,7 +206,7 @@ describe('what still opens (ISC-811, ISC-812)', () => {
     host.files.write('/w/over.txt', 'a'.repeat(CAP + 1))
     await expect(openPath('/w/over.txt')).rejects.toMatchObject({
       kind: 'too-large',
-      message: 'over.txt is 32.1 MB, larger than the 32 MB mdmate opens',
+      message: 'over.txt is 32.1 MB, larger than the 32 MB Flitmark opens',
     })
     expect(tabs()).toEqual([])
   })
@@ -376,8 +376,8 @@ describe('a restore of a file that is now refused (ISC-814)', () => {
 
 describe('what a restore says of a file it cannot open (ISC-822, ISC-823)', () => {
   const REASONS = {
-    binary: 'a\\.md is not a text file, so mdmate cannot open it',
-    'too large': 'a\\.md is 32\\.1 MB, larger than the 32 MB mdmate opens',
+    binary: 'a\\.md is not a text file, so Flitmark cannot open it',
+    'too large': 'a\\.md is 32\\.1 MB, larger than the 32 MB Flitmark opens',
   } as const
 
   /** Opens a.md, lets `before` act on its tab, then starts again with the file as `files` has it. */
@@ -422,7 +422,7 @@ describe('what a restore says of a file it cannot open (ISC-822, ISC-823)', () =
   })
 })
 
-describe('Save As to an ending mdmate does not open (ISC-826)', () => {
+describe('Save As to an ending Flitmark does not open (ISC-826)', () => {
   it.each(['notes.pdf', 'notes.OBJ', 'notes.png'])('refuses %s, writing nothing', async (name) => {
     const tab = await openPath(A)
     saveTo = `/w/${name}`

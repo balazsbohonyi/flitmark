@@ -416,8 +416,8 @@ describe('files that could not be changed (ISC-128, from the page)', () => {
     host.rewritePlan = async (...args) => ({
       ...(await original(...args)),
       skipped: [
-        { path: '/work/latin1.md', reason: 'its encoding is not one mdmate writes' },
-        { path: '/work/other.md', reason: 'its encoding is not one mdmate writes' },
+        { path: '/work/latin1.md', reason: 'its encoding is not one Flitmark writes' },
+        { path: '/work/other.md', reason: 'its encoding is not one Flitmark writes' },
       ],
     })
     await rename('/work/old.md', 'new.md')

@@ -1,6 +1,6 @@
 # SVG gallery
 
-Standalone SVGs of every kind mdmate meets. The first two have the shape web clippings have: one long line, a percent width, dark text.
+Standalone SVGs of every kind Flitmark meets. The first two have the shape web clippings have: one long line, a percent width, dark text.
 
 ## A chart on one line
 

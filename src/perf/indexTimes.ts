@@ -10,7 +10,7 @@ const EXPECTED_FILES = 100_000
  *
  * Two launches share one data folder, told apart by `phase`:
  *
- * - **1, the first index.** The root has no cache, so mdmate reads the whole workspace. The time
+ * - **1, the first index.** The root has no cache, so Flitmark reads the whole workspace. The time
  *   from granting the root to the index going quiet is `firstIndexMs`. The cache is written, and the
  *   run reports.
  * - **2, the start-up reconcile.** The same root again, with the cache the first run left. The time

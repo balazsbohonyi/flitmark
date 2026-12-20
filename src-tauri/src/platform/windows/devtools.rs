@@ -185,7 +185,7 @@ mod tests {
 
     #[test]
     fn devtools_are_told_from_the_other_windows_of_the_same_process() {
-        for title in ["", "mdmate", "DevToolsX", "My DevTools - notes"] {
+        for title in ["", "Flitmark", "DevToolsX", "My DevTools - notes"] {
             let seen = Seen { title, ..tools() };
             assert!(!is_devtools_window(&seen, OURS), "{title:?}");
         }

@@ -48,11 +48,11 @@ impl Scope {
 /// What reading one file found.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Scan {
-    /// A text file mdmate can write back, with the encoding to write it in and its links.
+    /// A text file Flitmark can write back, with the encoding to write it in and its links.
     Links { format: Format, links: Vec<Link> },
     /// A file with a NUL byte that is not UTF-16 text. Not scanned.
     Binary,
-    /// Text in an encoding mdmate does not write. It would open read-only, so a rewrite leaves it
+    /// Text in an encoding Flitmark does not write. It would open read-only, so a rewrite leaves it
     /// alone; the caller reports it.
     Encoding,
 }

@@ -2,7 +2,7 @@
 
 Read this for any new feature, bug, changed requirement or closed claim.
 
-`ISA.md` at the repo root is mdmate's long-lived record of what must be true and how we prove it. A claim is one testable statement, with one probe that could prove it false.
+`ISA.md` at the repo root is Flitmark's long-lived record of what must be true and how we prove it. A claim is one testable statement, with one probe that could prove it false.
 
 ## One home for each kind of fact
 

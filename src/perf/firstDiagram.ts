@@ -51,7 +51,7 @@ const SOURCES: Readonly<Record<string, string>> = {
     '  Widget :done, a2, after a1, 1d',
   ].join('\n'),
   pie: ['pie title Bundle', '  "Entry" : 62', '  "Math" : 12', '  "Diagrams" : 26'].join('\n'),
-  mindmap: ['mindmap', '  root((mdmate))', '    Editor', '      Live preview', '    Tabs'].join(
+  mindmap: ['mindmap', '  root((Flitmark))', '    Editor', '      Live preview', '    Tabs'].join(
     '\n',
   ),
 }

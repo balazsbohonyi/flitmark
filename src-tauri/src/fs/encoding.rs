@@ -1,8 +1,8 @@
-//! Text encodings. mdmate edits UTF-8 and UTF-16 (with a byte-order mark) and writes each back the
+//! Text encodings. Flitmark edits UTF-8 and UTF-16 (with a byte-order mark) and writes each back the
 //! way it came. Anything else opens read-only: guessing at Latin-1 or Windows-1252 would risk
 //! changing bytes.
 
-/// The encodings mdmate can write back byte for byte.
+/// The encodings Flitmark can write back byte for byte.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Encoding {
     Utf8,
@@ -35,9 +35,9 @@ const BOM_UTF16_BE: &[u8] = b"\xFE\xFF";
 /// What reading a file's bytes found.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Decoded {
-    /// Text mdmate can edit and write back.
+    /// Text Flitmark can edit and write back.
     Text { format: Format, text: String },
-    /// Bytes in an encoding mdmate does not write. `display` is a best-effort view for reading.
+    /// Bytes in an encoding Flitmark does not write. `display` is a best-effort view for reading.
     Unsupported { display: String },
 }
 

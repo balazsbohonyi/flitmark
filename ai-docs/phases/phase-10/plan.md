@@ -1,6 +1,6 @@
 # Phase 10: Ship
 
-**Goal:** a stranger can install mdmate, double-click a `.md` file, and trust it with a file someone else wrote.
+**Goal:** a stranger can install Flitmark, double-click a `.md` file, and trust it with a file someone else wrote.
 
 ## P10-T1: Launch handling
 

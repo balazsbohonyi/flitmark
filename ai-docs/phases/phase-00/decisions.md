@@ -49,7 +49,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 - **Jobs.** `windows` runs `pnpm check`, `pnpm check:rust`, `pnpm test:web` and `pnpm test:rust`. `compile` runs `cargo check` on macOS and Linux. The Linux job installs the package list from the Tauri v2 prerequisites page (verified 2026-11-07), including `libwebkit2gtk-4.1-dev`.
 - **Actions are pinned to major tags** (checkout v7, setup-node v7, pnpm/action-setup v6, rust-cache v2, rust-toolchain stable) as of 2026-11-07, with read-only token permissions.
 - **Expect CRLF on the Windows runner.** Git there checks out CRLF by default; Prettier, `check-arch`, `check-isa` and `cargo fmt` all accept it, and fixtures are `-text`.
-- **Closed after the first push (2026-11-07).** The first pushed run was green on all three jobs (https://github.com/balazsbohonyi/mdmate/actions/runs/42367038816): `windows` ran all four gates in 5 m 26 s, and `cargo check` passed on macOS and Linux. The macOS and Linux platform stubs compiled for the first time there, with no fixes needed. ISC-10 and ISC-11 are closed on that run.
+- **Closed after the first push (2026-11-07).** The first pushed run was green on all three jobs (https://github.com/balazsbohonyi/flitmark/actions/runs/42367038816): `windows` ran all four gates in 5 m 26 s, and `cargo check` passed on macOS and Linux. The macOS and Linux platform stubs compiled for the first time there, with no fixes needed. ISC-10 and ISC-11 are closed on that run.
 
 ## P0-T6
 
@@ -65,7 +65,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 
 - **`pnpm perf <scenario...|all>` builds the release app and measures it on the real WebView2.** It launches the app once per run, the page times itself, Rust writes the result and the app quits. Output goes to `perf-results/` as JSON, labeled Windows, with the CPU, WebView2 version, commit, clock resolution, CPU idle before each launch and every raw sample. Scenarios: `startup`, `open-1mb`, `tab-switch`, `typing-1mb`, plus `typing-1mb-trusted` as a cross-check. Each run has 2 uncounted warm-up launches, then 5 counted ones.
 - **Files cross IPC as raw bytes.** `read_file` returns `tauri::ipc::Response` and the page gets an `ArrayBuffer`. Rust tests prove every byte survives (BOM, CRLF, a lone CR, a Latin-1 byte, a NUL) and that a 10 MB file reads. It reads any path until Phase 2 limits it to the open workspace.
-- **No perf code ships.** The Rust commands sit behind the Cargo feature `perf`, and the front-end driver and bridge behind `VITE_MDMATE_PERF`. A normal `pnpm build` has 23 modules against 52, no 504 kB CodeMirror chunk and none of the perf command names (searched in `dist/`). `pnpm check:rust` lints both feature sets, so the perf code cannot rot.
+- **No perf code ships.** The Rust commands sit behind the Cargo feature `perf`, and the front-end driver and bridge behind `VITE_FLITMARK_PERF`. A normal `pnpm build` has 23 modules against 52, no 504 kB CodeMirror chunk and none of the perf command names (searched in `dist/`). `pnpm check:rust` lints both feature sets, so the perf code cannot rot.
 - **The repeatability rule was fixed before the first run:** a number repeats when every one of 5 runs is within 10% of the median or within 1 ms of it, whichever is wider. 1 ms is the clock resolution. `tests/scripts/perfStats.test.ts` pins it.
 - **What each number means.**
   - *Startup* is process spawn to a frame with the editor in it, on a window that is shown and focused. It is a floor: the shell plus a CodeMirror editor, with no sidebar, tabs or settings.
@@ -122,7 +122,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 - **The 10 MB open gap is mostly not the decorations.** The extra 38 ms sits in the IPC read stage (57.7 ms plain, 93.7 ms decorated), which decorations never touch, and the runner warned that the CPU was under 85% idle before one run. Read 10 MB open as 90 to 125 ms until it is measured again on a quiet machine.
 - **At 10 MB the document size is the cost, not the live preview.** The editor update alone takes 12.1 ms at p95 with no decorations, 12.9 ms with them. Plain p99 is 15.5 ms, decorated 17.5 ms, so some keys pass 16 ms. That is the evidence for the size cutoff question in P0-T9.
 - **One attempt failed the repeatability rule.** The first decorated dispatch run (median 5.2 ms, range 4.8 to 6.2) came from a matrix that the system stopped for low memory. The rerun passed (above). I report both because the first one ran under memory pressure, and neither comes near 16 ms.
-- **Throwaway code stays for now.** The plan says to throw it away, but the Phase 3 check needs the same scenarios with the real layer, and this file is the hook to swap it into. It lives only under `src/perf` and loads only when `VITE_MDMATE_PERF` is set. A normal `pnpm build` has none of it (searched `dist/` for its class names, the probe and the ready flag). Delete it when the real layer lands.
+- **Throwaway code stays for now.** The plan says to throw it away, but the Phase 3 check needs the same scenarios with the real layer, and this file is the hook to swap it into. It lives only under `src/perf` and loads only when `VITE_FLITMARK_PERF` is set. A normal `pnpm build` has none of it (searched `dist/` for its class names, the probe and the ready flag). Delete it when the real layer lands.
 - **What this does not cover.** Block widgets, which are the likely expensive part. Documents shaped differently from the realistic fixture. GPU time after the main thread. A caret inside a hidden-mark span. Phase 3 measures those against the same scenarios and the same 16 ms.
 
 ## P0-T9
@@ -194,7 +194,7 @@ Each question below was a `fog:` entry in the ISA. All numbers are Windows 11, R
 
 ### What else this task added
 
-- **Lab code, all behind the `perf` feature and `VITE_MDMATE_PERF`:** `pnpm perf asset-scope` (automatic) and `pnpm perf lab` (by hand). A normal build has none of it.
+- **Lab code, all behind the `perf` feature and `VITE_FLITMARK_PERF`:** `pnpm perf asset-scope` (automatic) and `pnpm perf lab` (by hand). A normal build has none of it.
 - **The perf runner builds with a config override** (`perf-results/tauri.perf.conf.json`) that turns the asset protocol on for the lab build only. The shipped config is unchanged, and `perf = ["tauri/protocol-asset"]` in `Cargo.toml` is the only feature change.
 
 ### Drag-to-move spike (after T9, for P5-T7): it works, and the browser's own drag never starts

@@ -312,7 +312,7 @@ describe('ISC-429: the first change starts from the template, and a no-op writes
       await changeSetting('devtools', true)
       const text = settingsText() ?? ''
       expect(settingsObject()).toEqual({ devtools: true })
-      expect(text).toContain('// mdmate settings.')
+      expect(text).toContain('// Flitmark settings.')
       expect(commentLines(text)).toEqual(
         expect.arrayContaining(
           commentLines(settingsTemplate().text).filter((l) => !l.includes('"devtools"')),

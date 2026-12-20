@@ -8,7 +8,7 @@ Progress and Cancel are too coarse during the move, so the plan's "stop and ask"
 
 **For a file or folder too big for the Recycle Bin, Windows shows a warning.** Yes destroys it. No keeps it whole and the operation reports that it was cancelled.
 
-- **Setup.** A copy of this repository's `node_modules` in `D:\mdmate-spike\` (18,209 files, 2,318 folders, 281.6 MB). The copy leaves out pnpm's junctions (`robocopy /XJ`). A throwaway program outside the repository queued the one folder in an `IFileOperation` with the flags of `trash` 5.3.0 (`FOF_NO_UI | FOF_ALLOWUNDO | FOF_WANTNUKEWARNING`) and logged every progress sink call. Windows 11 Pro 10.0.26200, NVMe SSD, NTFS.
+- **Setup.** A copy of this repository's `node_modules` in `D:\flitmark-spike\` (18,209 files, 2,318 folders, 281.6 MB). The copy leaves out pnpm's junctions (`robocopy /XJ`). A throwaway program outside the repository queued the one folder in an `IFileOperation` with the flags of `trash` 5.3.0 (`FOF_NO_UI | FOF_ALLOWUNDO | FOF_WANTNUKEWARNING`) and logged every progress sink call. Windows 11 Pro 10.0.26200, NVMe SSD, NTFS.
 - **Time, three recycles of the whole folder:**
 
 | Run | Shell counts | Shell moves | After the move | Total |
@@ -41,7 +41,7 @@ Progress and Cancel are too coarse during the move, so the plan's "stop and ask"
 | A file of 3,685 MB, with 281 MB already in the bin | None (0.1 s) | In the bin. Both older entries were still listed, and the bin held more than its limit |
 
   After No, `PostDeleteItem` and `PerformOperations` returned `0x80270000` (`COPYENGINE_E_USER_CANCELLED`) and `GetAnyOperationsAborted` said true. The results are consistent with "too big" meaning over the bin's limit (3,749 MB) rather than over the room left in it, with a folder counted as a whole. The exact cutoff between 3,685 and 4,773 MB was not measured.
-- **Today's app.** `trash` 5.3.0 sets the same flags, `FOF_WANTNUKEWARNING` among them, so mdmate should show the same warning. By its source `trash` returns an error after No and success after Yes. mdmate's own question still says the files move to the Recycle Bin. Not tried through the app.
+- **Today's app.** `trash` 5.3.0 sets the same flags, `FOF_WANTNUKEWARNING` among them, so Flitmark should show the same warning. By its source `trash` returns an error after No and success after Yes. Flitmark's own question still says the files move to the Recycle Bin. Not tried through the app.
 - **Guard (ISC-784).** The owner chose B. The choice was between:
   - A. Keep the warning. Windows decides what is too big, and the owner can still delete such an item for good. ISC-784 needs new wording.
   - B (recommended). Refuse it. With the sizes from the counting walk, leave out what the bin cannot take before queuing, and report it as kept. ISC-784 stands. It rests on the bin's limit read from the registry (`MaxCapacity`), so the warning stays on behind it for what the check misjudges or cannot size, a `PreDeleteItem` without `0x80` is still refused, and anything destroyed is reported.
@@ -323,7 +323,7 @@ The owner's list of 2026-11-26, settled by grilling. No code yet. The owner keep
 
 ## P9.1-T46: links with a line
 
-- **Opens in a tab.** A default app cannot be told a line, so a text file named with a line is read in mdmate, with no question. Nothing in it can run, and the grant is the one a Markdown link gets. Binary files (`fs/kind.rs` list) still ask and go to their app, with the line dropped. **For the owner to veto:** this means Ctrl+click on `../x.env:1` shows that file in a tab. ISC-78 is reworded to match.
+- **Opens in a tab.** A default app cannot be told a line, so a text file named with a line is read in Flitmark, with no question. Nothing in it can run, and the grant is the one a Markdown link gets. Binary files (`fs/kind.rs` list) still ask and go to their app, with the line dropped. **For the owner to veto:** this means Ctrl+click on `../x.env:1` shows that file in a tab. ISC-78 is reworded to match.
 - **Still refused.** File types that run code (`.js`, `.sh`, `.cmd`, `.ps1` and the rest of the guard's list) stay refused with or without a line. A line link into a JavaScript file therefore stays unfollowable; `.ts` and `.py` are not on the list. Relaxing that is a separate decision.
 - **Colon form.** The path before the digits needs a dot or a slash, so `Makefile:12` is still refused and `./Makefile:12` works. At most two numbers; a third is refused.
 - **Fragment form** reads `L` in either case. A heading of that name wins in a Markdown file. A link inside the same document (`#L5`) is a heading jump only, as before.
@@ -370,7 +370,7 @@ The owner's list of 2026-11-26, settled by grilling. No code yet. The owner keep
 - **Delay.** Counts follow a 250 ms pause. The last ones stay on show while typing.
 - **Language** is `Markdown`, or the name CodeMirror's language list gives the file name, whether or not the file is colored; otherwise `Plain Text`.
 - **Endings** show `CR` too, for a file with old Mac endings.
-- **Encoding** is now kept on the document. A file mdmate cannot write shows `Unknown encoding` until a Save As writes it as UTF-8.
+- **Encoding** is now kept on the document. A file Flitmark cannot write shows `Unknown encoding` until a Save As writes it as UTF-8.
 - **Perf.** New scenarios `typing-status` and `typing-status-trusted` (ISC-774): the `typing-1mb` keys in an editor that shows a real open document with the status bar mounted. Its keys come faster than the counting pause, so the scenario reports the cost of one counting turn separately (`countTurnMs`).
 - **Counting turn.** 700 text parts a turn took about 29 ms in the release app on Windows; 80 takes 7 to 10 ms, so that is the size.
 - **Narrow window.** The message is cut first, then the position; the other items keep their width.
@@ -386,7 +386,7 @@ The owner's list of 2026-11-26, settled by grilling. No code yet. The owner keep
 - **The page still deletes row by row.** `delete_entries` and `delete_cancel` are ready with their host and mock methods. T51 moves the page to them with its dialog.
 - **For T51.** `delete_entry` takes no turn, so one delete at a time holds for `delete_entries` only. When Windows ends a delete of several items after a No, an item it never reached is given the reason of the whole operation, "Windows asked about it", which is the wrong words for it, though nothing is lost.
 - **Gaps that remain.** An item bigger than what Windows really takes but under the volume's `MaxCapacity` (between 3685 and 3749 MB on the measured drive), or on a volume whose limit cannot be read, still reaches Windows' question. Folders that cannot be read are left out of the count and the size.
-- **Not verified.** Whether giving the shell the app window makes that question stay on top of it. How a removable drive answers: mdmate treats every drive that is not fixed as having no bin. Whether a Cancel could act between two queued items.
+- **Not verified.** Whether giving the shell the app window makes that question stay on top of it. How a removable drive answers: Flitmark treats every drive that is not fixed as having no bin. Whether a Cancel could act between two queued items.
 - **Probes.** The `delete_progress`, `delete_cancel`, `recycle_never_permanent` and `delete_many` probes matched no test before this task. The tests replay the measured shell calls and never touch the real bin; two ignored `real_shell` tests do, run by hand.
 - **Results (2026-11-27, Windows 11).** The owner ran cargo. With the old delete line put back, `delete_entry_removes_a_link` failed. `pnpm check:rust` exit 0, `pnpm test:rust` 708 passed and 2 ignored, and both `real_shell` tests passed: a file and a folder reached the bin with a percent and the moving phase, and a Cancel while counting left all 300 files. `pnpm test:web` 4282 of 4285: two timed out on a slow run and passed alone (61 of 61), the third is the earlier ISC-714 failure.
 - **Still open.** The task stays unticked until the owner restores a deleted folder in the app (ISC-785). ISC-784 waits for an oversize delete in the app, and ISC-786 for T51. The app's own window was not looked at.
@@ -548,7 +548,7 @@ Release perf build of 2026-11-27 already on disk, not rebuilt, with its fixtures
 
 ## P9.1-T59: developer tools toggle (2026-11-28)
 
-- **Spike passed.** The window is a top-level `Chrome_WidgetWin_1` of mdmate's WebView2 browser process, titled `DevTools` and then `DevTools - <address>`. In the release build it showed with no title about 40 ms after the open call, was titled about 0.2 s after it and had its full title by about 0.6 s. `WM_CLOSE` closed it in about 20 ms and it reopened three times. F12 posted to the window as a key message closed it; an F12 sent over the debugging port did not.
+- **Spike passed.** The window is a top-level `Chrome_WidgetWin_1` of Flitmark's WebView2 browser process, titled `DevTools` and then `DevTools - <address>`. In the release build it showed with no title about 40 ms after the open call, was titled about 0.2 s after it and had its full title by about 0.6 s. `WM_CLOSE` closed it in about 20 ms and it reopened three times. F12 posted to the window as a key message closed it; an F12 sent over the debugging port did not.
 - **Finding it.** The browser process ID is read once at start (`ICoreWebView2::BrowserProcessId`). A window counts when process, class, visibility and title match. The title stayed the same with the app started in German and in Romanian. Until the window is titled, about 0.2 s after an open, the setting turned off, a toggle or a second F12 closes nothing. Matching an untitled window as well was left out, since another popup of the same process could pass for it.
 - **Where the close lives.** Rust `settings_apply` closes when the setting goes from on to off. A window opened while the setting was off, as a debug build allows, stays until the toggle.
 - **State.** The toggle and F12 ask Rust when they run. The menu and the command list ask when they open.

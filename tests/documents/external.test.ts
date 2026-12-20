@@ -336,7 +336,7 @@ describe('a change the watcher never reported', () => {
   })
 })
 
-describe("mdmate's own save", () => {
+describe("Flitmark's own save", () => {
   it('causes no reload, no conflict, and leaves the editor state alone', async () => {
     const tab = await openPath(PATH)
     const id = documentOfTab(tab)?.id ?? -1

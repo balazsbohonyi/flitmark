@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the list of third-party software that ships in mdmate, for the Licenses dialog (P9.3-T59).
+ * Builds the list of third-party software that ships in Flitmark, for the Licenses dialog (P9.3-T59).
  *
  *   node scripts/build-licenses.mjs           rewrite src/features/licenses/licenses.csv
  *   node scripts/build-licenses.mjs --check   exit 1 when the file on disk is not what a run would write
@@ -133,7 +133,7 @@ function crateRows() {
     const match = /^(\S+) v(\S+)(?: \(([^)]*)\))?/.exec(what)
     if (!match) throw new Error(`Cannot read the cargo tree line: ${line}`)
     const [, name = '', version = '', origin = ''] = match
-    if (name === 'mdmate' || /[\\/]/.test(origin)) continue
+    if (name === 'flitmark' || /[\\/]/.test(origin)) continue
     rows.push(
       row(
         name,

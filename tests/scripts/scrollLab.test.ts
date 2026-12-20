@@ -11,7 +11,7 @@ import {
   writeScrollLab,
 } from '../../scripts/lib/scrollLab'
 
-const dir = mkdtempSync(join(tmpdir(), 'mdmate-scroll-lab-'))
+const dir = mkdtempSync(join(tmpdir(), 'flitmark-scroll-lab-'))
 afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })

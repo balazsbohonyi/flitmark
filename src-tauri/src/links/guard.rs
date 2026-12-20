@@ -115,7 +115,7 @@ pub(crate) enum Target {
 }
 
 /// Where the About dialog's link goes: the one address the app opens that no document wrote.
-pub(crate) const PROJECT_PAGE: &str = "https://github.com/balazsbohonyi/mdmate";
+pub(crate) const PROJECT_PAGE: &str = "https://github.com/balazsbohonyi/flitmark";
 
 /// A target the opener may receive. Only this module constructs one.
 #[derive(Clone, Debug, PartialEq, Eq)]

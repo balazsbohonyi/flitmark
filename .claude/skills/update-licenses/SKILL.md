@@ -1,11 +1,11 @@
 ---
 name: update-licenses
-description: Rebuild and check mdmate's list of third-party software and licenses (the Licenses dialog, src/features/licenses/licenses.csv). Use after adding, removing or upgrading an npm package or a Rust crate, adding a font or an icon set, or before a release.
+description: Rebuild and check Flitmark's list of third-party software and licenses (the Licenses dialog, src/features/licenses/licenses.csv). Use after adding, removing or upgrading an npm package or a Rust crate, adding a font or an icon set, or before a release.
 ---
 
 # Update the third-party licenses
 
-The Licenses dialog in About mdmate shows `src/features/licenses/licenses.csv`: every npm package, crate, font and icon set that ships, with its version, license and two https addresses. The Rust command `open_license_link` opens only addresses found in that file, so a row that is wrong or missing is also a link that does not open.
+The Licenses dialog in About Flitmark shows `src/features/licenses/licenses.csv`: every npm package, crate, font and icon set that ships, with its version, license and two https addresses. The Rust command `open_license_link` opens only addresses found in that file, so a row that is wrong or missing is also a link that does not open.
 
 ## Done means
 

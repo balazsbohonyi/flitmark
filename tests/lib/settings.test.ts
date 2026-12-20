@@ -2,7 +2,7 @@
 /**
  * `links.onRename` from `settings.json` (ISC-320): a saved change applies to the next rename with
  * no restart. Decided and written in the Phase 8 decisions: the environment variable
- * `MDMATE_LINKS_ON_RENAME` is a launch-time override. While it holds one of the three values it
+ * `FLITMARK_LINKS_ON_RENAME` is a launch-time override. While it holds one of the three values it
  * wins over the file for that run, and the settings screen shows the row read-only; with it unset
  * the file decides.
  */

@@ -4,7 +4,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 
 ## Checking the UI (all of Phase 6)
 
-- Same two places as Phase 5: Claude in Chrome on `pnpm dev` (mock host), and the real app, `target/debug/mdmate.exe` built with `--features perf` against my own Vite server on port 1420, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, `MDMATE_DATA_DIR` in a temp folder, driven over the DevTools port. I stop the Vite server I started when I am done with it.
+- Same two places as Phase 5: Claude in Chrome on `pnpm dev` (mock host), and the real app, `target/debug/flitmark.exe` built with `--features perf` against my own Vite server on port 1420, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, `FLITMARK_DATA_DIR` in a temp folder, driven over the DevTools port. I stop the Vite server I started when I am done with it.
 - Scripts live in the session scratchpad, not in the repo.
 - **Native drops are checked with a real OLE drag**: a small WinForms window offers the paths as a file drop, and real mouse input (`mouse_event`) carries them over the app and releases. It produces the same `DragDropEvent::Drop` Explorer does. It ran at display scale 100% on this machine (`devicePixelRatio` 1); Phase 5 ran at 125% on the laptop screen.
 
@@ -36,7 +36,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 
 **Delete.** It goes to the Recycle Bin through the `trash` crate behind `Platform::move_to_trash`, with no confirmation, because the bin is the undo. Replace on a copy does the same to the old item first.
 
-**Copy.** A file is written to `.{name}.mdmate-copy` and renamed into place, so a failed copy leaves nothing half-written. Links and junctions are skipped and counted (`links_left`), not followed. Keep both gives `name (2).ext`; for folders and dotfiles the number goes at the end. A copy onto itself is forced to Keep both. An unanswered clash counts as Skip, and a drop that arrives while the banner is open is ignored.
+**Copy.** A file is written to `.{name}.flitmark-copy` and renamed into place, so a failed copy leaves nothing half-written. Links and junctions are skipped and counted (`links_left`), not followed. Keep both gives `name (2).ext`; for folders and dotfiles the number goes at the end. A copy onto itself is forced to Keep both. An unanswered clash counts as Skip, and a drop that arrives while the banner is open is ignored.
 
 **Move and rename.** A move across volumes is refused (`CrossesDevices`); the user can copy and delete. A case-only rename works (same-file check by canonical path). Every open document under the renamed or moved path is rebound in Rust (`Documents::rebind`) and the page's tabs follow (`documentMoved`), so a later save writes the new path (ISC-219). Links to the renamed file are not rewritten yet; T5 and T6 do that.
 
@@ -76,7 +76,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 
 **What is skipped.** Fenced code (also inside quotes and list items) and inline code spans: a code sample is never rewritten. A reference usage has no target; only its definition does, and only when it sits on one line. Absolute and network paths, any target with a colon (a scheme, a drive, a stream), anchors and empty targets. Indented code blocks are not recognised, because an indented line can be a list continuation, so a link-shaped line in one is rewritten. Wikilinks and `srcset` are not in the plan.
 
-**The walker.** (Round 3, ISC-253: the link scans now offer only Markdown files and skip `node_modules`; Quick Open still gets everything. See the round 3 section.) Every file counts except anything named `.git`, links, junctions and mount points (counted, not followed) and binary files. The tree hides nothing today and `folder_exclude_patterns` appears only in the plan, so I built no setting; `rewrite_excluded` proves that `node_modules`, `.obsidian` and similar folders are walked. A file is binary when its first 8 KiB, or its whole text when it is valid UTF-8, has a NUL byte and no UTF-16 mark. UTF-16 without a mark looks like UTF-8 full of NULs and is skipped as binary. A file in an encoding mdmate cannot write (Latin-1) is reported as `Encoding` and never rewritten, which narrows the plan's "only `.git` and binary files are skipped"; I chose it because the app refuses to save such a file, so rewriting one would break its own rule. This is an open question for the user.
+**The walker.** (Round 3, ISC-253: the link scans now offer only Markdown files and skip `node_modules`; Quick Open still gets everything. See the round 3 section.) Every file counts except anything named `.git`, links, junctions and mount points (counted, not followed) and binary files. The tree hides nothing today and `folder_exclude_patterns` appears only in the plan, so I built no setting; `rewrite_excluded` proves that `node_modules`, `.obsidian` and similar folders are walked. A file is binary when its first 8 KiB, or its whole text when it is valid UTF-8, has a NUL byte and no UTF-16 mark. UTF-16 without a mark looks like UTF-8 full of NULs and is skipped as binary. A file in an encoding Flitmark cannot write (Latin-1) is reported as `Encoding` and never rewritten, which narrows the plan's "only `.git` and binary files are skipped"; I chose it because the app refuses to save such a file, so rewriting one would break its own rule. This is an open question for the user.
 
 **Escaping on write.** A new path keeps the style of the link: an escaped link stays escaped, `<...>` keeps spaces and parentheses raw, a bare link gets a space as `%20`, and a character the form cannot hold raw is escaped whatever the style. A randomised round trip over ten forms and 4,400 names checks that what is written reads back as the same path.
 
@@ -165,7 +165,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 
 **F2** is the same command as Rename. For an untitled tab it is Save As (there is no name to change); for a file on disk it stays off until P6-T9 wires the rewrite flow to it.
 
-**Finding for the owner (ISC-209).** Save As on a read-only document writes what the page shows as UTF-8. That is lossless only for true Latin-1. A file in another encoding that mdmate cannot read (UTF-16 with no BOM, for instance) is shown through the same fallback, so its UTF-8 copy holds the characters shown, not the original ones. The original is never touched. Not fixed here: a second decoder is not in the plan. Written in untested.md.
+**Finding for the owner (ISC-209).** Save As on a read-only document writes what the page shows as UTF-8. That is lossless only for true Latin-1. A file in another encoding that Flitmark cannot read (UTF-16 with no BOM, for instance) is shown through the same fallback, so its UTF-8 copy holds the characters shown, not the original ones. The original is never touched. Not fixed here: a second decoder is not in the plan. Written in untested.md.
 
 **Evidence.**
 

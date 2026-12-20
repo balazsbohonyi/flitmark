@@ -10,7 +10,7 @@ import { bindingText } from '@/workbench/keybinding'
  */
 
 const HEADER = [
-  'mdmate keyboard shortcuts. Each line below is a command, shown with its default shortcut.',
+  'Flitmark keyboard shortcuts. Each line below is a command, shown with its default shortcut.',
   'To change one, remove the // in front of it, edit the shortcut and save. Use null for none.',
   'A command you leave out keeps its default. Mod is Ctrl on Windows and Cmd on a Mac.',
   'The Keyboard page in Settings edits this file too and keeps these comments.',

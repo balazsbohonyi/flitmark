@@ -1,7 +1,7 @@
 //! Watching the files of open documents for changes other programs make.
 //!
 //! One `notify` watcher watches the folders that hold open documents, never the files themselves:
-//! an editor that saves by replacing a file (which mdmate does too) drops a watch on the file on
+//! an editor that saves by replacing a file (which Flitmark does too) drops a watch on the file on
 //! some systems. The watcher only says "something happened to this path". The decision is made by
 //! content, on a dedicated thread: it waits for a path to go quiet, reads the file, and compares
 //! the hash with the one the document is in step with. The app's own saves record their hash before
@@ -66,7 +66,7 @@ impl Watcher {
         // The thread holds the state weakly, so it ends with the app instead of keeping it alive.
         let (weak, shared) = (Arc::downgrade(state), Arc::clone(&sink));
         std::thread::Builder::new()
-            .name("mdmate-watch".into())
+            .name("flitmark-watch".into())
             .spawn(move || run(&rx, &weak, &shared))
             .map_err(|e| AppError::Watch(e.to_string()))?;
         Ok(Self {

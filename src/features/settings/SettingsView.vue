@@ -129,7 +129,7 @@ function choose(id: SettingsCategory): void {
   setSettingsCategory(tabId, id)
 }
 
-/** What `MDMATE_LINKS_ON_RENAME` makes a rename do for this run, or null when it is not set. */
+/** What `FLITMARK_LINKS_ON_RENAME` makes a rename do for this run, or null when it is not set. */
 const linksLock = ref<LinksOnRename | null>(null)
 
 onMounted(() => {
