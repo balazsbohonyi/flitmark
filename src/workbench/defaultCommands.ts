@@ -127,6 +127,7 @@ export const COMMAND_IDS = {
   openSettingsFile: 'tools.openSettingsFile',
   openKeybindingsFile: 'tools.openKeybindingsFile',
   keyboardShortcuts: 'help.keyboardShortcuts',
+  releaseNotes: 'help.releaseNotes',
   openConfigFolder: 'help.openConfigFolder',
   about: 'help.about',
   exit: 'app.exit',
@@ -359,6 +360,19 @@ export function registerDefaultCommands(): () => void {
       // The Keyboard page of Settings lists every shortcut and changes them.
       run: () => {
         openSettingsTab('keyboard')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.releaseNotes,
+      group: 'Help',
+      title: 'Release Notes',
+      description: 'Opens the list of releases on GitHub, with what changed in each version.',
+      run: async () => {
+        try {
+          await (await getHost()).openReleaseNotes()
+        } catch (error) {
+          reportError(`Could not open the release notes: ${describe(error)}`)
+        }
       },
     }),
     registerCommand({

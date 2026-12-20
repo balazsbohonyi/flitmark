@@ -473,6 +473,9 @@ export const tauriHost: Host = {
   async openProjectPage() {
     await invoke('open_project_page')
   },
+  async openReleaseNotes() {
+    await invoke('open_release_notes')
+  },
   async openLicenseLink(url) {
     await invoke('open_license_link', { url })
   },

@@ -690,6 +690,8 @@ export interface Host {
    * is fixed in the host, so the page cannot be made to open anything else through it.
    */
   openProjectPage(): Promise<void>
+  /** Opens the project's releases page in the default browser. Its address is fixed in the host too. */
+  openReleaseNotes(): Promise<void>
   /**
    * Opens an address of the Licenses dialog in the default browser. The host opens it only when
    * that exact `https` address is in the list built into the app, and rejects with `not-allowed`

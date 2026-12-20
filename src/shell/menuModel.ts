@@ -228,7 +228,13 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
   {
     label: 'Help',
     mnemonic: 'h',
-    lines: [COMMAND_IDS.keyboardShortcuts, COMMAND_IDS.openConfigFolder, SEP, COMMAND_IDS.about],
+    lines: [
+      COMMAND_IDS.keyboardShortcuts,
+      COMMAND_IDS.releaseNotes,
+      COMMAND_IDS.openConfigFolder,
+      SEP,
+      COMMAND_IDS.about,
+    ],
   },
 ]
 

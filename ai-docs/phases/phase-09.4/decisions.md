@@ -67,3 +67,9 @@ The owner and the agent settled the phase in one interview before any code.
 - **The same text is printed once,** with every package it covers: 209 texts for 364 rows.
 - **The script fails** when a text does not fit the license in the list, so a wrong file cannot slip in.
 - **The installer was listed, not installed** (ISC-1536 refined). An install writes to the registry and the Start menu.
+
+## T5: The changelog
+
+- **The version went to 1.0.0-beta.1 here,** not in T7. The changelog test compares its top version with `package.json`.
+- **The heading of the first version has no date yet.** It says "not released yet", and the release notes script refuses a heading without a date, so a release cannot go out with it.
+- **Release Notes was not clicked in the real app.** Its address answers only after the repository has its new name (T9). The menu row was seen, and tests cover the rest.

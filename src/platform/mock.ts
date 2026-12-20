@@ -184,6 +184,8 @@ export interface MockHost extends Host {
   clipboardText: string | null
   /** How many times the page asked to open the project page in the browser. */
   readonly projectPageOpened: { value: number }
+  /** How many times the page asked for the release notes. */
+  readonly releaseNotesOpened: { value: number }
   /** The Licenses dialog addresses the page asked to open, in order. Only `https` ones are kept. */
   readonly licenseLinksOpened: string[]
   /** What the host would offer in Open Recent, newest first, with no check that the entries exist. */
@@ -228,7 +230,7 @@ export const MOCK_SETTINGS_FILE = '/mock-data/settings.json'
 /** The folder `settings.json` lives in, which Open Config Folder shows. */
 export const MOCK_CONFIG_FOLDER = '/mock-data'
 /** The version the mock reports; a test keeps it equal to the one in `package.json`. */
-export const MOCK_APP_VERSION = '0.1.0'
+export const MOCK_APP_VERSION = '1.0.0-beta.1'
 export const MOCK_KEYBINDINGS_FILE = '/mock-data/keybindings.json'
 /** Where the mock keeps the user theme files, as Rust keeps them in the data folder. */
 export const MOCK_THEMES_FOLDER = '/mock-data/themes'
@@ -584,6 +586,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const draggedOut: string[][] = []
   const clipboard: string[] = []
   const projectPageOpened = { value: 0 }
+  const releaseNotesOpened = { value: 0 }
   const licenseLinksOpened: string[] = []
   const pastedImages: { path: string; bytes: Uint8Array }[] = []
   const copiedImages: string[] = []
@@ -966,6 +969,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     clipboard,
     clipboardText: null,
     projectPageOpened,
+    releaseNotesOpened,
     licenseLinksOpened,
     recent,
     saveDialogs,
@@ -1678,6 +1682,10 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     },
     openProjectPage() {
       projectPageOpened.value += 1
+      return Promise.resolve()
+    },
+    openReleaseNotes() {
+      releaseNotesOpened.value += 1
       return Promise.resolve()
     },
     openLicenseLink(url) {

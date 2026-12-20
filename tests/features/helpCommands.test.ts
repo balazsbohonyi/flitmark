@@ -33,7 +33,12 @@ import { installKeybindings } from '@/workbench/keyboard'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { resetWorkbench, settingsCategoryOf, settingsTabId } from '@/workbench/store'
 
-const HELP = [COMMAND_IDS.keyboardShortcuts, COMMAND_IDS.openConfigFolder, COMMAND_IDS.about]
+const HELP = [
+  COMMAND_IDS.keyboardShortcuts,
+  COMMAND_IDS.releaseNotes,
+  COMMAND_IDS.openConfigFolder,
+  COMMAND_IDS.about,
+]
 
 /** The two dialogs side by side, as AppShell mounts them. */
 const Dialogs = defineComponent({ render: () => [h(AboutDialog), h(LicensesDialog)] })
@@ -90,6 +95,7 @@ describe('the Help commands', () => {
     expect(ids).toEqual(HELP)
     expect(HELP.map((id) => getCommand(id)?.title)).toEqual([
       'Keyboard Shortcuts',
+      'Release Notes',
       'Open Config Folder',
       'About Flitmark',
     ])
@@ -110,6 +116,13 @@ describe('the Help commands', () => {
     await runCommand(COMMAND_IDS.keyboardShortcuts)
     expect(settingsTabId()).toBe(id)
     expect(settingsCategoryOf(id ?? '')).toBe('keyboard')
+  })
+
+  it('Release Notes asks the host once, with no address (ISC-1538)', async () => {
+    const open = vi.spyOn(host, 'openReleaseNotes')
+    await runCommand(COMMAND_IDS.releaseNotes)
+    expect(host.releaseNotesOpened.value).toBe(1)
+    expect(open.mock.calls).toEqual([[]])
   })
 
   it('Open Config Folder asks the host to show the folder of settings.json', async () => {
