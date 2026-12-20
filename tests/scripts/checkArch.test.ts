@@ -106,10 +106,12 @@ afterAll(() => {
 })
 
 const CSP =
-  "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'"
+  "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost https:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
 
-function tauriConf(csp: string | null): string {
-  return JSON.stringify({ app: { security: { csp } } })
+function tauriConf(csp: string | null, args = '--disable-background-networking'): string {
+  return JSON.stringify({
+    app: { windows: [{ label: 'main', additionalBrowserArgs: args }], security: { csp } },
+  })
 }
 
 const MIT = `MIT License
@@ -315,7 +317,27 @@ const cases: RuleCase[] = [
       'CSP allows plain http images': {
         'src-tauri/tauri.conf.json': tauriConf(CSP.replace('https:', 'http:')),
       },
+      'CSP allows eval': {
+        'src-tauri/tauri.conf.json': tauriConf(`${CSP}; script-src 'self' 'unsafe-eval'`),
+      },
+      'CSP allows inline script': {
+        'src-tauri/tauri.conf.json': tauriConf(`${CSP}; script-src 'self' 'unsafe-inline'`),
+      },
+      'CSP allows data: outside img-src': {
+        'src-tauri/tauri.conf.json': tauriConf(
+          CSP.replace("font-src 'self'", "font-src 'self' data:"),
+        ),
+      },
+      'CSP allows blob: images': {
+        'src-tauri/tauri.conf.json': tauriConf(CSP.replace('https:', 'https: blob:')),
+      },
+      'CSP without form-action': {
+        'src-tauri/tauri.conf.json': tauriConf(CSP.replace("; form-action 'none'", '')),
+      },
       'no CSP': { 'src-tauri/tauri.conf.json': tauriConf(null) },
+      'WebView2 left to contact Microsoft': {
+        'src-tauri/tauri.conf.json': tauriConf(CSP, '--disable-direct-composition'),
+      },
       'CSP without default-src': {
         'src-tauri/tauri.conf.json': tauriConf("img-src 'self' https:"),
       },
@@ -453,6 +475,25 @@ const cases: RuleCase[] = [
       'Rust use': { 'src-tauri/src/lib.rs': 'fn f() { tauri_plugin_fs::init(); }\n' },
       'TypeScript import': {
         'src/a.ts': "import { readFile } from '@tauri-apps/plugin-fs'\nvoid readFile\n",
+      },
+    },
+  },
+  {
+    rule: 'narrow-capabilities',
+    clean: {
+      'src-tauri/capabilities/default.json':
+        '{"permissions":["core:event:allow-listen","core:window:allow-close"]}',
+    },
+    planted: {
+      'the default set': {
+        'src-tauri/capabilities/default.json': '{"permissions":["core:default"]}',
+      },
+      'the default set of one part': {
+        'src-tauri/capabilities/default.json': '{"permissions":["core:window:default"]}',
+      },
+      'a plugin with a scope': {
+        'src-tauri/capabilities/default.json':
+          '{"permissions":[{"identifier":"opener:allow-open-url","allow":[{"url":"https://*"}]}]}',
       },
     },
   },

@@ -32,3 +32,14 @@ The plan was older than Phase 9.4, so the owner and the agent reviewed it before
 - **A launched folder shows the sidebar,** also when it was hidden.
 - **The restore messages come after the launched file is open,** because a toast goes when the active tab changes.
 - **macOS and Linux** start a new app each time. They do not ship yet.
+
+## T2: Security review
+
+- **A repository could start programs.** Opening a folder asks git for its status, and a repository's own config could name a program for that: as a filter, as a filter of a submodule, or as the server of a missing object. Phase 9.1 knew of the filters and took them for a risk without a switch. Setting each one back by name works, so all three are closed (`architecture.md`, "Git status").
+- **The owner's own filters stay.** Only what the repository sets is undone, so Git LFS from a normal install keeps working. A filter set up inside one repository does not run, and its files can then show as changed.
+- **One risk is left for the owner:** a repository can make git read from a network share. It is under Remaining Work in `ISA.md`.
+- **Single permissions instead of Tauri's default set.** The page used nine window calls and the events; the default set also held menus, the tray, images and paths.
+- **The CSP names `form-action`,** which `default-src` does not cover.
+- **WebView2 contacted Microsoft by itself,** also with an empty document: its settings from `config.edge.skype.com` and reports to `ecs.nel.measure.office.net`. `--disable-background-networking` stops both, and pictures from the web still load, so the README's privacy text holds as written. The local proxy lookup (`wpad`) stays, since pictures behind a company proxy need it. On the owner's network the name resolves to a Microsoft address, and the connection fails at once.
+- **The other paths held:** `<img>` tags, HTML blocks, standalone SVG, formulas, diagrams, pasted and dropped pictures, links and their fixed addresses, and the launch paths from T1.
+- **A diagram with `style … url()`** is refused whole by Pele, so the fixture leaves it out; the rest of the diagram would otherwise never be drawn.

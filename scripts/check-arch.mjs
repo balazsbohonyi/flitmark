@@ -315,7 +315,7 @@ rule(
   },
 )
 
-// ISC-15 (the claim closes in P10-T2)
+// ISC-15
 rule('no-unsafe-html', 'innerHTML, v-html and friends never appear in src/', ({ root }) => {
   const violations = []
   const pattern =
@@ -333,7 +333,15 @@ rule('no-unsafe-html', 'innerHTML, v-html and friends never appear in src/', ({ 
   return violations
 })
 
-// ISC-20 (the claim closes in P10-T2)
+// ISC-20. What each directive of the CSP may name. One that is not listed may only be 'self' or
+// 'none', so a source the app has no use for (blob:, 'unsafe-eval') is refused wherever it is.
+const CSP_SOURCES = {
+  'connect-src': ['ipc:', 'http://ipc.localhost'],
+  // data: is for an SVG written in a document (ISC-1472), https: for the pictures it names.
+  'img-src': ['asset:', 'http://asset.localhost', 'data:', 'https:'],
+  'style-src': ["'unsafe-inline'"],
+}
+
 rule(
   'no-network',
   'the CSP and dependencies allow no network path except https images',
@@ -358,19 +366,6 @@ rule(
           message: 'no CSP is set, so the webview can reach any host',
         })
       } else {
-        const allowed = new Set([
-          "'self'",
-          "'none'",
-          "'unsafe-inline'",
-          "'unsafe-eval'",
-          "'wasm-unsafe-eval'",
-          'ipc:',
-          'http://ipc.localhost',
-          'asset:',
-          'http://asset.localhost',
-          'data:',
-          'blob:',
-        ])
         const directives = text
           .split(';')
           .map((d) => d.trim().split(/\s+/))
@@ -382,14 +377,37 @@ rule(
             message: 'CSP has no default-src, so other fetch types are open',
           })
         }
-        for (const [name, ...sources] of directives) {
-          for (const source of sources) {
-            if (allowed.has(source) || /^'(?:nonce|sha\d+)-/.test(source)) continue
-            if (name === 'img-src' && source === 'https:') continue
+        // default-src says nothing about where a form may send, so it has to be said.
+        if (!directives.some((d) => d[0] === 'form-action')) {
+          violations.push({
+            file: conf,
+            line: 1,
+            message: 'CSP has no form-action, so a form could send to any host',
+          })
+        }
+        // WebView2 fetches its own settings from Microsoft and sends reports there, also with an
+        // empty document, unless background networking is off (P10-T2).
+        for (const window of config?.app?.windows ?? []) {
+          if (
+            !/(?:^|\s)--disable-background-networking(?:\s|$)/.test(
+              window.additionalBrowserArgs ?? '',
+            )
+          ) {
             violations.push({
               file: conf,
               line: 1,
-              message: `CSP ${name ?? ''} allows ${source}; only img-src may allow https:`,
+              message: `window "${window.label ?? '?'}" lets WebView2 contact Microsoft by itself; add --disable-background-networking to additionalBrowserArgs`,
+            })
+          }
+        }
+        for (const [name = '', ...sources] of directives) {
+          const allowed = ["'self'", "'none'", ...(CSP_SOURCES[name] ?? [])]
+          for (const source of sources) {
+            if (allowed.includes(source)) continue
+            violations.push({
+              file: conf,
+              line: 1,
+              message: `CSP ${name} allows ${source}, which the app does not need there`,
             })
           }
         }
@@ -492,6 +510,28 @@ rule('no-plugin-fs', 'tauri-plugin-fs is absent from the dependencies', ({ root 
   }
   return violations
 })
+
+// ISC-1565
+rule(
+  'narrow-capabilities',
+  'the page is granted single Tauri permissions, never a default set or a plugin',
+  ({ root }) => {
+    const violations = []
+    for (const file of walk(root, 'src-tauri/capabilities', ['.json'])) {
+      const text = readText(root, file)
+      for (const permission of readJson(root, file)?.permissions ?? []) {
+        const name = typeof permission === 'string' ? permission : permission.identifier
+        if (/^core:[a-z]+:allow-[a-z-]+$/.test(name)) continue
+        violations.push({
+          file,
+          line: lineAt(text, Math.max(0, text.indexOf(`"${name}"`))),
+          message: `"${name}" grants more than one core permission; list the ones the page uses`,
+        })
+      }
+    }
+    return violations
+  },
+)
 
 // ISC-24
 rule(

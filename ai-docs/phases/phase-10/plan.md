@@ -60,7 +60,7 @@ Measure ISC-4 (startup) again at the end, because this adds work to every start.
 
 **Run the release build** on `hostile.md` with Process Monitor and `pktmon`. Process Monitor comes from Microsoft's Sysinternals page (owner's approval, 2026-12-20). `pktmon` needs an elevated terminal. WebView2 may contact Microsoft by itself, so capture a run with an empty document as well and compare the two.
 
-**Done when:** no process starts, no SMB traffic appears, and the document adds no traffic except its `https` images. Anything the empty run shows is written down, and the README's privacy text is corrected if it no longer holds. Closes ISC-15, ISC-19, ISC-20 and ISC-1556 to ISC-1558.
+**Done when:** no process starts, no SMB traffic appears, and the document adds no traffic except its `https` images. Anything the empty run shows is written down, and the README's privacy text is corrected if it no longer holds. Closes ISC-15, ISC-19, ISC-20, ISC-1556 to ISC-1558, and ISC-1563 to ISC-1566 for what the review found.
 
 ## P10-T3: File association and its documents
 

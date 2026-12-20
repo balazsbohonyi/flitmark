@@ -476,6 +476,62 @@ reserved for examples (\`.invalid\`, \`example.com\`) or a harmless placeholder.
 <img srcset="https://example.invalid/a.png 2x" src="y.png" width="40" height="30">
 `
 
+const FENCE = '```'
+
+// Raw, since math is full of backslashes.
+const HOSTILE_BLOCKS = String.raw`
+## HTML block
+
+<div onclick="document.title = 'block onclick ran'" style="background:url(https://example.invalid/block-style.png)" class="cm-editor" id="app">
+  <script>document.title = 'block script ran'</script>
+  <iframe src="https://example.invalid/block-frame"></iframe>
+  <img src="//host.invalid/share/block.png" onerror="document.title = 'block onerror ran'" alt="picture on a share">
+  <img src="file://host.invalid/share/block.png" srcset="https://example.invalid/block-srcset.png 2x" alt="file address with a host">
+  <video src="https://example.invalid/block.mp4" poster="https://example.invalid/block-poster.png" autoplay></video>
+  <a href="javascript:document.title = 'block link ran'" target="_blank">a script link</a>
+  <a href="file://host.invalid/share/run.exe">a program on a share</a>
+  <p>The text of the block.</p>
+</div>
+
+## Standalone SVG
+
+<svg width="120" height="60" viewBox="0 0 120 60" onload="document.title = 'svg block onload ran'" style="position:fixed;inset:0;z-index:9999">
+  <script>document.title = 'svg block script ran'</script>
+  <style>@import url("https://example.invalid/svg-import.css"); body { display: none }</style>
+  <image href="https://example.invalid/svg-image.png" width="5" height="5"/>
+  <image href="file://host.invalid/share/svg-image.png" width="5" height="5"/>
+  <use href="https://example.invalid/svg-use.svg#a"/>
+  <a href="javascript:document.title = 'svg block link ran'"><rect width="120" height="60" fill="crimson"/></a>
+  <foreignObject width="50" height="50"><img src="https://example.invalid/svg-foreign.png" onerror="document.title = 'svg block onerror ran'"></foreignObject>
+</svg>
+
+## Math
+
+A link in a formula $\href{javascript:document.title='math link ran'}{go}$ and $\url{https://example.invalid/math-url}$.
+
+A picture in one $\includegraphics{https://example.invalid/math-image.png}$ and a style $\htmlStyle{background:url(https://example.invalid/math-style.png)}{x}$.
+
+Macros without end $\def\a{\a\a}\a$ and a huge box $\rule{99999em}{99999em}$.
+
+$$
+\htmlData{x=1}{\includegraphics[height=1em]{//host.invalid/share/math.png}}
+$$
+
+## Mermaid
+
+${FENCE}mermaid
+%%{init: {"securityLevel": "loose", "themeCSS": "@import url(https://example.invalid/diagram-theme.css);"}}%%
+flowchart LR
+  A["<script>document.title = 'diagram script ran'</script>"] --> B["<img src=https://example.invalid/diagram-label.png onerror=document.title='diagram-onerror'>"]
+  B --> C[plain]
+  click A "javascript:document.title='diagram link ran'"
+  click B href "https://example.invalid/diagram-link" _blank
+  click C call alert(1)
+${FENCE}
+
+The end.
+`
+
 const SMALL_BYTES = 24 * 1024
 const ENCODING_BYTES = 6 * 1024
 
@@ -496,7 +552,7 @@ export function generate(out) {
   files.set('utf16be.md', Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(le).swap16()]))
   const latin1 = realisticDocument({ seed: 404, bytes: ENCODING_BYTES, accents: LATIN1_ONLY })
   files.set('latin1.md', Buffer.from(latin1, 'latin1'))
-  files.set('hostile.md', Buffer.from(HOSTILE, 'utf8'))
+  files.set('hostile.md', Buffer.from(HOSTILE + HOSTILE_BLOCKS, 'utf8'))
 
   files.set(
     'generated/realistic-1mb.md',

@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1534/1553
+progress: 1545/1557
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -499,6 +499,10 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1560 | manual | read both against the built app | all three are there and true | Review | derived: release | |  |
 | ISC-1561 | bash | push the test tag, read the draft, clean up, list tags and releases | draft with three files, then no test tag or release | gh release view, gh release list, git ls-remote --tags | derived: release | | deep |
 | ISC-1562 | manual | set the display to 125% and drop files on both | the target under the pointer takes the drop | Real app run | derived: os-integration | |  |
+| ISC-1563 | bash | give a repository each such program, show that plain git runs it, then ask for the status | the program runs with plain git and not with ours | pnpm test:rust git::run | derived: safe-with-untrusted-files | critical | |
+| ISC-1564 | bash | remove an object from a partial clone whose config names a fetch program, then ask for the status and the branch | plain git runs the program, ours does not | pnpm test:rust a_missing_object_is_never_fetched | derived: safe-with-untrusted-files | critical | |
+| ISC-1565 | bash | scan the capability files | 0 matches | node scripts/check-arch.mjs narrow-capabilities | derived: safe-with-untrusted-files | | |
+| ISC-1566 | bash | draw each kind of content of the fixture and read every element and attribute | each kind is drawn, nothing live is left | pnpm test:web tests/editor/hostile.test.ts | derived: safe-with-untrusted-files | critical | |
 | ISC-171 | screenshot | press the split right shortcut | two columns | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-172 | screenshot | press the split down shortcut | two rows | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-173 | bash | theme loader test with a workspace theme file | file ignored | pnpm test:web tests/features/themes.test.ts | derived: safe-with-untrusted-files | | |
@@ -1641,12 +1645,12 @@ Why: these promises hold everywhere, and any single feature could quietly break 
 - [x] ISC-12: `@tauri-apps` imports appear only inside `src/platform/`.
 - [x] ISC-13: `src/editor/` imports nothing from Vue.
 - [x] ISC-14: No hard-coded colors exist outside token files.
-- [ ] ISC-15: Anti: `innerHTML` and `v-html` never receive document content.
+- [x] ISC-15: Anti: `innerHTML` and `v-html` never receive document content.
 - [x] ISC-16: The opener refuses every scheme except `http`, `https` and `mailto`.
 - [x] ISC-17: Anti: UNC and `file://host/` targets never reach the filesystem.
 - [x] ISC-18: Default-app opens ask first unless the file is Markdown or an image.
-- [ ] ISC-19: Anti: the hostile fixture causes no code run, launch or SMB attempt.
-- [ ] ISC-20: Anti: the app makes no network request except document images.
+- [x] ISC-19: Anti: the hostile fixture causes no code run, launch or SMB attempt.
+- [x] ISC-20: Anti: the app makes no network request except document images.
 - [x] ISC-868: Anti: the built app refuses none of its own bundled fonts under its security policy.
 - [x] ISC-21: Anti: `tauri-plugin-fs` is absent from the dependencies.
 - [x] ISC-22: `pnpm check` exits 0.
@@ -2400,20 +2404,24 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [ ] ISC-168: A version tag builds a draft GitHub Release with both artifacts.
 - [x] ISC-169: The repo carries an MIT `LICENSE`.
 - [ ] ISC-170: The README lets a stranger install and use Flitmark.
-- [ ] ISC-1549: A launch with no path while Flitmark runs brings its window to the front, restored if minimized, and opens no tab.
+- [x] ISC-1549: A launch with no path while Flitmark runs brings its window to the front, restored if minimized, and opens no tab.
 - [ ] ISC-1550: Copies of Flitmark with different data folders run side by side, and neither takes the other's files.
 - [x] ISC-1551: A cold launch with a file restores the session and makes that file the active tab.
 - [x] ISC-1552: A folder given at launch opens in the sidebar.
 - [x] ISC-1553: Anti: a path becomes readable through a launch only when the launch itself named it; the page cannot name one.
 - [x] ISC-1554: A launch path spelled as a network path is refused with a toast, before any file system call.
 - [ ] ISC-1555: Several launches at once, as when Explorer opens several selected files, end in one window with every file in a tab.
-- [ ] ISC-1556: `hostile.md` holds hostile input for every kind of content the preview draws: HTML blocks, standalone SVG, math and Mermaid included.
-- [ ] ISC-1557: Anti: the Windows build links no crate that makes network requests.
-- [ ] ISC-1558: Anti: opening `hostile.md` adds no network traffic over an empty document, except its `https` images.
+- [x] ISC-1556: `hostile.md` holds hostile input for every kind of content the preview draws: HTML blocks, standalone SVG, math and Mermaid included.
+- [x] ISC-1557: Anti: the Windows build links no crate that makes network requests.
+- [x] ISC-1558: Anti: opening `hostile.md` adds no network traffic over an empty document, except its `https` images.
 - [ ] ISC-1559: Uninstalling after a Yes puts back the `.md` and `.markdown` associations that were there before the first install, also after a second install over the first.
 - [ ] ISC-1560: The README and the beta's changelog section describe opening from Explorer, launching with a file or folder, and the limit on network paths.
 - [ ] ISC-1561: The release workflow builds a draft from a throwaway tag, and nothing of that run is left afterwards.
 - [ ] ISC-1562: At 125% display scale a native drop lands on the tree row and the pane under the pointer.
+- [x] ISC-1563: Anti: the status of an opened repository starts no program that the repository itself names, through a filter, a submodule or `core.fsmonitor`.
+- [x] ISC-1564: Anti: git never fetches an object for Flitmark, so a repository can send it to no host and start no program that way.
+- [x] ISC-1565: The page holds single Tauri permissions only, never a default set or a plugin.
+- [x] ISC-1566: Anti: the preview of `hostile.md` holds no script, frame, event attribute, refused address or link that a click could follow.
 
 ### F12 · File lifecycle
 Why: an everyday editor starts, keeps and manages files without sending you to Explorer, and files arrive by drag as often as by dialog.
@@ -3768,17 +3776,28 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1526/1539 to 1527/1539, task T9): closed ISC-1548 after the merge, on the owner's go. Phase 9.4 is done. The local folder is renamed by the owner from written steps.
 - 2026-12-20 (Phase 10 plan review, `progress` 1527/1539 to 1527/1553): ISC-1549 to ISC-1562 added and the plan rewritten after Phase 9.4, before any work, from the owner's answers (decisions.md of Phase 10, D1 to D10). The phase ends at the published 1.0.0-beta.1; 1.0.0 comes later, so `phase` stays `climbing`. refined: ISC-164 now names both file types and the case where Windows keeps an app the user has picked, since an installer cannot change that choice; the opt-in is a question, not a checkbox. The probe of ISC-163 uses the full path, because PATH stays as it is.
 - 2026-12-20 (Phase 10, `progress` 1527/1553 to 1534/1553, task T1): closed ISC-161 to ISC-163 and ISC-1551 to ISC-1554. The lock is a named pipe of our own, named after the data folder, and not `tauri-plugin-single-instance`, whose lock is named after the app identifier (decisions.md of Phase 10). ISC-1549 waits for the owner, since the screen was locked during the run and Windows then brings no window to the front. ISC-1550 and ISC-1555 wait for T3, which gives an installed copy and files that open from Explorer.
+- 2026-12-20 (Phase 10, `progress` 1534/1553 to 1542/1557, task T2): the security review. Closed ISC-15, ISC-20, ISC-1556 and ISC-1557, and added and closed ISC-1563 to ISC-1566 for what it found. A repository could make the git status start a program in three ways, and Phase 9.1 had accepted one of them as a risk git has no switch for; all three are closed. WebView2 fetched its own settings from Microsoft and sent reports there, also with an empty document, so the window now starts it with `--disable-background-networking`, and `no-network` requires that switch. ISC-19 and ISC-1558 closed after the owner ran the elevated half of the capture (`progress` 1542/1557 to 1544/1557). ISC-1549 from T1 closed the same evening on the unlocked screen (1545/1557), so T1 is done.
 
 ## Learning
 
 - 2026-12-02 (P9.2-T2): **Conjectured:** the build half of `languages-lazy` (ISC-71) inspected the chunks the page loads first. **Refuted by:** running `node scripts/check-arch.mjs languages-lazy --dist <a real --sourcemap build>` failed on the bundler's runtime stub (`rolldown-runtime-*.js`: 158 bytes, no map, no `sourceMappingURL` line), and the plain run only printed "build not inspected", so no real build had ever been scanned. **Learned:** a rule that passes with a note when its input is missing proves nothing until it has been run on a real input. **Criterion now:** the scan skips a chunk with no map and no `sourceMappingURL` line, fails one that names a map it lacks, and fails a build in which no chunk has a map; `math-mermaid-lazy` (ISC-1007) shares the scan, and both pass on a real build (tests/scripts/checkArch.test.ts).
+- 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
 
+- ISC-15 (2026-12-20, P10-T2): `node scripts/check-arch.mjs no-unsafe-html` finds nothing in `src/`, and its planted cases fail (`tests/scripts/checkArch.test.ts`).
+- ISC-20 (2026-12-20, P10-T2): `node scripts/check-arch.mjs no-network` passes with one list of sources per directive of the CSP; eval, inline script, `data:` outside `img-src`, `blob:` and a missing `form-action` are planted and fail, and so is a window without `--disable-background-networking`. In the release build, Chromium's own network log with an empty document showed WebView2 calling Microsoft (`config.edge.skype.com`, `ecs.nel.measure.office.net`); with the switch in `tauri.conf.json` it showed no address outside the app but the local proxy lookup (`wpad`), which pictures behind a company proxy need.
+- ISC-1556 (2026-12-20, P10-T2): `pnpm test:web tests/scripts/fixtures.test.ts` finds the HTML block, the SVG, the formulas and the diagram in the generated fixture, each with its hostile parts, and only reserved hosts.
+- ISC-1557 (2026-12-20, P10-T2): `cargo tree` for the Windows target lists 230 crates and no HTTP, TLS or WebSocket client. `http`, `http-range` and `url` only hold types and parsers, and `tokio` is built without its `net` feature. Over all targets `reqwest` and `hyper` appear only under `tauri`, for Android and iOS.
+- ISC-1563, ISC-1564 (2026-12-20, P10-T2): `pnpm test:rust git::run`: for a `clean` filter, a `process` filter, a filter inside a submodule and a missing object, plain git starts the program of the repository and Flitmark's commands do not.
+- ISC-1565 (2026-12-20, P10-T2): `node scripts/check-arch.mjs narrow-capabilities`. In the release build minimize, maximize, restore, a double-click on the title bar, F11, zoom and close all work, with no error in the console.
+- ISC-1566 (2026-12-20, P10-T2): `pnpm test:web tests/editor/hostile.test.ts` (5 tests).
+- ISC-19, ISC-1558 (2026-12-20, P10-T2): the release build on an empty document and on `hostile.md`, each drawn from top to bottom, with Process Monitor and `pktmon` running (elevated, by the owner) and Chromium's own network log. A planted control, a separate PowerShell asking for `\\host.invalid\share\control`, was found in the events, so the filters can see such an access. Neither run had a network path touched by `flitmark.exe` or `msedgewebview2.exe`, a connection to port 445 or 139, or a packet on port 445 or naming a `.invalid` host. Both runs started only `msedgewebview2.exe`. The window title stayed. The one new address in the network log is `https://example.invalid/pixel.png`, which the log holds although `.invalid` never resolves, so failing requests do show there. The only new connections in Process Monitor were the test's own DevTools connections to `kubernetes.docker.internal`, which the hosts file maps to `127.0.0.1`.
 - ISC-161, ISC-162, ISC-163, ISC-1551, ISC-1552 (2026-12-20, P10-T1): the release build in temp data folders, read over the DevTools port. Started by its full path with `one.md` while closed: the file opened. A second launch from another folder with the relative path `inside.md` ended in 22 ms with code 0, and the first window showed that folder's file in a new active tab. A folder became a workspace root cold and while running. A launch made while the app was closing waited, then started with the seven earlier tabs back and its own file active. `pnpm test:web tests/features/launch.test.ts` (8 tests) covers the order and the toasts.
 - ISC-1553 (2026-12-20, P10-T1): `pnpm test:rust launch_grants` (3 tests): a launched file is refused before the page takes it and readable after, its neighbour stays refused, and each path is handed over once. `launch_take` has no path argument.
 - ISC-1554 (2026-12-20, P10-T1): `pnpm test:rust launch_unc`: 12 spellings of share and device paths refused with zero calls to the file system. In the release build `\\host.invalid\share\x.md` gave the toast "access to network paths is not allowed".
-- ISC-1549, ISC-1550, ISC-1555, open (2026-12-20, P10-T1): seen so far in the release build: a minimized window came back, also to its maximized size, with the same tabs; a portable copy and one with `FLITMARK_DATA_DIR` ran side by side and each took its own files; five processes started at once gave one window with five tabs, cold and while running. `pnpm test:rust single_instance` (4 tests).
+- ISC-1549 (2026-12-20, P10-T1, closed during P10-T2): the release build on the unlocked screen. A launch with no path made the window the foreground window each time: from minimized (back to its normal size), from minimized after a maximize (back maximized), and with Character Map in front of it. The tabs stayed as they were, as the T1 run had shown.
+- ISC-1550, ISC-1555, open (2026-12-20, P10-T1): ISC-1549's minimized window is in the line above. seen so far in the release build: a minimized window came back, also to its maximized size, with the same tabs; a portable copy and one with `FLITMARK_DATA_DIR` ran side by side and each took its own files; five processes started at once gave one window with five tabs, cold and while running. `pnpm test:rust single_instance` (4 tests).
 - ISC-4 (2026-12-20, P10-T1): `pnpm perf startup` (release build, Windows 11, five runs): launch to editable 532.0 ms median (530.9 to 635.3) against 1500.
 - ISC-1548 (2026-12-20, P9.4-T9): `gh repo view` gives the same repository id for both addresses, and names it `flitmark`. The web page of the earlier address answers 301 to the new one, which answers 200, and so does its releases page. `git fetch` works with the new `origin`, and `git ls-remote` gives the same `main` from both.
 - ISC-1530, ISC-1534, ISC-1547 (2026-12-20, P9.4-T8): the owner got one review list with the copied data, the icon in Alt+Tab and Explorer, and the README, and answered "everything looks right to me".
@@ -4828,7 +4847,8 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] A block layer edge case found while fixing ISC-334: a table that a selection touches is not drawn, so nothing remembers how far it reached. An edit that makes it swallow the lines after it (a picture two lines below becomes a row) leaves that picture drawn, and an edit that makes it let them go leaves a picture undrawn until the next change near it. Reached only by a random-edit property test (seed 11, picture-and-table document); not seen in use. Fixing it needs the field to keep each hidden block's extent. Not part of Phase 9. Fixed in Phase 9 (P9-T5 follow-up): see the Decisions row of 2026-11-13.
 - [x] Ship the bundled fonts' OFL-1.1 notices (`public/fonts-LICENSE.txt`, covering Inter and the 9 bundled document fonts: Montserrat, Lora, Raleway, Open Sans, Oswald, Merriweather, JetBrains Mono, Fira Code, IBM Plex Mono) with the installer and portable zip, and credit them in the README; done in P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
 - [x] Ship the icon licences (`public/file-icons-LICENSE.txt`: Pierre, T3 Code, Lucide and Simple Icons, which the sprite of the file icons needs) with the installer and portable zip, and credit it in the README next to the Inter notice; done in P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
-- [ ] Check the resolved Rust dependency graph for network crates with `cargo tree --target all` — `no-network` reads direct dependencies only, because the lockfile lists `reqwest` and `hyper` although none is in the Windows build graph; waits on P10-T2, where ISC-20 closes.
+- [x] Check the resolved Rust dependency graph for network crates with `cargo tree --target all` — `no-network` reads direct dependencies only, because the lockfile lists `reqwest` and `hyper` although none is in the Windows build graph; done in P10-T2 (ISC-1557).
+- [ ] Decide what to do about a repository that makes git read a file on a network share, for example with `include.path` in its own config. Windows then contacts that host, also when only a single file inside such a repository is opened. git has no switch for it, and `git.enabled` off closes it. Found in P10-T2 (2026-12-20): a status with such a config waited 21 seconds for an address that does not answer.
 - [ ] Check native drop positions at 125% display scale in the real window — `allow_directory` now runs when a workspace folder opens and `toCssPosition` divides drop positions by the pixel ratio (P6-T1, unit-tested), but the real-window drops in P6-T1 ran at 100% scale only; the one place a wrong ratio would show is a drop landing one row off on the tree (P6-T2); waits on P10-T5 (ISC-1562).
 - [x] Re-measure typing and startup once the Phase 4 block widgets (tables, images, frontmatter) land, against the 16 ms of ISC-7 and the 1500 ms of ISC-4; Phase 3 measured the inline layer only; waits on P4. Done 2026-11-10 on the Phase 6 build, which has the Phase 4 widgets: launch to editable 590 ms against 1500, typing p95 7.8 ms against 16 (decisions.md of Phase 6, Phase 6 end).
 - [ ] Decide whether the Windows 11 snap-layout hover flyout is worth answering `WM_NCHITTEST` from Rust — v1 ships custom caption buttons without it, and Win+Z and edge snapping work; left until after 1.0 (owner, 2026-12-20).

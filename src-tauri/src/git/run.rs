@@ -2,11 +2,16 @@
 //!
 //! Git is only asked to read: `--no-optional-locks` keeps `status` from refreshing the index file
 //! while the owner works in another program, which could make their own git command fail on a lock.
-//! A repository is untrusted content, so `core.fsmonitor` is forced off: a config that names a
-//! program there would have `status` run it. What stays is the filter programs a repository's
-//! config and `.gitattributes` can name (`filter.<name>.clean`), which `status` runs only for a file
-//! whose stat data is stale; git offers no switch that turns them all off, so that risk is written
-//! down in the architecture doc rather than closed here.
+//! A repository is untrusted content, and its own config can name programs for `status` to run. Each
+//! way in is closed:
+//! - `core.fsmonitor` is forced off on the command line.
+//! - The filters its config defines (`filter.<name>.clean` and `process`) are asked for first and set
+//!   back to what the owner's own config says, which is nothing unless they installed that filter
+//!   (Git LFS does). When the question fails, no status runs.
+//! - `--ignore-submodules=dirty` keeps `status` from starting git inside a submodule, whose config
+//!   has filters of its own. A submodule is a repository to [`super::discover`], so it is asked itself.
+//! - An object that is missing is never fetched: a fetch can run a program, and reaches the network.
+//!
 //! The program is started with no console window (the platform decides how), with no input and no
 //! error output, and under a timeout: one that runs out is killed. A start that fails, an exit that
 //! is not a success and a timeout all give None, and the repository simply has no colours.
@@ -15,9 +20,10 @@
 //! holds and however many questions arrive together.
 
 use crate::platform::{self, Platform as _};
+use std::collections::{BTreeSet, HashMap};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Condvar, Mutex, PoisonError};
@@ -88,7 +94,12 @@ fn reading(git: &Path, repo: &Path, subcommand: &[&str]) -> Command {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         // Never wait for a person: a status has nothing to ask.
-        .env("GIT_TERMINAL_PROMPT", "0");
+        .env("GIT_TERMINAL_PROMPT", "0")
+        // Never fetch a missing object of a partial clone: the repository names the program or the
+        // host that would serve it. Git before 2.45 does not know the first one, so the second
+        // allows no protocol at all; it beats `protocol.allow` in the repository's config.
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_ALLOW_PROTOCOL", "");
     platform::current().hide_console(&mut command);
     command
 }
@@ -103,8 +114,64 @@ pub(crate) fn status_command(git: &Path, repo: &Path) -> Command {
         "--ignored=matching",
         "--branch",
         "--no-ahead-behind",
+        "--ignore-submodules=dirty",
     ];
     reading(git, repo, &status)
+}
+
+/// The command that lists every filter setting git would use in `repo`, with where it comes from.
+fn filters_command(git: &Path, repo: &Path) -> Command {
+    let filters = [
+        "config",
+        "--show-scope",
+        "--includes",
+        "-z",
+        "--get-regexp",
+        r"^filter\.",
+    ];
+    reading(git, repo, &filters)
+}
+
+/// The settings that undo the filters a repository defines, from the output of
+/// [`filters_command`]: each key its own config sets, with the value the owner's config gives it, or
+/// an empty one, which git takes as no program.
+fn filter_overrides(output: &[u8]) -> Vec<(String, String)> {
+    let mut owned: HashMap<String, String> = HashMap::new();
+    let mut foreign: BTreeSet<String> = BTreeSet::new();
+    let mut fields = output.split(|byte| *byte == 0);
+    // Each setting is two fields: its scope, then `key\nvalue` (only `key` when it has no value).
+    while let (Some(scope), Some(setting)) = (fields.next(), fields.next()) {
+        let setting = String::from_utf8_lossy(setting);
+        let (key, value) = setting.split_once('\n').unwrap_or((&setting, "true"));
+        // A scope that is not known to be the owner's counts as the repository's.
+        if matches!(scope, b"system" | b"global" | b"command") {
+            owned.insert(key.to_owned(), value.to_owned());
+        } else {
+            foreign.insert(key.to_owned());
+        }
+    }
+    foreign
+        .into_iter()
+        .map(|key| {
+            let value = owned.remove(&key).unwrap_or_else(|| {
+                // This one is a yes or no, and a filter that is required and missing is an error.
+                let required = key.ends_with(".required");
+                if required { "false" } else { "" }.to_owned()
+            });
+            (key, value)
+        })
+        .collect()
+}
+
+/// Gives `command` settings that beat every config file. They go through the environment, because a
+/// name may hold a `=`, which `-c` would split at.
+fn override_config(command: &mut Command, settings: &[(String, String)]) {
+    command.env("GIT_CONFIG_COUNT", settings.len().to_string());
+    for (at, (key, value)) in settings.iter().enumerate() {
+        command
+            .env(format!("GIT_CONFIG_KEY_{at}"), key)
+            .env(format!("GIT_CONFIG_VALUE_{at}"), value);
+    }
 }
 
 /// The command that names the branch of HEAD; it fails when HEAD is detached.
@@ -132,7 +199,14 @@ pub(crate) fn run_head(git: &Path, repo: &Path, timeout: Duration) -> Option<Str
 
 /// Runs `command` and returns what it wrote, or None when it could not start, ran past `timeout`
 /// (it is killed) or did not end well.
-fn run_for_output(mut command: Command, timeout: Duration) -> Option<Vec<u8>> {
+fn run_for_output(command: Command, timeout: Duration) -> Option<Vec<u8>> {
+    let (status, output) = run_to_end(command, timeout)?;
+    status.success().then_some(output)
+}
+
+/// Runs `command` and returns how it ended and what it wrote, or None when it could not start or ran
+/// past `timeout` (it is killed).
+fn run_to_end(mut command: Command, timeout: Duration) -> Option<(ExitStatus, Vec<u8>)> {
     let started = Instant::now();
     let mut child = command.spawn().ok()?;
     let mut stdout = child.stdout.take()?;
@@ -147,14 +221,12 @@ fn run_for_output(mut command: Command, timeout: Duration) -> Option<Vec<u8>> {
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                if !status.success() {
-                    return None;
-                }
                 let left = timeout.saturating_sub(started.elapsed());
-                return receive
+                let output = receive
                     .recv_timeout(left.max(Duration::from_secs(1)))
                     .ok()?
-                    .ok();
+                    .ok()?;
+                return Some((status, output));
             }
             Ok(None) if started.elapsed() < timeout => {
                 std::thread::sleep(Duration::from_millis(5));
@@ -170,7 +242,16 @@ fn run_for_output(mut command: Command, timeout: Duration) -> Option<Vec<u8>> {
 
 /// The status output of the repository in `repo`, or None. Waits for a place in the app-wide gate.
 pub(crate) fn run_status(git: &Path, repo: &Path, timeout: Duration) -> Option<Vec<u8>> {
-    GATE.run(|| run_for_output(status_command(git, repo), timeout))
+    GATE.run(|| {
+        let (ended, filters) = run_to_end(filters_command(git, repo), timeout)?;
+        // 1 is git's answer for "no such setting". Anything else says the question was not answered.
+        if !ended.success() && ended.code() != Some(1) {
+            return None;
+        }
+        let mut command = status_command(git, repo);
+        override_config(&mut command, &filter_overrides(&filters));
+        run_for_output(command, timeout)
+    })
 }
 
 /// Runs `one` for each repository on up to `threads` threads and returns the answers in the order
@@ -226,7 +307,8 @@ mod tests {
                 "-z",
                 "--ignored=matching",
                 "--branch",
-                "--no-ahead-behind"
+                "--no-ahead-behind",
+                "--ignore-submodules=dirty"
             ]
         );
         // These are git options, so they come before the subcommand.
@@ -275,6 +357,212 @@ mod tests {
         let answer = run_status(&git, &root, Duration::from_secs(30));
         assert!(answer.is_some(), "the status still runs");
         assert!(!marker.exists(), "the repository's program was started");
+    }
+
+    /// A command for a shell that leaves a mark in `marker` and passes its input on.
+    fn marking(marker: &Path) -> String {
+        let marker = marker.display().to_string().replace('\\', "/");
+        format!("sh -c 'echo ran > \"{marker}\"; cat'")
+    }
+
+    /// Runs git's plain status in `repo`, as the control: true when it started the program that
+    /// leaves `marker`. The mark is cleared, so what follows is judged by itself.
+    fn plain_status_runs_it(git: &Path, repo: &Path, marker: &Path) -> bool {
+        let _ = Command::new(git)
+            .arg("-C")
+            .arg(repo)
+            .args(["status", "--porcelain"])
+            .stdin(Stdio::null())
+            .output()
+            .expect("git runs");
+        let ran = marker.exists();
+        if ran {
+            std::fs::remove_file(marker).expect("clears the marker");
+        }
+        ran
+    }
+
+    /// Writes `path` again with the same text and a later time, so git has to read it to know.
+    fn make_stale(path: &Path) {
+        let file = std::fs::File::options()
+            .write(true)
+            .open(path)
+            .expect("opens");
+        let later = std::time::SystemTime::now() + Duration::from_secs(5);
+        file.set_modified(later).expect("sets the time");
+    }
+
+    #[test]
+    fn a_filter_of_the_repositorys_own_config_is_not_run() {
+        use crate::git::testing;
+        let Some(git) = testing::require_git("a_filter_of_the_repositorys_own_config") else {
+            return;
+        };
+        // The name is one `-c` could not carry, and the second form is the long-running kind.
+        for (name, setting) in [("a=b c", "clean"), ("evil", "process")] {
+            let (_keep, root) = testing::temp();
+            let repo = root.join("repo");
+            testing::init_repo(&git, &repo);
+            testing::write(&repo.join("a.md"), "a\n");
+            testing::commit_all(&git, &repo);
+            // In a file of `.git`, where `--attr-source` would not reach, and through an include.
+            let marker = root.join("filter-ran");
+            let attributes = format!("[attr]x filter={name}\na.md filter={name}\n");
+            let attributes = if name.contains(' ') {
+                // An attribute value cannot hold a space, so this one is only read, never matched.
+                "a.md filter=plain\n".to_owned()
+            } else {
+                attributes
+            };
+            testing::write(&repo.join(".git/info/attributes"), &attributes);
+            let program = marking(&marker).replace('\\', "\\\\").replace('"', "\\\"");
+            testing::write(
+                &repo.join(".git/extra"),
+                &format!(
+                    "[filter \"{name}\"]\n\t{setting} = \"{program}\"\n\trequired = true\n[filter \"plain\"]\n\t{setting} = \"{program}\"\n"
+                ),
+            );
+            testing::run_git(&git, &repo, &["config", "include.path", "extra"]);
+            make_stale(&repo.join("a.md"));
+            assert!(
+                plain_status_runs_it(&git, &repo, &marker),
+                "the control: git alone runs the {setting} filter"
+            );
+
+            make_stale(&repo.join("a.md"));
+            let answer = run_status(&git, &repo, Duration::from_secs(30));
+            assert!(!marker.exists(), "the {setting} filter was started");
+            let answer = answer.expect("the status still runs");
+            assert_eq!(crate::git::status::parse(&answer), [], "and a.md is clean");
+        }
+    }
+
+    #[test]
+    fn a_filter_of_a_submodule_is_not_run() {
+        use crate::git::testing;
+        let Some(git) = testing::require_git("a_filter_of_a_submodule") else {
+            return;
+        };
+        let (_keep, root) = testing::temp();
+        let (repo, sub) = (root.join("repo"), root.join("repo/sub"));
+        testing::init_repo(&git, &repo);
+        testing::init_repo(&git, &sub);
+        testing::write(&sub.join("s.md"), "s\n");
+        testing::commit_all(&git, &sub);
+        testing::commit_all(&git, &repo);
+        let marker = root.join("filter-ran");
+        testing::write(&sub.join(".git/info/attributes"), "s.md filter=evil\n");
+        testing::run_git(
+            &git,
+            &sub,
+            &["config", "filter.evil.clean", &marking(&marker)],
+        );
+        make_stale(&sub.join("s.md"));
+        assert!(
+            plain_status_runs_it(&git, &repo, &marker),
+            "the control: git alone runs the filter of the submodule"
+        );
+
+        make_stale(&sub.join("s.md"));
+        assert!(run_status(&git, &repo, Duration::from_secs(30)).is_some());
+        assert!(!marker.exists(), "the filter of the submodule was started");
+        // Asked as the repository it is, it is held to the same rule.
+        assert!(run_status(&git, &sub, Duration::from_secs(30)).is_some());
+        assert!(!marker.exists(), "its filter was started when asked itself");
+    }
+
+    #[test]
+    fn a_missing_object_is_never_fetched() {
+        use crate::git::testing;
+        let Some(git) = testing::require_git("a_missing_object_is_never_fetched") else {
+            return;
+        };
+        let (_keep, root) = testing::temp();
+        let repo = root.join("repo");
+        testing::init_repo(&git, &repo);
+        testing::write(&repo.join("a.md"), "a\n");
+        testing::commit_all(&git, &repo);
+        let marker = root.join("fetch-ran");
+        let serve = format!("{} < /dev/null; exit 1 #", marking(&marker));
+        for (key, value) in [
+            ("core.repositoryFormatVersion", "1"),
+            ("extensions.partialClone", "origin"),
+            ("remote.origin.promisor", "true"),
+            ("remote.origin.url", "."),
+            ("remote.origin.uploadpack", serve.as_str()),
+            ("protocol.allow", "always"),
+        ] {
+            testing::run_git(&git, &repo, &["config", key, value]);
+        }
+        let tree = Command::new(&git)
+            .arg("-C")
+            .arg(&repo)
+            .args(["rev-parse", "HEAD^{tree}"])
+            .output()
+            .expect("git runs");
+        let tree = String::from_utf8(tree.stdout).expect("an id");
+        let (folder, file) = tree.trim().split_at(2);
+        let object = repo.join(".git/objects").join(folder).join(file);
+        // Git writes objects read-only, which Windows does not delete.
+        let mut writable = std::fs::metadata(&object).expect("is there").permissions();
+        // A file in a temp folder, deleted right below.
+        #[expect(clippy::permissions_set_readonly_false)]
+        writable.set_readonly(false);
+        std::fs::set_permissions(&object, writable).expect("can be changed");
+        std::fs::remove_file(&object).expect("the object is gone");
+        // With an empty index git has to read the tree to compare.
+        std::fs::remove_file(repo.join(".git/index")).expect("the index is gone");
+        assert!(
+            plain_status_runs_it(&git, &repo, &marker),
+            "the control: git alone fetches the object"
+        );
+
+        let _ = run_status(&git, &repo, Duration::from_secs(30));
+        assert!(!marker.exists(), "git fetched the object for a status");
+        let _ = run_head(&git, &repo, Duration::from_secs(30));
+        assert!(!marker.exists(), "git fetched the object for the branch");
+    }
+
+    #[test]
+    fn only_the_filters_a_repository_sets_are_undone_and_the_owners_come_back() {
+        let pair = |key: &str, value: &str| (key.to_owned(), value.to_owned());
+        let output = b"system\0filter.lfs.clean\ngit-lfs clean -- %f\0\
+            global\0filter.lfs.clean\ngit-lfs clean %f\0\
+            global\0filter.mine.clean\nmine\0\
+            local\0filter.lfs.clean\nevil\0\
+            local\0filter.x.process\nevil\0\
+            worktree\0filter.x.required\0\
+            sideways\0filter.y.clean\nevil\0";
+        assert_eq!(
+            filter_overrides(output),
+            [
+                pair("filter.lfs.clean", "git-lfs clean %f"),
+                pair("filter.x.process", ""),
+                pair("filter.x.required", "false"),
+                pair("filter.y.clean", ""),
+            ]
+        );
+        assert_eq!(filter_overrides(b""), []);
+    }
+
+    #[test]
+    fn every_command_forbids_a_fetch() {
+        let (git, repo) = (Path::new("git"), Path::new("/repo"));
+        for command in [
+            status_command(git, repo),
+            filters_command(git, repo),
+            head_name_command(git, repo),
+            head_id_command(git, repo),
+        ] {
+            for (name, wanted) in [("GIT_NO_LAZY_FETCH", "1"), ("GIT_ALLOW_PROTOCOL", "")] {
+                let value = command.get_envs().find(|(key, _)| *key == name);
+                assert_eq!(
+                    value,
+                    Some((name.as_ref(), Some(wanted.as_ref()))),
+                    "{name} of {command:?}"
+                );
+            }
+        }
     }
 
     #[test]
