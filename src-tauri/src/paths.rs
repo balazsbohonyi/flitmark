@@ -53,6 +53,31 @@ pub(crate) fn data_dir_from_env(usual: impl FnOnce() -> Option<PathBuf>) -> Path
     )
 }
 
+/// A name for the data folder this process will use, the same for every process that uses the same
+/// one. Asked before Tauri starts, so the usual folder is named after the user's home instead.
+pub(crate) fn instance_key(ignore_case: bool) -> String {
+    key_of(
+        &data_dir_from_env(|| std::env::home_dir().map(|home| home.join("flitmark-usual"))),
+        ignore_case,
+    )
+}
+
+fn key_of(dir: &Path, ignore_case: bool) -> String {
+    let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
+    // Collected again, so a trailing separator or a doubled one changes nothing.
+    let text = dir
+        .components()
+        .collect::<PathBuf>()
+        .to_string_lossy()
+        .into_owned();
+    let text = if ignore_case {
+        text.to_lowercase()
+    } else {
+        text
+    };
+    format!("{:016x}", xxhash_rust::xxh3::xxh3_64(text.as_bytes()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,6 +106,15 @@ mod tests {
 
     fn usual() -> Option<PathBuf> {
         Some("usual".into())
+    }
+
+    #[test]
+    fn instance_key_is_one_per_data_folder_however_it_is_spelled() {
+        let dir = std::env::temp_dir().join("Data");
+        let spelled = std::env::temp_dir().join("data").join("");
+        assert_eq!(key_of(&dir, true), key_of(&spelled, true));
+        assert_ne!(key_of(&dir, false), key_of(&spelled, false));
+        assert_ne!(key_of(&dir, true), key_of(&dir.join("other"), true));
     }
 
     #[test]

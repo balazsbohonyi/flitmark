@@ -37,7 +37,7 @@ Record the choice in `decisions.md`. A dev build without `FLITMARK_DATA_DIR` sha
 
 Measure ISC-4 (startup) again at the end, because this adds work to every start.
 
-**Done when:** the launches above work in the real window, and `architecture.md` describes them. Closes ISC-161 to ISC-163 and ISC-1549 to ISC-1555.
+**Done when:** the launches above work in the real window, and `architecture.md` describes them. Closes ISC-161 to ISC-163, ISC-1549 and ISC-1551 to ISC-1554.
 
 ## P10-T2: Security review
 
@@ -79,7 +79,7 @@ PATH stays as it is (owner's decision), so the command line needs the full path 
 
 **Clean Windows:** use Windows Sandbox. The owner turns it on, which needs admin rights and probably a restart. The fallback is a new local user account, which is enough for a per-user install. Check first whether WebView2 is there: the installer fetches it when it is missing, and the portable zip does not.
 
-**Done when:** the clean run shows the association only after a Yes, and the uninstall puts things back. Closes ISC-164 to ISC-166, ISC-1559 and ISC-1560.
+**Done when:** the clean run shows the association only after a Yes, and the uninstall puts things back. Closes ISC-164 to ISC-166, ISC-1550, ISC-1555, ISC-1559 and ISC-1560. ISC-1550 and ISC-1555 are from T1, and need an installed copy and files that open from Explorer.
 
 ## P10-T4: First beta
 

@@ -86,6 +86,8 @@ A change is finished when `pnpm check` and `pnpm check:rust` both pass.
 | `FLITMARK_DATA_DIR`        | Keeps settings, themes and the session in this folder. It wins over portable mode |
 | `FLITMARK_LINKS_ON_RENAME` | `ask`, `update` or `never`: what a rename does to the links, for this run only    |
 
+One Flitmark runs for each data folder. A dev build without `FLITMARK_DATA_DIR` uses the same folder as an installed Flitmark, so it hands its files to that one and ends while it is open.
+
 The other `FLITMARK_` names in the code belong to the perf harness, which sets them itself.
 
 ## A portable dev build

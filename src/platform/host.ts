@@ -16,6 +16,7 @@ import type {
   DeleteProgress,
   DeleteReport,
   DroppedItem,
+  LaunchedItem,
   FileDragEvent,
   FileKind,
   ImageInfo,
@@ -451,6 +452,16 @@ export interface Host {
    * place of one a native drop delivered.
    */
   linkImage(id: number, path: string, stamp: string): Promise<DroppedImage>
+  /**
+   * The files and folders the app was launched with since the last call, by the command line or by
+   * Explorer, each handed over once. Rust has granted them; the page cannot name one.
+   */
+  takeLaunches(): Promise<LaunchedItem[]>
+  /**
+   * Calls `onLaunch` each time a launch brought something to take, and at once when some already
+   * waits. One listener is live at a time.
+   */
+  watchLaunches(onLaunch: () => void): Promise<void>
   /** Makes a dropped folder a workspace root. Rejects with `not-allowed` for a path no drop delivered. */
   addDroppedRoot(path: string): Promise<string>
   /**

@@ -32,11 +32,15 @@ xxhash-rust = { version = "0.8.19", features = ["xxh3"] }
 # Starts a native file drag (OLE) out of the window. Its own `windows` is an older one than Tauri's.
 drag = "2"
 webview2-com = "0.39"
-# The delete engine: IFileOperation, its progress sink, and the Recycle Bin settings of a volume.
+# The delete engine (IFileOperation, its progress sink, the Recycle Bin settings of a volume) and
+# the named pipe that keeps one app per data folder.
 windows = { version = "0.62", features = [
     "Win32_Foundation",
+    "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
     "Win32_System_Registry",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",

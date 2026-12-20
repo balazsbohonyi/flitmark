@@ -23,6 +23,7 @@ import type {
   CopyReport,
   DeleteReport,
   DroppedItem,
+  LaunchedItem,
   FileDragEvent,
   FileKind,
   Moved,
@@ -168,6 +169,8 @@ export interface MockHost extends Host {
    * hears a drag-drop event at `position` (page pixels).
    */
   simulateDrop(paths: readonly string[], position?: Point): void
+  /** Acts as the app being launched with these paths, before the page starts or while it runs. */
+  simulateLaunch(paths: readonly string[]): void
   /** Sends a drag event that is not a drop, such as `over`, to the page. */
   simulateDrag(event: FileDragEvent): void
   /** What the Recycle Bin holds: files sent there by a delete or by Replace, oldest first. */
@@ -532,6 +535,8 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   let listener: ((change: DiskChange) => void) | undefined
   let deaf = false
   let closeListener: (() => void) | undefined
+  const launches: string[] = []
+  let launchListener: (() => void) | undefined
 
   function describe(id: number, doc: Open, raw: string): OpenedFile {
     const { text, endings } = splitRaw(raw)
@@ -1068,6 +1073,28 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
       drops.push([...paths])
       while (drops.length > dropsKept) drops.shift()
       dragListener?.({ type: 'drop', position, paths })
+    },
+    simulateLaunch(paths) {
+      launches.push(...paths)
+      if (paths.length > 0) launchListener?.()
+    },
+    takeLaunches() {
+      return Promise.resolve(
+        launches.splice(0).map((path): LaunchedItem => {
+          const refused = (message: string): LaunchedItem => ({ path, kind: 'refused', message })
+          if (slashes(path).startsWith('//')) {
+            return refused('access to network paths is not allowed')
+          }
+          if (files.isFolder(path)) return { path: addRoot(path), kind: 'folder' }
+          if (files.has(path)) return { path, kind: 'file' }
+          return refused('the file or folder was not found, it may have been moved or deleted')
+        }),
+      )
+    },
+    watchLaunches(onLaunch) {
+      launchListener = onLaunch
+      if (launches.length > 0) onLaunch()
+      return Promise.resolve()
     },
     simulateDrag(event) {
       dragListener?.(event)

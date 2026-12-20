@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1527/1553
+progress: 1534/1553
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -2390,9 +2390,9 @@ Why: screenshots are the most common thing dropped into documentation, and addin
 ### F11 · Release
 Why: it only becomes your everyday Markdown app once it opens from a double-click and strangers can install it.
 
-- [ ] ISC-161: A second launch with a file opens a tab in the first instance.
-- [ ] ISC-162: A relative path resolves against the second launch's working directory.
-- [ ] ISC-163: `flitmark file.md` opens the file on a cold launch.
+- [x] ISC-161: A second launch with a file opens a tab in the first instance.
+- [x] ISC-162: A relative path resolves against the second launch's working directory.
+- [x] ISC-163: `flitmark file.md` opens the file on a cold launch.
 - [ ] ISC-164: The installer's opt-in makes Flitmark open `.md` and `.markdown` files where the user has not already picked an app for them.
 - [ ] ISC-165: Anti: the installer changes no association without the opt-in.
 - [ ] ISC-166: `pnpm tauri build` produces an NSIS installer.
@@ -2402,10 +2402,10 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [ ] ISC-170: The README lets a stranger install and use Flitmark.
 - [ ] ISC-1549: A launch with no path while Flitmark runs brings its window to the front, restored if minimized, and opens no tab.
 - [ ] ISC-1550: Copies of Flitmark with different data folders run side by side, and neither takes the other's files.
-- [ ] ISC-1551: A cold launch with a file restores the session and makes that file the active tab.
-- [ ] ISC-1552: A folder given at launch opens in the sidebar.
-- [ ] ISC-1553: Anti: a path becomes readable through a launch only when the launch itself named it; the page cannot name one.
-- [ ] ISC-1554: A launch path spelled as a network path is refused with a toast, before any file system call.
+- [x] ISC-1551: A cold launch with a file restores the session and makes that file the active tab.
+- [x] ISC-1552: A folder given at launch opens in the sidebar.
+- [x] ISC-1553: Anti: a path becomes readable through a launch only when the launch itself named it; the page cannot name one.
+- [x] ISC-1554: A launch path spelled as a network path is refused with a toast, before any file system call.
 - [ ] ISC-1555: Several launches at once, as when Explorer opens several selected files, end in one window with every file in a tab.
 - [ ] ISC-1556: `hostile.md` holds hostile input for every kind of content the preview draws: HTML blocks, standalone SVG, math and Mermaid included.
 - [ ] ISC-1557: Anti: the Windows build links no crate that makes network requests.
@@ -3767,6 +3767,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1523/1539 to 1526/1539, task T8): closed ISC-1530, ISC-1534 and ISC-1547 on the owner's review. Only T9 (ISC-1548) is open in Phase 9.4, and it waits for the merge.
 - 2026-12-20 (Phase 9.4, `progress` 1526/1539 to 1527/1539, task T9): closed ISC-1548 after the merge, on the owner's go. Phase 9.4 is done. The local folder is renamed by the owner from written steps.
 - 2026-12-20 (Phase 10 plan review, `progress` 1527/1539 to 1527/1553): ISC-1549 to ISC-1562 added and the plan rewritten after Phase 9.4, before any work, from the owner's answers (decisions.md of Phase 10, D1 to D10). The phase ends at the published 1.0.0-beta.1; 1.0.0 comes later, so `phase` stays `climbing`. refined: ISC-164 now names both file types and the case where Windows keeps an app the user has picked, since an installer cannot change that choice; the opt-in is a question, not a checkbox. The probe of ISC-163 uses the full path, because PATH stays as it is.
+- 2026-12-20 (Phase 10, `progress` 1527/1553 to 1534/1553, task T1): closed ISC-161 to ISC-163 and ISC-1551 to ISC-1554. The lock is a named pipe of our own, named after the data folder, and not `tauri-plugin-single-instance`, whose lock is named after the app identifier (decisions.md of Phase 10). ISC-1549 waits for the owner, since the screen was locked during the run and Windows then brings no window to the front. ISC-1550 and ISC-1555 wait for T3, which gives an installed copy and files that open from Explorer.
 
 ## Learning
 
@@ -3774,6 +3775,11 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-161, ISC-162, ISC-163, ISC-1551, ISC-1552 (2026-12-20, P10-T1): the release build in temp data folders, read over the DevTools port. Started by its full path with `one.md` while closed: the file opened. A second launch from another folder with the relative path `inside.md` ended in 22 ms with code 0, and the first window showed that folder's file in a new active tab. A folder became a workspace root cold and while running. A launch made while the app was closing waited, then started with the seven earlier tabs back and its own file active. `pnpm test:web tests/features/launch.test.ts` (8 tests) covers the order and the toasts.
+- ISC-1553 (2026-12-20, P10-T1): `pnpm test:rust launch_grants` (3 tests): a launched file is refused before the page takes it and readable after, its neighbour stays refused, and each path is handed over once. `launch_take` has no path argument.
+- ISC-1554 (2026-12-20, P10-T1): `pnpm test:rust launch_unc`: 12 spellings of share and device paths refused with zero calls to the file system. In the release build `\\host.invalid\share\x.md` gave the toast "access to network paths is not allowed".
+- ISC-1549, ISC-1550, ISC-1555, open (2026-12-20, P10-T1): seen so far in the release build: a minimized window came back, also to its maximized size, with the same tabs; a portable copy and one with `FLITMARK_DATA_DIR` ran side by side and each took its own files; five processes started at once gave one window with five tabs, cold and while running. `pnpm test:rust single_instance` (4 tests).
+- ISC-4 (2026-12-20, P10-T1): `pnpm perf startup` (release build, Windows 11, five runs): launch to editable 532.0 ms median (530.9 to 635.3) against 1500.
 - ISC-1548 (2026-12-20, P9.4-T9): `gh repo view` gives the same repository id for both addresses, and names it `flitmark`. The web page of the earlier address answers 301 to the new one, which answers 200, and so does its releases page. `git fetch` works with the new `origin`, and `git ls-remote` gives the same `main` from both.
 - ISC-1530, ISC-1534, ISC-1547 (2026-12-20, P9.4-T8): the owner got one review list with the copied data, the icon in Alt+Tab and Explorer, and the README, and answered "everything looks right to me".
 - ISC-1546 (2026-12-20, P9.4-T8): `tests/scripts/docLinks.test.ts` (README, changelog and every page in `docs/`; it also checks links to headings). It failed on the four pictures before they were made.

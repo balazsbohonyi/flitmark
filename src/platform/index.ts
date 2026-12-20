@@ -36,6 +36,7 @@ export type {
   DeleteProgress,
   DeleteReport,
   DroppedItem,
+  LaunchedItem,
   DropKind,
   EntryKind,
   FileDragEvent,

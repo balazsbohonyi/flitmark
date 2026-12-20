@@ -4,8 +4,8 @@
     reason = "opening a link needs the shell's ShellExecuteW and COM's apartment calls, which are FFI; each block says why it is sound"
 )]
 
-use super::Platform;
 use super::bin::{self, BinRoom, BinWatcher};
+use super::{Claim, OnLaunch, Platform};
 use std::ffi::c_void;
 use std::os::windows::process::CommandExt as _;
 use std::path::{Path, PathBuf};
@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 mod clipboard;
 mod devtools;
+mod instance;
 mod shell_bin;
 
 #[derive(Debug)]
@@ -75,6 +76,10 @@ fn wide(text: &str) -> Vec<u16> {
 impl Platform for Native {
     fn name(&self) -> &'static str {
         "windows"
+    }
+
+    fn claim_instance(&self, key: &str, paths: &[PathBuf], on_launch: OnLaunch) -> Claim {
+        instance::claim(key, paths, on_launch)
     }
 
     fn font_families(&self) -> std::io::Result<Vec<String>> {

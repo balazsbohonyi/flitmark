@@ -38,7 +38,7 @@ flitmark/
 │  ├─ documents/      Document store, master state, save, conflict, session
 │  ├─ workbench/      Split tree model, panes, tabs, pointer drag, commands
 │  ├─ shell/          App layout: title bar with menu and caption buttons, vertical activity strip, sidebar frame, status bar
-│  ├─ features/       tree/ (model, store, ops, gitModel, gitStore, FileTree.vue, FileIcon.vue, FolderIcon.vue, fileIcons.ts, NameInput.vue, CopyBanner.vue), drop.ts, palette/ (state, rows, PaletteHost.vue); later search, outline, settings
+│  ├─ features/       tree/ (model, store, ops, gitModel, gitStore, FileTree.vue, FileIcon.vue, FolderIcon.vue, fileIcons.ts, NameInput.vue, CopyBanner.vue), drop.ts, launch.ts, palette/ (state, rows, PaletteHost.vue); later search, outline, settings
 │  ├─ components/ui/  shadcn-vue, added only with `pnpm ui:add` (never edit by hand)
 │  ├─ lib/            shadcn-vue utilities
 │  └─ styles/         tokens.css (fonts, sizes, Tailwind map), themes/dark.css, light.css, sepia.css and monochrome.css (every color)
@@ -48,6 +48,7 @@ flitmark/
 │  ├─ documents.rs    Open documents by id, and the open, save and close operations on them
 │  ├─ fs/             Raw frame, encoding, line endings (eol), atomic write, round-trip guard, kind (what a file opens as, by extension)
 │  ├─ workspace/      tree.rs (one folder per listing), roots.rs (workspace.json), folders.rs (watcher for the open folders), ops.rs (create, rename, move, delete to the Recycle Bin, copy in; none of them takes a workspace folder along); file index later
+│  ├─ launch.rs       Files and folders given at launch: refused or granted here, then taken by the page
 │  ├─ drops.rs        The paths of the last native file drops, which are the only ones the page may ask about
 │  ├─ search/         Streaming folder search
 │  ├─ links/          Link guard (guard.rs), scanner (scan.rs), file walker (walk.rs), rewrite engine (rewrite.rs)
@@ -56,7 +57,7 @@ flitmark/
 │  ├─ settings/       Settings, keybindings, themes (`themes/`), and font presets (`font-presets/`) via shared `JsonFolderStore`
 │  ├─ window_state.rs The window's normal bounds and the fit of a saved window to today's monitors
 │  ├─ paths.rs        Data folder: `FLITMARK_DATA_DIR`, else `<exe dir>/data` beside a `flitmark.portable` file, else the app-data folder
-│  └─ platform/       Traits, bin.rs (delete to the Recycle Bin), windows/, macos/ and linux/ stubs
+│  └─ platform/       Traits, bin.rs (delete to the Recycle Bin), windows/ (instance.rs: one app per data folder), macos/ and linux/ stubs
 ├─ scripts/           check-arch.mjs, check-isa.mjs, fixtures, perf, icons, licenses and notices, releases
 ├─ docs/              Guides for people: DEV-SETUP.md, RELEASING.md
 └─ tests/             Vitest suites and fixtures
@@ -321,6 +322,16 @@ Markdown content is untrusted, and people will open files they did not write.
 ## Startup
 
 The window starts hidden on a themed background and shows after first paint. Palette, settings, language parsers and search load on first use. Release builds use LTO and one codegen unit, and keep unwinding panics so a background thread crash cannot lose unsaved typing.
+
+## Launches
+
+One app runs for each data folder, so an installed copy, a portable one and a test run live side by side.
+
+- `run()` claims the data folder before any window or web view exists, through `Platform::claim_instance`. On Windows (`platform/windows/instance.rs`) the claim is a named pipe named after a hash of the data folder (`paths::instance_key`). The system removes it with the process, so a crash leaves nothing behind. macOS and Linux have no claim yet: every launch there is a first one.
+- A later launch makes its paths absolute against its own working directory, writes them to the pipe and ends. It also passes on its right to come to the front.
+- An app that is closing refuses paths. The launch then waits for it to be gone and starts by itself. When nobody answers for 15 seconds it says so and ends, because two processes on one session would lose text.
+- `launch.rs` holds the paths until the page takes them with `launch_take`, which has no arguments. A path that names no local drive is refused on its text, since asking the file system about a share contacts its host. A file is granted like a pick in the open dialog, and a folder becomes a workspace root.
+- The page (`features/launch.ts`) takes them once after the session is restored and before the first paint, and again each time Rust says more have come.
 
 ## Portability
 

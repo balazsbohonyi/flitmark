@@ -8,6 +8,7 @@ pub(crate) mod perf;
 use crate::access::{self, display_path};
 use crate::documents::{self, AppState};
 use crate::error::AppError;
+use crate::launch::{Launched, Launches};
 use crate::links;
 use crate::outline;
 use crate::platform::{self, Platform as _};
@@ -509,6 +510,42 @@ pub(crate) fn watch_close(hook: State<'_, Arc<CloseHook>>, on_close: Channel<()>
     hook.set(Box::new(move || on_close.send(()).is_ok()));
 }
 
+/// The files and folders of the launches since the last call, opened to the page. It takes no path:
+/// what may be opened is what Rust saw a launch name.
+#[tauri::command]
+pub(crate) async fn launch_take(
+    app: tauri::AppHandle,
+    launches: State<'_, Arc<Launches>>,
+    state: State<'_, Arc<AppState>>,
+    store: State<'_, Arc<RootStore>>,
+    recent: State<'_, Arc<RecentStore>>,
+) -> Result<Vec<Launched>, AppError> {
+    let (launches, state, store, recent) = (
+        launches.inner().clone(),
+        state.inner().clone(),
+        store.inner().clone(),
+        recent.inner().clone(),
+    );
+    tauri::async_runtime::spawn_blocking(move || {
+        launches.take(&state, |path| {
+            let shown = add_root_and_allow_images(&app, &state, &store, path)?;
+            let _ = recent.record_folder(std::path::Path::new(&shown));
+            Ok(shown)
+        })
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))
+}
+
+/// Tells the page each time a launch brought something to take, and at once when some already
+/// waits. Calling it again replaces the channel.
+#[tauri::command]
+pub(crate) fn watch_launches(launches: State<'_, Arc<Launches>>, on_launch: Channel<()>) {
+    launches.watch(Box::new(move || {
+        let _ = on_launch.send(());
+    }));
+}
+
 /// The window's normal bounds and whether it is maximised now, for the session. Null before the
 /// window has reported any.
 #[tauri::command]
@@ -543,6 +580,9 @@ pub(crate) fn quit_app(app: tauri::AppHandle) {
 /// the exit work (`RunEvent::Exit` in `lib.rs`) runs on either path.
 pub(crate) fn end_app(app: &tauri::AppHandle) {
     use tauri::Manager as _;
+    if let Some(launches) = app.try_state::<Arc<Launches>>() {
+        launches.close();
+    }
     let windows = app.webview_windows();
     if windows.is_empty() {
         app.exit(0);

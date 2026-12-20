@@ -371,8 +371,8 @@ Phase 9.4 gets the app ready for its first release (owner's decision, 2026-12-20
 
 Phase 10 ships 1.0.0-beta.1 and ends there. 1.0.0 comes later, after more testing (owner's decision, 2026-12-20). The plan was reviewed after Phase 9.4, and the answers behind it are in [decisions](phases/phase-10/decisions.md).
 
-- [ ] P10-T1: Open files and folders given at launch, with one instance per data folder (spike first) — closes ISC-161 to ISC-163, ISC-1549 to ISC-1555
+- [ ] P10-T1: Open files and folders given at launch, with one instance per data folder (spike first) — closes ISC-161 to ISC-163, ISC-1549, ISC-1551 to ISC-1554
 - [ ] P10-T2: Security review with a wider hostile fixture (after T1) — closes ISC-15, ISC-19, ISC-20, ISC-1556 to ISC-1558
-- [ ] P10-T3: Opt-in file association in the installer, with README and changelog (after T1) — closes ISC-164 to ISC-166, ISC-1559, ISC-1560
+- [ ] P10-T3: Opt-in file association in the installer, with README and changelog (after T1) — closes ISC-164 to ISC-166, ISC-1550, ISC-1555, ISC-1559, ISC-1560
 - [ ] P10-T4: First beta: workflow test run, merge, tag, both downloads checked, published (after T2, T3) — closes ISC-167, ISC-168, ISC-1561
 - [ ] P10-T5: The published beta installed from the README, and the final claim sweep (after T4) — closes ISC-170, ISC-1562

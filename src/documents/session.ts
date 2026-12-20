@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { nextTick, watch } from 'vue'
 import type { Text } from '@codemirror/state'
 import { endingsOf } from '@/editor/lineEndings'
 import { panelRect, restorePanelRect } from '@/features/diagramPanel/rect'
@@ -934,12 +934,21 @@ async function sweepDraftsAfter(report: RestoreReport | null): Promise<void> {
   }
 }
 
-/** Restores the last session before the first paint. It never fails startup: a problem becomes a toast. */
-export async function restoreOnStart(): Promise<RestoreReport | null> {
+/**
+ * Restores the last session before the first paint. It never fails startup: a problem becomes a
+ * toast. `openMore` runs once the tabs are back, also when the restore failed, and opens what the
+ * app was launched with. It comes before the toasts, which would go when it changes the active tab.
+ */
+export async function restoreOnStart(
+  openMore: () => Promise<void> = () => Promise.resolve(),
+): Promise<RestoreReport | null> {
   performance.mark('restore-start')
   try {
-    const report = await restoreSession()
-    performance.mark('restore-end')
+    const report = await restoreSession().finally(async () => {
+      performance.mark('restore-end')
+      await openMore()
+      await nextTick()
+    })
     if (report !== null && report.notices.length > 0) reportWarning(report.notices.join(' '))
     await sweepDraftsAfter(report)
     return report
