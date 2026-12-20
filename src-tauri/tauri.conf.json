@@ -41,6 +41,12 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../public/fonts-LICENSE.txt": "fonts-LICENSE.txt",
+      "../public/file-icons-LICENSE.txt": "file-icons-LICENSE.txt"
+    },
     "windows": {
       "nsis": { "installerIcon": "icons/icon.ico" }
     }

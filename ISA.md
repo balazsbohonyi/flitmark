@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1511/1539
+progress: 1513/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1594,7 +1594,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1533 | bash | rebuild, then compare the files and the 16 px layer | no difference | pnpm test:web tests/scripts/icons.test.ts | literal |  |  |
 | ISC-1534 | manual | look at each place in a release build | new icon in all four | Real app run | literal |  |  |
 | ISC-1535 | bash | match each row to a text | none missing | pnpm test:web tests/scripts/notices.test.ts | literal |  |  |
-| ISC-1536 | bash | install to a scratch folder and list it | all present | pnpm tauri build | derived: release |  |  |
+| ISC-1536 | bash | list the files inside the built installer | all present | pnpm tauri build; 7z l | derived: release |  |  |
 | ISC-1537 | bash | read the headings against `package.json` | both present, in that order | pnpm test:web tests/scripts/changelog.test.ts | literal |  |  |
 | ISC-1538 | bash | run the command against the mock host; test the Rust address | one fixed https address | pnpm test:web tests/features/helpCommands.test.ts; pnpm test:rust release_notes | literal |  |  |
 | ISC-1539 | manual | clone to a scratch folder and follow it step by step | no step missing | Real app run | literal |  |  |
@@ -3272,8 +3272,8 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1532: The owner approves the redrawn folded F at 256, 48, 32 and 16 px on dark and light before any icon file is replaced.
 - [x] ISC-1533: One command rebuilds every file in `src-tauri/icons` from the SVG sources in the repo, and the 16 px layer of `icon.ico` comes from the simpler small drawing.
 - [ ] ISC-1534: The taskbar, Alt+Tab, Explorer and About show the new icon.
-- [ ] ISC-1535: The third-party notices file holds the full license text of every row in `licenses.csv`.
-- [ ] ISC-1536: The NSIS installer puts `LICENSE`, the third-party notices and the font and icon notices beside the app.
+- [x] ISC-1535: The third-party notices file holds the full license text of every row in `licenses.csv`.
+- [x] ISC-1536: The NSIS installer puts `LICENSE`, the third-party notices and the font and icon notices beside the app.
 - [ ] ISC-1537: `CHANGELOG.md` has an Unreleased section above a section for the current version.
 - [ ] ISC-1538: Help > Release Notes opens the project's GitHub releases page, an address fixed in Rust that the page cannot change.
 - [ ] ISC-1539: Following `docs/DEV-SETUP.md` in a fresh clone gives a running dev build and a passing `pnpm check`.
@@ -3731,6 +3731,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1504/1539 to 1508/1539, task T1): closed ISC-1526 to ISC-1529. The `no-old-name` rule also reads files git does not track yet, so a new file is caught before its commit, and fails when git cannot list the files.
 - 2026-12-20 (Phase 9.4, `progress` 1508/1539 to 1509/1539, task T2): closed ISC-1531. ISC-1530 waits for the owner; a scratch copy of the new folder opened with the theme, menu bar, 11 tabs, folders and 10 recent files.
 - 2026-12-20 (Phase 9.4, `progress` 1509/1539 to 1511/1539, task T3): closed ISC-1532 and ISC-1533. refined: ISC-1534 no longer names the title bar, since the app draws its own and it holds no icon. The release build shows the new icon in the taskbar, on the exe at 16, 48 and 256 px, on the installer and in About; ISC-1534 stays open until the owner has seen Alt+Tab and Explorer.
+- 2026-12-20 (Phase 9.4, `progress` 1511/1539 to 1513/1539, task T4): closed ISC-1535 and ISC-1536. refined: the probe of ISC-1536 lists the files inside the installer instead of installing it, because an install writes to the registry and the Start menu; the real install belongs to Phase 10.
 
 ## Learning
 
@@ -3738,6 +3739,8 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1535 (2026-12-20, P9.4-T4): `tests/scripts/notices.test.ts` (every row of `licenses.csv` has a text, the text fits its license, and the committed file equals a rebuild).
+- ISC-1536 (2026-12-20, P9.4-T4): `7z l` on the installer `pnpm tauri build` made: `flitmark.exe`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `fonts-LICENSE.txt` and `file-icons-LICENSE.txt`, all in the install folder.
 - ISC-1532 (2026-12-20, P9.4-T3): the owner saw the drawing at 256, 48, 32 and 16 px on dark and light and chose "Use it", before any icon file changed.
 - ISC-1533 (2026-12-20, P9.4-T3): `pnpm icons`; `tests/scripts/icons.test.ts` (a rebuild equals every file byte for byte, no file it does not write, the small drawing in the 16 px layer only).
 - ISC-1531 (2026-12-20, P9.4-T2): SHA-256 of all 35 files of the old data folder equal before and after the copy; the new folder holds the same files with the same hashes, without the index cache.

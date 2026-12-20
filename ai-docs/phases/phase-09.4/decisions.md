@@ -59,3 +59,11 @@ The owner and the agent settled the phase in one interview before any code.
 - **The 16 px drawing** has no folds, straight edges on whole pixels and a lighter bar. 24 px, the small icon at 150% scale, keeps the folds.
 - **One command:** `pnpm icons`, from `scripts/icons/icon.svg` and `icon-small.svg`. It also writes `src/assets/icon.png` for About. The CLI writes the parts of `icon.icns` in a random order, so the script sorts them and a rebuild gives the same bytes. The 32 px layer stays first in `icon.ico`, as it was.
 - **The installer has the icon too** (`installerIcon`), which the plan did not name.
+
+## T4: The licenses
+
+- **The list was current.** `build-licenses.mjs --check` found 364 rows and no change, so only the notices are new.
+- **Ten packages ship no license text.** Theirs come from their own repositories, and `scripts/license-texts/` keeps them with their addresses.
+- **The same text is printed once,** with every package it covers: 209 texts for 364 rows.
+- **The script fails** when a text does not fit the license in the list, so a wrong file cannot slip in.
+- **The installer was listed, not installed** (ISC-1536 refined). An install writes to the registry and the Start menu.

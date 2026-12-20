@@ -360,7 +360,7 @@ Phase 9.4 gets the app ready for its first release (owner's decision, 2026-12-20
 - [x] P9.4-T1: Rename the app to Flitmark everywhere, history docs included, with a check that keeps the old name out — closes ISC-1526 to ISC-1529
 - [x] P9.4-T2: Copy the owner's app data to the new folder once (after T1) — closes ISC-1530 and ISC-1531
 - [x] P9.4-T3: New icons from the folded F, with a simpler 16 px drawing (after T1) — closes ISC-1532 to ISC-1534
-- [ ] P9.4-T4: License refresh, one third-party notices file, and all notices shipped with the installer (after T1) — closes ISC-1535 and ISC-1536
+- [x] P9.4-T4: License refresh, one third-party notices file, and all notices shipped with the installer (after T1) — closes ISC-1535 and ISC-1536
 - [ ] P9.4-T5: `CHANGELOG.md` and Help > Release Notes (after T1) — closes ISC-1537 and ISC-1538
 - [ ] P9.4-T6: `docs/DEV-SETUP.md` (after T3) — closes ISC-1539
 - [ ] P9.4-T7: Version command, release scripts, `release.yml` and the release guide; version 1.0.0-beta.1 (after T4, T5) — closes ISC-1540 to ISC-1545

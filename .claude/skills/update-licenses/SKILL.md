@@ -12,6 +12,7 @@ The Licenses dialog in About Flitmark shows `src/features/licenses/licenses.csv`
 - `node scripts/build-licenses.mjs --check` exits 0 (the CSV is what a fresh run writes).
 - Every direct dependency in `package.json` (`dependencies`) and `src-tauri/Cargo.toml` (`[dependencies]`) has a row; `pnpm test:web tests/features/licensesData.test.ts` passes.
 - No row says `UNKNOWN`, and each address in the rows you touched opens the right page.
+- `node scripts/build-notices.mjs --check` exits 0. `THIRD-PARTY-NOTICES.txt` holds the full text of every row and ships in both downloads; run the script without `--check` after the CSV changes.
 
 ## How it is built
 
@@ -26,6 +27,7 @@ A license address is the SPDX page of the first license in the expression (`MIT 
 ## When something is off
 
 - **A package has no license** (`UNKNOWN`): the script lists it and stops. Read the package's own license file, then add a row for that name and version to `licenses-extra.csv` with the license and a working https address.
+- **A package ships no license text:** `build-notices.mjs` lists it and stops. Put the text from its repository in `scripts/license-texts/` and name it, with where it came from, in `sources.json` there.
 - **A new font or icon set** that is not an npm package: add a row to `licenses-extra.csv`, and add its license text to `public/fonts-LICENSE.txt` or `public/file-icons-LICENSE.txt` as the others are.
 - **A new platform** (macOS, Linux): the crate list covers Windows only. Change `--target` in the script, or run `cargo tree --target all`, and say so in the commit.
 - **A homepage address is wrong or dead**: put the corrected row in `licenses-extra.csv`; do not edit the generated CSV by hand, the next run would undo it.
