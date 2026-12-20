@@ -91,10 +91,10 @@ pub(crate) enum AppError {
     #[error("could not open the link: {0}")]
     Open(String),
     /// A file that is not text, by its extension or its first bytes. Holds its name.
-    #[error("{0} is not a text file, so mdmate cannot open it")]
+    #[error("{0} is not a text file, so Flitmark cannot open it")]
     BinaryFile(String),
     /// A text file above the size cap.
-    #[error("{name} is {size}, larger than the {cap} mdmate opens")]
+    #[error("{name} is {size}, larger than the {cap} Flitmark opens")]
     TooLarge {
         name: String,
         size: String,

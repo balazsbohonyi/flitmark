@@ -48,7 +48,7 @@ describe('the title bar file name', () => {
   it('says "No file open" and not the app name when nothing is open', async () => {
     const root = await mountBar()
     expect(title(root)).toBe('No file open')
-    expect(root.textContent).not.toContain('mdmate')
+    expect(root.textContent).not.toContain('Flitmark')
   })
 
   it('shows the path of the open file, aligned to the left', async () => {

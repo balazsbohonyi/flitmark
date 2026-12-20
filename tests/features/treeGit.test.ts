@@ -406,7 +406,7 @@ describe('what asks for the status (ISC-657)', () => {
     expect(lookOf('/work/mod.md')).toBeUndefined()
   })
 
-  it('asks after mdmate saves a file', async () => {
+  it('asks after Flitmark saves a file', async () => {
     startSilent()
     await open()
     const tab = await openPath('/work/clean.md')
@@ -418,7 +418,7 @@ describe('what asks for the status (ISC-657)', () => {
     expect(host.gitCalls.length).toBe(before + 1)
   })
 
-  it('asks after mdmate renames a file', async () => {
+  it('asks after Flitmark renames a file', async () => {
     startSilent()
     await open('/work/notes')
     const before = host.gitCalls.length
@@ -428,7 +428,7 @@ describe('what asks for the status (ISC-657)', () => {
     expect(host.gitCalls.length).toBe(before + 1)
   })
 
-  it('asks after mdmate moves a file', async () => {
+  it('asks after Flitmark moves a file', async () => {
     startSilent()
     await open('/work/notes')
     const before = host.gitCalls.length
@@ -437,7 +437,7 @@ describe('what asks for the status (ISC-657)', () => {
     expect(host.gitCalls.length).toBe(before + 1)
   })
 
-  it('asks after mdmate deletes a file', async () => {
+  it('asks after Flitmark deletes a file', async () => {
     startSilent()
     await open('/work/notes')
     const before = host.gitCalls.length

@@ -4,7 +4,7 @@
 //! system's save dialog, and the path the user picks is granted here, written, and becomes the
 //! document's file. The original file of a Save As is never opened for writing, so its bytes cannot
 //! change. A document keeps the encoding and byte-order mark of its file; an untitled one, and one
-//! whose own encoding mdmate cannot write, is written as UTF-8 with no byte-order mark.
+//! whose own encoding Flitmark cannot write, is written as UTF-8 with no byte-order mark.
 
 use crate::access::{Resolved, display_path};
 use crate::documents::{self, AppState};
@@ -59,7 +59,7 @@ pub(crate) struct RenamedImage {
     pub(crate) to: String,
 }
 
-/// The format of a file mdmate creates.
+/// The format of a file Flitmark creates.
 const NEW_FILE: Format = Format {
     encoding: Encoding::Utf8,
     bom: false,
@@ -135,7 +135,7 @@ fn key_of(state: &AppState, path: &Path) -> String {
 /// Returns nothing when the user cancels, and then nothing has changed.
 ///
 /// An untitled document gets its file. A document that has one is written to the new path and
-/// follows it, with the original left as it was; a document whose encoding mdmate cannot write is
+/// follows it, with the original left as it was; a document whose encoding Flitmark cannot write is
 /// written as UTF-8 and becomes editable.
 pub(crate) fn save_as(
     state: &AppState,
@@ -193,7 +193,7 @@ pub(crate) fn save_as(
     }
 
     // Saving over the document's own file is an ordinary save, with its guard against a change made
-    // behind the app's back. A file mdmate cannot write back is never replaced: that would change
+    // behind the app's back. A file Flitmark cannot write back is never replaced: that would change
     // the original's bytes.
     if let Some(entry) = &entry
         && entry.key == key
@@ -209,7 +209,7 @@ pub(crate) fn save_as(
     // A file with one of these endings is refused on open, which would strand the text.
     if is_known_binary(&target) {
         return Err(AppError::Invalid(format!(
-            "mdmate could not open {} again; choose another file ending",
+            "Flitmark could not open {} again; choose another file ending",
             target
                 .file_name()
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned())

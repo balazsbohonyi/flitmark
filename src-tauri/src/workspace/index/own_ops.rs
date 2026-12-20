@@ -1,4 +1,4 @@
-//! ISC-285: mdmate's own new file or folder, rename, move, delete and copy on drop reach the index
+//! ISC-285: Flitmark's own new file or folder, rename, move, delete and copy on drop reach the index
 //! and its cache at once, without a walk.
 //!
 //! "Without a walk" is shown by a file another program makes first: a walk would find it, and the

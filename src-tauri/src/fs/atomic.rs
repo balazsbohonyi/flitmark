@@ -25,7 +25,7 @@ fn temp_path_for(target: &Path) -> PathBuf {
         .map_or_else(|| "file".into(), |name| name.to_string_lossy().into_owned());
     let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
     target.with_file_name(format!(
-        ".{name}.mdmate-{}-{unique}.tmp",
+        ".{name}.flitmark-{}-{unique}.tmp",
         std::process::id()
     ))
 }

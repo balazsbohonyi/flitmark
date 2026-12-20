@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "mdmate",
-  "version": "0.1.0",
-  "identifier": "com.balazsbohonyi.mdmate",
+  "productName": "Flitmark",
+  "version": "1.0.0-beta.1",
+  "identifier": "com.balazsbohonyi.flitmark",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "mdmate",
+        "title": "Flitmark",
         "width": 1100,
         "height": 720,
         "minWidth": 480,
@@ -40,6 +40,15 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../public/fonts-LICENSE.txt": "fonts-LICENSE.txt",
+      "../public/file-icons-LICENSE.txt": "file-icons-LICENSE.txt"
+    },
+    "windows": {
+      "nsis": { "installerIcon": "icons/icon.ico" }
+    }
   }
 }

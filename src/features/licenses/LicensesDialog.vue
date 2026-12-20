@@ -22,7 +22,7 @@ import { LICENSES, type LicenseRow } from './licenses'
 import { closeLicenses, focusBeforeLicenses, licensesOpen } from './state'
 
 /**
- * The open-source software behind mdmate (ISC-1389 to ISC-1391): the rows of `licenses.csv` in a
+ * The open-source software behind Flitmark (ISC-1389 to ISC-1391): the rows of `licenses.csv` in a
  * table of two columns, Software (name and version) and License. Only the rows in view exist
  * (about thirty of the several hundred), each one line high, with no borders between cells. A name
  * opens its software's page and a license its license page, both through the host command that
@@ -144,7 +144,7 @@ const LINK =
       <DialogHeader>
         <DialogTitle>Open-source software</DialogTitle>
         <DialogDescription>
-          mdmate is built with these packages, crates, fonts and icons.
+          Flitmark is built with these packages, crates, fonts and icons.
         </DialogDescription>
       </DialogHeader>
       <div class="relative">

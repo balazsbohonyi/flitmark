@@ -119,7 +119,7 @@ impl SessionStore {
         let Ok(entries) = std::fs::read_dir(&self.dir) else {
             return;
         };
-        let prefix = format!(".{FILE}.mdmate-");
+        let prefix = format!(".{FILE}.flitmark-");
         for entry in entries.filter_map(Result::ok) {
             let name = entry.file_name().to_string_lossy().into_owned();
             if name.starts_with(&prefix) && name.ends_with(".tmp") {
@@ -372,7 +372,7 @@ mod tests {
     fn temp_files_from_a_killed_write_are_swept_on_load() {
         let (_keep, store) = store();
         store.write(&[], "{}").expect("writes");
-        let stray = store.dir().join(".session.json.mdmate-123-4.tmp");
+        let stray = store.dir().join(".session.json.flitmark-123-4.tmp");
         std::fs::write(&stray, "half").expect("written");
         let other = store.dir().join("notes.tmp");
         std::fs::write(&other, "not ours").expect("written");

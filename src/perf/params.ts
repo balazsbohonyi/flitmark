@@ -1,6 +1,6 @@
 import type { Host, PerfConfig } from '@/platform'
 
-/** Knobs the harness can override through `MDMATE_PERF_PARAMS`. */
+/** Knobs the harness can override through `FLITMARK_PERF_PARAMS`. */
 export interface PerfParams {
   /** open-1mb: opens per run. The first one is the cold open. */
   opens: number

@@ -265,7 +265,7 @@ describe('toasts for things that went wrong', () => {
     await flush()
     const refusal = 'Could not open /work/pack.zip: pack.zip is not a text file'
     // Selecting the file in the tree already tried it, so its message was shown before.
-    toasts.reportError(`${refusal}, so mdmate cannot open it`)
+    toasts.reportError(`${refusal}, so Flitmark cannot open it`)
     await flush()
     tree.setSelection(
       ['pack.zip', 'a.md', 'b.md'].map((name) => ({ root: '/work', path: `/work/${name}` })),
@@ -275,7 +275,7 @@ describe('toasts for things that went wrong', () => {
     await done
     await vi.advanceTimersByTimeAsync(1000)
     await flush()
-    expect(shown()).toEqual([['error', `${refusal}, so mdmate cannot open it`]])
+    expect(shown()).toEqual([['error', `${refusal}, so Flitmark cannot open it`]])
     tree.resetTree()
   })
 

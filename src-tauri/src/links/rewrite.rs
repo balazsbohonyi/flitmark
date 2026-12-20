@@ -69,7 +69,7 @@ pub(crate) struct Skipped {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Plan {
     pub(crate) files: Vec<FileEdits>,
-    /// Files that could not be read, or are in an encoding mdmate does not write.
+    /// Files that could not be read, or are in an encoding Flitmark does not write.
     pub(crate) skipped: Vec<Skipped>,
     /// Text files read.
     pub(crate) scanned: usize,
@@ -457,7 +457,7 @@ pub(crate) fn plan(
                     Scan::Binary => plan.binary += 1,
                     Scan::Encoding => plan.skipped.push(Skipped {
                         path: path.to_path_buf(),
-                        reason: "its encoding is not one mdmate writes".into(),
+                        reason: "its encoding is not one Flitmark writes".into(),
                     }),
                     Scan::Links { links, .. } => {
                         plan.scanned += 1;
@@ -513,7 +513,7 @@ fn write_one(file: &FileEdits, hook: &impl Fn(Stage) -> std::io::Result<()>) -> 
         return Err("the file changed after the links were read".into());
     }
     let Decoded::Text { format, text } = encoding::decode(&bytes) else {
-        return Err("its encoding is not one mdmate writes".into());
+        return Err("its encoding is not one Flitmark writes".into());
     };
     let mut edits = Vec::with_capacity(file.edits.len());
     for edit in &file.edits {

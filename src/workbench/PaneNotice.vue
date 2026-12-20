@@ -184,7 +184,7 @@ async function settled(
     Read-only:
     {{
       meta.readOnly === 'unsupported-encoding'
-        ? "this file's encoding is not UTF-8 or UTF-16, so mdmate shows it but will not save it."
+        ? "this file's encoding is not UTF-8 or UTF-16, so Flitmark shows it but will not save it."
         : 'saving it would change bytes you did not edit.'
     }}
   </div>

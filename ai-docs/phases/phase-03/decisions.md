@@ -4,7 +4,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 
 ## Checking the UI (all of Phase 3)
 
-- **Two places, every UI claim.** Claude in Chrome on `pnpm dev` (mock host), and the real app: `cargo run --features perf` from `src-tauri` against the same Vite server, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, `MDMATE_DATA_DIR` pointing at a temp folder so the real session is never touched, trusted key and mouse events and screenshots over the DevTools port. Files are opened through `perf_grant_file` and the page's own store.
+- **Two places, every UI claim.** Claude in Chrome on `pnpm dev` (mock host), and the real app: `cargo run --features perf` from `src-tauri` against the same Vite server, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`, `FLITMARK_DATA_DIR` pointing at a temp folder so the real session is never touched, trusted key and mouse events and screenshots over the DevTools port. Files are opened through `perf_grant_file` and the page's own store.
 - **Reading the editor from outside.** This CodeMirror version keeps its view on `document.querySelector('.cm-content').cmTile.view` (older ones used `cmView`). The check scripts live in the session's scratchpad, not in the repo.
 - **Rust tests never touch real files**, as in Phase 2.
 

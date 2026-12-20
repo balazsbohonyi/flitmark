@@ -210,6 +210,7 @@ pub fn run() {
         commands::config_folder_open,
         commands::app_version,
         commands::open_project_page,
+        commands::open_release_notes,
         commands::open_license_link,
         commands::copy_clashes,
         commands::copy_dropped,
@@ -327,6 +328,7 @@ pub fn run() {
         commands::config_folder_open,
         commands::app_version,
         commands::open_project_page,
+        commands::open_release_notes,
         commands::open_license_link,
         commands::copy_clashes,
         commands::copy_dropped

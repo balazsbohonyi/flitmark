@@ -1,5 +1,5 @@
 //! The workspace index: every file under the workspace roots, held in memory so that finding a
-//! file, its links or a word starts from a list mdmate already has instead of a walk of the disk.
+//! file, its links or a word starts from a list Flitmark already has instead of a walk of the disk.
 //!
 //! An entry is a file's path (relative to its root), kind, size and modified time. Contents are not
 //! indexed. Folders on the built-in exclusion list (`crate::fs::exclude`) are never entered, and
@@ -12,7 +12,7 @@
 //!
 //! **Keeping it.** One worker thread builds the lists. A root with a cache file (see
 //! [`cachefile`]) answers from it at once while the worker reads the disk and replaces the list when
-//! it is done; a root with none fills in as the walk goes. mdmate's own file operations update the
+//! it is done; a root with none fills in as the walk goes. Flitmark's own file operations update the
 //! live list at once (`changed`, `removed`, `moved`), a recursive watcher per root catches what
 //! other programs do, and while a walk is running every such change is also written to a journal
 //! that is replayed on the new list, so a change made during a reconcile is never lost to it. A
@@ -579,7 +579,7 @@ impl Shared {
             let (tx, rx) = mpsc::channel();
             let weak = Arc::downgrade(self);
             let started = std::thread::Builder::new()
-                .name("mdmate-index".into())
+                .name("flitmark-index".into())
                 .spawn(move || worker(&weak, &rx));
             if started.is_err() {
                 return;
@@ -1555,17 +1555,17 @@ impl WorkspaceIndex {
         true
     }
 
-    /// A file or folder was made here by mdmate itself, or may have changed.
+    /// A file or folder was made here by Flitmark itself, or may have changed.
     pub(crate) fn changed(&self, path: &Path) {
         self.shared.changed(path, true);
     }
 
-    /// A file or folder was deleted by mdmate itself.
+    /// A file or folder was deleted by Flitmark itself.
     pub(crate) fn removed(&self, path: &Path) {
         self.shared.removed(path);
     }
 
-    /// A file or folder was renamed or moved by mdmate itself.
+    /// A file or folder was renamed or moved by Flitmark itself.
     pub(crate) fn moved(&self, from: &Path, to: &Path) {
         self.shared.moved(from, to);
     }

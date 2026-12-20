@@ -49,7 +49,7 @@ impl FolderWatcher {
         let watched: Watched = Arc::default();
         let (reporting, known) = (Arc::clone(&sink), Arc::clone(&watched));
         std::thread::Builder::new()
-            .name("mdmate-tree-watch".into())
+            .name("flitmark-tree-watch".into())
             .spawn(move || run(&rx, &known, &reporting))
             .map_err(|e| AppError::Watch(e.to_string()))?;
         Ok(Self {

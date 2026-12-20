@@ -114,8 +114,11 @@ pub(crate) enum Target {
     Missing(PathBuf),
 }
 
-/// Where the About dialog's link goes: the one address the app opens that no document wrote.
-pub(crate) const PROJECT_PAGE: &str = "https://github.com/balazsbohonyi/mdmate";
+/// Where the About dialog's link goes.
+pub(crate) const PROJECT_PAGE: &str = "https://github.com/balazsbohonyi/flitmark";
+
+/// Where Help > Release Notes goes: the releases of the project, each with its notes.
+pub(crate) const RELEASES_PAGE: &str = "https://github.com/balazsbohonyi/flitmark/releases";
 
 /// A target the opener may receive. Only this module constructs one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -130,6 +133,11 @@ impl Approved {
     /// no text from a document or from the page can reach the opener through it.
     pub(crate) fn project_page() -> Self {
         Self(PROJECT_PAGE.to_owned())
+    }
+
+    /// The project's releases on GitHub, for Help > Release Notes. A constant like [`PROJECT_PAGE`].
+    pub(crate) fn release_notes() -> Self {
+        Self(RELEASES_PAGE.to_owned())
     }
 
     /// An `https` address the Licenses list holds, for the browser. Only [`super::licenses`] calls
@@ -629,6 +637,14 @@ pub(crate) mod tests {
         assert_eq!(page.as_str(), PROJECT_PAGE);
         assert!(matches!(classify(PROJECT_PAGE), Ok(Lexical::Web(_))));
         assert!(PROJECT_PAGE.starts_with("https://github.com/"));
+    }
+
+    #[test]
+    fn the_release_notes_are_a_plain_https_address_under_the_project_page() {
+        let page = Approved::release_notes();
+        assert_eq!(page.as_str(), RELEASES_PAGE);
+        assert!(matches!(classify(RELEASES_PAGE), Ok(Lexical::Web(_))));
+        assert_eq!(RELEASES_PAGE, format!("{PROJECT_PAGE}/releases"));
     }
 
     /// A file system that counts every call and answers from a list of existing files.

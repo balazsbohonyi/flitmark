@@ -97,7 +97,7 @@ fn a_change_made_while_a_walk_runs_is_not_lost_to_it() {
     let walked = shared.walk_root(&plan);
     assert_eq!(walked.entries.len(), 1);
 
-    // Then the disk changes, and mdmate hears about it before the walk's answer is put in place.
+    // Then the disk changes, and Flitmark hears about it before the walk's answer is put in place.
     put(&root, "b.md", "x");
     index.changed(&root.join("b.md"));
     remove(&root, "a.md");

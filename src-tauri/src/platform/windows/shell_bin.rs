@@ -381,8 +381,8 @@ mod tests {
     #[ignore = "puts two tiny items in the real Recycle Bin; run by hand"]
     fn real_shell_recycles_a_file_and_a_folder() {
         let dir = tempfile::tempdir().expect("a temp dir");
-        let file = dir.path().join("mdmate-delete-test.txt");
-        let folder = dir.path().join("mdmate-delete-test-folder");
+        let file = dir.path().join("flitmark-delete-test.txt");
+        let folder = dir.path().join("flitmark-delete-test-folder");
         std::fs::write(&file, "x").expect("written");
         std::fs::create_dir(&folder).expect("folder");
         std::fs::write(folder.join("inside.txt"), "x").expect("written");
@@ -411,7 +411,7 @@ mod tests {
     #[ignore = "asks the real shell to delete, and cancels; run by hand"]
     fn real_shell_cancel_while_counting_removes_nothing() {
         let dir = tempfile::tempdir().expect("a temp dir");
-        let folder = dir.path().join("mdmate-cancel-test-folder");
+        let folder = dir.path().join("flitmark-cancel-test-folder");
         std::fs::create_dir(&folder).expect("folder");
         for number in 0..300 {
             std::fs::write(folder.join(format!("{number}.txt")), "x").expect("written");

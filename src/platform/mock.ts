@@ -184,6 +184,8 @@ export interface MockHost extends Host {
   clipboardText: string | null
   /** How many times the page asked to open the project page in the browser. */
   readonly projectPageOpened: { value: number }
+  /** How many times the page asked for the release notes. */
+  readonly releaseNotesOpened: { value: number }
   /** The Licenses dialog addresses the page asked to open, in order. Only `https` ones are kept. */
   readonly licenseLinksOpened: string[]
   /** What the host would offer in Open Recent, newest first, with no check that the entries exist. */
@@ -228,7 +230,7 @@ export const MOCK_SETTINGS_FILE = '/mock-data/settings.json'
 /** The folder `settings.json` lives in, which Open Config Folder shows. */
 export const MOCK_CONFIG_FOLDER = '/mock-data'
 /** The version the mock reports; a test keeps it equal to the one in `package.json`. */
-export const MOCK_APP_VERSION = '0.1.0'
+export const MOCK_APP_VERSION = '1.0.0-beta.1'
 export const MOCK_KEYBINDINGS_FILE = '/mock-data/keybindings.json'
 /** Where the mock keeps the user theme files, as Rust keeps them in the data folder. */
 export const MOCK_THEMES_FOLDER = '/mock-data/themes'
@@ -344,7 +346,7 @@ function safeDecode(text: string): string {
 }
 
 export interface MockHostOptions {
-  /** What the environment says a rename does about links (the `MDMATE_LINKS_ON_RENAME` variable). Default: nothing. */
+  /** What the environment says a rename does about links (the `FLITMARK_LINKS_ON_RENAME` variable). Default: nothing. */
   readonly linksOnRename?: LinksOnRename
   /** Files that exist from the start, by path. */
   readonly files?: Readonly<Record<string, string>>
@@ -396,13 +398,13 @@ function mockRefusal(path: string, raw: string): MockHostError | null {
   if (mockKindOf(path) === 'image') return null
   const name = path.split('/').pop() ?? path
   const binary = (): MockHostError =>
-    hostError('binary-file', `${name} is not a text file, so mdmate cannot open it`)
+    hostError('binary-file', `${name} is not a text file, so Flitmark cannot open it`)
   if (BINARY_NAMES.test(path)) return binary()
   // UTF-8 is at most three bytes for each UTF-16 unit, so a short string needs no encoding.
   const size = raw.length * 3 > MAX_TEXT_BYTES ? new TextEncoder().encode(raw).length : 0
   if (size > MAX_TEXT_BYTES) {
     const shown = (Math.ceil((size * 10) / (1024 * 1024)) / 10).toFixed(1)
-    return hostError('too-large', `${name} is ${shown} MB, larger than the 32 MB mdmate opens`)
+    return hostError('too-large', `${name} is ${shown} MB, larger than the 32 MB Flitmark opens`)
   }
   // The two UTF-16 byte-order marks, as the mock's text files would hold their bytes.
   const marked = /^(\u00ff\u00fe|\u00fe\u00ff)/.test(raw)
@@ -584,6 +586,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const draggedOut: string[][] = []
   const clipboard: string[] = []
   const projectPageOpened = { value: 0 }
+  const releaseNotesOpened = { value: 0 }
   const licenseLinksOpened: string[] = []
   const pastedImages: { path: string; bytes: Uint8Array }[] = []
   const copiedImages: string[] = []
@@ -966,6 +969,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     clipboard,
     clipboardText: null,
     projectPageOpened,
+    releaseNotesOpened,
     licenseLinksOpened,
     recent,
     saveDialogs,
@@ -1680,6 +1684,10 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
       projectPageOpened.value += 1
       return Promise.resolve()
     },
+    openReleaseNotes() {
+      releaseNotesOpened.value += 1
+      return Promise.resolve()
+    },
     openLicenseLink(url) {
       if (!url.startsWith('https://')) {
         return Promise.reject(hostError('not-allowed', `${url} is not an address the app may open`))
@@ -1922,7 +1930,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
         return Promise.reject(
           hostError(
             'invalid',
-            `invalid request: mdmate could not open ${nameOf(target)} again; choose another file ending`,
+            `invalid request: Flitmark could not open ${nameOf(target)} again; choose another file ending`,
           ),
         )
       }
@@ -2111,7 +2119,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
 /** A few files to open under pnpm dev, one with Windows line endings and one with mixed endings. */
 const DEMO_FILES: Readonly<Record<string, string>> = {
   '/demo/README.md':
-    '# mdmate\n\nA **fast** inline Markdown editor.\n\n- Open a file with Ctrl+O\n- Edit it\n- Save with Ctrl+S\n',
+    '# Flitmark\n\nA **fast** inline Markdown editor.\n\n- Open a file with Ctrl+O\n- Edit it\n- Save with Ctrl+S\n',
   '/demo/notes.md': '# Notes\n\nSome *notes* with `code`.\n\n> A quote.\n',
   '/demo/crlf.md': '# Windows file\r\n\r\nEvery line here ends in CRLF.\r\nSo does this one.\r\n',
   '/demo/mixed.md': 'LF line\nCRLF line\r\nold Mac line\rlast line\n',

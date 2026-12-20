@@ -38,8 +38,8 @@ const ROOT = resolve(import.meta.dirname, '..')
  * a root, so every scan and search of workspace-large would walk it too) and not under the repo (a
  * session that opens the owner's projects folder would index it): the system temp folder.
  */
-const BIG_WORKSPACE = join(os.tmpdir(), 'mdmate-perf', 'workspace-100k')
-const EXE = join(ROOT, 'src-tauri', 'target', 'release', 'mdmate.exe')
+const BIG_WORKSPACE = join(os.tmpdir(), 'flitmark-perf', 'workspace-100k')
+const EXE = join(ROOT, 'src-tauri', 'target', 'release', 'flitmark.exe')
 const RESULTS = join(ROOT, 'perf-results')
 const PROFILE = join(RESULTS, 'webview2-profile')
 const RUN_TIMEOUT_MS = 180_000
@@ -646,7 +646,7 @@ function build(): void {
     cwd: ROOT,
     stdio: 'inherit',
     shell: true,
-    env: { ...process.env, VITE_MDMATE_PERF: '1' },
+    env: { ...process.env, VITE_FLITMARK_PERF: '1' },
   }).status
   if (status !== 0) fail('the release build failed')
 }
@@ -792,11 +792,11 @@ async function launch(
     stdio: 'ignore',
     env: {
       ...process.env,
-      MDMATE_PERF_SCENARIO: spec.page,
-      MDMATE_PERF_OUT: outFile,
-      MDMATE_PERF_FIXTURES: join(ROOT, 'tests', 'fixtures'),
-      MDMATE_PERF_PARAMS: JSON.stringify({ ...params, bigWorkspace: BIG_WORKSPACE }),
-      MDMATE_DATA_DIR: dataDir,
+      FLITMARK_PERF_SCENARIO: spec.page,
+      FLITMARK_PERF_OUT: outFile,
+      FLITMARK_PERF_FIXTURES: join(ROOT, 'tests', 'fixtures'),
+      FLITMARK_PERF_PARAMS: JSON.stringify({ ...params, bigWorkspace: BIG_WORKSPACE }),
+      FLITMARK_DATA_DIR: dataDir,
       WEBVIEW2_USER_DATA_FOLDER: PROFILE,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: browserArgs.join(' '),
     },

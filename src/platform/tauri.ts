@@ -473,6 +473,9 @@ export const tauriHost: Host = {
   async openProjectPage() {
     await invoke('open_project_page')
   },
+  async openReleaseNotes() {
+    await invoke('open_release_notes')
+  },
   async openLicenseLink(url) {
     await invoke('open_license_link', { url })
   },
@@ -572,5 +575,5 @@ export const tauriHost: Host = {
     }
   },
   // Only `pnpm perf` sets the flag. A normal build drops the bridge and its command names.
-  ...(import.meta.env.VITE_MDMATE_PERF ? { perf: perfBridge } : {}),
+  ...(import.meta.env.VITE_FLITMARK_PERF ? { perf: perfBridge } : {}),
 }

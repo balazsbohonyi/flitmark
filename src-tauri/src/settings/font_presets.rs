@@ -31,7 +31,7 @@ impl FontPresetStore {
             FOLDER,
             "font preset",
             "Name a font preset.",
-            "mdmate-font-presets-watch",
+            "flitmark-font-presets-watch",
         ))
     }
 

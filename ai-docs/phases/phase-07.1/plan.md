@@ -1,6 +1,6 @@
 # Phase 7.1: Workspace index
 
-**Goal:** finding a file, its links or a word in a large workspace starts from a list mdmate already holds, not from a fresh walk of the disk.
+**Goal:** finding a file, its links or a word in a large workspace starts from a list Flitmark already holds, not from a fresh walk of the disk.
 
 **Why now:** with `D:\develop\projects` open as a root (79,456 files, 38.8 GB), Ctrl+P and search are slow. Quick Open keeps an index in memory (`src-tauri/src/workspace/quick.rs`), but `src/features/palette/PaletteHost.vue` rebuilds it with a full walk every time the picker opens. Link scans (`links/rewrite.rs`, `links/references.rs`) and folder search (`search/mod.rs`) walk the disk on every request. No file event updates any of them, and the tree watcher (`workspace/folders.rs`) covers only the folders that are open. The decisions below were settled with the owner on 2026-11-12.
 
@@ -23,7 +23,7 @@
   - **Deleted** when the root is removed from the workspace.
 - **At start:** Ctrl+P answers from the cache at once, while a reconcile against the disk runs in the background. Results update when it finishes, so for a few seconds a missing file can still be listed. Opening one gives the usual not-found message.
 - **While running:**
-  - **mdmate's own operations** (new file or folder, rename, move, delete, copy on drop) update the index and its cache at once.
+  - **Flitmark's own operations** (new file or folder, rename, move, delete, copy on drop) update the index and its cache at once.
   - **Other programs' changes** are caught by a recursive watcher per root, which ignores excluded folders.
   - **Dropped events:** when Windows drops events (buffer overflow), that root is reconciled again.
 - **Status bar:** an **Indexing** label and a thin percent bar on the right of `src/shell/StatusBar.vue`, shown only while a root is indexed or reconciled. Clicking it does nothing.
@@ -35,13 +35,13 @@
 A Rust module (`src-tauri/src/workspace/index.rs`) builds, caches, reconciles and watches the index, and reports progress to the page over a Tauri channel.
 
 - **Reuse:** it builds on `links/walk.rs` (`walk_until`, and its rule that links, junctions and mount points are not followed). The exclusion list lives next to `fs/kind.rs`.
-- **Updates from mdmate:** `src/features/tree/ops.ts` calls into the index through Rust commands after each new, rename, move, delete and copy.
+- **Updates from Flitmark:** `src/features/tree/ops.ts` calls into the index through Rust commands after each new, rename, move, delete and copy.
 - **Status bar:** shows Indexing with its percent while a root is built or reconciled.
 - **Perf setup:**
   - **Fixture:** `scripts/lib/workspaceFixture.ts` gains a 100,000-file workspace.
   - **Scenario:** a new perf scenario, `typing-during-indexing`, types while that workspace is indexed.
 
-**Done when:** a root is indexed in the background with the status bar showing it, and the cache brings it back after a restart. A file changed by mdmate or by another program shows in the index, and typing stays under 16 ms p95 work per key while a root is indexed.
+**Done when:** a root is indexed in the background with the status bar showing it, and the cache brings it back after a restart. A file changed by Flitmark or by another program shows in the index, and typing stays under 16 ms p95 work per key while a root is indexed.
 
 ## P7.1-T2: Quick Open from the index
 
@@ -57,10 +57,10 @@ The rename and move rewrite, Find File References and folder search take their f
 
 ## Checks for the phase
 
-- **Rust tests:** index build, the exclusion list, reconcile against a changed tree, updates from mdmate's own operations, watcher events and a dropped-event reconcile, cache version and corruption, nested-root dedupe, and the cap.
+- **Rust tests:** index build, the exclusion list, reconcile against a changed tree, updates from Flitmark's own operations, watcher events and a dropped-event reconcile, cache version and corruption, nested-root dedupe, and the cap.
 - **Page tests:** the status bar element, Quick Open with no rebuild on open, and the walk fallbacks.
 - **Real debug window:** open `D:\develop\projects` and watch Indexing and its percent.
   - **Ctrl+P:** instant once the index is built, and instant from the cache after a restart.
-  - **Updates:** a file renamed in mdmate and a file created by another program both show in Ctrl+P.
+  - **Updates:** a file renamed in Flitmark and a file created by another program both show in Ctrl+P.
   - **Exclusions:** files under `node_modules` and `target` are absent from Ctrl+P and search.
 - **Release perf run:** `quick-open-query` and `typing-during-indexing` plus the existing typing gates. Record, without gating, the first index time and the start-up reconcile time of the 100,000-file workspace.

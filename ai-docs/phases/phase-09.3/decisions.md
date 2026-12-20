@@ -4,7 +4,7 @@ Deviations from `plan.md` and choices it left open. The same decisions are in th
 
 ## Planning interview (2026-12-12)
 
-The owner and the agent settled the phase in one interview before any code. The owner brought four screenshots: the GitHub Copilot desktop theme picker and the T3 Code colour scheme cards (models for the theme cards), the T3 Code "Create theme" panel (model for the Sheet), and the T3 Code dark window (model for Onyx). The facts behind the questions came from reading mdmate: `tokens.css`, `fontPresets.ts`, `customize.ts`, `SettingsView.vue`, `ThemeList.vue` and the settings schema.
+The owner and the agent settled the phase in one interview before any code. The owner brought four screenshots: the GitHub Copilot desktop theme picker and the T3 Code colour scheme cards (models for the theme cards), the T3 Code "Create theme" panel (model for the Sheet), and the T3 Code dark window (model for Onyx). The facts behind the questions came from reading Flitmark: `tokens.css`, `fontPresets.ts`, `customize.ts`, `SettingsView.vue`, `ThemeList.vue` and the settings schema.
 
 ### Answers
 
@@ -59,7 +59,7 @@ The test takes a floor of 1.1 for Onyx and keeps the old floors for the others. 
 
 ### Verification note
 
-The real window ran with `MDMATE_DATA_DIR` pointing at a scratch folder holding `{ "theme": "onyx" }`, so the owner's own settings were not touched. The window showed Onyx from the setting. Files given on the command line did not open in it, with forward or backslash paths. That is expected: `mdmate file.md` on a cold launch is ISC-163, which is still open, and nothing in `src-tauri/src` or `src` reads the arguments. So the tabs, a link, a checkbox and a code block were checked in `pnpm dev` on port 1431 (mock host).
+The real window ran with `FLITMARK_DATA_DIR` pointing at a scratch folder holding `{ "theme": "onyx" }`, so the owner's own settings were not touched. The window showed Onyx from the setting. Files given on the command line did not open in it, with forward or backslash paths. That is expected: `flitmark file.md` on a cold launch is ISC-163, which is still open, and nothing in `src-tauri/src` or `src` reads the arguments. So the tabs, a link, a checkbox and a code block were checked in `pnpm dev` on port 1431 (mock host).
 
 ## P9.3-T2: System and System Monospace presets
 
@@ -309,7 +309,7 @@ Owner verified P9.3-T63 to T67 in the real window and reported four items:
 
 ### D73: Glow-inspired Markdown source view (grill, 2026-12-17)
 
-Settled with the owner in a brainstorm and `/grill-me` interview (saved in global docs at `mdmate/glow-inspired-markdown-source-view-brainstorm.md`). Planned as P9.3-T63 to T67, claims F22 (ISC-1401 to ISC-1419).
+Settled with the owner in a brainstorm and `/grill-me` interview (saved in global docs at `flitmark/glow-inspired-markdown-source-view-brainstorm.md`). Planned as P9.3-T63 to T67, claims F22 (ISC-1401 to ISC-1419).
 
 - **Scope:** Source view only (`.cm-source-mode`, when the Markdown parser is active). Live Preview and Reading view keep clean, uncolored typography. Large files above the size cutoff (`parser: false`) stay plain text until parsing is opted into.
 - **Dedicated token group:** A new `Markdown source` group (`source`) of 11 `--source-*` tokens in `THEME_GROUPS`, `@theme inline`, `THEME_TOKEN_USAGE`, `CONTRAST_PAIRS` and all 7 built-in themes. Built-in themes default them via `var(--syntax-*)` aliases in the Glow Default-style hue mapping so built-ins stay harmonious (and Monochrome stays chroma 0), while custom themes can override them independently in the Theme Editor and older user theme files inherit defaults from their base palette.
@@ -460,7 +460,7 @@ Decided with the owner in a grill on 2026-12-16, before any code. The owner show
 - **WebStorm style by default.** It costs no height and the title bar already has the room (its only flexible content is the file name). Sublime's row is the setting `ui.menuBar: "visible"`, drawn below the title bar and above the pane strips. The old dropdown goes.
 - **Everything is in a menu.** Every registered command sits in exactly one menu, enforced by a test. Exceptions: Open Menu, Cycle Tabs and Cycle Tabs Backward (the last two need the held modifier). Show Command Palette is in Tools.
 - **Edit basics become commands.** Undo, Redo, Cut, Copy, Paste and Select All get registry entries, so the menu, the palette and the Keyboard page show them.
-- **Help.** Keyboard Shortcuts, Open Config Folder and About mdmate (version, GitHub link, license). Check for Updates waits for Phase 10.
+- **Help.** Keyboard Shortcuts, Open Config Folder and About Flitmark (version, GitHub link, license). Check for Updates waits for Phase 10.
 - **Layout.** `—` is a separator.
   - File: New File, Open…, Open Folder…, Open Recent ▸ (Clear Recent inside) — Save, Save As…, Revert File, Rename… — Close Tab, Close All — Exit
   - Edit: Undo, Redo — Cut, Copy, Paste — Select All
@@ -469,7 +469,7 @@ Decided with the owner in a grill on 2026-12-16, before any code. The owner show
   - Go: Go to File…, Go to Line… — Back, Forward — Next Tab, Previous Tab — Focus Sidebar
   - Format: Bold, Italic, Strikethrough, Inline Code, Insert Link — Raise Heading, Lower Heading
   - Tools: Command Palette…, Settings, settings.json, keybindings.json — Developer Tools
-  - Help: Keyboard Shortcuts, Open Config Folder — About mdmate
+  - Help: Keyboard Shortcuts, Open Config Folder — About Flitmark
 - **Toggles.** A checkmark and a menu title without "Toggle"; the palette keeps "Toggle …" and On/Off.
 - **Keys.** Ctrl+. opens the bar with File open. Alt+F, E, I, V, G, O, T, H open their menu (Find is f**i**nd and Format is f**o**rmat, as Sublime does for Find). Left and Right move between menus, and hover switches once one is open. Mnemonic letters are underlined whenever the bar shows, as WebStorm does (the owner corrected my "only while Alt is held"). Items get letters too: the first free letter of the label, with overrides where a standard one exists (Save S, Save As A, Exit x).
 - **Narrow windows.** Menus that do not fit fold into a trailing `…` menu, in both modes. The window can be 480 px wide.
@@ -580,7 +580,7 @@ Decided with the owner in an interview before any code; built and closed after.
 
 ### D48: Choices the plan left open (T22)
 
-- **Colors came from the screenshots.** Computer use was not available here, so Fjord (T3 Code's Ocean) and Moss (its Grove) were read by sampling pixels of the owner's two screenshots: Ocean page `#17212b`, panel `#1e2d3b`, selected `#37536a`, blue `#74bbef`, teal `#5bd0d6`; Grove page `#1b2821`, panel `#21362b`, selected `#37604a`, green `#6ed79d`, amber `#e3b34e`. T3's values for tokens a screenshot does not show (syntax colors, diff, warning, git states) were not read; those are mdmate's own, in the hue family.
+- **Colors came from the screenshots.** Computer use was not available here, so Fjord (T3 Code's Ocean) and Moss (its Grove) were read by sampling pixels of the owner's two screenshots: Ocean page `#17212b`, panel `#1e2d3b`, selected `#37536a`, blue `#74bbef`, teal `#5bd0d6`; Grove page `#1b2821`, panel `#21362b`, selected `#37604a`, green `#6ed79d`, amber `#e3b34e`. T3's values for tokens a screenshot does not show (syntax colors, diff, warning, git states) were not read; those are Flitmark's own, in the hue family.
 - **Deviations the contrast contract forced.** Git-untracked is `oklch(0.77 0.12 25)` in both (the sidebar accent needs 4.5). Pane handles are set for 1.6 against the page (Fjord `oklch(0.375 0.04 246)`, Moss `oklch(0.387 0.04 162)`), inside the 1.5 to 1.7 band. Moss's table stripe is `oklch(0.295 0.03 161)` so it shows against the page (1.08).
 - **Dark only.** No light variants; each file is a full token set like Dark's.
 - **Order.** `BUILT_IN_IDS`, the card order and the theme choices all run Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss (System first on the cards, last in the choices). Start from lists the built-ins in that order, so it offers Fjord and Moss.

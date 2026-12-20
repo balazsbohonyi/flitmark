@@ -20,7 +20,7 @@ Tauri's native drop gives real paths. An image dropped from Explorer onto docume
 
 ## P9-T3: Draw `<img>` tags
 
-mdmate draws only Markdown `![]()` images today. An `<img>` tag with `src`, `alt`, `title`, `width` and `height` draws as an image through the same address allowlist (ISC-180, 181, 232). Any other attribute is ignored, so no `style` and no `on*` handler ever reaches the page, and any other HTML stays source.
+Flitmark draws only Markdown `![]()` images today. An `<img>` tag with `src`, `alt`, `title`, `width` and `height` draws as an image through the same address allowlist (ISC-180, 181, 232). Any other attribute is ignored, so no `style` and no `on*` handler ever reaches the page, and any other HTML stays source.
 
 **Done when:** an `<img>` draws like a Markdown image at its width, a hostile tag loads nothing and runs nothing, and the hostile fixture still passes.
 

@@ -11,6 +11,7 @@
  * Exit 0 when every selected rule passes, 1 on any violation, 2 on bad usage.
  * Each rule returns violations as { file, line, message }.
  */
+import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -928,6 +929,47 @@ rule('license-mit', 'LICENSE is the MIT text and the manifests say MIT', ({ root
   }
   return violations
 })
+
+/** The app's name before Phase 9.4, in two pieces so this file does not report itself. */
+const OLD_NAME = ['md', 'mate'].join('')
+/** The one place that may spell it: the line that records the rename. */
+const OLD_NAME_RECORD = {
+  file: 'ai-docs/phases/phase-09.4/decisions.md',
+  line: `Flitmark was called ${OLD_NAME} until this phase; commits and pull requests from before it use that name.`,
+}
+
+// ISC-1526, ISC-1527
+rule(
+  'no-old-name',
+  "the app's earlier name appears in no file and no path, except the line that records it",
+  ({ root }) => {
+    // Files not added yet count too, so a new one is caught before it is committed.
+    const listed = spawnSync(
+      'git',
+      ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    )
+    if (listed.status !== 0) {
+      return [{ file: '.', line: 1, message: 'git could not list the files, so none was checked' }]
+    }
+    const violations = []
+    for (const file of new Set(listed.stdout.split('\0').filter(Boolean))) {
+      if (!existsSync(join(root, file))) continue
+      if (file.toLowerCase().includes(OLD_NAME)) {
+        violations.push({ file, line: 1, message: 'the path holds the old name of the app' })
+      }
+      // latin1 reads any bytes, so a file in another encoding or a binary one is no special case.
+      const text = readFileSync(join(root, file), 'latin1')
+      if (!text.toLowerCase().includes(OLD_NAME)) continue
+      text.split(/\r?\n/).forEach((line, i) => {
+        if (!line.toLowerCase().includes(OLD_NAME)) return
+        if (file === OLD_NAME_RECORD.file && line === OLD_NAME_RECORD.line) return
+        violations.push({ file, line: i + 1, message: 'the old name of the app; it is Flitmark' })
+      })
+    }
+    return violations
+  },
+)
 
 function main(argv) {
   let root = resolve(dirname(fileURLToPath(import.meta.url)), '..')

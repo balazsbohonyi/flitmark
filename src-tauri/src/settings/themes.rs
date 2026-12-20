@@ -48,7 +48,7 @@ impl ThemeStore {
             FOLDER,
             "theme",
             "Name a theme.",
-            "mdmate-themes-watch",
+            "flitmark-themes-watch",
         ))
     }
 

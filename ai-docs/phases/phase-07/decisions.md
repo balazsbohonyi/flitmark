@@ -4,7 +4,7 @@ Deviations from the plan and choices it left open. The owner approved the report
 
 ## Checking the UI (all of Phase 7)
 
-- Two places, as in Phase 6: Claude in Chrome on `pnpm dev` (mock host) where it helps, and the real app, `target/debug/mdmate.exe` against my own Vite server on port 1420, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>`, `MDMATE_DATA_DIR` and `WEBVIEW2_USER_DATA_FOLDER` in temp folders, driven over the DevTools port with trusted key and mouse events. I stop the Vite server I started when I am done.
+- Two places, as in Phase 6: Claude in Chrome on `pnpm dev` (mock host) where it helps, and the real app, `target/debug/flitmark.exe` against my own Vite server on port 1420, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>`, `FLITMARK_DATA_DIR` and `WEBVIEW2_USER_DATA_FOLDER` in temp folders, driven over the DevTools port with trusted key and mouse events. I stop the Vite server I started when I am done.
 - Scripts live in the session scratchpad, not in the repo.
 - A new file (Ctrl+N) gives the real editor without a file dialog, which is why T1's run needed no files on disk. Text with brackets and dots goes in with `Input.insertText`; a first run typed `[`, `]`, `(` and `.` wrongly through key events and gave three false failures, all in the script.
 
@@ -18,7 +18,7 @@ Deviations from the plan and choices it left open. The owner approved the report
 
 **Decided: own match marks.** CodeMirror's highlighter only runs while its panel is open (checked in the source), so `findHighlighter` marks the viewport (at most 1,500) with `cm-md-find` and the selected match with `cm-md-find-active`, using two new tokens `--find-match` and `--find-match-active` in both theme files and `tokens.css`.
 
-**Decided: the match count is sent as a DOM event.** The view's plugin counts in the background (cap 10,000 matches or 40 ms; an edit waits 250 ms) and dispatches `mdmate:find-count` on the view's element; the pane's bar listens on its pane. No Vue in `src/editor/` (`no-vue-in-editor`), and a view with no query does no counting.
+**Decided: the match count is sent as a DOM event.** The view's plugin counts in the background (cap 10,000 matches or 40 ms; an edit waits 250 ms) and dispatches `flitmark:find-count` on the view's element; the pane's bar listens on its pane. No Vue in `src/editor/` (`no-vue-in-editor`), and a view with no query does no counting.
 
 **Decided: where the caret goes.** Ctrl+F and Ctrl+H move it into the bar's box (and select what is in it); F3 and Shift+F3 never move it, because they step through matches while the user keeps writing or browsing; Escape, the close button and the Replace-box Escape put it back in the editor (`focusActiveEditor()`). A closed bar has no query on any tab.
 
@@ -34,7 +34,7 @@ Deviations from the plan and choices it left open. The owner approved the report
 
 ## P7-T2: Folder search
 
-**Decided: what is read.** Every text file in every open folder except `.git`, `node_modules`, links and junctions (not followed), binary files (a NUL in the first 8 KB, or anywhere in text that decodes as UTF-8), files over 32 MiB, and text in an encoding mdmate does not write (counted, with the files it could not open, as "could not be read"). `.docs`-style dot-folders are searched. Nested roots list a file once. A document that is open with unsaved edits is read from the text the page sends, so a line number is the one the editor shows.
+**Decided: what is read.** Every text file in every open folder except `.git`, `node_modules`, links and junctions (not followed), binary files (a NUL in the first 8 KB, or anywhere in text that decodes as UTF-8), files over 32 MiB, and text in an encoding Flitmark does not write (counted, with the files it could not open, as "could not be read"). `.docs`-style dot-folders are searched. Nested roots list a file once. A document that is open with unsaved edits is read from the text the page sends, so a line number is the one the editor shows.
 
 **Decided: matching is per line, in Rust's `regex`.** A pattern cannot match across a line break (Find in a file can). `\r\n`, `\n` and a lone `\r` end a line, like the editor. Plain text is `regex::escape`; Match case and Whole word mean what they mean in Find; the Whole word rule is the one CodeMirror runs (a match may not touch a word character on a side where it ends in one; word = letter, digit or underscore, any script). An empty match is no match. A column is in UTF-16 units and the caret goes to the start of the match.
 

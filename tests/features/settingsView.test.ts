@@ -128,7 +128,7 @@ describe('ISC-349: a change writes only its key', () => {
     await changeSetting('fonts.codeSize', 16)
     expect(fileObject()).toEqual({ fonts: { codeSize: 16 } })
     const text = host.files.read(MOCK_SETTINGS_FILE) ?? ''
-    expect(text).toContain('// mdmate settings.')
+    expect(text).toContain('// Flitmark settings.')
     expect(text).toContain('  "fonts": {\n    "codeSize": 16\n  },')
   })
 
@@ -1688,7 +1688,7 @@ describe('ISC-369: an environment override makes the Links row read-only', () =>
     await mountScreen('files', '{"links": {"onRename": "ask"}}', 'update')
     const row = rowOf('links.onRename')
     expect(row.querySelector('[data-setting-locked]')?.textContent).toContain(
-      'MDMATE_LINKS_ON_RENAME',
+      'FLITMARK_LINKS_ON_RENAME',
     )
     expect(row.textContent).toContain('Update the links')
     const trigger = row.querySelector<HTMLElement>('[role="combobox"]')

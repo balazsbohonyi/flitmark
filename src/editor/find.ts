@@ -179,7 +179,7 @@ const matchMarks = ViewPlugin.fromClass(
 )
 
 /** The event a view sends up the page with its match count; the pane's bar listens for it. */
-export const FIND_COUNT_EVENT = 'mdmate:find-count'
+export const FIND_COUNT_EVENT = 'flitmark:find-count'
 
 /**
  * Counts in the background and tells the page, after each slice of a running count. A change of

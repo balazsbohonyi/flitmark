@@ -309,7 +309,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T46: View switcher look: no primary color on the current icon (the tab text color, the others at half strength), stronger separators, the floating border in the pane dividers' color, no hover background on `+` and `∨` (owner request, after T45) — closes ISC-1345, refines ISC-1144, ISC-1340
 - [x] P9.3-T47: Auto-reveal waits 100 ms for the active file to stay put, so a held Ctrl+PageDown with the sidebar open no longer lags (owner report, after T46) — closes ISC-1346
 - [x] P9.3-T48: Undo, Redo, Cut, Copy, Paste and Select All as registered commands in a new Edit group, paste spike first (owner request, menu bar grill) — closes ISC-1347 to ISC-1350; ISC-1351 is the owner's
-- [x] P9.3-T49: Help commands: Keyboard Shortcuts, Open Config Folder and an About mdmate dialog (after T48) — closes ISC-1352 to ISC-1354; ISC-1355 is the owner's
+- [x] P9.3-T49: Help commands: Keyboard Shortcuts, Open Config Folder and an About Flitmark dialog (after T48) — closes ISC-1352 to ISC-1354; ISC-1355 is the owner's
 - [x] P9.3-T50: Menu model: eight menus holding every command but three, menu titles with checkmarks, mnemonic letters, a coverage test (after T49) — closes ISC-1356 to ISC-1360
 - [x] P9.3-T51: Compact menu bar: the hamburger or Ctrl+. swaps the file name for File Edit Find View Go Format Tools Help in the title bar, the old dropdown goes (after T50) — closes ISC-1361 to ISC-1367; ISC-1368 is the owner's
 - [x] P9.3-T52: `ui.menuBar: "visible"`: the menu bar as a Sublime-style row below the title bar, no hamburger (after T51) — closes ISC-1369 to ISC-1371; ISC-1372 is the owner's
@@ -353,10 +353,24 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T90: A document with frontmatter opens with its caret below it, and the frontmatter pill becomes a full-width row with a field count that opens and closes, hidden in Reading view (owner request, after T89) — closes ISC-238, ISC-1499 to ISC-1513; refines ISC-68, ISC-226, ISC-614
 - [x] P9.3-T91: The preview minimap holds still while scrolling: heights of its own, worked out from the text and kept, in place of the editor’s estimates (owner report, after T90) — closes ISC-1514 to ISC-1525; refines ISC-946, ISC-948, ISC-955, ISC-1011
 
+## Phase 9.4: Ready to release ([plan](phases/phase-09.4/plan.md))
+
+Phase 9.4 gets the app ready for its first release (owner's decision, 2026-12-20): a new name and icon, licenses, changelog, developer setup, release workflow and README. Phase 10 then ships it. The answers behind the plan are in [decisions](phases/phase-09.4/decisions.md).
+
+- [x] P9.4-T1: Rename the app to Flitmark everywhere, history docs included, with a check that keeps the old name out — closes ISC-1526 to ISC-1529
+- [x] P9.4-T2: Copy the owner's app data to the new folder once (after T1) — closes ISC-1530 and ISC-1531
+- [x] P9.4-T3: New icons from the folded F, with a simpler 16 px drawing (after T1) — closes ISC-1532 to ISC-1534
+- [x] P9.4-T4: License refresh, one third-party notices file, and all notices shipped with the installer (after T1) — closes ISC-1535 and ISC-1536
+- [x] P9.4-T5: `CHANGELOG.md` and Help > Release Notes (after T1) — closes ISC-1537 and ISC-1538
+- [x] P9.4-T6: `docs/DEV-SETUP.md` (after T3) — closes ISC-1539
+- [x] P9.4-T7: Version command, release scripts, `release.yml` and the release guide; version 1.0.0-beta.1 (after T4, T5) — closes ISC-1540 to ISC-1545
+- [x] P9.4-T8: README with every feature and new screenshots (after T3, T6, T7) — closes ISC-1546 and ISC-1547
+- [ ] P9.4-T9: Rename the GitHub repository, then the local folder (after the pull request is merged) — closes ISC-1548
+
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 
 - [ ] P10-T1: Single instance and launch arguments — closes ISC-161, ISC-162, ISC-163
 - [ ] P10-T2: Security review with the hostile fixture — closes ISC-15, ISC-19, ISC-20
 - [ ] P10-T3: Installer and file association — closes ISC-164, ISC-165, ISC-166
-- [ ] P10-T4: Portable zip and release workflow — closes ISC-167, ISC-168
-- [ ] P10-T5: README and final claim sweep — closes ISC-170
+- [ ] P10-T4: First beta: tag, draft release, both downloads checked — closes ISC-167, ISC-168
+- [ ] P10-T5: README read as a stranger and final claim sweep — closes ISC-170

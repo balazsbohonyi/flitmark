@@ -185,7 +185,7 @@ describe('the diagram in the page (ISC-978, ISC-979, ISC-980)', () => {
       gantt:
         'gantt\n  title Plan\n  dateFormat YYYY-MM-DD\n  section A\n  Task :a1, 2026-12-01, 3d',
       pie: 'pie title Bundle\n  "Entry" : 40\n  "Math" : 60',
-      mindmap: 'mindmap\n  root((mdmate))\n    Editor\n    Tabs',
+      mindmap: 'mindmap\n  root((Flitmark))\n    Editor\n    Tabs',
     }
     for (const [name, text] of Object.entries(types)) {
       const doc = `\`\`\`mermaid\n${text}\n\`\`\`\n\nafter\n`

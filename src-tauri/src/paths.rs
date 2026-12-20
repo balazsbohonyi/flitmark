@@ -5,11 +5,11 @@ use std::path::{Path, PathBuf};
 
 /// Names a folder to use instead of the usual one. Tests and the perf harness set it to a fresh
 /// temp folder, so nothing they do reaches the user's real session.
-pub(crate) const DATA_DIR_ENV: &str = "MDMATE_DATA_DIR";
+pub(crate) const DATA_DIR_ENV: &str = "FLITMARK_DATA_DIR";
 
 /// A file with this name beside the exe turns on portable mode: the data lives in `data` next to
 /// the exe, so the whole folder can be carried to another machine or a USB stick.
-pub(crate) const PORTABLE_MARKER: &str = "mdmate.portable";
+pub(crate) const PORTABLE_MARKER: &str = "flitmark.portable";
 
 /// The folder, beside the exe, that holds everything in portable mode.
 const PORTABLE_DATA: &str = "data";
@@ -39,7 +39,7 @@ pub(crate) fn data_dir(
     if let Some(exe_dir) = exe_dir.filter(|dir| is_portable(dir)) {
         return exe_dir.join(PORTABLE_DATA);
     }
-    usual().unwrap_or_else(|| std::env::temp_dir().join("mdmate"))
+    usual().unwrap_or_else(|| std::env::temp_dir().join("flitmark"))
 }
 
 /// [`data_dir`] with the override read from the environment and the exe folder from the running
@@ -63,7 +63,7 @@ mod tests {
     impl Scratch {
         fn new(name: &str) -> Self {
             let dir = std::env::temp_dir().join(format!(
-                "mdmate-paths-{name}-{}-{:?}",
+                "flitmark-paths-{name}-{}-{:?}",
                 std::process::id(),
                 std::thread::current().id()
             ));
@@ -156,7 +156,7 @@ mod tests {
     fn portable_paths_an_unreadable_exe_folder_uses_the_usual_folder() {
         assert_eq!(data_dir(None, None, usual), PathBuf::from("usual"));
         // A folder that does not exist cannot hold a marker either.
-        let gone = std::env::temp_dir().join("mdmate-paths-does-not-exist");
+        let gone = std::env::temp_dir().join("flitmark-paths-does-not-exist");
         assert_eq!(data_dir(None, Some(&gone), usual), PathBuf::from("usual"));
     }
 
@@ -164,7 +164,7 @@ mod tests {
     fn portable_paths_the_real_exe_is_not_portable_and_the_lookup_does_not_panic() {
         // The test binary's own folder has no marker, so the lookup falls through to `usual`.
         let dir = data_dir_from_env(usual);
-        // With MDMATE_DATA_DIR set by the outer environment the answer is that folder instead.
+        // With FLITMARK_DATA_DIR set by the outer environment the answer is that folder instead.
         match std::env::var_os(DATA_DIR_ENV).filter(|v| !v.is_empty()) {
             Some(set) => assert_eq!(dir, PathBuf::from(set)),
             None => assert_eq!(dir, PathBuf::from("usual")),

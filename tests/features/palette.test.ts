@@ -228,7 +228,7 @@ describe('Ctrl+P finds a file by a partial name (ISC-130)', () => {
     press({ key: 'Enter' })
     await flush()
     expect(toasts.last).toBe(
-      'Could not open /work/pack.zip: pack.zip is not a text file, so mdmate cannot open it',
+      'Could not open /work/pack.zip: pack.zip is not a text file, so Flitmark cannot open it',
     )
     expect(activeDocument()).toBeUndefined()
   })

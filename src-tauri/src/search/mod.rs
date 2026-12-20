@@ -2,7 +2,7 @@
 //!
 //! It walks every open folder and reads each text file once: every file except what a text search
 //! has no use for, which is `.git`, `node_modules`, links and junctions, binary files, files above
-//! [`MAX_FILE_BYTES`] and text in an encoding mdmate does not write. A document that is open with
+//! [`MAX_FILE_BYTES`] and text in an encoding Flitmark does not write. A document that is open with
 //! unsaved edits is read from the text the page sends, so a line number is the one the editor shows.
 //!
 //! Matching is by line, on the text the app's own decode gives, with `\r\n`, `\n` and a lone `\r`
@@ -109,7 +109,7 @@ pub(crate) struct Summary {
     /// Files with at least one hit.
     pub(crate) files: usize,
     pub(crate) hits: usize,
-    /// Files and folders that were not read: too large, unreadable, or in an encoding mdmate does
+    /// Files and folders that were not read: too large, unreadable, or in an encoding Flitmark does
     /// not write.
     pub(crate) skipped: usize,
     /// There were more than [`MAX_HITS`]; the rest are not listed.
@@ -811,7 +811,7 @@ mod tests {
     }
 
     #[test]
-    fn an_encoding_mdmate_does_not_write_is_skipped_and_counted() {
+    fn an_encoding_flitmark_does_not_write_is_skipped_and_counted() {
         let dir = tempfile::tempdir().expect("dir");
         write(dir.path(), "latin.txt", b"caf\xE9 needle");
         write(dir.path(), "ok.txt", b"needle");

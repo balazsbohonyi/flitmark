@@ -3,6 +3,7 @@ dist/
 coverage/
 node_modules/
 perf-results/
+release/
 pnpm-lock.yaml
 src-tauri/
 src/components/ui/

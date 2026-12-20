@@ -21,7 +21,7 @@ export function woff2Only(css: string): string {
  */
 export function katexWoff2Only(): Plugin {
   return {
-    name: 'mdmate-katex-woff2-only',
+    name: 'flitmark-katex-woff2-only',
     enforce: 'pre',
     transform(code, id) {
       if (!isKatexStylesheet(id)) return null

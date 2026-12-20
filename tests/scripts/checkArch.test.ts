@@ -77,6 +77,11 @@ const cleanMathBuild = build({
   },
 })
 
+/** The app's earlier name, in two pieces so the rule does not report this file. */
+const OLD_NAME = ['md', 'mate'].join('')
+const RECORD_FILE = 'ai-docs/phases/phase-09.4/decisions.md'
+const RECORD = `Flitmark was called ${OLD_NAME} until this phase; commits and pull requests from before it use that name.\n`
+
 function run(args: string[], files?: Files) {
   const finalArgs = [...args]
   if (files) {
@@ -88,6 +93,8 @@ function run(args: string[], files?: Files) {
       mkdirSync(dirname(path), { recursive: true })
       writeFileSync(path, body)
     }
+    // That rule reads the list of files from git.
+    if (args.includes('no-old-name')) spawnSync('git', ['init', '--quiet'], { cwd: dir })
     finalArgs.push('--root', dir)
   }
   const result = spawnSync(process.execPath, [script, ...finalArgs], { encoding: 'utf8' })
@@ -661,6 +668,27 @@ const cases: RuleCase[] = [
         'package.json': pkg({ license: 'MIT' }),
         'src-tauri/Cargo.toml': '[package]\nname = "x"\n',
       },
+    },
+  },
+  {
+    rule: 'no-old-name',
+    clean: {
+      'README.md': '# Flitmark\n',
+      [RECORD_FILE]: `# Decisions\r\n\r\n${RECORD}`,
+      '.gitignore': 'target/\n',
+      [`target/${OLD_NAME}.txt`]: OLD_NAME,
+    },
+    planted: {
+      'lower case': { 'README.md': `# ${OLD_NAME}\n` },
+      'upper case': { 'src/a.ts': `const V = '${OLD_NAME.toUpperCase()}_DATA_DIR'\n` },
+      'mixed case': { 'src/a.ts': `// Md${OLD_NAME.slice(2)}\n` },
+      'inside a longer word': { 'src/main.rs': `fn main() { ${OLD_NAME}_lib::run(); }\n` },
+      'a file name': { [`docs/${OLD_NAME}.md`]: 'nothing here\n' },
+      'a folder name in another case': { [`Md${OLD_NAME.slice(2)}/a.md`]: 'nothing here\n' },
+      'the recorded line with something added': {
+        [RECORD_FILE]: `${RECORD.trimEnd()} Also ${OLD_NAME}.\n`,
+      },
+      'the recorded line in another file': { 'README.md': RECORD },
     },
   },
 ]

@@ -162,7 +162,7 @@ describe('ISC-384: only the app data folder is read', () => {
       files: {
         '/work/settings.json': '{"fonts": {"size": 33}, "devtools": true}',
         '/work/keybindings.json': '{"file.new": "Mod+J"}',
-        '/work/.mdmate/settings.json': '{"fonts": {"size": 34}}',
+        '/work/.flitmark/settings.json': '{"fonts": {"size": 34}}',
         '/work/readme.md': '# hi\n',
       },
       roots: ['/work'],

@@ -24,6 +24,9 @@ logs/
 tests/fixtures/generated/
 perf-results/
 
+# Downloads built by the release scripts
+/release/
+
 # Portable mode data from local runs
 /data/
 *.portable

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { resolveImageAddress } from '@/editor/livePreview/blocks'
 
-const DRAFT_2 = 'C:\\Users\\me\\AppData\\Roaming\\mdmate\\drafts\\2'
+const DRAFT_2 = 'C:\\Users\\me\\AppData\\Roaming\\flitmark\\drafts\\2'
 
 describe('image links in an untitled document (draft folder as its folder)', () => {
   it('loads an image in its own draft folder', () => {
@@ -30,7 +30,7 @@ describe('image links in an untitled document (draft folder as its folder)', () 
   })
 
   it('refuses an absolute path or a file address to any draft folder', () => {
-    const other = 'C:\\Users\\me\\AppData\\Roaming\\mdmate\\drafts\\1\\assets\\a.png'
+    const other = 'C:\\Users\\me\\AppData\\Roaming\\flitmark\\drafts\\1\\assets\\a.png'
     const slashed = other.replaceAll('\\', '/')
     for (const link of [
       other,

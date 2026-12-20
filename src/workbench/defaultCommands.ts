@@ -127,6 +127,7 @@ export const COMMAND_IDS = {
   openSettingsFile: 'tools.openSettingsFile',
   openKeybindingsFile: 'tools.openKeybindingsFile',
   keyboardShortcuts: 'help.keyboardShortcuts',
+  releaseNotes: 'help.releaseNotes',
   openConfigFolder: 'help.openConfigFolder',
   about: 'help.about',
   exit: 'app.exit',
@@ -362,6 +363,19 @@ export function registerDefaultCommands(): () => void {
       },
     }),
     registerCommand({
+      id: COMMAND_IDS.releaseNotes,
+      group: 'Help',
+      title: 'Release Notes',
+      description: 'Opens the list of releases on GitHub, with what changed in each version.',
+      run: async () => {
+        try {
+          await (await getHost()).openReleaseNotes()
+        } catch (error) {
+          reportError(`Could not open the release notes: ${describe(error)}`)
+        }
+      },
+    }),
+    registerCommand({
       id: COMMAND_IDS.openConfigFolder,
       group: 'Help',
       title: 'Open Config Folder',
@@ -379,7 +393,7 @@ export function registerDefaultCommands(): () => void {
     registerCommand({
       id: COMMAND_IDS.about,
       group: 'Help',
-      title: 'About mdmate',
+      title: 'About Flitmark',
       description: 'Shows app version, license details, and third-party open-source credits.',
       run: openAbout,
     }),
@@ -953,7 +967,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.exit,
       group: 'App',
       title: 'Exit',
-      description: 'Saves the current session and closes mdmate.',
+      description: 'Saves the current session and closes Flitmark.',
       run: async () => {
         await (await getHost()).windowControls.close()
       },

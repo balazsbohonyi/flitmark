@@ -2,9 +2,9 @@ This file provides guidance to AI coding agents working in this repository.
 
 ## Project
 
-**Status: Phases 0 to 9, including 7.1, 9.1 (polish) and 9.2 (Mermaid, math, reading view and linked tabs), are done. Phase 9.3 (settings polish) is next, then Phase 10 (ship). See `ai-docs/tasks.md` for what is done.**
+**Status: Phases 0 to 9, including 7.1, 9.1 (polish), 9.2 (Mermaid, math, reading view and linked tabs) and 9.3 (settings polish), are done. Phase 9.4 (ready to release) is done except the repository rename (T9, after the merge). Phase 10 (ship) is next. See `ai-docs/tasks.md` for what is done.**
 
-mdmate is a fast desktop Markdown editor with Obsidian-style inline editing and a SublimeText look and feel. It ships for Windows first, and is built so macOS and Linux need only new platform implementations.
+Flitmark is a fast desktop Markdown editor with Obsidian-style inline editing and a SublimeText look and feel. It ships for Windows first, and is built so macOS and Linux need only new platform implementations.
 
 - What must be true: `ISA.md`
 - Why and who for: `ai-docs/project.md`
@@ -67,8 +67,8 @@ For each task:
 - `atomicRanges` does not stop programmatic selection from landing inside hidden syntax, so caret reveal needs its own handling.
 - CM6 parsing is budgeted and can stop on huge files. Features that need the whole document, such as outline and link scans, run in Rust.
 - CM6 normalizes line endings to a newline. Keep each line break's original ending in a state field beside the text and join them back on save. Do not keep the carriage return in the text with a newline `lineSeparator`: it keeps the bytes, but the Markdown parser then misses tables and hard breaks (P0-T9).
-- mdmate's own saves fire the file watcher. Record the hash of what we wrote and ignore that event.
-- A second launch's `mdmate file.md` resolves against that launch's working directory.
+- Flitmark's own saves fire the file watcher. Record the hash of what we wrote and ignore that event.
+- A second launch's `flitmark file.md` resolves against that launch's working directory.
 - Tauri drop positions are physical pixels: divide by `devicePixelRatio` before hit-testing. CM6 text drag does not work while native drops are on, so drag-to-move for selected text is built on pointer events (spike in `src/editor/textDrag.ts`, P0-T9, P5-T7).
 - Keep `dragDropEnabled` at `true`, because native drops carry real file paths. Build tab, tree and split dragging on pointer events, since HTML5 drag needs that setting off on Windows.
 - Use `pnpm tauri`; `cargo tauri` is not installed.

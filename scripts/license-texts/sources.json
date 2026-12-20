@@ -1,0 +1,42 @@
+{
+  "webview2-com": {
+    "files": ["scripts/license-texts/webview2-rs.txt"],
+    "origin": "https://github.com/wravery/webview2-rs/blob/main/LICENSE"
+  },
+  "webview2-com-macros": {
+    "files": ["scripts/license-texts/webview2-rs.txt"],
+    "origin": "https://github.com/wravery/webview2-rs/blob/main/LICENSE"
+  },
+  "webview2-com-sys": {
+    "files": ["scripts/license-texts/webview2-rs.txt"],
+    "origin": "https://github.com/wravery/webview2-rs/blob/main/LICENSE"
+  },
+  "alloc-stdlib": {
+    "files": ["scripts/license-texts/rust-alloc-no-stdlib.txt"],
+    "origin": "the alloc-no-stdlib crate, from the same repository"
+  },
+  "selectors": {
+    "files": ["scripts/license-texts/MPL-2.0.txt"],
+    "origin": "the cssparser crate, the unchanged MPL 2.0"
+  },
+  "Pierre VS Code Icons": {
+    "files": ["scripts/license-texts/pierre-vscode-icons.txt"],
+    "origin": "https://github.com/pierrecomputer/vscode-icons"
+  },
+  "@pierre/trees (icon drawings only)": {
+    "files": ["scripts/license-texts/Apache-2.0.txt"],
+    "origin": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "T3 Code web app icons": {
+    "files": ["scripts/license-texts/t3code.txt"],
+    "origin": "https://github.com/pingdotgg/t3code"
+  },
+  "Lucide icon drawings": {
+    "files": ["scripts/license-texts/lucide.txt"],
+    "origin": "https://github.com/lucide-icons/lucide"
+  },
+  "Simple Icons": {
+    "files": ["scripts/license-texts/simple-icons.txt"],
+    "origin": "https://github.com/simple-icons/simple-icons"
+  }
+}

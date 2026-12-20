@@ -1,60 +1,147 @@
-# mdmate
+# Flitmark
 
 A fast desktop Markdown editor. Markdown renders where you type, and the syntax shows up only at the caret.
 
-mdmate opens any Markdown file almost instantly, lets you edit it in place the way Obsidian's live preview does, and leaves the file on disk exactly as you wrote it. The window works like Sublime Text: tabs, a folder sidebar, free splits and command palettes.
+Flitmark opens any Markdown file almost instantly, lets you edit it in place the way Obsidian's live preview does, and leaves the file on disk exactly as you wrote it. The window works like Sublime Text: tabs, a folder sidebar, free splits and command palettes.
+
+![Flitmark with a folder of notes open: the files on the left, and a rendered note with links, a task list and a table](docs/images/editor.png)
 
 ## Why it exists
 
 Good inline Markdown editing usually comes bundled with something heavy. Note-taking apps want you to build a vault and live inside it. Fast editors like Sublime Text show you raw Markdown and nothing else. Viewers render nicely but can't edit.
 
-I wanted the small thing in between: double-click a README, see it rendered at once, and start typing. No vault, no sync, no account, no plugin system. Just files and folders you already have.
+I wanted the small thing in between: open a README, see it rendered at once, and start typing. No vault, no sync, no account, no plugin system. Just files and folders you already have.
 
 I'm building it first for myself, as the Markdown tool I'd open every day. If it works for me, it should work for anyone who keeps notes and docs in folders and git repos.
 
-## What it's for
+## Install
 
-- Reading and editing Markdown in repos, docs folders and note collections.
-- Writing without switching between a source pane and a preview pane.
-- Working with many files at once: tabs, splits, the same file in two panes.
-- Renaming and moving files without breaking the links between them.
-- Math (`$…$`, `$$…$$`, KaTeX) and Mermaid diagrams drawn in place, with a floating preview while you edit a diagram. Both load only when a note has one, and both can be switched off.
+Flitmark runs on Windows 11. Pick a download from the [releases page](https://github.com/balazsbohonyi/flitmark/releases):
+
+- **Installer:** `Flitmark_<version>_x64-setup.exe`
+- **Portable:** `Flitmark_<version>_x64-portable.zip`. Unpack it into a folder you can write to and run `flitmark.exe`. Everything it stores stays in a `data` folder beside the app.
+
+### Windows warns about the app
+
+Flitmark isn't signed, so SmartScreen may say "Windows protected your PC". Choose **More info**, then **Run anyway**. If you'd rather be sure first, check the download.
+
+### Check a download
+
+Each release has a `SHA256SUMS.txt`. In the folder with your download, run:
+
+```powershell
+Get-FileHash .\Flitmark_*
+```
+
+The hash must match the line for that file. Upper and lower case don't matter.
+
+## Features
+
+### Editing
+
+- **Live preview.** Headings, emphasis, links, lists, quotes, tables, code and images draw in place. The syntax appears only where your caret is.
+- **Three views for each tab.** Live preview, a reading view that can't be edited (`Ctrl+R`), and the raw source with its own colors (`Ctrl+E`).
+- **Linked views.** `Ctrl+click` a view button to open the same file in that view, beside the first. The two scroll together.
+- **Formatting shortcuts** for bold, italic, inline code, strikethrough, links and heading levels.
+- **Lists and tasks.** Enter continues a list, Tab nests an item, and a click checks a task.
+- **Smart paste.** Paste an address over selected text to make a link.
+- **Drag selected text** to another place.
+- **Frontmatter** folds into one row with a field count.
+
+### Code, math, diagrams and HTML
+
+- **Code blocks** with syntax colors, a language label and a copy button. Inline hex colors show a square of their color.
+- **Math** in `$…$` and `$$…$$`, drawn with KaTeX.
+- **Mermaid diagrams** you can resize, zoom and pan, with a floating preview while you edit one.
+- **The HTML that READMEs use:** centered blocks, folds, keyboard keys, images, and SVG pictures.
+
+![A Mermaid flowchart and a formula, both drawn inside the note](docs/images/diagram-and-math.png)
+
+Math, Mermaid and HTML can each be switched off.
+
+### Tabs and splits
+
+- **Split right or down**, as often as you like, with the same file in two panes if you want. Double-click a tab to maximize its pane.
+- **Tabs** can be dragged between panes, pinned, moved and cycled from the keyboard.
+- **Images open in tabs** too.
+- **It comes back as you left it:** tabs, splits, folders and unsaved text, untitled files included.
+
+![The rendered note on the left and its Markdown source on the right](docs/images/split-view.png)
+
+### Files and folders
+
+- **Several folders at once** in the sidebar. Create, rename, move and delete files, one or many at a time. Deleted files go to the Recycle Bin, unless you ask for a permanent delete.
+- **Links follow your files.** When you rename or move a file, Flitmark can update the links that point to it.
+- **Git colors** for new, changed and ignored files, and the branch in the status bar.
+- **Drag and drop** files in from Explorer and out to it.
+- **Changes from outside** are picked up. If you also have unsaved edits, you choose which version to keep.
+- **Large files** over 10 MB open as plain source to stay quick. `Ctrl+E` renders them anyway.
+
+### Links and pictures
+
+- **Follow a link** with `Ctrl+click`, to a file, a heading or a line. Links to missing files are marked.
+- **Back and forward** through the places you've been, across files.
+- **Find File References** lists every link to the current file.
+- **Paste or drop a picture** and it's saved beside your document. Drag its corner to resize it.
+
+### Finding things
+
+- **Go to File** (`Ctrl+P`) finds any file or folder by name.
+- **Command palette** (`Ctrl+Shift+P`) runs any command.
+- **Find and replace** in a file, and **search in all open folders** (`Ctrl+Shift+F`), with case, whole word and regular expressions.
+- **Outline, go to line, sticky headings** and an optional **minimap**.
+
+### Look and settings
+
+- **Seven themes:** Dark, Light, Sepia, Monochrome, Onyx, Fjord and Moss, or follow Windows. Copy one to change any color.
+- **Eight font presets**, with 19 bundled fonts. Make your own from those or from the fonts on your computer.
+- **A settings screen** with search. It writes plain files you can edit yourself.
+- **Your own shortcuts,** recorded on screen or written in `keybindings.json`.
+- **Full screen, distraction free mode, window zoom,** line numbers, word wrap, a content width limit, a compact density, and a menu bar that stays visible or folds away.
+
+![The settings screen with the theme cards](docs/images/themes.png)
 
 ## Principles
 
-- **Your file belongs to you.** The Markdown text is the document. mdmate never parses and re-serializes it, so git diffs show only the lines you changed. Line endings, encodings and odd formatting survive a save untouched.
+- **Your file belongs to you.** The Markdown text is the document. Flitmark never parses and re-serializes it, so git diffs show only the lines you changed. Line endings, encodings and odd formatting survive a save untouched.
 - **Speed is a feature, with numbers.** Startup, opening a large file, switching tabs and typing all have targets, measured on real files in the release build.
 - **Never lose work.** Unsaved edits survive closing the app or a crash. Close it mid-sentence and your words are there tomorrow.
 - **Other people's files are untrusted.** Opening a hostile document should be harmless.
-- **Everything is a file.** Settings, keybindings and themes are plain files you can edit, not menus.
+- **Everything is a file.** Settings, keybindings and themes are plain files you can edit.
 
-## Why Rust
+## Privacy
 
-mdmate is built with [Tauri](https://tauri.app), so the app has two halves. The interface and the editor run in the system web view (Vue and CodeMirror 6). Everything that touches the operating system runs in Rust.
+There is no account and no telemetry. Flitmark sends nothing about you or your files anywhere, and it doesn't check for updates.
 
-I chose that split for four reasons:
+It goes online in two cases. A document that shows a picture from the web makes Flitmark fetch that picture, and a link you follow opens in your browser.
 
-- **Small and quick to start.** A Markdown editor should feel lighter than the browser tab it replaces. Tauri uses the web view already on the machine instead of shipping a whole browser.
-- **File safety in one place.** All file access goes through our own Rust commands. Reading, encoding, line endings, atomic saves, change detection and link rewriting all live there, so the page can't write to a path it wasn't given.
-- **Work that shouldn't block typing.** Searching a folder, scanning links and watching for changes happen in Rust, off the editor's thread.
-- **Portable by design.** Anything OS-specific sits behind traits, so macOS and Linux need new implementations of those traits and not a rewrite.
-
-## Platforms
-
-Windows 11 comes first. The code is kept portable, but macOS and Linux builds aren't part of the first release.
+Your settings, session and unsaved text are stored in `%APPDATA%\com.balazsbohonyi.flitmark`, or in the `data` folder of a portable copy.
 
 ## Scope
 
-mdmate stays small on purpose. It has no wiki links, multi-cursor, spellcheck, plugins, sync, export, accounts or telemetry. Those are different products.
+Flitmark stays small on purpose. It has no wiki links, multi-cursor, spellcheck, plugins, sync, export, accounts or telemetry. Those are different products.
 
-## Documentation
+Windows comes first. The code is kept portable, but there are no macOS or Linux builds yet.
 
-The reasoning and the details live in the repo:
+## Why Rust
 
-- [`ISA.md`](ISA.md): what must be true, as checkable claims
-- [`ai-docs/project.md`](ai-docs/project.md): who it's for and why
-- [`ai-docs/architecture/architecture.md`](ai-docs/architecture/architecture.md): how it fits together
+Flitmark is built with [Tauri](https://tauri.app). The interface and the editor run in the web view Windows already has (Vue and CodeMirror 6), so the download stays around 10 MB. Everything that touches the system is Rust: reading and saving files, searching, scanning links and watching for changes. The page can't write to a path it wasn't given, and none of that work blocks your typing.
+
+## For developers
+
+- [Developer setup](docs/DEV-SETUP.md): build and run it from source
+- [Releasing](docs/RELEASING.md): how a version gets out
+- [Changelog](CHANGELOG.md)
+- [Architecture](ai-docs/architecture/architecture.md): how it fits together
+- [ISA](ISA.md): what must be true, as checkable claims
+- [Project](ai-docs/project.md): who it's for and why
+
+## Credits
+
+- **Fonts.** Every bundled font is open source under the SIL Open Font License. Their names and copyright lines are in [`fonts-LICENSE.txt`](public/fonts-LICENSE.txt).
+- **File icons** come from [Pierre VS Code Icons](https://github.com/pierrecomputer/vscode-icons), [T3 Code](https://github.com/pingdotgg/t3code), [Lucide](https://lucide.dev) and [Simple Icons](https://simpleicons.org). See [`file-icons-LICENSE.txt`](public/file-icons-LICENSE.txt).
+- **Everything else** Flitmark is built on is listed in the app under Help > About Flitmark, with the full texts in [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt).
 
 ## License
 
-mdmate is open source under the [MIT License](LICENSE).
+Flitmark is open source under the [MIT License](LICENSE).

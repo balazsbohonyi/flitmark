@@ -2,3 +2,5 @@
 tests/fixtures/** -text
 src/features/licenses/licenses.csv text eol=lf
 scripts/licenses-extra.csv text eol=lf
+THIRD-PARTY-NOTICES.txt text eol=lf
+scripts/license-texts/*.txt text eol=lf

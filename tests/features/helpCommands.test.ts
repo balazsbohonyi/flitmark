@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The Help group (P9.3-T49, ISC-1352, ISC-1353): Keyboard Shortcuts, Open Config Folder and About
- * mdmate as registry commands, and the About dialog with the name, the version, the license and one
+ * Flitmark as registry commands, and the About dialog with the name, the version, the license and one
  * link that asks the host for its own fixed address.
  */
 import { readFileSync } from 'node:fs'
@@ -33,7 +33,12 @@ import { installKeybindings } from '@/workbench/keyboard'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { resetWorkbench, settingsCategoryOf, settingsTabId } from '@/workbench/store'
 
-const HELP = [COMMAND_IDS.keyboardShortcuts, COMMAND_IDS.openConfigFolder, COMMAND_IDS.about]
+const HELP = [
+  COMMAND_IDS.keyboardShortcuts,
+  COMMAND_IDS.releaseNotes,
+  COMMAND_IDS.openConfigFolder,
+  COMMAND_IDS.about,
+]
 
 /** The two dialogs side by side, as AppShell mounts them. */
 const Dialogs = defineComponent({ render: () => [h(AboutDialog), h(LicensesDialog)] })
@@ -90,8 +95,9 @@ describe('the Help commands', () => {
     expect(ids).toEqual(HELP)
     expect(HELP.map((id) => getCommand(id)?.title)).toEqual([
       'Keyboard Shortcuts',
+      'Release Notes',
       'Open Config Folder',
-      'About mdmate',
+      'About Flitmark',
     ])
   })
 
@@ -112,6 +118,13 @@ describe('the Help commands', () => {
     expect(settingsCategoryOf(id ?? '')).toBe('keyboard')
   })
 
+  it('Release Notes asks the host once, with no address (ISC-1538)', async () => {
+    const open = vi.spyOn(host, 'openReleaseNotes')
+    await runCommand(COMMAND_IDS.releaseNotes)
+    expect(host.releaseNotesOpened.value).toBe(1)
+    expect(open.mock.calls).toEqual([[]])
+  })
+
   it('Open Config Folder asks the host to show the folder of settings.json', async () => {
     await runCommand(COMMAND_IDS.openConfigFolder)
     expect(host.openedFolders).toEqual([MOCK_CONFIG_FOLDER])
@@ -119,7 +132,7 @@ describe('the Help commands', () => {
 })
 
 describe('the About dialog', () => {
-  it('is not there until About mdmate runs', async () => {
+  it('is not there until About Flitmark runs', async () => {
     expect(dialog()).toBeNull()
     await runCommand(COMMAND_IDS.about)
     await flush()
@@ -131,7 +144,7 @@ describe('the About dialog', () => {
     await flush()
     expect(dialog()?.getAttribute('data-slot')).toBe('dialog-content')
     expect(dialog()?.getAttribute('role')).toBe('dialog')
-    expect(text()).toContain('mdmate')
+    expect(text()).toContain('Flitmark')
     expect(dialog()?.querySelector('[data-about-version]')?.textContent).toBe(MOCK_APP_VERSION)
     expect(dialog()?.querySelector('[data-about-license]')?.textContent).toBe('MIT')
   })
@@ -155,7 +168,7 @@ describe('the About dialog', () => {
     expect(logo?.hasAttribute('data-about-logo')).toBe(true)
     expect(logo?.getAttribute('src')).toMatch(/icon\.png/)
     const column = grid?.children[1]
-    expect(column?.textContent).toContain('mdmate')
+    expect(column?.textContent).toContain('Flitmark')
     expect(column?.querySelector('[data-about-version]')).not.toBeNull()
     expect(column?.querySelector('[data-about-link]')).not.toBeNull()
     expect(column?.querySelector('img')).toBeNull()
@@ -168,7 +181,7 @@ describe('the About dialog', () => {
     expect(link).not.toBeNull()
     expect(link?.getAttribute('href')).toBeNull()
     expect(link?.getAttribute('data-slot')).toBeNull()
-    expect(link?.textContent.trim()).toBe('github.com/balazsbohonyi/mdmate')
+    expect(link?.textContent.trim()).toBe('github.com/balazsbohonyi/flitmark')
     const classes = (link?.className ?? '').split(/\s+/)
     expect(classes).not.toContain('border')
     expect(classes.some((name) => /^(bg-|inline-flex|h-\d|px-)/.test(name))).toBe(false)

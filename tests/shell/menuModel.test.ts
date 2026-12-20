@@ -220,9 +220,10 @@ describe('ISC-1356: the eight menus', () => {
     ])
     expect(shape(menu(bar, 'Help').items)).toEqual([
       'Keyboard Shortcuts',
+      'Release Notes',
       'Open Config Folder',
       '-',
-      'About mdmate',
+      'About Flitmark',
     ])
   })
 

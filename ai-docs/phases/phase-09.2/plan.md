@@ -15,7 +15,7 @@
 
 ## P9.2-T1: Spike: Pele against mermaid.js
 
-**The question:** does Pele (`pele` on npm, Obsidian's Mermaid renderer, MIT) draw our diagrams well enough to replace mermaid.js inside mdmate?
+**The question:** does Pele (`pele` on npm, Obsidian's Mermaid renderer, MIT) draw our diagrams well enough to replace mermaid.js inside Flitmark?
 
 **How:** a throwaway page under `pnpm dev`, never committed, draws the fixture diagrams (flowchart, sequence, class, state, ER, gantt, pie, mindmap) with Pele and with mermaid.js 12, in all four themes. Record:
 
@@ -33,7 +33,7 @@
 
 ## P9.2-T2: Lazy-bundle guard
 
-**The change:** the `no-math-mermaid` rule in `scripts/check-arch.mjs` (ISC-73, dropped) becomes `math-mermaid-lazy`: KaTeX, Pele, DOMPurify and the Mermaid tokenizer may be dependencies, but nothing in the entry bundle may import them statically. Model it on `languages-lazy`. README line 47 stops saying mdmate has no math or diagrams.
+**The change:** the `no-math-mermaid` rule in `scripts/check-arch.mjs` (ISC-73, dropped) becomes `math-mermaid-lazy`: KaTeX, Pele, DOMPurify and the Mermaid tokenizer may be dependencies, but nothing in the entry bundle may import them statically. Model it on `languages-lazy`. README line 47 stops saying Flitmark has no math or diagrams.
 
 **Tests:** `tests/scripts/checkArch.test.ts`. The rule fails on a planted static import of each package and passes on a dynamic `import()`.
 
@@ -264,7 +264,7 @@
 
 ## P9.2-T21 to P9.2-T26: HTML in Markdown
 
-**Why:** mdmate draws a single-line `<img>` and shows every other HTML as source. `<mark>TODO:</mark>` stays literal, and a README that opens with `<div align="center"><img …><h1>…</h1></div>` is a block of source. The owner asked for the minimum that makes real documents look as they do on GitHub, Obsidian and VS Code (2026-12-04).
+**Why:** Flitmark draws a single-line `<img>` and shows every other HTML as source. `<mark>TODO:</mark>` stays literal, and a README that opens with `<div align="center"><img …><h1>…</h1></div>` is a block of source. The owner asked for the minimum that makes real documents look as they do on GitHub, Obsidian and VS Code (2026-12-04).
 
 **The tasks (the approved plan, in order):**
 

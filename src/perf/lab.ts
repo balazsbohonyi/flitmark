@@ -50,7 +50,7 @@ export function labByHand(ctx: ScenarioContext): Promise<ScenarioOutput> {
   const grip = el(
     'div',
     'flex:1;display:flex;align-items:center;padding-left:12px;user-select:none;',
-    'mdmate lab — drag this bar',
+    'Flitmark lab — drag this bar',
   )
   const maximize = el(
     'button',

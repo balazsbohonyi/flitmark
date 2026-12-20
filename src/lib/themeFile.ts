@@ -156,7 +156,7 @@ export function newThemeText(
 ): string {
   const lines: string[] = [
     '{',
-    '  // An mdmate theme. "base" is the built-in theme that supplies every color left out of "colors".',
+    '  // A Flitmark theme. "base" is the built-in theme that supplies every color left out of "colors".',
     '  // Colors are written in hex, rgb, hsl or oklch. Save the file and the app follows.',
     `  "name": ${JSON.stringify(name)},`,
     `  "base": ${JSON.stringify(base)},`,

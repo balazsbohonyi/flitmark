@@ -313,7 +313,7 @@ describe('the References panel', () => {
       references: [{ path: '/work/a.md', line: 1, column: 0, text: 'x' }],
       files: 1,
       scanned: 3,
-      skipped: [{ path: '/work/old.txt', reason: 'its encoding is not one mdmate writes' }],
+      skipped: [{ path: '/work/old.txt', reason: 'its encoding is not one Flitmark writes' }],
       truncated: true,
     }
     await start()

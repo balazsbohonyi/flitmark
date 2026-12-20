@@ -2,9 +2,9 @@
 
 ### Current Understanding & Guardrails
 
-`mdmate` has a very clear identity: **Obsidian's inline live-preview** combined with **Sublime Text's speed, density, and workbench**, built for developers and writers working directly on folders and git repos.
+`Flitmark` has a very clear identity: **Obsidian's inline live-preview** combined with **Sublime Text's speed, density, and workbench**, built for developers and writers working directly on folders and git repos.
 
-To keep suggestions strictly aligned with `mdmate`'s philosophy, the ideas below:
+To keep suggestions strictly aligned with `Flitmark`'s philosophy, the ideas below:
 1. **Exclude what is already planned** in Phases 7–10 (in-file find/replace, streaming folder search, the Rust outline panel, `settings.json`/`keybindings.json`/themes/portable mode, image paste/drop/resize, single-instance CLI).
 2. **Respect `Out of Scope` in `ISA.md`** (no vaults, no `[[wikilinks]]`, no visual table editor that reformats untouched bytes, no multi-cursor, no PDF export/plugins/AI).
 3. **Preserve architectural invariants**: byte-exact saves (`ISC-1`–`ISC-3`), `<16 ms` typing p95 (`ISC-7`), zero layout shifts when toggling caret reveal (`ISC-188`), and strict separation between Vue chrome and CodeMirror state (`ISC-13`).
@@ -21,7 +21,7 @@ To keep suggestions strictly aligned with `mdmate`'s philosophy, the ideas below
 * **Why it fits:** It uses the existing container header space, causes zero height change (`ISC-188`), and copies only the inner code lines without moving the editor caret or revealing fences.
 
 #### 1.2 GitHub Flavored Alerts / Callouts (`> [!NOTE]`, `> [!WARNING]`, etc.) *(GitHub / Obsidian)*
-* **Problem:** GitHub callouts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) are now standard across developer documentation (including `mdmate`'s own docs). Currently `scanPreview` (`src/editor/livePreview/scan.ts`) styles all `Blockquote` lines with a single `.cm-md-quote` class.
+* **Problem:** GitHub callouts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) are now standard across developer documentation (including `Flitmark`'s own docs). Currently `scanPreview` (`src/editor/livePreview/scan.ts`) styles all `Blockquote` lines with a single `.cm-md-quote` class.
 * **Suggestion:** In `scanPreview` (`src/editor/livePreview/scan.ts`), detect when the first line of a `Blockquote` begins with `[!TYPE]`. When the caret is outside that line, apply a semantic line class (`.cm-md-callout-note`, `.cm-md-callout-warning`, etc.) coloring the quote bar and header via theme tokens.
 * **Why it fits:** Purely inline `Decoration.line` + `Decoration.mark` over `visibleRanges`—no block widget, no height jump on caret enter/leave, and 100% standard GFM on disk.
 
@@ -40,11 +40,11 @@ To keep suggestions strictly aligned with `mdmate`'s philosophy, the ideas below
 * **Why it fits:** Near-zero new code—it combines the lazy palette from `P6-T7` with the Rust heading scanner from `P7-T3`.
 
 #### 2.2 Standard Markdown Link & Anchor Autocomplete (`[text](` and `#`) *(Obsidian / Marksman LSP)*
-* **Problem:** `mdmate` intentionally rejects `[[wikilinks]]` in favor of standard relative Markdown links (`[plan](../phases/phase-06/plan.md#p6-t4-link-scanner)`). However, typing relative `../` paths and `#heading-slugs` from memory is friction-heavy.
+* **Problem:** `Flitmark` intentionally rejects `[[wikilinks]]` in favor of standard relative Markdown links (`[plan](../phases/phase-06/plan.md#p6-t4-link-scanner)`). However, typing relative `../` paths and `#heading-slugs` from memory is friction-heavy.
 * **Suggestion:** When typing inside `](...)` in a Markdown link, offer a lightweight autocomplete dropdown:
   * After `](`, suggest relative file paths computed from the Rust file index (`workspace/quick.rs`) relative to the active document's folder.
   * After `#`, suggest heading slugs (using `src/editor/headingSlug.ts` / `P7-T3` outline scan) from the target document (or current document for `[text](#...)`).
-* **Why it fits:** Gives `mdmate` the effortless linking speed of Obsidian while producing 100% portable, standard CommonMark/GFM links.
+* **Why it fits:** Gives `Flitmark` the effortless linking speed of Obsidian while producing 100% portable, standard CommonMark/GFM links.
 
 #### 2.3 `Ctrl+Alt+Click` (or `Ctrl+Shift+Click`) to Open Link in a Split Pane *(Obsidian / Zed)*
 * **Problem:** `src/editor/links.ts` currently supports `Ctrl+Click` to follow a link in the active pane. When cross-referencing two docs (e.g., reading a plan while checking claims in `ISA.md`), users have to open the link and then manually drag the tab to split.
@@ -59,7 +59,7 @@ To keep suggestions strictly aligned with `mdmate`'s philosophy, the ideas below
 * **Suggestion:** Add a `Toggle Task Checkbox` command (`Mod+L` or `Mod+Enter`) in `src/editor/format.ts` that toggles `[ ]` ↔ `[x]` on the current line (changing 1 byte), or converts a plain list item `- item` into `- [ ] item`.
 
 #### 3.2 `Tab` / `Shift+Tab` Cell Jumping in Revealed Table Source *(Typora / Obsidian)*
-* **Problem:** Visual table editing is out of scope (`ISA.md`) so `mdmate` never rewrites untouched table formatting. However, once the caret enters a table and reveals its raw pipe source (`ISC-65`), pressing `Tab` inserts a literal `\t` character (`tabKeys` in `src/editor/create.ts`).
+* **Problem:** Visual table editing is out of scope (`ISA.md`) so `Flitmark` never rewrites untouched table formatting. However, once the caret enters a table and reveals its raw pipe source (`ISC-65`), pressing `Tab` inserts a literal `\t` character (`tabKeys` in `src/editor/create.ts`).
 * **Suggestion:** In the same way `src/editor/lists.ts` overrides `Tab` inside a list, add a small keybinding active only when the caret is inside a GFM `Table` syntax node: `Tab` moves the selection to the next cell's text (between `|` pipes), and `Shift+Tab` moves to the previous cell—**without** reformatting or modifying any bytes in the table.
 
 #### 3.3 Themed Editor Context Menu *(Follow-up to `ISC-251`)*
@@ -75,12 +75,12 @@ To keep suggestions strictly aligned with `mdmate`'s philosophy, the ideas below
 ### 4. Status Bar & Workspace Polish
 
 #### 4.1 Sublime-Style Status Bar Metadata (Line/Col, Word Count, Encoding, EOL) *(Sublime Text / iA Writer)*
-* **Problem:** `src/shell/StatusBar.vue` currently displays only the file path on the left. Meanwhile, `mdmate` tracks exact file encoding (`UTF-8`, `UTF-16 LE/BE`, BOM) and line endings (`LF`, `CRLF`, `Mixed`) in Rust and the master state, and writers frequently need word/character counts.
+* **Problem:** `src/shell/StatusBar.vue` currently displays only the file path on the left. Meanwhile, `Flitmark` tracks exact file encoding (`UTF-8`, `UTF-16 LE/BE`, BOM) and line endings (`LF`, `CRLF`, `Mixed`) in Rust and the master state, and writers frequently need word/character counts.
 * **Suggestion:** On the right side of `src/shell/StatusBar.vue`, display compact, read-only indicators for the active tab:
   * Caret position (`Ln 42, Col 8`, or `N chars / M words selected` when a selection is active)
   * Word count (`1,420 words`)
   * Line ending (`LF` / `CRLF` / `Mixed`) and Encoding (`UTF-8`)
-* **Why it fits:** Surfaces `mdmate`'s byte-exact guarantees directly in the UI with zero visual clutter.
+* **Why it fits:** Surfaces `Flitmark`'s byte-exact guarantees directly in the UI with zero visual clutter.
 
 #### 4.2 Auto-Updating "Backlinks" Pin & Workspace Link Health in References Panel *(Obsidian)*
 * **Problem:** `Find File References` (`Shift+F12`, `src-tauri/src/links/references.rs`) already scans the workspace in ~20 ms (after `ISC-253`), but the References panel is currently a one-off snapshot.
@@ -106,12 +106,12 @@ To keep suggestions strictly aligned with `mdmate`'s philosophy, the ideas below
 
 ## Part 2: 12 Additional Speed-Focused Ideas
 
-Drawn from how developers work in **Sublime Text (`MarkdownEditing`)**, **VS Code (`Markdown All in One`)**, **Marksman LSP**, **Zed**, **Neovim (`render-markdown.nvim`)**, and **Obsidian**, tailored specifically to `mdmate`'s existing Rust + CodeMirror 6 architecture.
+Drawn from how developers work in **Sublime Text (`MarkdownEditing`)**, **VS Code (`Markdown All in One`)**, **Marksman LSP**, **Zed**, **Neovim (`render-markdown.nvim`)**, and **Obsidian**, tailored specifically to `Flitmark`'s existing Rust + CodeMirror 6 architecture.
 
 ---
 
 ### 1. Instant Keyboard Tab & Split-Pane Cycling *(Sublime Text / Zed)*
-* **The Speed Bottleneck:** Looking at `src/workbench/defaultCommands.ts`, `mdmate` has keyboard shortcuts to create splits (`Alt+Shift+2`, `Alt+Shift+8`) and close tabs (`Mod+W`), but **no shortcuts to switch tabs or jump focus between split panes** without touching the mouse or re-opening `Ctrl+P`.
+* **The Speed Bottleneck:** Looking at `src/workbench/defaultCommands.ts`, `Flitmark` has keyboard shortcuts to create splits (`Alt+Shift+2`, `Alt+Shift+8`) and close tabs (`Mod+W`), but **no shortcuts to switch tabs or jump focus between split panes** without touching the mouse or re-opening `Ctrl+P`.
 * **The Feature:**
   * **`Ctrl+Tab` / `Ctrl+Shift+Tab`**: Toggle immediately between the two most recently used tabs (MRU), plus `Ctrl+PageDown` / `Ctrl+PageUp` for next/previous tab in strip order.
   * **`Ctrl+1`..`Ctrl+4`** (Sublime style) or **`Alt+1`..`Alt+9`**: Jump focus directly between split panes (or tabs in the active strip).
@@ -172,7 +172,7 @@ Drawn from how developers work in **Sublime Text (`MarkdownEditing`)**, **VS Cod
 * **The Feature:** Context-aware `Move Up` / `Move Down` commands:
   * **On a list item line:** Uses `itemOnLine` (`src/editor/lists.ts`) to swap the entire `ListItem` node (including all indented child items) with the previous/next sibling `ListItem`.
   * **On a heading line:** Swaps the entire heading section (down to the next heading of equal or higher level) with the adjacent sibling section.
-* **Why it fits:** Because `mdmate`'s master line-ending state field (`ai-docs/architecture/architecture.md`) already detects moves by their transaction shape (one deletion + one insertion of identical text), original line endings are preserved automatically.
+* **Why it fits:** Because `Flitmark`'s master line-ending state field (`ai-docs/architecture/architecture.md`) already detects moves by their transaction shape (one deletion + one insertion of identical text), original line endings are preserved automatically.
 
 ---
 
@@ -222,7 +222,7 @@ Filtered through an advisor review and checked against the code and against comp
 **Dropped after the advisor review:**
 - **Table sort and row/column commands:** these are table editing, which is Out of Scope.
 - **Git gutter and tree badges:** this needs a git dependency or shell-out, and VS Code and Obsidian Git already have it.
-- **Diff-scoped formatting:** VS Code already does it ([`formatOnSaveMode: modifications`](https://tosbourn.com/configure-vs-code-to-only-format-changed-lines/), needs source control), and mdmate has no formatter.
+- **Diff-scoped formatting:** VS Code already does it ([`formatOnSaveMode: modifications`](https://tosbourn.com/configure-vs-code-to-only-format-changed-lines/), needs source control), and Flitmark has no formatter.
 
 ### 10 ideas that make navigation or editing faster
 
@@ -234,7 +234,7 @@ Filtered through an advisor review and checked against the code and against comp
 | 4 | Drag a tree row into the editor to insert a relative link, or `![]()` for images | The tree drag is custom pointer code, not HTML5 drag (`textDrag.ts` is the precedent), and P9-T2 covers only Explorer drops. So this is new behaviour. | Med |
 | 5 | Promote/Demote a heading together with its subtree | The shortcut needs checking: CodeMirror's default keymap binds Shift-Alt-Arrow. | Low–Med |
 | 6 | Next/Previous file in the folder | For numbered series like `phase-01` or ADRs. | Low |
-| 7 | Expand selection by structure (word, sentence, list item, section) | CodeMirror's `selectParentSyntax` is already in its default keymap on Mod-i, which mdmate filters out for italic (`create.ts`). Binding it to a free key is one line. | Low |
+| 7 | Expand selection by structure (word, sentence, list item, section) | CodeMirror's `selectParentSyntax` is already in its default keymap on Mod-i, which Flitmark filters out for italic (`create.ts`). Binding it to a free key is one line. | Low |
 | 8 | Per-file bookmarks: toggle, next, previous, list in the palette | Kept in app data, so no file bytes change. | Low–Med |
 | 9 | Resume caret and scroll per file across restarts | A known gap (`untested.md` row 50). Folds only after idea 1.3 lands. | Low |
 | 10 | Extract a selection or section to a new file, leaving a link | Obsidian has [Note Composer](https://obsidian.md/help/plugins/note-composer), but links into an extracted heading [reportedly break](https://forum.obsidian.md/t/note-composer-links-to-blocks-and-headers-of-the-source-note-should-be-updated-if-extracted/37534). Your rewrite engine could fix them. | Med |

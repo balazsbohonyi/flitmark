@@ -240,7 +240,7 @@
 
 ## P9.1-T15: No error 1412 when the window closes
 
-**The problem:** closing mdmate prints `[..:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412` (1412 is `ERROR_CLASS_HAS_WINDOWS`).
+**The problem:** closing Flitmark prints `[..:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412` (1412 is `ERROR_CLASS_HAS_WINDOWS`).
 
 **Where to look:** the close path is `CloseRequested` in `src-tauri/src/lib.rs:64-87` (the session flush, a `CLOSE_GRACE` thread of 3 s, then `app.exit(0)`), the page's `closeRequested` in `src/documents/session.ts:272` and `host.quitApp()` (`app.exit(0)` in `src-tauri/src/commands/mod.rs:465`). The guess, **not yet verified**, is that the process exits while a WebView2 window of that class is still alive, so Chromium cannot unregister it. A fix would destroy or close the window first and leave through the event loop and not through a hard exit, and keep the flush of the session and the index cache (`RunEvent::Exit`, `lib.rs:263-272`).
 
@@ -268,7 +268,7 @@
 
 ## P9.1-T17: Remember the window size, position and maximised state
 
-**The change:** mdmate opens with the size, position and maximised state it was closed with. The window is declared at 1100x720 in `src-tauri/tauri.conf.json` and nothing stores its geometry today. There is no window-state plugin and `src-tauri/Cargo.toml` has no plugins, so this is our own code.
+**The change:** Flitmark opens with the size, position and maximised state it was closed with. The window is declared at 1100x720 in `src-tauri/tauri.conf.json` and nothing stores its geometry today. There is no window-state plugin and `src-tauri/Cargo.toml` has no plugins, so this is our own code.
 
 **How:** store a `window` value (`{ x, y, width, height, maximized }`, physical pixels with the monitor's scale noted) with the session. The reader in `src/documents/session.ts` (`readSnapshot`) ignores unknown fields, so the version stays 1 and old files still load. The window starts hidden and `App.vue:39` shows it after the restore, so the geometry is applied before `host.showWindow()`. Reading and setting the size and position needs a Rust command (preferred, behind the `src-tauri/src/platform/` trait) or new permissions in `src-tauri/capabilities/default.json`. Save on the close path, together with the session flush, and debounced while the window is resized or moved so a crash keeps the last known size. A maximised window saves its restored (normal) size and the flag.
 
@@ -422,7 +422,7 @@
 **How:**
 - Tokens `git-added`, `git-modified`, `git-ignored` in the five places of T21, in the theme editor's `sidebar` group. There is no blue token today. Contrast pairs against `sidebar` and `sidebar-accent` (selected row): 4.5 for added and modified, 3 for ignored.
 - `FileTree.vue:568-644`: a class on the name span (the selected row keeps its fill and the colour must stay readable on it).
-- The tree store asks T27's command per root, keeps the result, and refreshes on: root open or restore, window focus, mdmate's own create, save, rename, delete and move (`tree/ops.ts`), and the tree-watcher callback (`store.ts:559-573`). Debounced; a stale reply is dropped. `.git/` is not watched, so a commit in a terminal shows up on the next focus.
+- The tree store asks T27's command per root, keeps the result, and refreshes on: root open or restore, window focus, Flitmark's own create, save, rename, delete and move (`tree/ops.ts`), and the tree-watcher callback (`store.ts:559-573`). Debounced; a stale reply is dropped. `.git/` is not watched, so a commit in a terminal shows up on the next focus.
 - A root with several repositories: one request covers the root and the answer holds every repository's paths; a change in one repository refreshes at the next trigger without redrawing the others' rows.
 - `git.enabled` off or git missing: no classes, no message.
 

@@ -1,6 +1,6 @@
 # Phase 9.3: Settings polish
 
-**Goal:** the look of mdmate is picked from drawn theme cards and tuned in one side sheet, the font presets are browsed as a list beside a bigger preview, the UI text has its own family and size, and a near-black theme (Onyx) and a system-font preset join the built-ins.
+**Goal:** the look of Flitmark is picked from drawn theme cards and tuned in one side sheet, the font presets are browsed as a list beside a bigger preview, the UI text has its own family and size, and a near-black theme (Onyx) and a system-font preset join the built-ins.
 
 **Why now:** the owner asked for it on 2026-12-12, after Phase 9.2 and before the release work in Phase 10. The design was settled in one interview the same day; `decisions.md` keeps every answer and its reason, and the ISA's Decisions section has the same choices.
 
@@ -131,7 +131,7 @@ The owner sent these after T18 (2026-12-14), and a grilling round settled the op
 
 **T21, Colors and bars.** Dark's primary goes from lightness 0.68 to about 0.74; Light's to the lightest value that keeps 4.5:1 on its page (about 0.56); Onyx is untouched. The status bar gets 3px of padding above and below (24px to 30px). Onyx's shared code tokens (inline code and blocks) go lighter, about 0.25 for the background and 0.38 for the border. Onyx's tab strip goes lighter so the selected tab (the page color) stands out. Closes ISC-1278 to ISC-1281.
 
-**T22, New themes.** Fjord (T3 Code's Ocean) and Moss (its Grove), dark only, read from T3 Code's Duplicate panel by computer use if it works, else from the screenshots, mapped onto every mdmate token and held to the contrast contract (deviations from T3's colors are reported). Card order: System, Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss; the theme choice list follows it. Closes ISC-1282 to ISC-1284.
+**T22, New themes.** Fjord (T3 Code's Ocean) and Moss (its Grove), dark only, read from T3 Code's Duplicate panel by computer use if it works, else from the screenshots, mapped onto every Flitmark token and held to the contrast contract (deviations from T3's colors are reported). Card order: System, Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss; the theme choice list follows it. Closes ISC-1282 to ISC-1284.
 
 **T23, Four cards at most.** The theme card grid drops its container-query steps above 74rem, so a row holds four cards at most (five at 93rem up to eight at 150rem are gone). Closes ISC-1285.
 
@@ -275,7 +275,7 @@ The app menu (`TitleBarMenu.vue`, a dropdown from the hamburger) has 28 entries 
 - **Group.** `COMMAND_GROUPS` gains `Help`, last.
 - **Keyboard Shortcuts** (`help.keyboardShortcuts`): opens the Settings tab at the Keyboard category, the same path as a click on that category.
 - **Open Config Folder** (`help.openConfigFolder`): shows the folder of `settings.json` in Explorer through the host call the theme card's Show in folder uses.
-- **About mdmate** (`help.about`): a shadcn Dialog with the name, the version (Tauri app version through the host; the mock host gives the `package.json` version), the license name, and a GitHub link opened in the default browser through the host. Only that fixed URL is opened; no Markdown content reaches the call. Escape and Close shut it and the focus goes back.
+- **About Flitmark** (`help.about`): a shadcn Dialog with the name, the version (Tauri app version through the host; the mock host gives the `package.json` version), the license name, and a GitHub link opened in the default browser through the host. Only that fixed URL is opened; no Markdown content reaches the call. Escape and Close shut it and the focus goes back.
 - **Tests.** `tests/features/helpCommands.test.ts`; `pnpm dev` screenshot of the dialog in a dark and a light theme (ISC-1354).
 
 **T50, menu model.** Closes ISC-1356 to ISC-1360.

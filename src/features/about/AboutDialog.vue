@@ -19,14 +19,14 @@ import { holdShortcuts } from '@/workbench/keyboard'
 import { aboutOpen, aboutVersion, closeAbout, focusBeforeAbout } from './state'
 
 /**
- * About mdmate (ISC-1353, ISC-1393 to ISC-1395): the app icon in a column on the left; on the right
+ * About Flitmark (ISC-1353, ISC-1393 to ISC-1395): the app icon in a column on the left; on the right
  * the name, the version, the license, "Powered by open-source software" (the last words open the
  * Licenses dialog on top of this one) and one text link to the project page. The link asks the host
  * to open its own fixed address, so this page names no address to open. A Close button sits at the
  * bottom right, and nothing in the dialog ever draws a focus ring (owner request); focus starts on the dialog.
  */
 const LICENSE = 'MIT'
-const PROJECT_LABEL = 'github.com/balazsbohonyi/mdmate'
+const PROJECT_LABEL = 'github.com/balazsbohonyi/flitmark'
 
 /** A word that acts like a link: the accent color, underlined on hover, no button chrome. */
 const LINK = 'cursor-default rounded-sm text-primary outline-none hover:underline'
@@ -96,7 +96,7 @@ async function openProject(): Promise<void> {
         />
         <div class="grid content-start gap-3">
           <DialogHeader>
-            <DialogTitle>mdmate</DialogTitle>
+            <DialogTitle>Flitmark</DialogTitle>
             <DialogDescription>A fast Markdown editor that edits inline.</DialogDescription>
           </DialogHeader>
           <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[length:var(--text-compact)]">

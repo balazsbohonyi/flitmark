@@ -1,12 +1,12 @@
-# mdmate: product requirements
+# Flitmark: product requirements
 
 Claims live in `../ISA.md`. Stories here cite claim IDs as their acceptance criteria and never restate them.
 
 ## Introduction
 
-mdmate is a desktop Markdown viewer and editor. Markdown renders where you type, in the Obsidian live-preview style, and syntax appears only at the caret. The window works like SublimeText, with tabs, a folder sidebar, free splits and command palettes.
+Flitmark is a desktop Markdown viewer and editor. Markdown renders where you type, in the Obsidian live-preview style, and syntax appears only at the caret. The window works like SublimeText, with tabs, a folder sidebar, free splits and command palettes.
 
-It solves a specific gap. Fast editors show raw Markdown, viewers can't edit, and note-taking apps bring vaults and weight. mdmate opens any Markdown file instantly and keeps it byte-exact.
+It solves a specific gap. Fast editors show raw Markdown, viewers can't edit, and note-taking apps bring vaults and weight. Flitmark opens any Markdown file instantly and keeps it byte-exact.
 
 ## Goals
 
@@ -20,7 +20,7 @@ It solves a specific gap. Fast editors show raw Markdown, viewers can't edit, an
 
 ## Audience
 
-The first user is the author, who wants a daily Markdown tool. Beyond that, mdmate is for developers and writers who keep Markdown in folders and git repos. It ships as MIT open source through GitHub Releases.
+The first user is the author, who wants a daily Markdown tool. Beyond that, Flitmark is for developers and writers who keep Markdown in folders and git repos. It ships as MIT open source through GitHub Releases.
 
 ## User stories
 
@@ -62,7 +62,7 @@ The first user is the author, who wants a daily Markdown tool. Beyond that, mdma
 
 **US-019: Open safely.** As a user, I want hostile documents to be harmless, so I can open anything. Acceptance: ISC-15 to ISC-20, ISC-112, ISC-173.
 
-**US-021: Start, keep and manage files.** As a writer, I want to create, save as, reopen, drop and organize files without leaving the app, so mdmate can be my only Markdown tool. Acceptance: ISC-192 to ISC-218.
+**US-021: Start, keep and manage files.** As a writer, I want to create, save as, reopen, drop and organize files without leaving the app, so Flitmark can be my only Markdown tool. Acceptance: ISC-192 to ISC-218.
 
 **US-020: Install it.** As a stranger, I want an installer or a portable zip and a double-click that works, so I can start in a minute. Acceptance: ISC-161 to ISC-170.
 
@@ -84,7 +84,7 @@ See `architecture/architecture.md` and `## Constraints` in `../ISA.md`.
 
 - All `critical` claims in `../ISA.md` hold on every release.
 - Speed targets hold on the 1 MB fixture on the owner's Windows machine.
-- The author uses mdmate as their default Markdown app for a full week without opening another editor for Markdown.
+- The author uses Flitmark as their default Markdown app for a full week without opening another editor for Markdown.
 
 ## Open questions
 

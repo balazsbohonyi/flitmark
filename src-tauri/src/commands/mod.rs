@@ -1610,6 +1610,14 @@ pub(crate) fn open_project_page() -> Result<(), AppError> {
     crate::links::PlatformOpener.open(&crate::links::guard::Approved::project_page())
 }
 
+/// Opens the project's releases on GitHub in the default browser, where each version has its notes.
+/// The address is fixed in Rust, as it is for [`open_project_page`].
+#[tauri::command]
+pub(crate) fn open_release_notes() -> Result<(), AppError> {
+    use crate::links::Opener as _;
+    crate::links::PlatformOpener.open(&crate::links::guard::Approved::release_notes())
+}
+
 /// Opens an address from the Licenses dialog in the default browser, when the list built into this
 /// binary holds that exact `https` address. Any other text is refused with `not-allowed`.
 #[tauri::command]

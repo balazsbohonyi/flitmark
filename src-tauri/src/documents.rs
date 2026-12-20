@@ -648,7 +648,7 @@ pub(crate) fn save_document_with(
         .ok_or(AppError::NotOpen(id))?;
     let Some(format) = entry.format else {
         return Err(AppError::ReadOnly(
-            "its encoding is not one mdmate can write back".into(),
+            "its encoding is not one Flitmark can write back".into(),
         ));
     };
     let frame = frame::decode(body)?;
