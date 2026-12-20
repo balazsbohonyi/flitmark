@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1515/1539
+progress: 1516/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3276,7 +3276,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1536: The NSIS installer puts `LICENSE`, the third-party notices and the font and icon notices beside the app.
 - [x] ISC-1537: `CHANGELOG.md` has an Unreleased section above a section for the current version.
 - [x] ISC-1538: Help > Release Notes opens the project's GitHub releases page, an address fixed in Rust that the page cannot change.
-- [ ] ISC-1539: Following `docs/DEV-SETUP.md` in a fresh clone gives a running dev build and a passing `pnpm check`.
+- [x] ISC-1539: Following `docs/DEV-SETUP.md` in a fresh clone gives a running dev build and a passing `pnpm check`.
 - [ ] ISC-1540: One command sets the version in `package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock` and the browser mock.
 - [ ] ISC-1541: The release check fails when the tag and any version file disagree.
 - [ ] ISC-1542: The release notes are exactly the changelog section of the tagged version, and a version with no section fails the build.
@@ -3733,6 +3733,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1509/1539 to 1511/1539, task T3): closed ISC-1532 and ISC-1533. refined: ISC-1534 no longer names the title bar, since the app draws its own and it holds no icon. The release build shows the new icon in the taskbar, on the exe at 16, 48 and 256 px, on the installer and in About; ISC-1534 stays open until the owner has seen Alt+Tab and Explorer.
 - 2026-12-20 (Phase 9.4, `progress` 1511/1539 to 1513/1539, task T4): closed ISC-1535 and ISC-1536. refined: the probe of ISC-1536 lists the files inside the installer instead of installing it, because an install writes to the registry and the Start menu; the real install belongs to Phase 10.
 - 2026-12-20 (Phase 9.4, `progress` 1513/1539 to 1515/1539, task T5): closed ISC-1537 and ISC-1538. The version is 1.0.0-beta.1 from this task on, since ISC-1537 compares the changelog with it.
+- 2026-12-20 (Phase 9.4, `progress` 1515/1539 to 1516/1539, task T6): closed ISC-1539 with a real run in a fresh clone.
 
 ## Learning
 
@@ -3740,6 +3741,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1539 (2026-12-20, P9.4-T6): followed `docs/DEV-SETUP.md` in a fresh clone of this branch on Windows 11 (Node 24.11.1, pnpm 10.30.3, Rust 1.94.0). `pnpm install` took 8 s, `pnpm check` passed, and `pnpm tauri dev` with `FLITMARK_DATA_DIR` set opened the app after 106 s. No step was missing. The tools were already installed, so their install steps were not tried.
 - ISC-1537 (2026-12-20, P9.4-T5): `tests/scripts/changelog.test.ts` (Unreleased first, then the version of `package.json`).
 - ISC-1538 (2026-12-20, P9.4-T5): `tests/features/helpCommands.test.ts` (the command passes no address); `pnpm test:rust` `the_release_notes_are_a_plain_https_address_under_the_project_page`. The release build shows Release Notes in the Help menu, between Keyboard Shortcuts and Open Config Folder.
 - ISC-1535 (2026-12-20, P9.4-T4): `tests/scripts/notices.test.ts` (every row of `licenses.csv` has a text, the text fits its license, and the committed file equals a rebuild).

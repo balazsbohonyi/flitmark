@@ -73,3 +73,9 @@ The owner and the agent settled the phase in one interview before any code.
 - **The version went to 1.0.0-beta.1 here,** not in T7. The changelog test compares its top version with `package.json`.
 - **The heading of the first version has no date yet.** It says "not released yet", and the release notes script refuses a heading without a date, so a release cannot go out with it.
 - **Release Notes was not clicked in the real app.** Its address answers only after the repository has its new name (T9). The menu row was seen, and tests cover the rest.
+
+## T6: The developer setup
+
+- **The clone came from this folder,** since the address in the guide answers only after T9. The tools were already on this machine, so installing them was not tried.
+- **The guide warns about the data folder.** A dev build shares it with an installed Flitmark, so the guide shows `FLITMARK_DATA_DIR` before the first run.
+- **No editor extensions and no WiX,** unlike Riftle's guide.
