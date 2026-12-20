@@ -96,6 +96,6 @@ The owner and the agent settled the phase in one interview before any code.
 - **Double-clicking a file is not promised.** The old text said "double-click a README", which needs the file association of Phase 10. It now says "open a README".
 - **The section "What it's for" is gone.** The feature list covers it.
 - **The link test also checks headings,** and leaves web addresses alone, since some answer only after T9.
-- **T8 stays open** until the owner has read it (ISC-1547).
+- **The owner read it** and found everything right (ISC-1547).
 
 - **Node 22.18 is the lowest version now,** in `engines` and in the guide. It was 22.12. Run with 22.12.0, the release scripts fail, because that version cannot run TypeScript files; with 22.18.0 they work. The owner chose to raise `engines`.

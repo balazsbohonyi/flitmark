@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1523/1539
+progress: 1526/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3267,11 +3267,11 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1527: The old-name rule fails on a planted match in a file, in each casing, and on one in a file name.
 - [x] ISC-1528: The release build is `flitmark.exe`, with product name `Flitmark` and identifier `com.balazsbohonyi.flitmark`.
 - [x] ISC-1529: The title bar, About, the generated settings files and the error messages say Flitmark in the real window.
-- [ ] ISC-1530: The renamed app opens with the owner's settings, shortcuts, themes, font presets, session and recent list.
+- [x] ISC-1530: The renamed app opens with the owner's settings, shortcuts, themes, font presets, session and recent list.
 - [x] ISC-1531: Anti: the one-time copy changes nothing in the old data folder.
 - [x] ISC-1532: The owner approves the redrawn folded F at 256, 48, 32 and 16 px on dark and light before any icon file is replaced.
 - [x] ISC-1533: One command rebuilds every file in `src-tauri/icons` from the SVG sources in the repo, and the 16 px layer of `icon.ico` comes from the simpler small drawing.
-- [ ] ISC-1534: The taskbar, Alt+Tab, Explorer and About show the new icon.
+- [x] ISC-1534: The taskbar, Alt+Tab, Explorer and About show the new icon.
 - [x] ISC-1535: The third-party notices file holds the full license text of every row in `licenses.csv`.
 - [x] ISC-1536: The NSIS installer puts `LICENSE`, the third-party notices and the font and icon notices beside the app.
 - [x] ISC-1537: `CHANGELOG.md` has an Unreleased section above a section for the current version.
@@ -3284,7 +3284,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1544: Each release carries a SHA-256 checksum for the installer and for the portable zip.
 - [x] ISC-1545: Anti: the workflow never publishes a release itself; it makes a draft, marked as a prerelease when the version has a hyphen.
 - [x] ISC-1546: Every local link and picture in the README, the changelog and `docs/` points at a file that exists.
-- [ ] ISC-1547: The README names every feature of the app, grouped by area, with install steps, the SmartScreen note, portable mode, privacy and screenshots.
+- [x] ISC-1547: The README names every feature of the app, grouped by area, with install steps, the SmartScreen note, portable mode, privacy and screenshots.
 - [ ] ISC-1548: The repository answers at `github.com/balazsbohonyi/flitmark`, and its earlier address redirects there.
 
 ## Decisions
@@ -3736,6 +3736,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1515/1539 to 1516/1539, task T6): closed ISC-1539 with a real run in a fresh clone.
 - 2026-12-20 (Phase 9.4, `progress` 1516/1539 to 1522/1539, task T7): closed ISC-1540 to ISC-1545. The release scripts run the same on a developer's machine and in the workflow. No tag was pushed, so the workflow has not run yet.
 - 2026-12-20 (Phase 9.4, `progress` 1522/1539 to 1523/1539, task T8): closed ISC-1546. ISC-1547 stays open until the owner has read the README, and T8 with it. The two notice items under Remaining Work are done: both downloads carry the font and icon notices, and the README credits them.
+- 2026-12-20 (Phase 9.4, `progress` 1523/1539 to 1526/1539, task T8): closed ISC-1530, ISC-1534 and ISC-1547 on the owner's review. Only T9 (ISC-1548) is open in Phase 9.4, and it waits for the merge.
 
 ## Learning
 
@@ -3743,6 +3744,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1530, ISC-1534, ISC-1547 (2026-12-20, P9.4-T8): the owner got one review list with the copied data, the icon in Alt+Tab and Explorer, and the README, and answered "everything looks right to me".
 - ISC-1546 (2026-12-20, P9.4-T8): `tests/scripts/docLinks.test.ts` (README, changelog and every page in `docs/`; it also checks links to headings). It failed on the four pictures before they were made.
 - ISC-1540, ISC-1541 (2026-12-20, P9.4-T7): `tests/scripts/version.test.ts` (all five files change and nothing else in them does; each file changed in turn fails the check and is the only one named).
 - ISC-1542 (2026-12-20, P9.4-T7): `tests/scripts/changelog.test.ts`. The command the workflow runs stops today on the missing date of 1.0.0-beta.1.
