@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { FILE_ICON_HUES } from '@/features/tree/fileIcons'
 
-const css = readFileSync('src/styles/fileIcons.css', 'utf8')
+// A Windows checkout can have CRLF line endings, as on the CI runner.
+const css = readFileSync('src/styles/fileIcons.css', 'utf8').replace(/\r\n/g, '\n')
 
 describe('the hue colors of the file icons (ISC-1321)', () => {
   it('has a light-dark() token for every hue, and none for another', () => {
