@@ -20,14 +20,14 @@ Build NSIS with an opt-in `.md` and `.markdown` association.
 
 **Done when:** a clean Windows run confirms the association appears only when ticked.
 
-## P10-T4: Release
+## P10-T4: First beta
 
-Adapt Riftle's `release.yml`: use `packageManager` for the pnpm version, and add the portable zip.
+Phase 9.4 wrote the workflow, the scripts and the release guide. Follow `docs/RELEASING.md` for `v1.0.0-beta.1`: tag, wait for the draft, then download and run the installer and the portable zip on a clean Windows.
 
-**Done when:** a version tag publishes both artifacts. Tagging needs the owner's go-ahead.
+**Done when:** the tag builds a draft with both artifacts and their checksums, and both run. The tag and the publishing each need the owner's go-ahead.
 
-## P10-T5: README and final sweep
+## P10-T5: Final sweep
 
-Write the README with install steps, features and screenshots. Rerun every probe, close remaining fog, and set `phase: complete` for v1.
+The owner reads the README as a stranger and installs from it. Rerun every probe, close remaining fog, and set `phase: complete` for v1.
 
 **Done when:** all claims are closed on evidence.

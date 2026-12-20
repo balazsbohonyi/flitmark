@@ -1,0 +1,42 @@
+# Phase 9.4 decisions
+
+Flitmark was called mdmate until this phase; commits and pull requests from before it use that name.
+
+## Names considered and dropped
+
+| Name | Why not |
+|---|---|
+| Flint | Three note-taking or Markdown apps have the name |
+| FlintMD | The GitHub organization `flint-md` makes one of them: a Tauri and Rust Markdown app with live preview |
+| Flintext | Free, but still leads with Flint |
+| VeloWeave | Planned first. "Velo" is a bicycle in French, and its `.com` and GitHub account are taken |
+| VeloceWeave | Free, but long and easy to mispronounce |
+| Veloce | Siemens and several desktop apps use it, and Veloca is a Markdown editor |
+| Caret, Alloy | A Markdown editor, and a Grafana product |
+
+## Planning interview (2026-12-20)
+
+The owner and the agent settled the phase in one interview before any code.
+
+| # | Question | Answer |
+|---|---|---|
+| D1 | Name | **Flitmark**: to flit is to move fast and lightly, and "mark" hints at Markdown without "MD", which the owner did not want at first. It is short and fits the folded F logo. The command is `flitmark`, since `flit` is a Python packaging tool |
+| D2 | Name check (2026-12-20) | No GitHub account or repository, crate, npm or PyPI package has the name. `flitmark.app` and `.dev` look unregistered, `.com` is taken. No trademark search was done. Known and accepted: it is one letter from Flintmark, a VS Code extension with live preview |
+| D3 | Phase boundary | 9.4 prepares, Phase 10 ships |
+| D4 | Reach of the rename | All tracked files, history docs included. Git history and merged pull requests stay |
+| D5 | Existing app data | Copied once by hand. No migration code, since nothing was released and that code would keep the old name in the app |
+| D6 | GitHub | Repository renamed with `gh` after the merge. GitHub redirects the old address, so there is no second remote |
+| D7 | Local folder | Renamed last, by the owner |
+| D8 | Keeping the old name out | A rule in `pnpm check`, which allows only the line at the top of this file |
+| D9 | Version | 1.0.0, with 1.0.0-beta.1 first to test the installer, the zip and the workflow |
+| D10 | Changelog | `CHANGELOG.md` grouped by feature, release notes taken from it, and Help > Release Notes |
+| D11 | Licenses | CSV refreshed, one file with the full texts, shipped in both downloads. The app stays MIT |
+| D12 | Logo | The owner's folded F, first made for the name Flint, redrawn as an SVG. Three sketches of a W, drawn while VeloWeave was the choice, are not used |
+| D13 | Small icon | 16 px gets its own simpler drawing, since the folds vanish at that size |
+| D14 | README | Every feature by area, screenshots, install, portable mode and privacy; build steps move out |
+| D15 | Developer setup | `docs/DEV-SETUP.md` |
+| D16 | Release model | As in VoxWeave: a tag builds a draft, and the owner publishes it by hand |
+| D17 | Additions to that model | One version command, notes from the changelog, a failed build when versions disagree, and checksums |
+| D18 | Formats | NSIS installer and portable zip. No MSI |
+| D19 | Code signing | Not for 1.0. The README explains the SmartScreen warning |
+| D20 | Order | Rename, data, icons, licenses, changelog, setup, releases, README last so its screenshots are right |

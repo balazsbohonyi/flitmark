@@ -3,7 +3,7 @@ task: "Build mdmate, a fast inline Markdown editor"
 slug: 20261107-mdmate
 project: mdmate
 phase: climbing
-progress: 1504/1516
+progress: 1504/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1584,6 +1584,29 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1523 | bash | sum the error of the guess against the drawn heights recorded from the gallery | under half of the flat guess’s | pnpm test:web tests/editor/diagramGuess.test.ts | derived: owner grill |  |  |
 | ISC-1524 | manual | scroll several notes and the gallery, switching tabs between, in `pnpm tauri dev` | owner verdict | owner review | literal |  |  |
 | ISC-1525 | bash | walk past a diagram taller than its guess, then drag the shade over it; walk the gallery in the release app | one height at every step; the shade within 5 px of the pointer | pnpm test:web tests/editor/minimapPreview.test.ts tests/editor/minimapPage.test.ts; Real app run | derived: reported-by-owner |  |  |
+| ISC-1526 | bash | scan every tracked file and path | 0 matches outside the one line | node scripts/check-arch.mjs no-old-name | literal |  |  |
+| ISC-1527 | bash | plant each case in a scratch tree | every plant is reported | pnpm test:web tests/scripts/checkArch.test.ts | derived: release |  |  |
+| ISC-1528 | bash | build, then read the file name and version info | all three match | pnpm tauri build | literal |  |  |
+| ISC-1529 | manual | look at each place | no other app name | Real app run | literal |  |  |
+| ISC-1530 | manual | start the app after the one-time copy | everything as before | owner review | literal |  |  |
+| ISC-1531 | bash | hash every file before and after | same files, same hashes | Real app run | derived: never-lose-work |  |  |
+| ISC-1532 | manual | show the drawings | owner verdict | owner review | literal |  |  |
+| ISC-1533 | bash | rebuild, then compare the files and the 16 px layer | no difference | pnpm test:web tests/scripts/icons.test.ts | literal |  |  |
+| ISC-1534 | manual | look at each place in a release build | new icon in all five | Real app run | literal |  |  |
+| ISC-1535 | bash | match each row to a text | none missing | pnpm test:web tests/scripts/notices.test.ts | literal |  |  |
+| ISC-1536 | bash | install to a scratch folder and list it | all present | pnpm tauri build | derived: release |  |  |
+| ISC-1537 | bash | read the headings against `package.json` | both present, in that order | pnpm test:web tests/scripts/changelog.test.ts | literal |  |  |
+| ISC-1538 | bash | run the command against the mock host; test the Rust address | one fixed https address | pnpm test:web tests/features/helpCommands.test.ts; pnpm test:rust release_notes | literal |  |  |
+| ISC-1539 | manual | clone to a scratch folder and follow it step by step | no step missing | Real app run | literal |  |  |
+| ISC-1540 | bash | set a version in a scratch copy | all five equal | pnpm test:web tests/scripts/version.test.ts | literal |  |  |
+| ISC-1541 | bash | change each file in turn | fails every time and names the file | pnpm test:web tests/scripts/version.test.ts | literal |  |  |
+| ISC-1542 | bash | extract from a sample changelog | exact text; failure when missing | pnpm test:web tests/scripts/changelog.test.ts | literal |  |  |
+| ISC-1543 | bash | build the zip and list it | exact list | pnpm test:web tests/scripts/portableZip.test.ts | literal |  |  |
+| ISC-1544 | bash | recompute from sample files | both match | pnpm test:web tests/scripts/checksums.test.ts | literal |  |  |
+| ISC-1545 | bash | read the workflow file | draft always; prerelease by hyphen | pnpm test:web tests/scripts/releaseWorkflow.test.ts | literal |  |  |
+| ISC-1546 | bash | resolve each one | 0 broken | pnpm test:web tests/scripts/docLinks.test.ts | derived: release |  |  |
+| ISC-1547 | manual | compare it with the menus, the Settings groups and the closed phases | owner verdict | owner review | literal |  |  |
+| ISC-1548 | bash | ask for both addresses | same repository | gh repo view | literal |  |  |
 
 ## Features
 
@@ -2360,7 +2383,7 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [ ] ISC-165: Anti: the installer changes no association without the opt-in.
 - [ ] ISC-166: `pnpm tauri build` produces an NSIS installer.
 - [ ] ISC-167: The portable zip runs from any folder.
-- [ ] ISC-168: A version tag publishes a GitHub Release with both artifacts.
+- [ ] ISC-168: A version tag builds a draft GitHub Release with both artifacts.
 - [x] ISC-169: The repo carries an MIT `LICENSE`.
 - [ ] ISC-170: The README lets a stranger install and use mdmate.
 
@@ -3237,6 +3260,33 @@ Why: the preview minimap was laid out by the editor's line heights, which are gu
 - [x] ISC-1524: The owner sees no jumps in the minimap while scrolling in the real window. (after: ISC-1515)
 - [x] ISC-1525: The shade has the height of the screen, the same at every place of the page, whatever is drawn taller or shorter than the minimap has it, and it stays under the pointer in a drag.
 
+### F31 · Ready to release
+Why: strangers meet the name, the icon, the README and the download page before they meet the editor.
+
+- [ ] ISC-1526: No tracked file has the old name in its content or path, in any casing, except the one line in `ai-docs/phases/phase-09.4/decisions.md` that records it.
+- [ ] ISC-1527: The old-name rule fails on a planted match in a file, in each casing, and on one in a file name.
+- [ ] ISC-1528: The release build is `flitmark.exe`, with product name `Flitmark` and identifier `com.balazsbohonyi.flitmark`.
+- [ ] ISC-1529: The title bar, About, the generated settings files and the error messages say Flitmark in the real window.
+- [ ] ISC-1530: The renamed app opens with the owner's settings, shortcuts, themes, font presets, session and recent list.
+- [ ] ISC-1531: Anti: the one-time copy changes nothing in the old data folder.
+- [ ] ISC-1532: The owner approves the redrawn folded F at 256, 48, 32 and 16 px on dark and light before any icon file is replaced.
+- [ ] ISC-1533: One command rebuilds every file in `src-tauri/icons` from the SVG sources in the repo, and the 16 px layer of `icon.ico` comes from the simpler small drawing.
+- [ ] ISC-1534: The taskbar, the title bar, Alt+Tab, Explorer and About show the new icon.
+- [ ] ISC-1535: The third-party notices file holds the full license text of every row in `licenses.csv`.
+- [ ] ISC-1536: The NSIS installer puts `LICENSE`, the third-party notices and the font and icon notices beside the app.
+- [ ] ISC-1537: `CHANGELOG.md` has an Unreleased section above a section for the current version.
+- [ ] ISC-1538: Help > Release Notes opens the project's GitHub releases page, an address fixed in Rust that the page cannot change.
+- [ ] ISC-1539: Following `docs/DEV-SETUP.md` in a fresh clone gives a running dev build and a passing `pnpm check`.
+- [ ] ISC-1540: One command sets the version in `package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock` and the browser mock.
+- [ ] ISC-1541: The release check fails when the tag and any version file disagree.
+- [ ] ISC-1542: The release notes are exactly the changelog section of the tagged version, and a version with no section fails the build.
+- [ ] ISC-1543: The portable zip holds exactly `flitmark.exe`, `flitmark.portable`, its readme, `LICENSE` and the notices, at its root.
+- [ ] ISC-1544: Each release carries a SHA-256 checksum for the installer and for the portable zip.
+- [ ] ISC-1545: Anti: the workflow never publishes a release itself; it makes a draft, marked as a prerelease when the version has a hyphen.
+- [ ] ISC-1546: Every local link and picture in the README, the changelog and `docs/` points at a file that exists.
+- [ ] ISC-1547: The README names every feature of the app, grouped by area, with install steps, the SmartScreen note, portable mode, privacy and screenshots.
+- [ ] ISC-1548: The repository answers at `github.com/balazsbohonyi/flitmark`, and its earlier address redirects there.
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -3676,6 +3726,8 @@ Why: the preview minimap was laid out by the editor's line heights, which are gu
 - 2026-12-17: refined: ISC-636 (P9.3-T71). Replacing the horizontal sidebar tab strip with `ActivityBar.vue` and a single-title sidebar heading means `sidebarMinimum` now keeps `SIDEBAR_MIN` (192 px) as its floor and grows above it if the single-title header plus actions measures wider at large UI font sizes or zoom.
 - 2026-12-17: refined: ISC-300 (P9.3-T70). ISC-300 previously stated `Ctrl+Shift+F never changes the include box`; under ISC-1426 to ISC-1428, opening Search (`Ctrl+Shift+F` or switching to the Search panel) now scopes `include` from the sidebar selection (selected folder, selected file's workspace root, or `''` when nothing is selected), while `Find in Folder` keeps its explicit folder scope untouched.
 - 2026-12-17 (Phase 9.3, `progress` 1403/1415 to 1403/1435, tasks T69 to T75, planned): F23 and ISC-1424 to ISC-1443 added from owner grill (decisions.md D75). (1) Mute `--find-match` across all 7 built-in themes so `--find-match-active` clearly stands out. (2) Folder search scopes to the explicitly selected folder row in the sidebar, or to the selected file's workspace root when a file is selected (and all roots when nothing is selected). (3) Add an always-visible vertical icon-only activity strip on the left edge (Folders, Search, Outline, plus temporary References when open) with delayed right-side `HoverHint` tooltips; active icon toggles sidebar collapse; keep titlebar sidebar toggle; sidebar heading shows only the active panel name (refines ISC-636). (4) Add 4 directional move-tab commands (`Mod+Alt+ArrowLeft/Right/Up/Down`) that move the active tab to an adjacent pane or split in that direction when the pane has 2+ tabs (no-op on a single-tab pane with no neighbor in that direction). (5) `Escape` in the editor closes an open Find/Replace bar after higher-priority editor states. (6) Settings Preset Preview applies user font overrides first and Comfort/Compact density after, live via `resolveFontMetrics(settings.fonts, preset).effective` and `familyStack` (refines ISC-1211; sticky headings skipped per owner since they intentionally use code font/size). (7) Fix Theme Sheet `Filter colors` resetting after ColorPicker closes.
+- 2026-12-20 (Phase 9.4, `progress` 1504/1516 to 1504/1539, tasks T1 to T9, planned): F31 and ISC-1526 to ISC-1548 added from the owner's planning interview (decisions.md of Phase 9.4, D1 to D20). The app is renamed to Flitmark, with no migration code since no version was released, and gets the folded F icon, license notices in both downloads, a changelog, a developer setup guide, a release workflow and a full README. First version: 1.0.0-beta.1.
+- 2026-12-20: refined: ISC-168 says "builds a draft" instead of "publishes". The owner publishes by hand after checking both downloads, so a bad build never reaches anyone.
 
 ## Learning
 
@@ -4710,8 +4762,8 @@ Why: the preview minimap was laid out by the editor's line heights, which are gu
 ## Remaining Work
 
 - [x] A block layer edge case found while fixing ISC-334: a table that a selection touches is not drawn, so nothing remembers how far it reached. An edit that makes it swallow the lines after it (a picture two lines below becomes a row) leaves that picture drawn, and an edit that makes it let them go leaves a picture undrawn until the next change near it. Reached only by a random-edit property test (seed 11, picture-and-table document); not seen in use. Fixing it needs the field to keep each hidden block's extent. Not part of Phase 9. Fixed in Phase 9 (P9-T5 follow-up): see the Decisions row of 2026-11-13.
-- [ ] Ship the bundled fonts' OFL-1.1 notices (`public/fonts-LICENSE.txt`, covering Inter and the 9 bundled document fonts: Montserrat, Lora, Raleway, Open Sans, Oswald, Merriweather, JetBrains Mono, Fira Code, IBM Plex Mono) with the installer and portable zip, and credit them in the README; waits on P10-T3 to P10-T5.
-- [ ] Ship the icon licences (`public/file-icons-LICENSE.txt`: Pierre, T3 Code, Lucide and Simple Icons, which the sprite of the file icons needs) with the installer and portable zip, and credit it in the README next to the Inter notice; waits on P10-T3 to P10-T5.
+- [ ] Ship the bundled fonts' OFL-1.1 notices (`public/fonts-LICENSE.txt`, covering Inter and the 9 bundled document fonts: Montserrat, Lora, Raleway, Open Sans, Oswald, Merriweather, JetBrains Mono, Fira Code, IBM Plex Mono) with the installer and portable zip, and credit them in the README; waits on P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
+- [ ] Ship the icon licences (`public/file-icons-LICENSE.txt`: Pierre, T3 Code, Lucide and Simple Icons, which the sprite of the file icons needs) with the installer and portable zip, and credit it in the README next to the Inter notice; waits on P9.4-T4 (installer), P9.4-T7 (zip) and P9.4-T8 (README).
 - [ ] Check the resolved Rust dependency graph for network crates with `cargo tree --target all` — `no-network` reads direct dependencies only, because the lockfile lists `reqwest` and `hyper` although none is in the Windows build graph; waits on P10-T2, where ISC-20 closes.
 - [ ] Check native drop positions at 125% display scale in the real window — `allow_directory` now runs when a workspace folder opens and `toCssPosition` divides drop positions by the pixel ratio (P6-T1, unit-tested), but the real-window drops in P6-T1 ran at 100% scale only; the one place a wrong ratio would show is a drop landing one row off on the tree (P6-T2).
 - [x] Re-measure typing and startup once the Phase 4 block widgets (tables, images, frontmatter) land, against the 16 ms of ISC-7 and the 1500 ms of ISC-4; Phase 3 measured the inline layer only; waits on P4. Done 2026-11-10 on the Phase 6 build, which has the Phase 4 widgets: launch to editable 590 ms against 1500, typing p95 7.8 ms against 16 (decisions.md of Phase 6, Phase 6 end).

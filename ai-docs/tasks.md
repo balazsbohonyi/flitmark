@@ -353,10 +353,24 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 - [x] P9.3-T90: A document with frontmatter opens with its caret below it, and the frontmatter pill becomes a full-width row with a field count that opens and closes, hidden in Reading view (owner request, after T89) — closes ISC-238, ISC-1499 to ISC-1513; refines ISC-68, ISC-226, ISC-614
 - [x] P9.3-T91: The preview minimap holds still while scrolling: heights of its own, worked out from the text and kept, in place of the editor’s estimates (owner report, after T90) — closes ISC-1514 to ISC-1525; refines ISC-946, ISC-948, ISC-955, ISC-1011
 
+## Phase 9.4: Ready to release ([plan](phases/phase-09.4/plan.md))
+
+Phase 9.4 gets the app ready for its first release (owner's decision, 2026-12-20): a new name and icon, licenses, changelog, developer setup, release workflow and README. Phase 10 then ships it. The answers behind the plan are in [decisions](phases/phase-09.4/decisions.md).
+
+- [ ] P9.4-T1: Rename the app to Flitmark everywhere, history docs included, with a check that keeps the old name out — closes ISC-1526 to ISC-1529
+- [ ] P9.4-T2: Copy the owner's app data to the new folder once (after T1) — closes ISC-1530 and ISC-1531
+- [ ] P9.4-T3: New icons from the folded F, with a simpler 16 px drawing (after T1) — closes ISC-1532 to ISC-1534
+- [ ] P9.4-T4: License refresh, one third-party notices file, and all notices shipped with the installer (after T1) — closes ISC-1535 and ISC-1536
+- [ ] P9.4-T5: `CHANGELOG.md` and Help > Release Notes (after T1) — closes ISC-1537 and ISC-1538
+- [ ] P9.4-T6: `docs/DEV-SETUP.md` (after T3) — closes ISC-1539
+- [ ] P9.4-T7: Version command, release scripts, `release.yml` and the release guide; version 1.0.0-beta.1 (after T4, T5) — closes ISC-1540 to ISC-1545
+- [ ] P9.4-T8: README with every feature and new screenshots (after T3, T6, T7) — closes ISC-1546 and ISC-1547
+- [ ] P9.4-T9: Rename the GitHub repository, then the local folder (after the pull request is merged) — closes ISC-1548
+
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 
 - [ ] P10-T1: Single instance and launch arguments — closes ISC-161, ISC-162, ISC-163
 - [ ] P10-T2: Security review with the hostile fixture — closes ISC-15, ISC-19, ISC-20
 - [ ] P10-T3: Installer and file association — closes ISC-164, ISC-165, ISC-166
-- [ ] P10-T4: Portable zip and release workflow — closes ISC-167, ISC-168
-- [ ] P10-T5: README and final claim sweep — closes ISC-170
+- [ ] P10-T4: First beta: tag, draft release, both downloads checked — closes ISC-167, ISC-168
+- [ ] P10-T5: README read as a stranger and final claim sweep — closes ISC-170
