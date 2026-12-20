@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS_CATEGORY, type SettingsCategory } from '@/lib/settings
 import {
   activatePane,
   activateTab,
+  adjacentPane,
   allTabs,
   closePane,
   closeTab,
@@ -26,10 +27,12 @@ import {
   type Direction,
   type Edge,
   type Layout,
+  type MoveDirection,
   type PaneId,
   type SplitId,
   type TabId,
 } from './splitTree'
+import { focusActiveEditor } from './focus'
 import { splitFloor } from './splitMeasure'
 import {
   docIdOf,
@@ -134,14 +137,15 @@ export function setTabView(id: TabId, view: TabView): void {
   tabRecordsVersion.value++
 }
 
-/** What a tab showed before it went to reading, for the view button to take it back to. */
+/** What a tab showed before it went to reading, for the view switcher to take it back to. */
 export interface BeforeReading {
   readonly view: Exclude<TabView, 'reading'>
   /** True when the tab is of a file above the size limit and was plain source until then. */
   readonly plain: boolean
 }
 
-const beforeReading = new Map<TabId, BeforeReading>()
+// Reactive, so a hint that names the key back to live follows what the tab last came from (ISC-1342).
+const beforeReading = shallowReactive(new Map<TabId, BeforeReading>())
 
 export function rememberBeforeReading(id: TabId, before: BeforeReading): void {
   beforeReading.set(id, before)
@@ -160,6 +164,12 @@ export function setTabParsing(id: TabId, parsing: boolean): void {
   tabRecordsVersion.value++
 }
 
+/** True while a rendered tab of a file above the size limit is still being parsed. */
+export function isTabParsing(id: TabId): boolean {
+  const record = records.get(id)
+  return record?.kind === 'markdown' && record.parsing === true
+}
+
 /**
  * Counts the changes to a tab's record that the layout does not show, so the session knows to write
  * them: the category the Settings tab is on, whether a large tab is rendered, and the view of a tab.
@@ -169,6 +179,16 @@ export const tabRecordsVersion = ref(0)
 /** The Settings tab, wherever it is, or undefined while none is open. */
 export function settingsTabId(): TabId | undefined {
   return [...records].find(([, record]) => record.kind === 'settings')?.[0]
+}
+
+/**
+ * True while the Settings tab is open and is the tab its pane shows, so its screen is on the page or
+ * is about to be again: opening the Theme preview splits the area and a tab dragged into another pane
+ * moves, and both build the screen anew. False when the tab is closed or another tab is shown instead.
+ */
+export function settingsTabIsShown(): boolean {
+  const id = settingsTabId()
+  return id !== undefined && paneOfTab(layout.value, id)?.activeTab === id
 }
 
 /** The group of settings a Settings tab is showing. */
@@ -212,15 +232,11 @@ export function themePreviewTabId(): TabId | undefined {
  * Shows the Theme preview: the tab that is open, in whichever pane it is, or a new one beside the
  * Settings screen it belongs to. There is never a second. It goes in the pane next to the Settings
  * pane (the one after it, or the one before when it is the last), and when Settings is the only
- * pane, in a new pane to its right. Which pane is focused does not matter (ISC-511, ISC-512).
+ * pane, in a new pane to its right. Which pane is focused does not matter (ISC-511, ISC-512). A
+ * preview found in the Settings tab's own pane is moved out to that place first (ISC-1252).
  */
 export function openThemePreviewTab(): TabId {
   const open = themePreviewTabId()
-  if (open !== undefined) {
-    selectTab(open)
-    return open
-  }
-  const record: ThemePreviewTab = { kind: 'themePreview' }
   const current = layout.value
   const settings = settingsTabId()
   const home =
@@ -229,6 +245,17 @@ export function openThemePreviewTab(): TabId {
   const panes = panesOf(current)
   const at = home === undefined ? -1 : panes.findIndex((pane) => pane.id === home.id)
   const neighbour = at < 0 ? undefined : (panes[at + 1] ?? panes[at - 1])
+  if (open !== undefined) {
+    // A preview that shares the pane of the Settings tab would take the pane's view from it, and
+    // with it the Sheet and the draft a Preview press comes from: it goes into a pane of its own.
+    if (home !== undefined && settings !== undefined && paneOfTab(current, open)?.id === home.id) {
+      if (neighbour !== undefined) moveTabTo(open, neighbour.id)
+      else dropTabOnEdge(open, home.id, 'right')
+    }
+    selectTab(open)
+    return open
+  }
+  const record: ThemePreviewTab = { kind: 'themePreview' }
   if (neighbour !== undefined) return openTabFor(record, neighbour.id)
   const id = newTabId(record)
   change((state) => splitPane(state, home?.id ?? state.activePane, 'row', 'after', [id]))
@@ -399,6 +426,53 @@ export function moveTabTo(tabId: TabId, paneId: PaneId, index?: number): void {
 
 export function dropTabOnEdge(tabId: TabId, paneId: PaneId, edge: Edge): void {
   change((current) => moveTabToEdge(current, tabId, paneId, edge))
+}
+
+function edgeForDirection(direction: MoveDirection): Edge {
+  switch (direction) {
+    case 'left':
+      return 'left'
+    case 'right':
+      return 'right'
+    case 'up':
+      return 'top'
+    case 'down':
+      return 'bottom'
+    default: {
+      const unreachable: never = direction
+      return unreachable
+    }
+  }
+}
+
+/** True when the active tab can move in `direction`: into an adjacent pane, or into a new split. */
+export function canMoveActiveTab(direction: MoveDirection): boolean {
+  const current = layout.value
+  const pane = findPane(current, current.activePane)
+  if (pane?.activeTab === undefined || pane.activeTab === null) return false
+  return adjacentPane(current, pane.id, direction) !== null || pane.tabs.length > 1
+}
+
+/**
+ * Moves the active tab of the active pane in `direction`: into an existing adjacent pane when one
+ * exists, or into a new split on that edge when the pane has two or more tabs. A single-tab pane
+ * with no neighbor in that direction is a no-op. Keeps the moved tab active and focused.
+ */
+export function moveActiveTab(direction: MoveDirection): boolean {
+  const current = layout.value
+  const pane = findPane(current, current.activePane)
+  if (pane?.activeTab === undefined || pane.activeTab === null) return false
+  const tabId = pane.activeTab
+  const target = adjacentPane(current, pane.id, direction)
+  if (target !== null) {
+    moveTabTo(tabId, target)
+    focusActiveEditor()
+    return true
+  }
+  if (pane.tabs.length <= 1) return false
+  dropTabOnEdge(tabId, pane.id, edgeForDirection(direction))
+  focusActiveEditor()
+  return true
 }
 
 /**

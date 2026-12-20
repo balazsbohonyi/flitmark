@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button'
  * on the right (the slot), the JSON key in muted text, and, only while the value differs from the
  * default, a dot and a reset icon. An error from the control or from the file shows under the
  * control. A locked row says why it cannot be changed. Loaded with the screen (settings-lazy).
+ *
+ * The reset icon is 24px on a 20px label line; its `-my-0.5` takes the 4px back, so a changed row is
+ * as tall as an unchanged one (the icon keeps its 24px target).
  */
 const {
   settingKey,
@@ -19,6 +22,8 @@ const {
   fieldResets = false,
   alsoKey = undefined,
   stacked = false,
+  inline = false,
+  labelHint = undefined,
 } = defineProps<{
   /** The key in the file, or null for a row that is an action and not a setting. */
   settingKey: string | null
@@ -37,6 +42,13 @@ const {
   alsoKey?: string | undefined
   /** Places the control slot below the header across the full row width (e.g. preset cards). */
   stacked?: boolean
+  /**
+   * Draws the control on the label's line, at the right, with the description below (a switch or a short
+   * toggle group in a narrow place, such as the theme Sheet).
+   */
+  inline?: boolean
+  /** Optional delayed tooltip text shown when hovering the setting label. */
+  labelHint?: string | undefined
 }>()
 
 const emit = defineEmits<{ reset: [] }>()
@@ -45,9 +57,11 @@ const emit = defineEmits<{ reset: [] }>()
 <template>
   <div
     :class="
-      stacked
-        ? 'flex flex-col gap-2 border-b border-border py-3'
-        : 'grid grid-cols-[minmax(0,1fr)_minmax(0,16rem)] items-start gap-x-6 gap-y-1 border-b border-border py-3'
+      inline
+        ? 'flex flex-col gap-1 border-b border-border py-3'
+        : stacked
+          ? 'flex flex-col gap-2 border-b border-border py-3'
+          : 'grid grid-cols-[minmax(0,1fr)_minmax(0,16rem)] items-start gap-x-6 gap-y-1 border-b border-border py-3'
     "
     :data-setting-row="settingKey ?? undefined"
     :data-setting-action="settingKey === null ? 'true' : undefined"
@@ -55,7 +69,26 @@ const emit = defineEmits<{ reset: [] }>()
   >
     <div class="min-w-0">
       <div class="flex items-center gap-2">
-        <span class="text-sm font-medium text-foreground">{{ label }}</span>
+        <HoverHint
+          v-if="labelHint !== undefined"
+          :text="labelHint"
+          side="top"
+          content-class="max-w-sm"
+        >
+          <span
+            class="cursor-default text-sm font-medium text-foreground"
+            data-setting-label
+          >
+            {{ label }}
+          </span>
+        </HoverHint>
+        <span
+          v-else
+          class="cursor-default text-sm font-medium text-foreground"
+          data-setting-label
+        >
+          {{ label }}
+        </span>
         <HoverHint
           v-if="modified"
           text="Changed from the default"
@@ -75,6 +108,7 @@ const emit = defineEmits<{ reset: [] }>()
             type="button"
             variant="ghost"
             size="icon-xs"
+            class="-my-0.5"
             :aria-label="`Reset ${label}`"
             data-setting-reset
             @click="emit('reset')"
@@ -82,6 +116,13 @@ const emit = defineEmits<{ reset: [] }>()
             <RotateCcw />
           </Button>
         </HoverHint>
+        <div
+          v-if="inline"
+          class="ml-auto flex shrink-0 items-center"
+          data-setting-inline-control
+        >
+          <slot />
+        </div>
       </div>
       <p class="text-chrome text-muted-foreground">{{ description }}</p>
       <code
@@ -97,8 +138,11 @@ const emit = defineEmits<{ reset: [] }>()
         >{{ alsoKey }}</code
       >
     </div>
-    <div class="flex min-w-0 flex-col items-stretch gap-1">
-      <slot />
+    <div
+      v-if="!inline || locked !== null || error !== null"
+      class="flex min-w-0 flex-col items-stretch gap-1"
+    >
+      <slot v-if="!inline" />
       <p
         v-if="locked !== null"
         class="text-xs text-muted-foreground"

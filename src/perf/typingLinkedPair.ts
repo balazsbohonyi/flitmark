@@ -18,7 +18,7 @@ const isReadingView = (view: EditorView): boolean => view.dom.classList.contains
 /**
  * ISC-1135's cost: typing in a tab that has a linked partner in reading view. It is the `typing-1mb`
  * scenario, unchanged (same document, same caret, same keys, measured the same way), in the app's
- * own panes, after the same Ctrl+click on the view button makes: a second tab of the document in
+ * own panes, after the same Ctrl+click on the reading icon makes: a second tab of the document in
  * reading view in a pane to the right, linked to the first. Every key is also applied to the
  * partner's page, and when the editing page scrolls to keep the caret in sight, the partner is moved
  * to the same line. The panes, the links and the scroll following are the app's, not a copy.
@@ -54,7 +54,7 @@ export async function typingLinkedPair(
 
   const pair = ctx.params.pair !== 0
   if (pair) {
-    const partner = links.openOtherView(tab)
+    const partner = links.openOtherView(tab, 'reading')
     if (partner === undefined) throw new Error('no partner tab was made')
     await waitUntil(
       () => {

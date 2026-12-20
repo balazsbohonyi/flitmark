@@ -206,6 +206,11 @@ pub fn run() {
         commands::git_branch,
         commands::drag_out,
         commands::show_folder,
+        commands::clipboard_read_text,
+        commands::config_folder_open,
+        commands::app_version,
+        commands::open_project_page,
+        commands::open_license_link,
         commands::copy_clashes,
         commands::copy_dropped,
         commands::perf::perf_config,
@@ -318,6 +323,11 @@ pub fn run() {
         commands::git_branch,
         commands::drag_out,
         commands::show_folder,
+        commands::clipboard_read_text,
+        commands::config_folder_open,
+        commands::app_version,
+        commands::open_project_page,
+        commands::open_license_link,
         commands::copy_clashes,
         commands::copy_dropped
     ]);

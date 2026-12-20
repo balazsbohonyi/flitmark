@@ -156,6 +156,8 @@ export const classes = {
   listMark: 'cm-md-list-mark',
   quote: 'cm-md-quote',
   rule: 'cm-md-hr',
+  /** A rule's line while the selection touches it: the source shows alone, in the room the rule's border takes. */
+  ruleSource: 'cm-md-hr-source',
   frontmatter: 'cm-md-frontmatter-line',
   /** The last line of a list that other content follows directly: it carries the gap below. */
   listEnd: 'cm-md-list-end',
@@ -476,9 +478,9 @@ export function scanPreview(
   const selection = revealRanges(state)
   const doc = state.doc
   const tree = syntaxTree(state)
-  // The parser sees a rule and a paragraph there; the frontmatter pill owns that range.
+  // The parser sees a rule and a paragraph there; the frontmatter row owns that range.
   const frontmatter = frontmatterEnd(doc)
-  // While a selection touches it the pill is gone and the YAML shows as plain text. The tree still
+  // While a selection touches it the block is open and the YAML shows as plain text. The tree still
   // says "heading" over it, and the highlighter would style it as one, so each line says otherwise.
   const plain = frontmatter !== null && touched(selection, 0, frontmatter)
   /** Starts of the lines a block quote already styled, so a nested quote adds nothing twice. */
@@ -738,9 +740,13 @@ export function scanPreview(
 
         if (name === 'HorizontalRule') {
           const line = doc.lineAt(node.from)
-          items.push({ type: 'line', from: line.from, class: classes.rule })
-          if (!touched(selection, line.from, line.to))
+          // Away from the caret the text is hidden and the line is drawn; on it the source shows alone.
+          if (touched(selection, line.from, line.to))
+            items.push({ type: 'line', from: line.from, class: classes.ruleSource })
+          else {
+            items.push({ type: 'line', from: line.from, class: classes.rule })
             items.push({ type: 'hide', from: node.from, to: node.to })
+          }
           return
         }
 

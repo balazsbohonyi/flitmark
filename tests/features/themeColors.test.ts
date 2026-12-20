@@ -1,32 +1,50 @@
 // @vitest-environment jsdom
 /**
- * The color editor on the Appearance page (ISC-454 to ISC-456): every token of the theme in force,
- * in groups; a text field that checks what is typed; a picker popover for every color, with alpha; a
- * warning when a required pair falls under its floor. Customize is what a built-in theme offers.
+ * The color editor, as the theme Sheet shows it (ISC-454 to ISC-456): every token of the theme in
+ * force, in groups; a text field that checks what is typed; a picker popover for every color, with
+ * alpha; a warning when a required pair falls under its floor. It draws nothing for a built-in theme
+ * (the Sheet is only for a theme of the user's). The Sheet around it is tested in themeSheet.test.ts.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { ensureSyntaxTree } from '@codemirror/language'
+import { Text } from '@codemirror/state'
+import type { EditorView } from '@codemirror/view'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, type App } from 'vue'
+import { Document } from '@/documents/document'
+import { createFollowerState, createView } from '@/editor/create'
+import { minimap } from '@/editor/minimap'
+import { previewEffect } from '@/editor/previewMode'
 import { baseColorOf, copyTheme, flushThemeColors } from '@/features/themes/customize'
 import { loadSettings, resetSettingsState } from '@/features/settings/store'
 import {
   loadThemes,
   resetThemesState,
   settledThemes,
-  themeForm,
   watchThemesFolder,
 } from '@/features/themes/store'
 import ThemeColors from '@/features/themes/ThemeColors.vue'
-import { formatColor, fromHsv, parseColor, toHexString, toHsv, tryParseColor } from '@/lib/color'
-import { resetSettings, settings } from '@/lib/settings'
+import {
+  contrast,
+  formatColor,
+  toHexColor,
+  fromHsv,
+  parseColor,
+  toHexString,
+  toHsv,
+  tryParseColor,
+} from '@/lib/color'
+import { uniformEndings } from '@/lib/endings'
+import { COLOR_FORMATS, resetSettings, settings } from '@/lib/settings'
 import { THEME_GROUPS, THEME_TOKENS, tokensOf } from '@/lib/themeTokens'
-import { usageOf } from '@/lib/themeTokenUsage'
-import { setHost } from '@/platform'
+import { THEME_TOKEN_USAGE, usageOf } from '@/lib/themeTokenUsage'
+import { setHost, type OpenedFile } from '@/platform'
 import {
   createMockHost,
   MOCK_SETTINGS_FILE,
   MOCK_THEMES_FOLDER,
   type MockHost,
 } from '@/platform/mock'
+import { PaneEditor } from '@/workbench/paneEditor'
 import { parseJsonc } from '../helpers/jsonc'
 import { tooltipApp } from '../helpers/tooltips'
 
@@ -115,27 +133,25 @@ const SHOW_WARNINGS = (file?: string): Record<string, string> => ({
 })
 
 describe('a built-in theme', () => {
-  it('has no editor, only Customize, which asks for a name for the copy and then opens the copy for editing', async () => {
+  it('has no editor: it draws nothing, and no copy is offered here', async () => {
     await mount()
-    expect(document.querySelector('[data-theme-builtin]')?.textContent).toContain('built in')
+    expect(document.querySelector('[data-theme-colors]')).toBeNull()
     expect(document.querySelectorAll('[data-theme-token]')).toHaveLength(0)
-    document.querySelector<HTMLElement>('[data-theme-customize]')?.click()
-    await flush()
-    // Customize writes nothing itself: it opens the name form of the Themes list.
-    expect(themeForm.value).toEqual({ kind: 'copy' })
-    expect(settings.theme).toBe('dark')
+    expect(document.querySelector('[data-theme-customize]')).toBeNull()
+  })
+
+  it('shows the editor once a copy of it is the theme in force', async () => {
+    await mount()
     expect((await copyTheme(undefined, 'Dark copy')).ok).toBe(true)
     await settledThemes()
     await flush()
     expect(settings.theme).toBe('Dark copy')
-    expect(document.querySelector('[data-theme-builtin]')).toBeNull()
-    expect(document.querySelector('[data-theme-editing]')?.textContent).toContain('Dark copy')
     expect(document.querySelectorAll('[data-theme-token]')).toHaveLength(THEME_TOKENS.length)
   })
 })
 
 describe('a user theme: every token, in groups', () => {
-  it('lists all tokens under Core, Sidebar, Chrome, Editor and Syntax, each with a swatch and a field', async () => {
+  it('lists all tokens under Core, Sidebar, Chrome, Editor, Syntax and Markdown source, each with a swatch and a field', async () => {
     await mount(SELECT_MINE)
     const groups = [...document.querySelectorAll('[data-theme-group]')].map((group) =>
       group.getAttribute('data-theme-group'),
@@ -157,24 +173,63 @@ describe('a user theme: every token, in groups', () => {
     await mount(SELECT_MINE)
     expect(fieldOf('background').value).toBe('#101418')
     expect(fieldOf('foreground').value).not.toBe('')
-    expect(document.querySelector('[data-theme-base-name]')?.textContent?.trim()).toBe('Dark')
+    expect(document.querySelector('[data-theme-base]')).toBeNull()
   })
 })
 
-describe('ISC-455: typing a color', () => {
-  it.each([
-    ['#ff8800', 'hex', '#ff8800'],
-    ['oklch(0.7 0.1 200)', 'oklch', 'oklch(0.7 0.1 200)'],
-    // Either format can be typed in either mode, and what is written follows the mode (ISC-469).
-    ['oklch(0.7 0.1 200)', 'hex', formatColor('oklch(0.7 0.1 200)', 'hex')],
-    ['#ff8800', 'oklch', formatColor('#ff8800', 'oklch')],
-  ])('writes and applies %s on Enter in %s mode as %s', async (typed, mode, written) => {
-    await mount(withThemes({ colorFormat: mode }))
-    await type('primary', typed)
+describe('ISC-455, ISC-1275 and ISC-1276: typing a color', () => {
+  // Any of the four formats can be typed in any mode; what is written is always hex (ISC-1275, ISC-1276).
+  const TYPED = [
+    ['#ff8800', '#ff8800'],
+    ['#FF8800', '#ff8800'],
+    ['#ff880080', '#ff880080'],
+    ['rgb(255, 136, 0)', '#ff8800'],
+    ['rgb(255 136 0)', '#ff8800'],
+    ['rgba(255, 136, 0, 0.5)', '#ff880080'],
+    ['hsl(30, 100%, 50%)', '#ff8000'],
+    ['hsl(30deg 100% 50% / 50%)', '#ff800080'],
+    ['hsla(30 100% 50% / 0.5)', '#ff800080'],
+    ['oklch(0.7 0.1 200)', toHexColor('oklch(0.7 0.1 200)')],
+    ['oklch(0.7 0.1 200 / 0.5)', toHexColor('oklch(0.7 0.1 200 / 0.5)')],
+  ] as const
+  const CASES = COLOR_FORMATS.flatMap((mode) =>
+    TYPED.map(([typed, written]) => [typed, mode, written] as const),
+  )
+
+  it.each(CASES)(
+    'writes and applies %s on Enter in %s mode as the hex %s',
+    async (typed, mode, written) => {
+      await mount(withThemes({ colorFormat: mode }))
+      await type('primary', typed)
+      await settledThemes()
+      expect(written).toMatch(/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/)
+      expect(fileColors('mine').primary).toBe(written)
+      expect(document.documentElement.style.getPropertyValue('--primary')).toBe(written)
+      expect(rowOf('primary').querySelector('[data-theme-error]')).toBeNull()
+      // The field shows it in the chosen format afterwards, the file stays hex.
+      expect(fieldOf('primary').value).toBe(formatColor(written, mode))
+    },
+  )
+
+  it.each(['rgb', 'hsl', 'oklch'] as const)(
+    'writes nothing when the typed color is the one the file holds, spelled in %s',
+    async (spelled) => {
+      await mount(SELECT_MINE)
+      const before = host.files.read(themeFile('mine'))
+      expect(fileColors('mine').background).toBe('#101418')
+      await type('background', formatColor('#101418', spelled))
+      await settledThemes()
+      expect(host.files.read(themeFile('mine'))).toBe(before)
+    },
+  )
+
+  it('names what an rgb or hsl color is for a shape error, not a number out of range', async () => {
+    await mount(SELECT_MINE)
+    await type('primary', 'rgb(1, 2, 3, 4, 5)')
     await settledThemes()
-    expect(fileColors('mine').primary).toBe(written)
-    expect(document.documentElement.style.getPropertyValue('--primary')).toBe(written)
-    expect(rowOf('primary').querySelector('[data-theme-error]')).toBeNull()
+    const shown = rowOf('primary').querySelector('[data-theme-error]')?.textContent ?? ''
+    expect(shown).toContain('plain numbers in range')
+    expect(shown).not.toContain('out of range:')
   })
 
   it('writes on leaving the field, too', async () => {
@@ -189,6 +244,12 @@ describe('ISC-455: typing a color', () => {
     ['#12', 'a short hex'],
     ['', 'nothing'],
     ['url(x)', 'a url'],
+    ['rgb(256, 0, 0)', 'a channel above 255'],
+    ['rgb(var(--x), 1, 2)', 'a variable inside rgb'],
+    ['rgb(1, 2, 3, 4, 5)', 'a fifth argument'],
+    ['hsl(10, 20, 30)', 'saturation and lightness without percent signs'],
+    ['hsl(361, 50%, 50%)', 'a hue above 360'],
+    ['hsl(10 20% 30% / 2)', 'an alpha above 1'],
   ])('refuses %j (%s), shows why, and writes nothing', async (value) => {
     await mount(SELECT_MINE)
     await type('primary', value)
@@ -256,6 +317,20 @@ describe('ISC-467: every color in the chosen format', () => {
       expect(field.value).toMatch(/^oklch\(|^#/)
   })
 
+  it.each(['rgb', 'hsl'] as const)(
+    'shows %s when asked: every color converted, alpha kept',
+    async (format) => {
+      await mount(mixed({ colorFormat: format }))
+      const start = format === 'rgb' ? /^rgba?\(/ : /^hsla?\(/
+      for (const field of document.querySelectorAll<HTMLInputElement>('[data-theme-text]'))
+        expect(field.value).toMatch(start)
+      expect(fieldOf('background').value).toBe(formatColor('#101418', format))
+      expect(fieldOf('border').value).toBe(formatColor('#ffffff80', format))
+      expect(fieldOf('border').value).toMatch(/^(?:rgba|hsla)\(/)
+      expect(fieldOf('accent').value).toBe(formatColor('oklch(0.7 0.1 200 / 50%)', format))
+    },
+  )
+
   it('changes the fields as soon as the setting changes', async () => {
     await mount(mixed({}))
     expect(fieldOf('foreground').value).toMatch(/^#/)
@@ -266,14 +341,15 @@ describe('ISC-467: every color in the chosen format', () => {
 })
 
 describe('ISC-470: the format only changes how colors are shown', () => {
-  it('writes no theme file when the setting changes', async () => {
+  it('writes no theme file when the setting changes, to any of the four formats and back', async () => {
     await mount(withThemes({}))
     const before = host.files.read(themeFile('mine'))
-    settings.themes.colorFormat = 'oklch'
-    await flush()
-    settings.themes.colorFormat = 'hex'
-    await flush()
-    expect(host.files.read(themeFile('mine'))).toBe(before)
+    for (const format of [...COLOR_FORMATS, 'hex' as const]) {
+      settings.themes.colorFormat = format
+      await flush()
+      await settledThemes()
+      expect(host.files.read(themeFile('mine')), format).toBe(before)
+    }
   })
 
   it('keeps an oklch color in the file when what is typed converts to the hex it shows', async () => {
@@ -289,6 +365,35 @@ describe('ISC-470: the format only changes how colors are shown', () => {
     expect(host.files.read(themeFile('mine'))).toBe(file)
     expect(fieldOf('foreground').value).toBe(formatColor(original, 'hex'))
   })
+})
+
+describe('ISC-1240: one color in any form gives the same contrast line', () => {
+  const FOREGROUND = '#6b7280'
+  const BACKGROUND = '#1a1e24'
+  const ratio = contrast(parseColor(FOREGROUND), parseColor(BACKGROUND))
+
+  it.each(COLOR_FORMATS)(
+    'reads a pair written as %s with the ratio the hex pair has',
+    async (format) => {
+      const file = JSON.stringify({
+        base: 'dark',
+        colors: {
+          foreground: formatColor(FOREGROUND, format),
+          background: formatColor(BACKGROUND, format),
+        },
+      })
+      await mount(SHOW_WARNINGS(file))
+      const lines = [...rowOf('foreground').querySelectorAll('[data-theme-warning]')].map((line) =>
+        line.textContent.trim(),
+      )
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines[0]).toContain(`contrast ${ratio.toFixed(2)}`)
+      // The page gets the text as written.
+      expect(document.documentElement.style.getPropertyValue('--foreground')).toBe(
+        formatColor(FOREGROUND, format),
+      )
+    },
+  )
 })
 
 describe('ISC-456: a pair under its floor, with the warnings on', () => {
@@ -377,16 +482,15 @@ describe('ISC-480: Reset a color to its palette', () => {
     expect(resetOf('primary')).toBeNull()
   })
 
-  it('writes the palette color back, in the chosen format, and the button goes', async () => {
+  it('writes the palette color back as hex, in any chosen format, and the button goes', async () => {
     await mount(withThemes({ colorFormat: 'oklch' }))
     expect(resetOf('background')).not.toBeNull()
     resetOf('background')?.click()
     await flush()
     await settledThemes()
     await flush()
-    expect(fileColors('mine').background).toBe(
-      formatColor(baseColorOf('dark', 'background') ?? '', 'oklch'),
-    )
+    expect(fileColors('mine').background).toBe(toHexColor(baseColorOf('dark', 'background') ?? ''))
+    expect(fileColors('mine').background).toMatch(/^#[0-9a-f]{6}$/)
     expect(resetOf('background')).toBeNull()
   })
 
@@ -404,27 +508,98 @@ describe('ISC-480: Reset a color to its palette', () => {
   })
 })
 
-describe('ISC-541: the base of a theme is a name', () => {
-  it('reads "Based on Dark" with no control that changes it', async () => {
+describe('ISC-1270: the Sheet says nothing about the theme it is based on', () => {
+  it('shows no "Based on" text for a theme of the user\'s, whatever its base', async () => {
     await mount(SELECT_MINE)
-    const line = document.querySelector('[data-theme-base]')
-    expect(line).not.toBeNull()
-    expect(line?.textContent).toContain('Based on')
-    expect(document.querySelector('[data-theme-base-name]')?.textContent?.trim()).toBe('Dark')
-    expect(line?.querySelector('button, [role="radio"], [data-slot="toggle-group"]')).toBeNull()
+    expect(document.querySelector('[data-theme-base]')).toBeNull()
+    expect(document.querySelector('[data-theme-base-name]')).toBeNull()
+    expect(document.querySelector('[data-theme-colors]')?.textContent).not.toContain('Based on')
   })
 
-  it('names the base the file has, whatever it is', async () => {
+  it('shows none for a base of Sepia either, and its Reset still names the base', async () => {
     await mount({
       [MOCK_SETTINGS_FILE]: '{ "theme": "mine" }',
-      [themeFile('mine')]: '{ "name": "Mine", "base": "sepia", "colors": {} }',
+      [themeFile('mine')]:
+        '{ "name": "Mine", "base": "sepia", "colors": { "background": "#101418" } }',
     })
-    expect(document.querySelector('[data-theme-base-name]')?.textContent?.trim()).toBe('Sepia')
+    expect(document.querySelector('[data-theme-colors]')?.textContent).not.toContain('Based on')
+    expect(document.querySelector('[data-theme-reset]')).not.toBeNull()
   })
 
   it('is not there for a built-in theme', async () => {
     await mount()
     expect(document.querySelector('[data-theme-base]')).toBeNull()
+  })
+})
+
+describe('ISC-1253 and ISC-1272: the token name, the lines between colors and the space between the groups', () => {
+  it('puts the name of every token at the right end of the line its label is on', async () => {
+    await mount(SELECT_MINE)
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-theme-token]')]
+    expect(rows.length).toBe(THEME_TOKENS.length)
+    for (const row of rows) {
+      const label = row.querySelector('[data-theme-token-label]')
+      const name = row.querySelector('[data-theme-token-name]')
+      const token = row.dataset.themeToken ?? ''
+      expect(name?.textContent.trim(), token).toBe(`--${token}`)
+      // One line holds the label and the name: the label first, the name last and pushed right.
+      const line = label?.closest('.col-span-full')
+      expect(line?.contains(name ?? null), token).toBe(true)
+      expect(name?.className, token).toContain('ml-auto')
+      expect(name?.className, token).toContain('shrink-0')
+      expect(line?.className, token).toContain('flex')
+      const parts = [...(line?.children ?? [])]
+      expect(parts[0]?.querySelector('[data-theme-token-label]') ?? parts[0], token).toBe(label)
+      expect(parts.at(-1), token).toBe(name)
+    }
+  })
+
+  // ISC-1333: the 24px icon takes back the 4px it is taller than the 20px label line, so a color
+  // with a Reset is as tall as one without (72px against 76px in the real page before the fix).
+  it('gives the Reset button a negative margin so the color row keeps its height', async () => {
+    await mount(SELECT_MINE)
+    const reset = document.querySelector('[data-theme-reset]')
+    expect(reset?.classList.contains('size-6')).toBe(true)
+    expect(reset?.classList.contains('-my-0.5')).toBe(true)
+  })
+
+  it('keeps the name on the right when a color has a Reset button', async () => {
+    await mount(SELECT_MINE)
+    const withReset = document.querySelector<HTMLElement>(
+      '[data-theme-token]:has([data-theme-reset])',
+    )
+    if (withReset === null) throw new Error('no token with a Reset')
+    const line = withReset.querySelector('[data-theme-token-label]')?.closest('.col-span-full')
+    expect([...(line?.children ?? [])].at(-1)).toBe(
+      withReset.querySelector('[data-theme-token-name]'),
+    )
+    expect(line?.querySelector('[data-theme-reset]')).not.toBeNull()
+  })
+
+  it('puts 4rem between the groups, twice the 2rem of T13 (ISC-1272)', async () => {
+    await mount(SELECT_MINE)
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-theme-group]')]
+    expect(groups.length).toBeGreaterThan(3)
+    // mt-16 is 4rem; the first group sits right under the Filter, so it keeps a small margin.
+    for (const group of groups) {
+      expect(group.className.split(/\s+/)).toContain('mt-16')
+      expect(group.className.split(/\s+/)).not.toContain('mt-8')
+    }
+    expect(groups[0]?.className).toContain('first:mt-2')
+  })
+
+  it('has no line between one color and the next, and one line closing each group (ISC-1272)', async () => {
+    await mount(SELECT_MINE)
+    const tokens = [...document.querySelectorAll<HTMLElement>('[data-theme-token]')]
+    expect(tokens.length).toBeGreaterThan(20)
+    for (const token of tokens)
+      expect(token.className, token.dataset.themeToken).not.toMatch(/\bborder-b\b/)
+    const groups = [...document.querySelectorAll<HTMLElement>('[data-theme-group]')]
+    for (const group of groups) {
+      expect(group.className.split(/\s+/), group.dataset.themeGroup).toEqual(
+        expect.arrayContaining(['border-b', 'border-border']),
+      )
+    }
   })
 })
 
@@ -679,26 +854,30 @@ describe('the color picker popover (ISC-492 to ISC-496)', () => {
     expect(fileColors('mine').caret).toBe(wanted)
   })
 
-  it('follows a pointer drag on the area and writes one value in the chosen format', async () => {
-    await mount(files({ themes: { colorFormat: 'oklch' } }))
-    const before = hsvOf('#3366cc')
-    await openPicker('caret')
-    const area = part('[data-picker-area]')
-    stubSize(area, 200, 100)
-    await drag(area, [
-      [100, 50],
-      [150, 25],
-      [200, 0],
-    ])
-    expect(areaThumb().getAttribute('aria-valuetext')).toBe('Saturation 100, Brightness 100')
-    expect(pageHex('caret')).toBe(expectedHex(before.h, 1, 1))
-    await closeWithEscape()
-    await settledThemes()
-    expect(fileColors('mine').caret).toMatch(/^oklch\(/)
-    expect(toHexString(parseColor(fileColors('mine').caret ?? ''))).toBe(
-      expectedHex(before.h, 1, 1),
-    )
-  })
+  it.each(['oklch', 'rgb', 'hsl'] as const)(
+    'follows a pointer drag on the area and writes one value in %s',
+    async (format) => {
+      await mount(files({ themes: { colorFormat: format } }))
+      const before = hsvOf('#3366cc')
+      await openPicker('caret')
+      const area = part('[data-picker-area]')
+      stubSize(area, 200, 100)
+      await drag(area, [
+        [100, 50],
+        [150, 25],
+        [200, 0],
+      ])
+      expect(areaThumb().getAttribute('aria-valuetext')).toBe('Saturation 100, Brightness 100')
+      expect(pageHex('caret')).toBe(expectedHex(before.h, 1, 1))
+      await closeWithEscape()
+      await settledThemes()
+      // Hex whatever the format shown: the picker is asked for hex (ISC-1275).
+      expect(fileColors('mine').caret).toMatch(/^#[0-9a-f]{6}$/)
+      expect(toHexString(parseColor(fileColors('mine').caret ?? ''))).toBe(
+        expectedHex(before.h, 1, 1),
+      )
+    },
+  )
 
   it('gives alpha to an opaque color, and 100 percent writes none', async () => {
     await mount(files())
@@ -713,14 +892,17 @@ describe('the color picker popover (ISC-492 to ISC-496)', () => {
     expect(fileColors('mine').background).toMatch(/^#[0-9a-f]{6}$/)
   })
 
-  it('writes the opacity in oklch when that is the format', async () => {
-    await mount(files({ themes: { colorFormat: 'oklch' } }))
-    await openPicker('background')
-    await setOpacity('50')
-    await flushThemeColors()
-    await settledThemes()
-    expect(fileColors('mine').background).toMatch(/^oklch\(.* \/ 0\.5\)$/)
-  })
+  it.each(['oklch', 'rgb', 'hsl'] as const)(
+    'writes the opacity as an 8-digit hex when %s is shown',
+    async (format) => {
+      await mount(files({ themes: { colorFormat: format } }))
+      await openPicker('background')
+      await setOpacity('50')
+      await flushThemeColors()
+      await settledThemes()
+      expect(fileColors('mine').background).toMatch(/^#[0-9a-f]{6}80$/)
+    },
+  )
 
   it('refuses an opacity outside 0 to 100, or not a number, and puts the shown one back', async () => {
     await mount(files())
@@ -775,5 +957,195 @@ describe('the color picker popover (ISC-492 to ISC-496)', () => {
     await type('caret', '#00ff0080')
     expect(now(hueThumb())).toBe(120)
     expect(opacityField().value).toBe('50')
+  })
+})
+
+describe('ISC-1417: Markdown source token group and live Source view + minimap updates', () => {
+  async function hover(element: Element | null | undefined): Promise<void> {
+    if (!element) throw new Error('nothing to hover')
+    element.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    await flush()
+  }
+
+  it('lists the Markdown source group with all 11 --source-* tokens and their hover usage hints', async () => {
+    await mount(SELECT_MINE)
+    const group = document.querySelector<HTMLElement>('[data-theme-group="source"]')
+    expect(group).not.toBeNull()
+    expect(group?.querySelector('h3')?.textContent.trim()).toBe('Markdown source')
+
+    const sourceTokens = tokensOf('source')
+    expect(sourceTokens).toHaveLength(11)
+    const rendered = [...(group?.querySelectorAll('[data-theme-token]') ?? [])].map((row) =>
+      row.getAttribute('data-theme-token'),
+    )
+    expect(rendered).toEqual(sourceTokens.map((token) => token.name))
+
+    for (const token of sourceTokens) {
+      const label = rowOf(token.name).querySelector('[data-theme-token-label]')
+      label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+      await hover(label)
+      const hints = [...document.body.querySelectorAll('[data-hover-hint]')].map(
+        (el) => el.textContent?.trim() ?? '',
+      )
+      const expected = usageOf(token.name)
+      expect(expected, token.name).toBe(THEME_TOKEN_USAGE[token.name])
+      expect(expected.length, token.name).toBeGreaterThan(10)
+      expect(
+        hints.some((text) => text.includes(expected)),
+        token.name,
+      ).toBe(true)
+    }
+  })
+
+  it('supports per-color reset for overridden --source-* tokens back to the base palette', async () => {
+    await mount({
+      [MOCK_SETTINGS_FILE]: '{ "theme": "mine" }',
+      [themeFile('mine')]: JSON.stringify({
+        base: 'dark',
+        colors: { 'source-heading': '#ff00aa' },
+      }),
+    })
+    expect(document.documentElement.style.getPropertyValue('--source-heading')).toBe('#ff00aa')
+    const reset = rowOf('source-heading').querySelector<HTMLElement>('[data-theme-reset]')
+    expect(reset).not.toBeNull()
+    reset?.click()
+    await flush()
+    await settledThemes()
+    await flush()
+    const expected = toHexColor(baseColorOf('dark', 'source-heading') ?? '')
+    expect(fileColors('mine')['source-heading']).toBe(expected)
+    expect(document.documentElement.style.getPropertyValue('--source-heading')).toBe(expected)
+    expect(rowOf('source-heading').querySelector('[data-theme-reset]')).toBeNull()
+  })
+
+  it('updates --source-heading on the root immediately and live-updates open Source views and minimaps', async () => {
+    await mount(SELECT_MINE)
+
+    // Mount a real Markdown Source view (`PaneEditor` in `source` mode) and a Source minimap view.
+    const savedClientRects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects')
+    const savedBoundingRect = Object.getOwnPropertyDescriptor(
+      Range.prototype,
+      'getBoundingClientRect',
+    )
+    const empty = { length: 0, item: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() }
+    Range.prototype.getClientRects = (): DOMRectList => empty
+    Range.prototype.getBoundingClientRect = (): DOMRect => new DOMRect()
+
+    const paneHost = document.createElement('div')
+    const minimapHost = document.createElement('div')
+    document.body.append(paneHost, minimapHost)
+    const pane = new PaneEditor(paneHost)
+    let minimapView: EditorView | undefined
+
+    try {
+      const opened: OpenedFile = {
+        id: 1,
+        path: '/t/sample.md',
+        name: 'sample.md',
+        encoding: 'utf-8',
+        bom: false,
+        readOnly: null,
+        size: 18,
+        hash: '0'.repeat(32),
+        kind: 'markdown',
+        text: '# Heading\n\nBody',
+        endings: uniformEndings(),
+      }
+      const doc = new Document(opened, () => undefined)
+      pane.show(doc.followerFor('main'), false, false, 'source')
+      const sourceView = pane.view
+      if (sourceView === undefined) throw new Error('Source pane view did not mount')
+      ensureSyntaxTree(sourceView.state, sourceView.state.doc.length, 5000)
+
+      let painted: { color: string }[] = []
+      let drawings = 0
+      const context = {
+        fillStyle: '',
+        clearRect: (): void => {
+          drawings++
+          painted = []
+        },
+        fillRect(): void {
+          painted.push({ color: this.fillStyle })
+        },
+      }
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+        context as unknown as CanvasRenderingContext2D,
+      )
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 900)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 400)
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 4000)
+
+      const minimapState = createFollowerState({
+        doc: Text.of(['# Heading', '', 'Body']),
+        parser: true,
+        extensions: [minimap()],
+      })
+      minimapView = createView(minimapHost, minimapState)
+      const raw = previewEffect(minimapView.state, false)
+      if (raw !== null) minimapView.dispatch({ effects: raw })
+      ensureSyntaxTree(minimapView.state, minimapView.state.doc.length, 5000)
+      await new Promise((resolve) => setTimeout(resolve, 60))
+
+      const drawingsBeforeEdit = drawings
+      // Type an updated --source-heading color in the Theme Editor (applies to root and file).
+      await type('source-heading', '#2288ee')
+      await settledThemes()
+
+      // Root CSS variable updates immediately.
+      expect(document.documentElement.style.getPropertyValue('--source-heading')).toBe('#2288ee')
+      expect(fileColors('mine')['source-heading']).toBe('#2288ee')
+
+      // Open Source view tab reads the updated --source-heading immediately.
+      const headingText = [...sourceView.contentDOM.querySelectorAll('span')].find(
+        (el) => el.textContent === ' Heading',
+      )
+      if (headingText === undefined) throw new Error('missing Source heading span')
+      expect(getComputedStyle(headingText).color).toBe('rgb(34, 136, 238)')
+
+      // Open Source minimap observes root style mutation, clears its cache, and repaints with the new color.
+      await vi.waitFor(() => expect(drawings).toBeGreaterThan(drawingsBeforeEdit), {
+        timeout: 5000,
+      })
+      expect(painted.map((block) => block.color)).toContain('rgb(34, 136, 238)')
+    } finally {
+      vi.restoreAllMocks()
+      if (savedClientRects === undefined) {
+        delete (Range.prototype as { getClientRects?: unknown }).getClientRects
+      } else {
+        Object.defineProperty(Range.prototype, 'getClientRects', savedClientRects)
+      }
+      if (savedBoundingRect === undefined) {
+        delete (Range.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect
+      } else {
+        Object.defineProperty(Range.prototype, 'getBoundingClientRect', savedBoundingRect)
+      }
+      minimapView?.destroy()
+      pane.destroy()
+      paneHost.remove()
+      minimapHost.remove()
+    }
+  })
+
+  it('shows a muted description under the Markdown source group heading and omits it on other groups (ISC-1423)', async () => {
+    await mount(SELECT_MINE)
+    const sourceGroup = document.querySelector('[data-theme-group="source"]')
+    const heading = sourceGroup?.querySelector('[data-sub-group-heading]')
+    const description = sourceGroup?.querySelector('[data-theme-group-description]')
+    expect(heading?.textContent.trim()).toBe('Markdown source')
+    expect(description).not.toBeNull()
+    expect(heading?.nextElementSibling).toBe(description)
+    expect(description?.className).toContain('text-xs')
+    expect(description?.className).toContain('text-muted-foreground')
+    expect(description?.textContent).toContain('Source view')
+    expect(description?.textContent).toContain('Live Preview')
+    expect(description?.textContent).toContain('Reading view')
+
+    for (const id of ['core', 'sidebar', 'chrome', 'editor', 'syntax']) {
+      expect(
+        document.querySelector(`[data-theme-group="${id}"] [data-theme-group-description]`),
+        id,
+      ).toBeNull()
+    }
   })
 })

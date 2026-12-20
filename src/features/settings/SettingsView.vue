@@ -9,7 +9,8 @@ import { openFontPresetsFolder } from '@/features/fontPresets/manage'
 import { activeFontPreset, fontPresetProblem } from '@/features/fontPresets/store'
 import { resolveFontMetrics, type FontDensity, type FontPresetId } from '@/lib/fontPresets'
 import FontPicker from './FontPicker.vue'
-import FontPresetCards from './FontPresetCards.vue'
+import { uiFontStack } from './uiFont'
+import FontPresetList from './FontPresetList.vue'
 import { fontFamilies } from './fontList'
 import { Button } from '@/components/ui/button'
 import {
@@ -32,7 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { type LinksOnRename, settings } from '@/lib/settings'
+import { COLOR_FORMATS, type LinksOnRename, settings } from '@/lib/settings'
 import {
   SETTINGS_CATEGORIES,
   settingsCategoryLabel,
@@ -49,12 +50,12 @@ import { getHost } from '@/platform'
 import { runCommand } from '@/workbench/commands'
 import { COMMAND_IDS } from '@/workbench/defaultCommands'
 import SubGroupHeading from './SubGroupHeading.vue'
-import ThemeColors from '@/features/themes/ThemeColors.vue'
-import ThemeList from '@/features/themes/ThemeList.vue'
-import { editorScrollRequests, themeForm } from '@/features/themes/store'
+import ThemeSheet from '@/features/themes/ThemeSheet.vue'
+import ThemeCards from '@/features/themes/ThemeCards.vue'
+import { themeSheetOpen } from '@/features/themes/store'
 import { openThemesFolder } from '@/features/themes/customize'
 import { themeChoices, themeProblem } from '@/features/themes/store'
-import { openThemePreviewTab, setSettingsCategory, settingsCategoryOf } from '@/workbench/store'
+import { setSettingsCategory, settingsCategoryOf } from '@/workbench/store'
 import {
   keybindingsHaveEntries,
   pendingKeybindingChange,
@@ -74,7 +75,14 @@ import {
   settingsHaveEntries,
   type ResetKind,
 } from './store'
-import { LINKS_ENV_VAR, rowsMatching, rowsOf, SETTING_ROWS, type SettingRowSpec } from './rows'
+import {
+  COLOR_FORMAT_OPTIONS,
+  LINKS_ENV_VAR,
+  rowsMatching,
+  rowsOf,
+  SETTING_ROWS,
+  type SettingRowSpec,
+} from './rows'
 import KeyboardPanel from './KeyboardPanel.vue'
 import ResetAllDialog from './ResetAllDialog.vue'
 import SaveFirstQuestion from './SaveFirstQuestion.vue'
@@ -95,13 +103,20 @@ const query = ref('')
 const searching = computed(() => query.value.trim() !== '')
 const shown = computed<readonly SettingRowSpec[]>(() =>
   (searching.value ? rowsMatching(query.value) : rowsOf(category.value)).filter(
-    (row) => row.inEditor !== true,
+    (row) => row.inEditor !== true && row.inCards !== true,
   ),
+)
+/**
+ * The theme cards stand where the Theme row was: in Appearance under their heading, and at the top
+ * of a search that finds the Theme row (by its words or its key).
+ */
+const showsCards = computed(() =>
+  searching.value
+    ? rowsMatching(query.value).some((row) => row.inCards === true)
+    : category.value === 'appearance',
 )
 const heading = computed(() => (searching.value ? 'Search results' : label.value))
 const showsActions = computed(() => !searching.value && category.value === 'advanced')
-/** The colour editor sits under the Appearance rows, not in search results. */
-const showsColors = computed(() => !searching.value && category.value === 'appearance')
 /** The Keyboard category is a list of commands, not of settings, so it has its own panel. */
 const showsKeyboard = computed(() => !searching.value && category.value === 'keyboard')
 
@@ -185,38 +200,6 @@ function optionsOf(spec: SettingRowSpec): readonly { value: string; label: strin
 }
 
 /**
- * Brings the color editor to the top of the screen when a theme was made, copied or picked to edit:
- * the "Theme colors" heading goes to the top edge, so what follows it is what is in view.
- */
-watch(editorScrollRequests, async () => {
-  await nextTick()
-  // One more turn: a form that closes right after the request moves what is below it, and the
-  // heading has to be measured once that has happened.
-  await new Promise<void>((resolve) => setTimeout(resolve, 0))
-  await nextTick()
-  const heading = document.querySelector(
-    '[data-settings-view] [data-settings-group-heading="Theme colors"]',
-  )
-  const calm =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  heading?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
-})
-
-/** The name form of the Themes list comes into view when it opens, in the middle of the screen. */
-watch(themeForm, async (request) => {
-  if (request === null) return
-  await nextTick()
-  await new Promise<void>((resolve) => setTimeout(resolve, 0))
-  const calm =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document
-    .querySelector('[data-settings-view] [data-theme-new-form]')
-    ?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
-})
-
-/**
  * The heading a row starts a sub-group with, or null: the row's group when it differs from the row
  * before it. A search lists rows from every category with no headings.
  */
@@ -227,6 +210,12 @@ function headingBefore(spec: SettingRowSpec, at: number): string | null {
 
 function set<K extends SettingKey>(key: K, value: SettingValueMap[K]): void {
   void requestSettingChange(key, value)
+}
+
+/** The Show colors as choice hands back text: a value that is not one of the formats changes nothing. */
+function setColorFormat(value: unknown): void {
+  const format = COLOR_FORMATS.find((one) => one === value)
+  if (format !== undefined) set('themes.colorFormat', format)
 }
 
 function reset(key: SettingKey): void {
@@ -247,13 +236,15 @@ function chooseFontPreset(preset: FontPresetId): void {
   void requestFontPreset(preset)
 }
 
-function fontDefaultLabel(family: FontKind): string {
+function fontDefaultLabel(family: FontKind | 'ui'): string {
+  if (family === 'ui') return 'Built-in (Inter)'
   return `Preset default (${activePreset.value[family].name})`
 }
 
 /** The font stack the sample line under a family field is drawn in: what is typed, then the fallbacks. */
 function sampleStack(spec: SettingRowSpec): string {
   if (spec.control.kind !== 'font') return ''
+  if (spec.control.family === 'ui') return uiFontStack(shownText(spec.key))
   return familyStack(spec.control.family, shownText(spec.key), activePreset.value)
 }
 
@@ -644,7 +635,7 @@ function openFile(): void {
 <template>
   <div
     ref="screen"
-    class="flex min-h-0 flex-1 flex-col"
+    class="@container relative flex min-h-0 flex-1 flex-col overflow-hidden"
     data-settings-view
     @focusin="noteControl"
   >
@@ -733,603 +724,620 @@ function openFile(): void {
       <section
         :aria-label="heading"
         class="min-w-0 flex-1 overflow-y-auto overscroll-none p-6"
+        :class="themeSheetOpen ? '@[66rem]:pr-[29rem]' : undefined"
         data-settings-panel
       >
-        <div class="flex items-center justify-between gap-3">
-          <h1
-            class="min-w-0 text-lg font-medium"
-            data-settings-heading
-          >
-            {{ heading }}
-          </h1>
-          <div
-            v-if="showsKeyboard"
-            class="relative w-64 max-w-[50%] shrink-0"
-          >
-            <Search
-              class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              v-model="keyboardQuery"
-              type="search"
-              placeholder="Search shortcuts"
-              aria-label="Search shortcuts"
-              class="pr-7 pl-8"
-              data-keyboard-search
-              @keydown.escape="keyboardQuery = ''"
-            />
-            <button
-              v-if="keyboardQuery !== ''"
-              type="button"
-              aria-label="Clear search shortcuts"
-              class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              data-keyboard-search-clear
-              @click="keyboardQuery = ''"
-            >
-              <X class="size-3.5" />
-            </button>
-          </div>
-        </div>
-        <KeyboardPanel
-          v-if="showsKeyboard"
-          :query="keyboardQuery"
-        />
         <div
-          v-else
-          class="mt-2"
+          class="max-w-settings"
+          data-settings-content
         >
-          <template
-            v-for="(spec, at) in shown"
-            :key="spec.key"
-          >
-            <template v-if="headingBefore(spec, at) === 'Theme colors'">
-              <SubGroupHeading data-settings-themes-heading>Themes</SubGroupHeading>
-              <ThemeList />
-            </template>
-            <!-- The theme colors have a Preview button at their heading: it opens the tab that shows them. -->
+          <div class="flex items-center justify-between gap-3">
+            <h1
+              class="min-w-0 text-lg font-medium"
+              data-settings-heading
+            >
+              {{ heading }}
+            </h1>
             <div
-              v-if="headingBefore(spec, at) === 'Theme colors'"
-              class="flex items-baseline justify-between gap-3"
+              v-if="showsKeyboard"
+              class="relative w-64 max-w-[50%] shrink-0"
             >
-              <SubGroupHeading
-                :first="at === 0"
-                data-settings-group-heading="Theme colors"
-              >
-                Theme colors
-              </SubGroupHeading>
-              <HoverHint text="Open a preview of the theme beside Settings">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-theme-preview-open
-                  @click="openThemePreviewTab()"
-                >
-                  Preview
-                </Button>
-              </HoverHint>
-            </div>
-            <SubGroupHeading
-              v-else-if="headingBefore(spec, at) !== null"
-              :first="at === 0"
-              :data-settings-group-heading="headingBefore(spec, at)"
-            >
-              {{ headingBefore(spec, at) }}
-            </SubGroupHeading>
-            <SettingRow
-              :setting-key="spec.key"
-              :label="spec.label"
-              :description="spec.description"
-              :modified="spec.control.kind === 'pair' ? pairModified(spec) : isModified(spec.key)"
-              :error="rowError(spec)"
-              :locked="lockOf(spec.key)"
-              :field-resets="spec.control.kind === 'pair'"
-              :also-key="spec.control.kind === 'pair' ? spec.control.second : undefined"
-              :stacked="spec.control.kind === 'fontPreset'"
-              @reset="reset(spec.key)"
-            >
-              <FontPresetCards
-                v-if="spec.control.kind === 'fontPreset'"
-                :model-value="settings.fonts.preset"
-                :customized="fontOverridesActive"
-                :density="settings.fonts.density"
-                @select="chooseFontPreset"
-              />
-              <div
-                v-else-if="spec.control.kind === 'fontDensity'"
-                class="flex flex-col items-end gap-1"
-                data-font-density
-              >
-                <ChoiceGroup
-                  :model-value="settings.fonts.density"
-                  :options="DENSITY_CHOICES"
-                  label="Font density"
-                  item-attr="data-font-density-choice"
-                  @update:model-value="(value: FontDensity) => set('fonts.density', value)"
-                />
-                <p
-                  v-if="settings.fonts.density === 'compact'"
-                  class="text-right text-xs text-muted-foreground"
-                  data-font-density-effective
-                >
-                  Effective: {{ fontMetrics.effective.size }}px /
-                  {{ fontMetrics.effective.lineHeight }} · Code
-                  {{ fontMetrics.effective.codeSize }}px /
-                  {{ fontMetrics.effective.codeLineHeight }}
-                </p>
-              </div>
-              <Switch
-                v-else-if="spec.control.kind === 'switch'"
-                :model-value="valueOf(spec.key) === true"
-                :aria-label="spec.label"
-                @update:model-value="(on: boolean) => set(spec.key as 'devtools', on)"
+              <Search
+                class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
               />
               <Input
-                v-else-if="spec.control.kind === 'number'"
-                :model-value="shownText(spec.key)"
-                inputmode="decimal"
-                :aria-label="spec.label"
-                :aria-invalid="refused[spec.key] !== undefined ? true : undefined"
-                @update:model-value="(text: string | number) => onType(spec.key, text)"
-                @change="accept(spec)"
-                @keydown.enter="accept(spec)"
-                @keydown.esc="revert(spec.key)"
+                v-model="keyboardQuery"
+                type="search"
+                placeholder="Search shortcuts"
+                aria-label="Search shortcuts"
+                class="pr-7 pl-8"
+                data-keyboard-search
+                @keydown.escape="keyboardQuery = ''"
               />
-              <div
-                v-else-if="spec.control.kind === 'text' && spec.control.browse === true"
-                class="flex items-center gap-2"
+              <button
+                v-if="keyboardQuery !== ''"
+                type="button"
+                aria-label="Clear search shortcuts"
+                class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                data-keyboard-search-clear
+                @click="keyboardQuery = ''"
               >
+                <X class="size-3.5" />
+              </button>
+            </div>
+          </div>
+          <KeyboardPanel
+            v-if="showsKeyboard"
+            :query="keyboardQuery"
+          />
+          <div
+            v-else
+            class="mt-2"
+          >
+            <ThemeCards
+              v-if="searching && showsCards"
+              :problem="errorOf('theme')"
+            />
+            <template
+              v-for="(spec, at) in shown"
+              :key="spec.key"
+            >
+              <SubGroupHeading
+                v-if="headingBefore(spec, at) !== null"
+                :first="at === 0"
+                :data-settings-group-heading="headingBefore(spec, at)"
+              >
+                {{ headingBefore(spec, at) }}
+              </SubGroupHeading>
+              <SettingRow
+                :setting-key="spec.key"
+                :label="spec.label"
+                :description="spec.description"
+                :modified="spec.control.kind === 'pair' ? pairModified(spec) : isModified(spec.key)"
+                :error="rowError(spec)"
+                :locked="lockOf(spec.key)"
+                :field-resets="spec.control.kind === 'pair'"
+                :also-key="spec.control.kind === 'pair' ? spec.control.second : undefined"
+                :stacked="spec.control.kind === 'fontPreset'"
+                @reset="reset(spec.key)"
+              >
+                <FontPresetList
+                  v-if="spec.control.kind === 'fontPreset'"
+                  :model-value="settings.fonts.preset"
+                  :customized="fontOverridesActive"
+                  :density="settings.fonts.density"
+                  @select="chooseFontPreset"
+                />
+                <div
+                  v-else-if="spec.control.kind === 'fontDensity'"
+                  class="flex flex-col items-end gap-1"
+                  data-font-density
+                >
+                  <ChoiceGroup
+                    :model-value="settings.fonts.density"
+                    :options="DENSITY_CHOICES"
+                    label="Font density"
+                    item-attr="data-font-density-choice"
+                    @update:model-value="(value: FontDensity) => set('fonts.density', value)"
+                  />
+                  <p
+                    v-if="settings.fonts.density === 'compact'"
+                    class="text-right text-xs text-muted-foreground"
+                    data-font-density-effective
+                  >
+                    Effective: {{ fontMetrics.effective.size }}px /
+                    {{ fontMetrics.effective.lineHeight }} · Code
+                    {{ fontMetrics.effective.codeSize }}px /
+                    {{ fontMetrics.effective.codeLineHeight }}
+                  </p>
+                </div>
+                <Switch
+                  v-else-if="spec.control.kind === 'switch'"
+                  :model-value="valueOf(spec.key) === true"
+                  :aria-label="spec.label"
+                  @update:model-value="(on: boolean) => set(spec.key as 'devtools', on)"
+                />
                 <Input
-                  v-end-visible
+                  v-else-if="spec.control.kind === 'number'"
                   :model-value="shownText(spec.key)"
-                  :placeholder="spec.control.placeholder"
+                  inputmode="decimal"
                   :aria-label="spec.label"
                   :aria-invalid="refused[spec.key] !== undefined ? true : undefined"
-                  class="min-w-0 flex-1 text-right"
                   @update:model-value="(text: string | number) => onType(spec.key, text)"
                   @change="accept(spec)"
-                  @blur="(event: FocusEvent) => showEnd(event.target as HTMLElement)"
                   @keydown.enter="accept(spec)"
                   @keydown.esc="revert(spec.key)"
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  :aria-label="`Browse for ${spec.label}`"
-                  data-browse
-                  @click="browse(spec)"
-                >
-                  Browse…
-                </Button>
-              </div>
-              <Input
-                v-else-if="spec.control.kind === 'text'"
-                :model-value="shownText(spec.key)"
-                :placeholder="spec.control.placeholder"
-                :aria-label="spec.label"
-                :aria-invalid="refused[spec.key] !== undefined ? true : undefined"
-                @update:model-value="(text: string | number) => onType(spec.key, text)"
-                @change="accept(spec)"
-                @keydown.enter="accept(spec)"
-                @keydown.esc="revert(spec.key)"
-              />
-              <div
-                v-else-if="spec.control.kind === 'font'"
-                class="flex flex-col gap-1"
-              >
-                <FontPicker
-                  :model-value="shownText(spec.key)"
-                  :label="spec.label"
-                  :invalid="refused[spec.key] !== undefined"
-                  :fonts="fonts"
-                  :default-label="fontDefaultLabel(spec.control.family)"
-                  @update:model-value="(text: string) => onType(spec.key, text)"
-                  @accept="accept(spec)"
-                  @revert="revert(spec.key)"
-                  @open="loadFonts"
-                />
-                <p
-                  class="truncate text-sm text-foreground"
-                  :style="{ fontFamily: sampleStack(spec) }"
-                  data-font-sample
-                >
-                  The quick brown fox jumps over the lazy dog
-                </p>
-              </div>
-              <div
-                v-else-if="spec.control.kind === 'pair'"
-                class="grid grid-cols-[repeat(2,minmax(4.5rem,1fr))] gap-2"
-                data-setting-pair
-              >
                 <div
-                  v-for="field in pairFields(spec)"
-                  :key="field.key"
-                  class="flex min-w-0 flex-col gap-1"
-                  :data-pair-field="field.key"
+                  v-else-if="spec.control.kind === 'text' && spec.control.browse === true"
+                  class="flex items-center gap-2"
                 >
-                  <span class="flex h-6 items-center gap-1 text-xs text-muted-foreground">
-                    {{ field.key === spec.key ? 'Size' : 'Line height' }}
-                    <HoverHint
-                      v-if="isModified(field.key)"
-                      text="Reset to the default"
-                    >
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        :aria-label="`Reset ${field.label}`"
-                        :data-setting-reset="field.key"
-                        @click="reset(field.key)"
-                      >
-                        <RotateCcw />
-                      </Button>
-                    </HoverHint>
-                  </span>
                   <Input
-                    :model-value="shownText(field.key)"
-                    inputmode="decimal"
-                    :aria-label="field.label"
-                    :aria-invalid="errorOf(field.key) !== null ? true : undefined"
-                    @update:model-value="(text: string | number) => onType(field.key, text)"
-                    @change="acceptKey(field.key, true)"
-                    @keydown.enter="acceptKey(field.key, true)"
-                    @keydown.esc="revert(field.key)"
-                  />
-                  <p
-                    v-if="errorOf(field.key) !== null"
-                    role="alert"
-                    class="text-xs text-destructive"
-                    :data-setting-error="field.key"
-                  >
-                    {{ errorOf(field.key) }}
-                  </p>
-                </div>
-              </div>
-              <div
-                v-else-if="spec.control.kind === 'scale'"
-                class="grid grid-cols-6 gap-1"
-                data-heading-scale
-              >
-                <label
-                  v-for="(_, index) in fontMetrics.base.headingScale"
-                  :key="index"
-                  class="flex flex-col items-center gap-0.5 text-xs text-muted-foreground"
-                >
-                  H{{ index + 1 }}
-                  <Input
-                    :model-value="scaleText(index)"
-                    inputmode="decimal"
-                    :aria-label="`Heading ${index + 1} size`"
+                    v-end-visible
+                    :model-value="shownText(spec.key)"
+                    :placeholder="spec.control.placeholder"
+                    :aria-label="spec.label"
                     :aria-invalid="refused[spec.key] !== undefined ? true : undefined"
-                    class="px-1 text-center"
-                    @update:model-value="(text: string | number) => onScaleType(index, text)"
-                    @change="acceptScale"
-                    @keydown.enter="acceptScale"
-                    @keydown.esc="revertScale"
-                  />
-                </label>
-              </div>
-              <Select
-                v-else-if="spec.control.kind === 'choice'"
-                :model-value="choiceValue(spec)"
-                :disabled="lockOf(spec.key) !== null"
-                @update:model-value="(value) => set(spec.key as 'theme', String(value))"
-              >
-                <SelectTrigger
-                  class="w-full"
-                  :aria-label="spec.label"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem
-                    v-for="option in optionsOf(spec)"
-                    :key="option.value"
-                    :value="option.value"
-                  >
-                    {{ option.label }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <div
-                v-else-if="spec.control.kind === 'folders'"
-                class="flex flex-col gap-2"
-                data-name-list
-              >
-                <ul class="flex flex-wrap gap-1">
-                  <li
-                    v-for="name in sortedNames(nameKey(spec.key))"
-                    :key="name"
-                    class="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                    data-name-chip
-                  >
-                    {{ name }}
-                    <button
-                      type="button"
-                      class="cursor-default rounded-sm text-muted-foreground hover:text-foreground"
-                      :aria-label="`Remove ${name}`"
-                      @click="removeName(nameKey(spec.key), name)"
-                    >
-                      <X class="size-3" />
-                    </button>
-                  </li>
-                </ul>
-                <div class="flex gap-1">
-                  <Input
-                    v-model="nameDrafts[nameKey(spec.key)]"
-                    placeholder="Add a name"
-                    :aria-label="`Add to ${spec.label}`"
-                    @keydown.enter.prevent="addName(nameKey(spec.key))"
+                    class="min-w-0 flex-1 text-right"
+                    @update:model-value="(text: string | number) => onType(spec.key, text)"
+                    @change="accept(spec)"
+                    @blur="(event: FocusEvent) => showEnd(event.target as HTMLElement)"
+                    @keydown.enter="accept(spec)"
+                    @keydown.esc="revert(spec.key)"
                   />
                   <Button
                     type="button"
                     variant="outline"
-                    data-name-add
-                    @click="addName(nameKey(spec.key))"
+                    :aria-label="`Browse for ${spec.label}`"
+                    data-browse
+                    @click="browse(spec)"
                   >
-                    Add
+                    Browse…
                   </Button>
                 </div>
-                <Button
-                  v-if="isModified(spec.key)"
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-name-reset
-                  @click="reset(spec.key)"
+                <Input
+                  v-else-if="spec.control.kind === 'text'"
+                  :model-value="shownText(spec.key)"
+                  :placeholder="spec.control.placeholder"
+                  :aria-label="spec.label"
+                  :aria-invalid="refused[spec.key] !== undefined ? true : undefined"
+                  @update:model-value="(text: string | number) => onType(spec.key, text)"
+                  @change="accept(spec)"
+                  @keydown.enter="accept(spec)"
+                  @keydown.esc="revert(spec.key)"
+                />
+                <div
+                  v-else-if="spec.control.kind === 'font'"
+                  class="flex flex-col gap-1"
                 >
-                  Reset to built-in list
-                </Button>
-              </div>
-              <div
-                v-else-if="spec.control.kind === 'extensions'"
-                class="flex flex-col gap-2"
-                data-highlight-extensions
-              >
-                <ul class="flex flex-wrap gap-1">
-                  <HoverHint
-                    v-for="tag in colorTags"
-                    :key="tag.key"
-                    :text="tag.hint"
+                  <FontPicker
+                    :model-value="shownText(spec.key)"
+                    :label="spec.label"
+                    :invalid="refused[spec.key] !== undefined"
+                    :fonts="fonts"
+                    :default-label="fontDefaultLabel(spec.control.family)"
+                    @update:model-value="(text: string) => onType(spec.key, text)"
+                    @accept="accept(spec)"
+                    @revert="revert(spec.key)"
+                    @open="loadFonts"
+                  />
+                  <p
+                    class="truncate text-sm text-foreground"
+                    :style="{ fontFamily: sampleStack(spec) }"
+                    data-font-sample
                   >
-                    <li
-                      class="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                      data-extension-chip
-                      :data-language-chip="tag.language ? 'true' : undefined"
+                    The quick brown fox jumps over the lazy dog
+                  </p>
+                </div>
+                <div
+                  v-else-if="spec.control.kind === 'pair'"
+                  class="grid grid-cols-[repeat(2,minmax(4.5rem,1fr))] gap-2"
+                  data-setting-pair
+                >
+                  <div
+                    v-for="field in pairFields(spec)"
+                    :key="field.key"
+                    class="flex min-w-0 flex-col gap-1"
+                    :data-pair-field="field.key"
+                  >
+                    <span class="flex h-6 items-center gap-1 text-xs text-muted-foreground">
+                      {{ field.key === spec.key ? 'Size' : 'Line height' }}
+                      <HoverHint
+                        v-if="isModified(field.key)"
+                        text="Reset to the default"
+                      >
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          :aria-label="`Reset ${field.label}`"
+                          :data-setting-reset="field.key"
+                          @click="reset(field.key)"
+                        >
+                          <RotateCcw />
+                        </Button>
+                      </HoverHint>
+                    </span>
+                    <Input
+                      :model-value="shownText(field.key)"
+                      inputmode="decimal"
+                      :aria-label="field.label"
+                      :aria-invalid="errorOf(field.key) !== null ? true : undefined"
+                      @update:model-value="(text: string | number) => onType(field.key, text)"
+                      @change="acceptKey(field.key, true)"
+                      @keydown.enter="acceptKey(field.key, true)"
+                      @keydown.esc="revert(field.key)"
+                    />
+                    <p
+                      v-if="errorOf(field.key) !== null"
+                      role="alert"
+                      class="text-xs text-destructive"
+                      :data-setting-error="field.key"
                     >
-                      {{ tag.label }}
+                      {{ errorOf(field.key) }}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  v-else-if="spec.control.kind === 'scale'"
+                  class="grid grid-cols-6 gap-1"
+                  data-heading-scale
+                >
+                  <label
+                    v-for="(_, index) in fontMetrics.base.headingScale"
+                    :key="index"
+                    class="flex flex-col items-center gap-0.5 text-xs text-muted-foreground"
+                  >
+                    H{{ index + 1 }}
+                    <Input
+                      :model-value="scaleText(index)"
+                      inputmode="decimal"
+                      :aria-label="`Heading ${index + 1} size`"
+                      :aria-invalid="refused[spec.key] !== undefined ? true : undefined"
+                      class="px-1 text-center"
+                      @update:model-value="(text: string | number) => onScaleType(index, text)"
+                      @change="acceptScale"
+                      @keydown.enter="acceptScale"
+                      @keydown.esc="revertScale"
+                    />
+                  </label>
+                </div>
+                <ChoiceGroup
+                  v-else-if="spec.control.kind === 'choice' && spec.control.segmented === true"
+                  :model-value="choiceValue(spec)"
+                  :options="optionsOf(spec)"
+                  :label="spec.label"
+                  :item-attr="`data-choice-${spec.key}`"
+                  @update:model-value="(value: string) => set(spec.key as 'theme', value)"
+                />
+                <Select
+                  v-else-if="spec.control.kind === 'choice'"
+                  :model-value="choiceValue(spec)"
+                  :disabled="lockOf(spec.key) !== null"
+                  @update:model-value="(value) => set(spec.key as 'theme', String(value))"
+                >
+                  <SelectTrigger
+                    class="w-full"
+                    :aria-label="spec.label"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem
+                      v-for="option in optionsOf(spec)"
+                      :key="option.value"
+                      :value="option.value"
+                    >
+                      {{ option.label }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <div
+                  v-else-if="spec.control.kind === 'folders'"
+                  class="flex flex-col gap-2"
+                  data-name-list
+                >
+                  <ul class="flex flex-wrap gap-1">
+                    <li
+                      v-for="name in sortedNames(nameKey(spec.key))"
+                      :key="name"
+                      class="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+                      data-name-chip
+                    >
+                      {{ name }}
                       <button
                         type="button"
                         class="cursor-default rounded-sm text-muted-foreground hover:text-foreground"
-                        :aria-label="`Remove ${tag.label}`"
-                        @click="removeTag(tag)"
+                        :aria-label="`Remove ${name}`"
+                        @click="removeName(nameKey(spec.key), name)"
                       >
                         <X class="size-3" />
                       </button>
                     </li>
-                  </HoverHint>
-                </ul>
-                <Combobox
-                  :model-value="''"
-                  ignore-filter
-                  @update:model-value="(value) => addLanguage(String(value))"
-                  @update:open="loadLanguages"
-                >
-                  <ComboboxAnchor as-child>
-                    <ComboboxTrigger as-child>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        class="w-full justify-between font-normal"
-                        aria-label="Add a language"
-                        data-extension-picker
-                      >
-                        Add a language
-                        <ChevronsUpDown class="opacity-50" />
-                      </Button>
-                    </ComboboxTrigger>
-                  </ComboboxAnchor>
-                  <ComboboxList>
-                    <ComboboxInput
-                      v-model="languageSearch"
-                      placeholder="Search languages"
+                  </ul>
+                  <div class="flex gap-1">
+                    <Input
+                      v-model="nameDrafts[nameKey(spec.key)]"
+                      placeholder="Add a name"
+                      :aria-label="`Add to ${spec.label}`"
+                      @keydown.enter.prevent="addName(nameKey(spec.key))"
                     />
-                    <p
-                      v-if="languages === null"
-                      class="px-2 py-2 text-center text-sm text-muted-foreground"
+                    <Button
+                      type="button"
+                      variant="outline"
+                      data-name-add
+                      @click="addName(nameKey(spec.key))"
                     >
-                      Loading languages…
-                    </p>
-                    <p
-                      v-else-if="matchingLanguages.length === 0"
-                      class="px-2 py-2 text-center text-sm text-muted-foreground"
-                      data-language-empty
+                      Add
+                    </Button>
+                  </div>
+                  <Button
+                    v-if="isModified(spec.key)"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-name-reset
+                    @click="reset(spec.key)"
+                  >
+                    Reset to built-in list
+                  </Button>
+                </div>
+                <div
+                  v-else-if="spec.control.kind === 'extensions'"
+                  class="flex flex-col gap-2"
+                  data-highlight-extensions
+                >
+                  <ul class="flex flex-wrap gap-1">
+                    <HoverHint
+                      v-for="tag in colorTags"
+                      :key="tag.key"
+                      :text="tag.hint"
                     >
-                      No language found.
-                    </p>
-                    <ComboboxViewport class="max-h-60">
-                      <ComboboxGroup>
-                        <ComboboxItem
-                          v-for="language in matchingLanguages"
-                          :key="language.name"
-                          :value="language.name"
-                          :disabled="allEnabled(language)"
-                          data-language-item
+                      <li
+                        class="flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+                        data-extension-chip
+                        :data-language-chip="tag.language ? 'true' : undefined"
+                      >
+                        {{ tag.label }}
+                        <button
+                          type="button"
+                          class="cursor-default rounded-sm text-muted-foreground hover:text-foreground"
+                          :aria-label="`Remove ${tag.label}`"
+                          @click="removeTag(tag)"
                         >
-                          <span class="flex min-w-0 flex-1 flex-col">
-                            <span data-language-name>{{ language.name }}</span>
-                            <HoverHint :text="extensionsText(language)">
-                              <span
-                                class="truncate text-xs text-muted-foreground!"
-                                data-language-extensions
-                                >{{ extensionsText(language) }}</span
-                              >
-                            </HoverHint>
-                          </span>
-                          <Check
-                            v-if="allEnabled(language)"
-                            class="size-4 shrink-0"
-                          />
-                        </ComboboxItem>
-                      </ComboboxGroup>
-                    </ComboboxViewport>
-                  </ComboboxList>
-                </Combobox>
+                          <X class="size-3" />
+                        </button>
+                      </li>
+                    </HoverHint>
+                  </ul>
+                  <Combobox
+                    :model-value="''"
+                    ignore-filter
+                    @update:model-value="(value) => addLanguage(String(value))"
+                    @update:open="loadLanguages"
+                  >
+                    <ComboboxAnchor as-child>
+                      <ComboboxTrigger as-child>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          class="w-full justify-between font-normal"
+                          aria-label="Add a language"
+                          data-extension-picker
+                        >
+                          Add a language
+                          <ChevronsUpDown class="opacity-50" />
+                        </Button>
+                      </ComboboxTrigger>
+                    </ComboboxAnchor>
+                    <ComboboxList>
+                      <ComboboxInput
+                        v-model="languageSearch"
+                        placeholder="Search languages"
+                      />
+                      <p
+                        v-if="languages === null"
+                        class="px-2 py-2 text-center text-sm text-muted-foreground"
+                      >
+                        Loading languages…
+                      </p>
+                      <p
+                        v-else-if="matchingLanguages.length === 0"
+                        class="px-2 py-2 text-center text-sm text-muted-foreground"
+                        data-language-empty
+                      >
+                        No language found.
+                      </p>
+                      <ComboboxViewport class="max-h-60">
+                        <ComboboxGroup>
+                          <ComboboxItem
+                            v-for="language in matchingLanguages"
+                            :key="language.name"
+                            :value="language.name"
+                            :disabled="allEnabled(language)"
+                            data-language-item
+                          >
+                            <span class="flex min-w-0 flex-1 flex-col">
+                              <span data-language-name>{{ language.name }}</span>
+                              <HoverHint :text="extensionsText(language)">
+                                <span
+                                  class="truncate text-xs text-muted-foreground!"
+                                  data-language-extensions
+                                  >{{ extensionsText(language) }}</span
+                                >
+                              </HoverHint>
+                            </span>
+                            <Check
+                              v-if="allEnabled(language)"
+                              class="size-4 shrink-0"
+                            />
+                          </ComboboxItem>
+                        </ComboboxGroup>
+                      </ComboboxViewport>
+                    </ComboboxList>
+                  </Combobox>
+                  <Button
+                    v-if="isModified(spec.key)"
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-extension-reset
+                    @click="reset(spec.key)"
+                  >
+                    Reset to the default list
+                  </Button>
+                </div>
+              </SettingRow>
+            </template>
+            <SettingRow
+              v-if="showsActions"
+              :setting-key="null"
+              label="settings.json"
+              description="The file behind these settings. Edit it by hand and this screen follows."
+              :modified="false"
+              :error="null"
+              :locked="null"
+            >
+              <div class="flex flex-wrap justify-end gap-2">
                 <Button
-                  v-if="isModified(spec.key)"
                   type="button"
                   variant="outline"
                   size="sm"
-                  data-extension-reset
-                  @click="reset(spec.key)"
+                  class="min-w-[4.5rem]"
+                  :disabled="!settingsHaveAny"
+                  aria-label="Reset all settings"
+                  data-reset-all-settings
+                  @click="askReset('settings')"
                 >
-                  Reset to the default list
+                  Reset all
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="min-w-[10.25rem]"
+                  data-open-settings-file
+                  @click="openFile"
+                >
+                  Open settings.json
                 </Button>
               </div>
             </SettingRow>
-          </template>
-          <SettingRow
-            v-if="showsActions"
-            :setting-key="null"
-            label="settings.json"
-            description="The file behind these settings. Edit it by hand and this screen follows."
-            :modified="false"
-            :error="null"
-            :locked="null"
-          >
-            <div class="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="w-[4.5rem]"
-                :disabled="!settingsHaveAny"
-                aria-label="Reset all settings"
-                data-reset-all-settings
-                @click="askReset('settings')"
-              >
-                Reset all
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="w-[10.25rem]"
-                data-open-settings-file
-                @click="openFile"
-              >
-                Open settings.json
-              </Button>
-            </div>
-          </SettingRow>
-          <SettingRow
-            v-if="showsActions"
-            :setting-key="null"
-            label="keybindings.json"
-            description="The file behind the shortcuts. Edit it by hand and the Keyboard group follows."
-            :modified="false"
-            :error="null"
-            :locked="null"
-          >
-            <div class="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="w-[4.5rem]"
-                :disabled="!shortcutsHaveAny"
-                aria-label="Reset all shortcuts"
-                data-reset-all-shortcuts
-                @click="askReset('shortcuts')"
-              >
-                Reset all
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="w-[10.25rem]"
-                data-open-keybindings-file
-                @click="openKeybindingsFile"
-              >
-                Open keybindings.json
-              </Button>
-            </div>
-          </SettingRow>
-          <SettingRow
-            v-if="showsActions"
-            :setting-key="null"
-            label="themes folder"
-            description="Your own themes, one .json file each. Add or edit one and this screen follows."
-            :modified="false"
-            :error="null"
-            :locked="null"
-          >
-            <div class="flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="w-[10.25rem]"
-                data-open-themes-folder
-                @click="openThemesFolder"
-              >
-                Open themes folder
-              </Button>
-            </div>
-          </SettingRow>
-          <SettingRow
-            v-if="showsActions"
-            :setting-key="null"
-            label="font-presets folder"
-            description="Your custom font presets, one .json file each. Add or edit one and this screen follows."
-            :modified="false"
-            :error="null"
-            :locked="null"
-          >
-            <div class="flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                class="w-[10.25rem]"
-                data-open-font-presets-folder
-                @click="openFontPresetsFolder"
-              >
-                Open font presets folder
-              </Button>
-            </div>
-          </SettingRow>
-          <p
-            v-if="shown.length === 0 && !showsActions"
-            class="mt-2 text-sm text-muted-foreground"
-            data-settings-empty
-          >
-            {{ searching ? 'No setting matches that.' : 'This group has no settings yet.' }}
-          </p>
-        </div>
-        <ThemeColors v-if="showsColors">
-          <template #user-options>
             <SettingRow
-              setting-key="themes.hideContrastWarnings"
-              label="Hide contrast warnings"
-              description="Leave out the lines below about text that is hard to read on its background."
-              :modified="isModified('themes.hideContrastWarnings')"
+              v-if="showsActions"
+              :setting-key="null"
+              label="keybindings.json"
+              description="The file behind the shortcuts. Edit it by hand and the Keyboard group follows."
+              :modified="false"
               :error="null"
               :locked="null"
-              @reset="reset('themes.hideContrastWarnings')"
             >
-              <Switch
-                :model-value="settings.themes.hideContrastWarnings"
-                aria-label="Hide contrast warnings"
-                @update:model-value="(on: boolean) => set('themes.hideContrastWarnings', on)"
-              />
+              <div class="flex flex-wrap justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="min-w-[4.5rem]"
+                  :disabled="!shortcutsHaveAny"
+                  aria-label="Reset all shortcuts"
+                  data-reset-all-shortcuts
+                  @click="askReset('shortcuts')"
+                >
+                  Reset all
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="min-w-[10.25rem]"
+                  data-open-keybindings-file
+                  @click="openKeybindingsFile"
+                >
+                  Open keybindings.json
+                </Button>
+              </div>
             </SettingRow>
-          </template>
-        </ThemeColors>
+            <SettingRow
+              v-if="showsActions"
+              :setting-key="null"
+              label="themes folder"
+              description="Your own themes, one .json file each. Add or edit one and this screen follows."
+              :modified="false"
+              :error="null"
+              :locked="null"
+            >
+              <div class="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="min-w-[10.25rem]"
+                  data-open-themes-folder
+                  @click="openThemesFolder"
+                >
+                  Open themes folder
+                </Button>
+              </div>
+            </SettingRow>
+            <SettingRow
+              v-if="showsActions"
+              :setting-key="null"
+              label="font-presets folder"
+              description="Your custom font presets, one .json file each. Add or edit one and this screen follows."
+              :modified="false"
+              :error="null"
+              :locked="null"
+            >
+              <div class="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  class="min-w-[10.25rem]"
+                  data-open-font-presets-folder
+                  @click="openFontPresetsFolder"
+                >
+                  Open font presets folder
+                </Button>
+              </div>
+            </SettingRow>
+            <template v-if="!searching && showsCards">
+              <ThemeCards
+                heading
+                :problem="errorOf('theme')"
+              />
+            </template>
+            <p
+              v-if="shown.length === 0 && !showsActions && !(searching && showsCards)"
+              class="mt-2 text-sm text-muted-foreground"
+              data-settings-empty
+            >
+              {{ searching ? 'No setting matches that.' : 'This group has no settings yet.' }}
+            </p>
+          </div>
+        </div>
       </section>
     </div>
+    <!-- Drawn inside the tab (the root is its positioning box), so it covers nothing outside it. -->
+    <ThemeSheet>
+      <template #options>
+        <SettingRow
+          setting-key="themes.colorFormat"
+          label="Show colors as"
+          description="How the color editor shows colors. Theme files always hold hex, whatever you pick here."
+          :modified="isModified('themes.colorFormat')"
+          :error="null"
+          :locked="null"
+          inline
+          @reset="reset('themes.colorFormat')"
+        >
+          <ChoiceGroup
+            :model-value="settings.themes.colorFormat"
+            :options="COLOR_FORMAT_OPTIONS"
+            label="Show colors as"
+            item-attr="data-theme-color-format-choice"
+            @update:model-value="setColorFormat"
+          />
+        </SettingRow>
+        <SettingRow
+          setting-key="themes.hideContrastWarnings"
+          label="Hide contrast warnings"
+          description="Leave out the lines about text that is hard to read on its background."
+          :modified="isModified('themes.hideContrastWarnings')"
+          :error="null"
+          :locked="null"
+          inline
+          @reset="reset('themes.hideContrastWarnings')"
+        >
+          <Switch
+            :model-value="settings.themes.hideContrastWarnings"
+            aria-label="Hide contrast warnings"
+            @update:model-value="(on: boolean) => set('themes.hideContrastWarnings', on)"
+          />
+        </SettingRow>
+      </template>
+    </ThemeSheet>
     <ResetAllDialog
       v-model:open="resetOpen"
       :kind="resetKind"

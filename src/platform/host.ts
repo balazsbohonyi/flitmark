@@ -84,6 +84,9 @@ export interface WindowControls {
   toggleMaximize(): Promise<void>
   close(): Promise<void>
   isMaximized(): Promise<boolean>
+  /** Enters or leaves OS fullscreen mode. */
+  setFullscreen(fullscreen: boolean): Promise<void>
+  isFullscreen(): Promise<boolean>
   /** Tells the handler each time the window is maximized or restored. Returns the stop function. */
   onMaximizedChange(handler: (maximized: boolean) => void): Promise<() => void>
   /** Tells the handler each time the window is moved or resized. Returns the stop function. */
@@ -669,6 +672,30 @@ export interface Host {
   outlineScan(request: OutlineRequest): Promise<OutlineAnswer>
   /** Puts text on the system clipboard. */
   writeClipboard(text: string): Promise<void>
+  /**
+   * The text on the system clipboard, or null when it holds none (an image, files, nothing). The
+   * page cannot read it itself: the web view refuses `navigator.clipboard.readText()`, so Paste from
+   * the menu and the palette asks the host. Ctrl+V does not come this way.
+   */
+  readClipboardText(): Promise<string | null>
+  /**
+   * Shows the folder that holds `settings.json` in the system's file manager, making the file first
+   * when it does not exist yet, so the folder is never empty or missing.
+   */
+  openConfigFolder(): Promise<void>
+  /** The version of the running app, as its package says. */
+  appVersion(): Promise<string>
+  /**
+   * Opens mdmate's own project page in the default browser. It takes no address: the one address
+   * is fixed in the host, so the page cannot be made to open anything else through it.
+   */
+  openProjectPage(): Promise<void>
+  /**
+   * Opens an address of the Licenses dialog in the default browser. The host opens it only when
+   * that exact `https` address is in the list built into the app, and rejects with `not-allowed`
+   * for any other text, so the page cannot be made to open anything it did not ship with.
+   */
+  openLicenseLink(url: string): Promise<void>
   /**
    * Which names of a drop already exist in a folder, so the page can ask what to do about them,
    * each with why Replace would be refused where it would. Changes nothing. Rejects with

@@ -1,13 +1,15 @@
 import { reactive, ref, watch } from 'vue'
-import { openTabToTheRight, selectTab, tabRecord, tabView, workbenchLayout } from './store'
+import { openTabToTheRight, selectTab, tabRecord, workbenchLayout } from './store'
 import { focusActiveEditor } from './focus'
 import { paneOfTab, type TabId } from './splitTree'
-import { showTabView } from './viewMode'
+import type { TabView } from './tabs'
+import { applyView, pickView, switcherView } from './viewMode'
 
 /**
  * Two tabs of one document linked, to scroll together (P9.2-T31, T32). A link is only a pair of tab
- * ids: it never reads or writes a view, so the two may show the same view and stay linked, and the
- * view button and Toggle Raw Markdown act on one tab and never on its partner. A tab has at most
+ * ids: it never reads or writes a view, so the two may show the same view and stay linked, and a
+ * click on the view switcher and Toggle Raw Markdown act on one tab and never on its partner. Only
+ * Ctrl+click on an icon puts the partner in a view (`openOtherView`). A tab has at most
  * one partner. The pair is not saved by the layout; the session writes it (P9.2-T33).
  */
 const partners = reactive(new Map<TabId, TabId>())
@@ -77,32 +79,28 @@ watch(
 )
 
 /**
- * The view a Ctrl+click on the button opens: reading for a tab that was in an editing view, live
- * for one in reading view.
+ * The other action of the view switcher: Ctrl+click on an icon. A tab with a partner shows the
+ * partner, in the clicked view when neither the tab nor the partner is in it already, so a link
+ * stays one to one (ISC-1335). A tab without one opens its document in a new pane to the right in
+ * the clicked view and links the two; the first tab stays as it was. The tab's own current view
+ * opens nothing (ISC-1336). Returns the tab that is shown.
  */
-export function otherView(view: ReturnType<typeof tabView>): 'live' | 'reading' {
-  return view === 'reading' ? 'live' : 'reading'
-}
-
-/**
- * The other action of the view button. A tab with a partner shows the partner; one without opens
- * its document in a new pane to the right, in the other view, and links the two. The first tab
- * stays as it was. Returns the tab that is shown.
- */
-export function openOtherView(tabId: TabId): TabId | undefined {
+export function openOtherView(tabId: TabId, view: TabView): TabId | undefined {
+  const current = switcherView(tabId)
   const partner = partners.get(tabId)
   if (partner !== undefined) {
+    if (view !== current && view !== switcherView(partner)) pickView(partner, view)
     selectTab(partner)
     focusActiveEditor()
     return partner
   }
   const record = tabRecord(tabId)
-  if (record?.kind !== 'markdown') return undefined
-  const view = otherView(tabView(tabId))
-  // Opened in live, then put in its view the way the button does, so a file above the size limit
-  // is rendered first and not left as read-only plain source.
-  const opened = openTabToTheRight(tabId, { ...record, view: undefined })
-  showTabView(opened, view)
+  if (record?.kind !== 'markdown' || view === current) return undefined
+  // Opened unrendered in live, then put in its view with nothing remembered for Toggle Reading View,
+  // so a file above the size limit comes out rendered or plain as the view says, whatever the first
+  // tab is, and is not left as read-only plain source in a view that draws a page.
+  const opened = openTabToTheRight(tabId, { kind: record.kind, docId: record.docId })
+  applyView(opened, view)
   linkTabs(tabId, opened)
   focusActiveEditor()
   return opened

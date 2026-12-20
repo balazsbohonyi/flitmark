@@ -32,8 +32,10 @@ import {
   openSettingsTab,
   openThemePreviewTab,
   resetWorkbench,
+  moveTabTo,
   selectTab,
   settingsTabId,
+  settingsTabIsShown,
   splitActivePane,
   tabInfo,
   tabRecord,
@@ -109,6 +111,29 @@ describe('opening the Theme preview (ISC-511)', () => {
       title: 'Theme preview',
       dirty: false,
     })
+  })
+})
+
+describe('a preview in the pane of the Settings tab (ISC-1252)', () => {
+  it('is moved out to a pane of its own, so Preview leaves the Settings tab shown', () => {
+    const settings = openSettingsTab()
+    const preview = openThemePreviewTab()
+    const home = panesOf(workbenchLayout.value)[0]
+    // The preview dragged into the pane of the Settings tab.
+    moveTabTo(preview, home?.id ?? '')
+    expect(paneIndexOf(preview)).toBe(paneIndexOf(settings))
+    selectTab(settings)
+
+    const again = openThemePreviewTab()
+    expect(again).toBe(preview)
+    expect(previews()).toEqual([preview])
+    expect(paneIndexOf(preview)).not.toBe(paneIndexOf(settings))
+    expect(settingsTabIsShown()).toBe(true)
+    // Both are shown, side by side.
+    expect(panesOf(workbenchLayout.value).map((pane) => pane.activeTab)).toEqual([
+      settings,
+      preview,
+    ])
   })
 })
 

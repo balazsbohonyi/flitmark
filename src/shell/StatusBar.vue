@@ -7,17 +7,14 @@ import { fileStatus, watchFileStatus } from '@/features/status/fileStatus'
 import { gitBranch, watchGitBranch } from '@/features/status/gitBranch'
 import { runCommand } from '@/workbench/commands'
 import { COMMAND_IDS } from '@/workbench/defaultCommands'
-import { findCounts } from '@/workbench/find'
-import { workbenchLayout } from '@/workbench/store'
+import { findCount } from '@/workbench/find'
 
-// The zoom level for a moment after it changes; else the match count of the find bar in the
+// The zoom level for a moment after it changes; else the match count of the find bar for the
 // focused pane, when one is open; else the note about a folder too big to index whole. Things that
 // went wrong are toasts (shell/toasts.ts).
 const text = computed(
   () =>
-    (zoomNote.value || undefined) ??
-    findCounts.get(workbenchLayout.value.activePane) ??
-    (indexCutNote.value || ''),
+    (zoomNote.value || undefined) ?? (findCount.value || undefined) ?? (indexCutNote.value || ''),
 )
 
 onBeforeUnmount(watchFileStatus())
@@ -50,7 +47,7 @@ const facts = computed(() => {
 
 <template>
   <footer
-    class="flex h-statusbar shrink-0 items-center gap-4 overflow-hidden bg-statusbar px-3 text-xs text-statusbar-foreground select-none"
+    class="flex h-statusbar shrink-0 items-center gap-4 overflow-hidden border-t border-handle bg-statusbar px-3 text-xs text-statusbar-foreground select-none"
   >
     <!-- Of the repository that holds the focused file. In a narrow window a long name is cut
          before the position is. -->

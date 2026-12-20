@@ -1,0 +1,21 @@
+/*
+ * The card under a standalone SVG of a document (ISC-1476). Most SVGs are drawn for a white page, so in
+ * a dark theme their dark text would be lost. `light-dark()` picks by the `color-scheme` that every
+ * theme sets on the root, so a user's theme follows its base and no theme token is needed: the color
+ * is the paper's, not the theme's. The edge is a shadow, which takes no room: the picture keeps its
+ * size and stays in line with the text in every theme, and the block's own padding holds the edge.
+ */
+:root {
+  --svg-card: light-dark(transparent, #fafafa);
+}
+
+.cm-md-svg-card {
+  background-color: var(--svg-card);
+  border-radius: 4px;
+  box-shadow: 0 0 0 10px var(--svg-card);
+}
+
+/* An SVG with dark-mode styles of its own must not draw light text on the light card. */
+.cm-md-svg-card img {
+  color-scheme: light;
+}

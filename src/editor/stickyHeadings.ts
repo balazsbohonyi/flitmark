@@ -272,7 +272,7 @@ const theme = EditorView.baseTheme({
     boxSizing: 'content-box',
     backgroundColor: 'var(--sticky-background)',
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px))',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px))',
     userSelect: 'none',
   },
   '.cm-md-sticky.cm-md-sticky-shown': { borderBottom: '1px solid var(--border)' },

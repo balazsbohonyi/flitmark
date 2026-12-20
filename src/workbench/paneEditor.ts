@@ -4,6 +4,7 @@ import type { Follower } from '@/documents/follower'
 import { blankState, createView } from '@/editor/create'
 import { previewEffect } from '@/editor/previewMode'
 import { readingEffect } from '@/editor/readingView'
+import { sourceHighlightEffect } from '@/editor/sourceHighlight'
 import type { PageTop, Scroller } from './linkedScroll'
 import type { TabView } from './tabs'
 
@@ -27,6 +28,9 @@ interface TopLine {
 }
 
 function topLine(view: EditorView): TopLine {
+  // The top of the page is its first line, also in reading view, where a frontmatter takes no room
+  // and the first line with any is the one below it.
+  if (view.scrollDOM.scrollTop === 0) return { pos: 0, offset: view.lineBlockAt(0).top }
   const block = view.lineBlockAtHeight(view.scrollDOM.scrollTop + 1)
   return { pos: block.from, offset: block.top - view.scrollDOM.scrollTop }
 }
@@ -102,8 +106,8 @@ function refreshHeights(view: EditorView): void {
  * or raw Markdown belongs to the tab, not to its pane, so the view is told with every tab shown: a
  * tab that was last shown in another pane still comes up in its own. A tab whose text is not parsed far enough to be drawn rendered leaves the pane
  * empty until it is, and a long wait reports how far the parse has got. A tab of a file above the
- * size limit is plain source unless it was asked to be rendered; then it waits for its whole text,
- * and is in live preview whatever its view.
+ * size limit is plain source until it is asked to be rendered; once rendered it parses whole and
+ * supports live preview, source and reading.
  */
 export class PaneEditor {
   readonly #parent: HTMLElement
@@ -129,14 +133,22 @@ export class PaneEditor {
   /** Takes the percentage the progress bar is to show, or null to take the bar away. */
   readonly #report: (percent: number | null) => void
 
+  /** Called on Escape after higher-priority editor states and before folder-search marks. */
+  readonly #onEscape: (() => boolean) | undefined
+
   /** The line on top and the size of the view, as `holdPlace` found them. */
   #place: { top: TopLine; width: number; height: number } | undefined
   /** Which settling is the current one; an older one stops when a newer one starts. */
   #placing = 0
 
-  constructor(parent: HTMLElement, report: (percent: number | null) => void = () => undefined) {
+  constructor(
+    parent: HTMLElement,
+    report: (percent: number | null) => void = () => undefined,
+    onEscape?: () => boolean,
+  ) {
     this.#parent = parent
     this.#report = report
+    this.#onEscape = onEscape
     editors.add(this)
   }
 
@@ -380,8 +392,14 @@ export class PaneEditor {
   }
 
   #put(follower: Follower): void {
+    // Re-apply mode in case async parsing installed `previewSlot` while this tab is in `source`.
+    this.#applyMode()
     if (this.#view === undefined) {
-      this.#view = createView(this.#parent, follower.state)
+      this.#view = createView(
+        this.#parent,
+        follower.state,
+        this.#onEscape === undefined ? undefined : { onEscape: this.#onEscape },
+      )
       this.#view.scrollDOM.addEventListener('scroll', () => this.#onScroll?.(), { passive: true })
       // A reader who takes over the page ends the settling of a move made for a link.
       for (const type of ['wheel', 'pointerdown', 'touchstart', 'keydown']) {
@@ -458,13 +476,17 @@ export class PaneEditor {
   #applyMode(): void {
     if (this.#shown === undefined) return
     // Through the follower, so the document knows it is a setting and not an edit.
-    const { state, rendered } = this.#shown
+    const { state } = this.#shown
     const view = this.#tabView
+    const preview = view !== 'source'
     // Reading is a live preview that cannot be edited, so it needs the preview first.
-    const effects = [
-      previewEffect(state, view !== 'source' || rendered),
-      readingEffect(state, view === 'reading'),
-    ]
-    for (const effect of effects) if (effect !== null) this.#shown.reconfigure(effect)
+    const pEffect = previewEffect(state, preview)
+    if (pEffect !== null) this.#shown.reconfigure(pEffect)
+    if (!preview) {
+      const sEffect = sourceHighlightEffect(this.#shown.state)
+      if (sEffect !== null) this.#shown.reconfigure(sEffect)
+    }
+    const rEffect = readingEffect(this.#shown.state, view === 'reading')
+    if (rEffect !== null) this.#shown.reconfigure(rEffect)
   }
 }

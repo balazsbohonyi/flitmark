@@ -14,48 +14,60 @@ import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
 import { docMeta } from '@/documents/meta'
 import {
+  EMPTY_FIND,
   FIND_COUNT_EVENT,
   isValidFind,
   regexpProblem,
-  EMPTY_FIND,
   type FindCount,
 } from '@/editor/find'
+import { toggleVariant } from '@/lib/toggle'
+import { shortcutLabel } from './commands'
+import { COMMAND_IDS } from './defaultCommands'
 import {
+  activeFindTarget,
   applyFind,
   closeFind,
-  findBars,
-  findCounts,
+  findBar,
+  findCount,
   findSpec,
   runFind,
   setFind,
   toggleReplaceRow,
   type FindAction,
 } from './find'
-import { shortcutLabel } from './commands'
-import { tabView } from './store'
-import { COMMAND_IDS } from './defaultCommands'
 import { detectPlatform } from './keybinding'
-import { toggleVariant } from '@/lib/toggle'
+import { tabView } from './store'
 
-const { paneId, tabId, docId } = defineProps<{ paneId: string; tabId: string; docId: number }>()
-
-const bar = computed(() => findBars.get(paneId))
+/**
+ * The single workbench Find/Replace bar rendered below all split panes (Sublime Text style,
+ * P9.3-T80). Always targets the active pane's tab: highlights and counts follow the active pane,
+ * clearing highlights from the previous tab whenever the active pane or tab changes.
+ */
+const target = computed(() => activeFindTarget())
+const bar = findBar
 const spec = findSpec
 const root = useTemplateRef<HTMLElement>('root')
 const findInput = useTemplateRef<HTMLInputElement>('findInput')
 const platform = detectPlatform()
 
-const readOnly = computed(() => (docMeta(docId)?.readOnly ?? null) !== null)
+const readOnly = computed(() => {
+  const docId = target.value?.docId ?? null
+  return docId !== null && (docMeta(docId)?.readOnly ?? null) !== null
+})
 /** A tab in reading view is searched, and has no replace row to open. */
-const reading = computed(() => tabView(tabId) === 'reading')
+const reading = computed(() => {
+  const tabId = target.value?.tabId ?? null
+  return tabId !== null && tabView(tabId) === 'reading'
+})
+const hasTarget = computed(() => target.value !== null)
 const valid = computed(() => isValidFind(spec.value))
 const problem = computed(() => regexpProblem(spec.value))
 
-/** The count the shown view last sent up the page, for the query as it was then. */
+/** The count the active view last sent up through its pane, for the query as it was then. */
 const count = ref<FindCount>({ total: 0, current: 0, counting: false })
 
 const countLabel = computed(() => {
-  if (!valid.value) return ''
+  if (!hasTarget.value || !valid.value) return ''
   const { total, current, counting } = count.value
   if (total === 0 && !counting) return 'No results'
   const more = counting ? '…' : ''
@@ -64,35 +76,55 @@ const countLabel = computed(() => {
     : `${String(total)} results${more}`
 })
 
-// The status bar shows the count, so it goes where the bar for this pane can be found.
+// The status bar shows the active pane's match count.
 watchEffect(() => {
-  findCounts.set(paneId, countLabel.value)
+  findCount.value = countLabel.value
 })
 
 function onCount(event: Event): void {
+  const paneId = target.value?.paneId ?? null
+  if (paneId === null) return
+  const source = event.target instanceof Element ? event.target : null
+  if (source?.closest('[data-pane-id]')?.getAttribute('data-pane-id') !== paneId) return
   count.value = (event as CustomEvent<FindCount>).detail
 }
 
-// The bar sits inside the pane, and the editor's view sends its count up through the pane.
-let section: Element | null = null
+// Listen for count events on the stable workbench wrapper so collapsing/remounting a pane with the
+// same paneId never leaves us attached to a detached DOM element.
+let host: Element | null = null
 onMounted(() => {
-  section = root.value?.closest('[data-pane-id]') ?? null
-  section?.addEventListener(FIND_COUNT_EVENT, onCount)
+  host = root.value?.parentElement ?? null
+  host?.addEventListener(FIND_COUNT_EVENT, onCount)
 })
 
-// The query goes onto the shown tab's state, and comes off the tab that is left or closed.
+// The query goes onto the active tab's state only, and comes off the tab that is left or closed.
+// Track `appliedTabId` so a same-tick tab/pane switch followed by `closeFind()` still clears it.
+let appliedTabId: string | null = null
 watch(
-  [() => tabId, spec],
+  [() => target.value?.tabId ?? null, spec],
   ([id, next], [previous]) => {
-    if (previous !== undefined && previous !== id) applyFind(previous, EMPTY_FIND)
-    applyFind(id, next)
+    if (appliedTabId !== null && appliedTabId !== id) {
+      applyFind(appliedTabId, EMPTY_FIND)
+      appliedTabId = null
+    }
+    if (previous !== id) {
+      count.value = { total: 0, current: 0, counting: false }
+    }
+    if (id !== null) {
+      applyFind(id, next)
+      appliedTabId = id
+    }
   },
   { immediate: true },
 )
 onBeforeUnmount(() => {
-  section?.removeEventListener(FIND_COUNT_EVENT, onCount)
-  applyFind(tabId, EMPTY_FIND)
-  findCounts.delete(paneId)
+  host?.removeEventListener(FIND_COUNT_EVENT, onCount)
+  host = null
+  if (appliedTabId !== null) {
+    applyFind(appliedTabId, EMPTY_FIND)
+    appliedTabId = null
+  }
+  findCount.value = ''
 })
 
 // A request to focus the box: Ctrl+F or Ctrl+H again selects what is in it.
@@ -109,7 +141,8 @@ watch(
 )
 
 function act(action: FindAction): void {
-  runFind(tabId, action)
+  const tabId = target.value?.tabId ?? null
+  if (tabId !== null) runFind(tabId, action)
 }
 
 function onFindEnter(event: KeyboardEvent): void {
@@ -117,7 +150,7 @@ function onFindEnter(event: KeyboardEvent): void {
 }
 
 function close(): void {
-  closeFind(paneId)
+  closeFind()
 }
 
 const hint = (id: string, text: string): string => {
@@ -161,7 +194,7 @@ const input =
         size="icon-xs"
         aria-label="Toggle replace"
         :aria-expanded="bar?.replace === true"
-        @click="toggleReplaceRow(paneId)"
+        @click="toggleReplaceRow()"
       >
         <ChevronDown v-if="bar?.replace === true" />
         <ChevronRight v-else />
@@ -225,7 +258,7 @@ const input =
         variant="outline"
         size="xs"
         class="h-7 w-full"
-        :disabled="!valid"
+        :disabled="!hasTarget || !valid"
         @click="act('next')"
       >
         Find
@@ -237,7 +270,7 @@ const input =
         variant="outline"
         size="xs"
         class="h-7 w-full"
-        :disabled="!valid"
+        :disabled="!hasTarget || !valid"
         @click="act('previous')"
       >
         Find Prev
@@ -273,7 +306,7 @@ const input =
         variant="outline"
         size="xs"
         class="h-7 w-full"
-        :disabled="readOnly || !valid"
+        :disabled="!hasTarget || readOnly || !valid"
         @click="act('replace')"
       >
         Replace
@@ -283,7 +316,7 @@ const input =
         variant="outline"
         size="xs"
         class="h-7 w-full"
-        :disabled="readOnly || !valid"
+        :disabled="!hasTarget || readOnly || !valid"
         @click="act('replaceAll')"
       >
         Replace all
@@ -297,7 +330,7 @@ const input =
       {{ problem }}
     </p>
     <p
-      v-if="readOnly && bar?.replace === true"
+      v-if="readOnly && bar?.replace === true && !reading"
       class="col-span-4 col-start-3 text-muted-foreground"
     >
       This file is read-only, so it cannot be changed here.

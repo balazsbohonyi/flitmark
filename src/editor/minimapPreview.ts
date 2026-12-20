@@ -1,7 +1,7 @@
 /**
- * The minimap of a live preview tab: a picture of the page, painted from the editor's heights and
- * the preview's own rules, since only the lines near the view are in the page. The text column is
- * scaled to the minimap's width, and each line or block takes the height it has on the page. What
+ * The minimap of a live preview tab: a picture of the page, painted from heights worked out from
+ * the text (`minimapHeights.ts`) and the preview's own rules, since only the lines near the view are in the page. The text column is
+ * scaled to the minimap's width, and each line or block takes about the height it has on the page. What
  * the page hides is left out, headings are body size in their color and heavier, tables are grids,
  * and pictures are thumbnails.
  *
@@ -11,14 +11,16 @@
  */
 import { syntaxTree } from '@codemirror/language'
 import { Facet, type EditorState } from '@codemirror/state'
-import type { BlockInfo, EditorView } from '@codemirror/view'
+import type { BlockInfo as EditorBlock, EditorView } from '@codemirror/view'
 import { highlightTree, type Highlighter } from '@lezer/highlight'
 import type { Stretch } from './findScan'
 import { blockField } from './livePreview/blocks/field'
+import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { imageSizeOf } from './livePreview/blocks/image'
 import type { Inline, TableModel } from './livePreview/blocks/scan'
 import { MermaidWidget } from './livePreview/blocks/diagramWidget'
 import { HtmlBlockWidget } from './livePreview/blocks/htmlBlock'
+import { SvgBlockWidget } from './livePreview/blocks/svgBlock'
 import type { HtmlNode, HtmlPicture } from './livePreview/blocks/htmlModel'
 import {
   FrontmatterWidget,
@@ -37,18 +39,22 @@ import {
   pictureRects,
   sigmaRects,
 } from './minimapGlyphs'
-import { rowRuns } from './minimapModel'
+import type { PageHeights } from './minimapHeights'
+import { minimapStrokeHeight, minimapUnit, rowRuns } from './minimapModel'
 import {
   fitted,
   flowLine,
   marksIn,
   pageTop,
+  pinOf,
+  screenAt,
   runsOf,
   tableShares,
   type PageScreen,
   type Part,
 } from './minimapPage'
 import { thumbnailOf } from './minimapPictures'
+import { linePosition } from './minimapPointer'
 
 /** Keeps the minimap of the text, whatever the tab draws: for a file above the size limit. */
 export const minimapOfText = Facet.define<boolean, boolean>({
@@ -61,15 +67,6 @@ export const drawsPreview = (state: EditorState): boolean =>
 
 /** A line longer than this is read only where the canvas shows it. */
 const LONG = 4000
-/** The part of a line's height a letter's block takes. */
-const GLYPH = 0.55
-/**
- * The scale a letter's stroke is worked out at, whatever the pane: that of a text column that fills
- * a pane alone in the window. The stroke is a whole number of pixels, so working it out from the
- * pane's own scale made a narrower pane (a split) round up to twice the stroke of a wide one while
- * its text grew a quarter. The rows still sit where the page puts them.
- */
-const GLYPH_SCALE = 0.12
 /** The padding above and below a block picture, as in its theme. */
 const PICTURE_PADDING = 14
 /** The room above and below a display formula: 0.5em of the 16 px body size (`.cm-md-math-block`, blocks/theme.ts). */
@@ -84,6 +81,9 @@ const MARK_TOKEN = 'syntax-marker'
 const TABLE_PADDING = 8
 /** What stands for a picture inside text whose size is not known, in the page's pixels. */
 const INLINE_BOX = 20
+
+/** A line or block of the editor, with its place and height on the minimap. */
+type BlockInfo = Pick<EditorBlock, 'from' | 'to' | 'type' | 'top' | 'bottom' | 'height'>
 
 /** Where a picture of an HTML block sits in it, in the page's pixels from the block's top left. */
 export interface FrameRect {
@@ -212,43 +212,36 @@ function picturesOf(nodes: readonly HtmlNode[]): HtmlPicture[] {
   )
 }
 
-/**
- * Each block as tall as the way to the next one. Where the editor has not measured the lines, a
- * line's height is an estimate that need not end at the next line's top (a long paragraph's own
- * height can be far less than the room the stretch gives it), and the page is painted by spreading
- * a line's rows over its height, so the difference was an empty strip that went as the lines were
- * measured. Measured lines meet, and are left as they are.
- */
-function reachingTheNext(blocks: readonly BlockInfo[]): BlockInfo[] {
-  return blocks.map((block, at) => {
-    const next = blocks[at + 1]
-    const height = next === undefined ? block.height : next.top - block.top
-    if (Math.abs(height - block.height) < 0.01) return block
-    return Object.create(block, {
-      height: { value: height, enumerable: true },
-      bottom: { value: block.top + height, enumerable: true },
-    }) as BlockInfo
-  })
-}
-
 /** What the canvas of `across` by `down` CSS pixels shows. Reads layout: for a measure's read. */
-export function readPage(view: EditorView, across: number, down: number): PageRead {
+export function readPage(
+  view: EditorView,
+  across: number,
+  down: number,
+  heights: PageHeights,
+): PageRead {
   const doc = view.state.doc
   const textWidth = Math.max(1, columnWidth(view))
   const scale = across / textWidth
-  const screen: PageScreen = {
-    above: view.scrollDOM.scrollTop - view.documentPadding.top,
-    height: view.scrollDOM.clientHeight,
-    total: view.lineBlockAt(doc.length).bottom,
-  }
+  const above = view.scrollDOM.scrollTop - view.documentPadding.top
+  const height = view.scrollDOM.clientHeight
+  const pin = pinOf(view.scrollDOM.scrollTop, view.contentHeight - height)
+  const pinned = heights.heightOf(linePosition(view, above + pin * height))
+  const screen = screenAt(pinned, pin, height, heights.total)
   const top = pageTop(screen, scale, down)
   const end = top + down / scale
   const blocks: BlockInfo[] = []
-  let block = view.lineBlockAtHeight(top)
+  // Each line or block of the editor, at the place and height the minimap has for its lines: the
+  // editor's own are guesses for what was never on screen, corrected as it scrolls.
+  let block = view.lineBlockAt(doc.line(heights.lineAt(top) + 1).from)
+  let line = doc.lineAt(block.from).number - 1
   for (;;) {
-    blocks.push(block)
-    if (block.bottom >= end || block.to >= doc.length) break
-    block = view.lineBlockAt(block.to + 1)
+    const { from, to, type } = block
+    const start = heights.topOf(line)
+    line = doc.lineAt(to).number
+    const bottom = heights.topOf(line)
+    blocks.push({ from, to, type, top: start, bottom, height: bottom - start })
+    if (bottom >= end || to >= doc.length) break
+    block = view.lineBlockAt(to + 1)
   }
   return {
     screen,
@@ -256,9 +249,9 @@ export function readPage(view: EditorView, across: number, down: number): PageRe
     top,
     textWidth,
     column: view.contentDOM.clientWidth,
-    charWidth: Math.max(1, view.defaultCharacterWidth),
-    lineHeight: Math.max(1, view.defaultLineHeight),
-    blocks: reachingTheNext(blocks),
+    charWidth: Math.max(1, heights.metrics.letter),
+    lineHeight: Math.max(1, heights.metrics.line),
+    blocks,
     frames: htmlFrames(view),
   }
 }
@@ -483,9 +476,9 @@ export function paintPage(
   const scale = read.scale * ratio
   const column = read.charWidth * scale
   const columns = Math.max(1, Math.floor((read.textWidth - LINE_PADDING) / read.charWidth))
-  // A column is `unit` device pixels (minimapModel.ts), so the page's scale in device pixels is its columns times `unit`.
-  const unit = Math.max(1, Math.round(ratio))
-  const glyph = Math.max(1, Math.round(read.lineHeight * GLYPH_SCALE * unit * GLYPH))
+  // A column is `unit` device pixels (minimapModel.ts), shared with Source view so stroke thickness matches.
+  const unit = minimapUnit(ratio)
+  const glyph = minimapStrokeHeight(unit)
   const y = (height: number): number => Math.round((height - read.top) * scale)
   const x = (at: number): number => Math.round(at * column)
   const span = (from: number, length: number): [number, number] => [
@@ -598,18 +591,25 @@ export function paintPage(
         const inner = Math.max(1, share - 2)
         const text = row[cell] ?? ''
         const wrapped = lines[at] ?? 1
+        const stroke = at === 0 ? glyph + 1 : glyph
         for (let n = 0; n < wrapped; n++) {
           const piece = text.slice(n * inner, (n + 1) * inner)
-          const middle = y(from + line * (n + 0.5)) - Math.floor(glyph / 2)
+          const middle = y(from + line * (n + 0.5)) - Math.floor(stroke / 2)
           for (const run of rowRuns(piece, [], inner)) {
             const [start, length] = span(left + 1 + run.column, run.length)
-            brush.fill('foreground', start, middle, length, at === 0 ? glyph + 1 : glyph)
+            brush.fill('foreground', start, middle, length, stroke)
           }
         }
         left += share
       })
       brush.fill('border', x(width + indent), y(from), 1, y(top) - y(from))
     })
+  }
+
+  const rowShown = frontmatterRowShown(state)
+  const frontmatterBar = (row: BlockInfo): void => {
+    const height = Math.max(1, Math.round(read.lineHeight * scale))
+    brush.fill('muted', 0, y(row.top + row.height / 4), across, height)
   }
 
   // What each line or block is, and how much of a long line is read.
@@ -636,20 +636,24 @@ export function paintPage(
         const height = Math.max(1, Math.round((block.height - 2 * padding) * scale))
         brush.fill('muted', boxLeft, top, width, height)
         mark(whole instanceof MermaidWidget ? logo : sigma, boxLeft, top, width, height)
-      } else if (whole instanceof HtmlBlockWidget) {
+      } else if (whole instanceof HtmlBlockWidget || whole instanceof SvgBlockWidget) {
         // An HTML block is a box across its column with the HTML mark: its pictures and text are not
         // drawn, and an empty stretch would read as a gap in the page.
         const padding = Math.min(MATH_PADDING, block.height / 4)
-        const boxLeft = x(whole.indent.length)
+        const svg = whole instanceof SvgBlockWidget
+        const boxLeft = svg ? 0 : x(whole.indent.length)
         const width = Math.max(1, across - boxLeft)
         const top = y(block.top + padding)
         const height = Math.max(1, Math.round((block.height - 2 * padding) * scale))
         brush.fill('muted', boxLeft, top, width, height)
         // Each picture of the block where the page has it: its thumbnail, or a box with the picture mark.
-        const frames = framesOf(whole, read.frames.get(block.from))
-        picturesOf(whole.nodes).forEach((found, at) => {
+        const frames = svg ? [] : framesOf(whole, read.frames.get(block.from))
+        picturesOf(svg ? [] : whole.nodes).forEach((found, at) => {
           const frame = frames[at]
           if (frame === undefined || frame.width <= 0 || frame.height <= 0) return
+          // The block may be shorter here than on the page, and what is below it keeps its place.
+          const room = block.height - frame.top
+          if (room <= 0) return
           picture(
             {
               src: found.src,
@@ -660,14 +664,13 @@ export function paintPage(
             Math.round(frame.left * scale),
             block.top + frame.top,
             frame.width,
-            frame.height,
+            Math.min(frame.height, room),
             'border',
           )
         })
         mark(htmlMark, boxLeft, top, width, height)
-      } else if (whole instanceof FrontmatterWidget) {
-        const height = Math.max(1, Math.round(read.lineHeight * scale))
-        brush.fill('muted', 0, y(block.top + block.height / 4), x(14), height)
+      } else if (whole instanceof FrontmatterWidget && whole.shape !== 'hidden') {
+        frontmatterBar(block)
       }
       continue
     }
@@ -676,6 +679,14 @@ export function paintPage(
     let to = block.to
     let top = block.top
     let height = block.height
+    // The row above an open frontmatter is part of its first line's block.
+    const above =
+      block.from === 0 && rowShown && typeof block.type === 'object' ? block.type[0] : undefined
+    if (above !== undefined) {
+      frontmatterBar(above)
+      top += above.height
+      height -= above.height
+    }
     if (to - from > LONG) {
       const rows = wrap ? Math.ceil((to - from) / columns) : 1
       const row = block.height / rows
@@ -792,13 +803,14 @@ export function paintPage(
     }
     const found = rowMarks(over)
 
+    const stroke = heading ? glyph + 1 : glyph
     flow.rows.forEach((_, at) => {
       const [start, height] = row(at)
       if (start > down || start + height < 0) return
-      const middle = start + Math.max(0, Math.floor((height - glyph) / 2))
+      const middle = start + Math.max(0, Math.floor((height - stroke) / 2))
       for (const run of runsOf(flow, at)) {
         const [left, width] = span(run.column, run.length)
-        brush.fill(run.token ?? 'foreground', left, middle, width, heading ? glyph + 1 : glyph)
+        brush.fill(run.token ?? 'foreground', left, middle, width, stroke)
       }
     })
     for (const box of flow.boxes) {

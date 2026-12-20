@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use std::sync::Arc;
 
+mod clipboard;
 mod devtools;
 mod shell_bin;
 
@@ -279,6 +280,10 @@ impl Platform for Native {
         // Explorer exits with 1 even when it worked, so the result is not read.
         std::thread::spawn(move || child.wait());
         Ok(())
+    }
+
+    fn read_clipboard_text(&self) -> std::io::Result<Option<String>> {
+        clipboard::read_text()
     }
 
     fn remember_web_view(&self, window: &tauri::WebviewWindow) {

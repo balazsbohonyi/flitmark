@@ -171,7 +171,7 @@ describe('ISC-420: changing one entry never changes a comment', () => {
     expect(during).toEqual(
       expect.arrayContaining(before.filter((line) => !line.includes('"size"'))),
     )
-    expect(await changeSetting('fonts.size', 16)).toBe(true)
+    expect(await changeSetting('fonts.size', 17)).toBe(true)
     expect(settingsText()).toBe(settingsTemplate().text)
   })
 
@@ -281,8 +281,12 @@ describe('ISC-426: taking the // off a line takes effect', () => {
     const block = settingsTemplate().block(['fonts']) ?? []
     expect(settings.fonts.size).toBeNull()
     // The whole group is uncommented with its braces, then the value is edited.
-    let text = settingsTemplate().text
-    for (const line of block) text = text.replace(`  ${line}`, `  ${line.replace(/^\/\/ ?/, '')}`)
+    // Each line is replaced from where the group begins, so a closing brace of an earlier group is left alone.
+    const whole = settingsTemplate().text
+    const from = whole.indexOf(`  ${block[0] ?? ''}`)
+    let tail = whole.slice(from)
+    for (const line of block) tail = tail.replace(`  ${line}`, `  ${line.replace(/^\/\/ ?/, '')}`)
+    let text = whole.slice(0, from) + tail
     text = text.replace('"size": null,', '"size": 21,')
     expect(sizeLine).toContain('"size": null')
     applySettingsText(text)
@@ -321,7 +325,7 @@ describe('ISC-429: the first change starts from the template, and a no-op writes
 
   it('writes no file for a change to the value the setting already has', async () => {
     await start()
-    expect(await changeSetting('fonts.size', 16)).toBe(true)
+    expect(await changeSetting('fonts.size', 17)).toBe(true)
     expect(host.files.has(MOCK_SETTINGS_FILE)).toBe(false)
     expect(await changeKeybindings({ [COMMAND_IDS.newFile]: 'Mod+N' })).toBe(true)
     expect(host.files.has(MOCK_KEYBINDINGS_FILE)).toBe(false)
@@ -330,7 +334,7 @@ describe('ISC-429: the first change starts from the template, and a no-op writes
   it('writes no new text for a change that changes nothing in a file that has entries', async () => {
     const text = '{\n  // mine\n  "devtools": true\n}\n'
     await start({ [MOCK_SETTINGS_FILE]: text })
-    await changeSetting('fonts.size', 16)
+    await changeSetting('fonts.size', 17)
     expect(settingsText()).toBe(text)
   })
 })

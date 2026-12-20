@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * The view button and Toggle Reading View (P9.2-T30, ISC-1117 to ISC-1120): the button is on a
- * Markdown tab only, shows the view a press goes to with its three lines of hint, switches only its
- * own tab, and the command does the same for the active tab.
+ * Toggle Reading View and the reading icon (P9.2-T30, ISC-1119 to ISC-1120, ISC-1151): a press
+ * switches only its own tab, and the command does the same for the active tab. The icons themselves
+ * are tested in viewSwitcher.test.ts and tabStrip.test.ts (P9.3-T45).
  */
 import { EditorView } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -14,8 +14,7 @@ import { createMockHost } from '@/platform/mock'
 import { getCommand, runCommand, shortcutLabel } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { installKeybindings } from '@/workbench/keyboard'
-import PaneView from '@/workbench/PaneView.vue'
-import { panesOf } from '@/workbench/splitTree'
+import WorkbenchView from '@/workbench/WorkbenchView.vue'
 import {
   closeTabById,
   openSettingsTab,
@@ -24,9 +23,8 @@ import {
   selectTab,
   setTabView,
   tabView,
-  workbenchLayout,
 } from '@/workbench/store'
-import { toggleReading, viewButtonHint } from '@/workbench/viewMode'
+import { toggleReading } from '@/workbench/viewMode'
 import { beforeReadingOf } from '@/workbench/store'
 
 let app: App | undefined
@@ -35,15 +33,7 @@ let removeCommands: () => void
 function mountPanes(): void {
   const parent = document.createElement('div')
   document.body.append(parent)
-  const panes = () =>
-    panesOf(workbenchLayout.value).map((pane) =>
-      h(PaneView, {
-        key: pane.id,
-        pane,
-        active: pane.id === workbenchLayout.value.activePane,
-      }),
-    )
-  app = createApp({ render: () => h(TooltipProvider, null, { default: panes }) })
+  app = createApp({ render: () => h(TooltipProvider, null, () => h(WorkbenchView)) })
   app.mount(parent)
 }
 
@@ -54,7 +44,9 @@ async function settle(): Promise<void> {
   }
 }
 
-const button = (): HTMLButtonElement | null => document.querySelector('[data-view-toggle]')
+/** The icon of a view in the tab strip of the pane that is shown. */
+const icon = (view: string): HTMLButtonElement | null =>
+  document.querySelector(`[data-tab-strip] [data-view-icon="${view}"]`)
 
 /** The editor on screen is in reading view, as its own state says. */
 function readingOnScreen(): boolean {
@@ -100,171 +92,22 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('ISC-1117: the button is on Markdown tabs only', () => {
-  it('is over the top right of a Markdown tab and out of the text, with no room taken', async () => {
-    await start()
-    const found = button()
-    expect(found).not.toBeNull()
-    expect(found?.classList.contains('absolute')).toBe(true)
-    expect(found?.classList.contains('top-1.5')).toBe(true)
-    // Laid over the editor, not in its flow, and left of the minimap and scrollbar by their room.
-    expect(found?.style.right).toMatch(/^\d+px$/)
-    expect(found?.parentElement?.contains(document.querySelector('.cm-editor'))).toBe(true)
-  })
-
-  it('is not on a text, a Settings or a Theme preview tab', async () => {
-    const [a] = await start()
-    const text = await openPath('/n/c.txt')
-    selectTab(text)
-    await settle()
-    expect(button()).toBeNull()
-
-    selectTab(openSettingsTab())
-    await settle()
-    expect(button()).toBeNull()
-
-    selectTab(openThemePreviewTab())
-    await settle()
-    expect(button()).toBeNull()
-
-    selectTab(a)
-    await settle()
-    expect(button()).not.toBeNull()
-  })
-})
-
-describe('ISC-1144: the button is a filled circle, 25% larger', () => {
-  it('is 35 px, round, bordered and filled in the tab strip colour, with a 20 px icon', async () => {
-    await start()
-    const found = button()
-    const classes = found?.classList
-    expect(classes?.contains('size-[35px]')).toBe(true)
-    expect(classes?.contains('rounded-full')).toBe(true)
-    expect(classes?.contains('border')).toBe(true)
-    expect(classes?.contains('border-border')).toBe(true)
-    // The tab strip's own token, opaque: no translucent fill and no blur behind it.
-    expect(classes?.contains('bg-tabstrip')).toBe(true)
-    expect(
-      [...(classes ?? [])].some((name) => name.includes('backdrop') || name.includes('/')),
-    ).toBe(false)
-    expect(found?.querySelector('svg')?.classList.contains('size-5')).toBe(true)
-  })
-})
-
-describe('ISC-1117 and ISC-1144: the button sits by the minimap and the scrollbar', () => {
-  /** A ResizeObserver a test can fire, and the elements it watches. */
-  const observers: { fire: () => void }[] = []
-  const original = globalThis.ResizeObserver
-
-  beforeEach(() => {
-    observers.length = 0
-    globalThis.ResizeObserver = class {
-      readonly #callback: () => void
-      constructor(callback: () => void) {
-        this.#callback = callback
-        observers.push({ fire: () => this.#callback() })
-      }
-      observe = (): undefined => undefined
-      unobserve = (): undefined => undefined
-      disconnect = (): undefined => undefined
-    } as unknown as typeof ResizeObserver
-  })
-
-  afterEach(() => {
-    globalThis.ResizeObserver = original
-  })
-
-  it("has its centre on the minimap's edge, and a gap beside the scrollbar when the minimap goes", async () => {
-    await start()
-    const scroller = document.querySelector<HTMLElement>('.cm-scroller')
-    if (scroller === null) throw new Error('no scroller')
-    // A scrollbar of 9 px: the box is 9 wider than what is inside it.
-    Object.defineProperty(scroller, 'offsetWidth', { configurable: true, value: 500 })
-    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 491 })
-    const minimap = document.createElement('div')
-    minimap.className = 'cm-md-minimap'
-    Object.defineProperty(minimap, 'offsetWidth', { configurable: true, value: 100 })
-    document.querySelector('.cm-editor')?.append(minimap)
-
-    for (const observer of observers) observer.fire()
-    await settle()
-    expect(button()?.style.right).toBe('91.5px')
-
-    minimap.remove()
-    for (const observer of observers) observer.fire()
-    await settle()
-    expect(button()?.style.right).toBe('17px')
-  })
-})
-
-describe('ISC-1117: the button follows a minimap made after the room was measured', () => {
-  it('moves left of a minimap that appears, and back when it goes, with no resize of the scroller', async () => {
-    await start()
-    const scroller = document.querySelector<HTMLElement>('.cm-scroller')
-    if (scroller === null) throw new Error('no scroller')
-    Object.defineProperty(scroller, 'offsetWidth', { configurable: true, value: 500 })
-    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 491 })
-    // A tab put in the pane swaps the editor's state; its minimap is made a frame later, at the
-    // width the one before had, so the scroller keeps its size and only the minimap's arrival tells.
-    const minimap = document.createElement('div')
-    minimap.className = 'cm-md-minimap'
-    Object.defineProperty(minimap, 'offsetWidth', { configurable: true, value: 100 })
-    document.querySelector('.cm-editor')?.append(minimap)
-    await settle()
-    expect(button()?.style.right).toBe('91.5px')
-
-    minimap.remove()
-    await settle()
-    expect(button()?.style.right).toBe('17px')
-  })
-})
-
-describe('ISC-1118: the icon and the hint follow the view', () => {
-  it('draws the glasses in live and source and the pencil in reading', async () => {
-    const [a] = await start()
-    selectTab(a)
-    await settle()
-    const label = (): string | null | undefined => button()?.getAttribute('aria-label')
-    expect(label()).toBe('Read this file')
-    expect(button()?.querySelector('.lucide-glasses')).not.toBeNull()
-
-    setTabView(a, 'source')
-    await settle()
-    expect(button()?.querySelector('.lucide-glasses')).not.toBeNull()
-
-    setTabView(a, 'reading')
-    await settle()
-    expect(label()).toBe('Edit this file')
-    expect(button()?.querySelector('.lucide-pencil')).not.toBeNull()
-    expect(button()?.querySelector('.lucide-glasses')).toBeNull()
-  })
-
-  it('has the three lines of the hint for each view', () => {
-    expect(viewButtonHint('live')).toBe(
-      'Current view: editing\nClick to read\nCtrl+click to open to the right',
-    )
-    expect(viewButtonHint('source')).toBe(viewButtonHint('live'))
-    expect(viewButtonHint('reading')).toBe(
-      'Current view: reading\nClick to edit\nCtrl+click to open to the right',
-    )
-  })
-})
-
 describe('ISC-1119: a press switches only its own tab', () => {
-  it('goes between reading and the editing view the tab had, and leaves the others alone', async () => {
+  it('goes to reading and back to the editing view the tab had, and leaves the others alone', async () => {
     const [a, b] = await start()
     selectTab(a)
     await settle()
     setTabView(a, 'source')
     await settle()
 
-    button()?.click()
+    icon('reading')?.click()
     await settle()
     expect(tabView(a)).toBe('reading')
     expect(tabView(b)).toBe('live')
     expect(readingOnScreen()).toBe(true)
 
-    button()?.click()
+    // Toggle Reading View goes back to what the tab showed before reading.
+    await runCommand(COMMAND_IDS.toggleReadingView)
     await settle()
     expect(tabView(a)).toBe('source')
     expect(readingOnScreen()).toBe(false)
@@ -287,15 +130,6 @@ describe('ISC-1119: a press switches only its own tab', () => {
     closeTabById(a)
     expect(beforeReadingOf(a)).toEqual({ view: 'live', plain: false })
   })
-
-  it('does nothing on a Ctrl+click, which is the other action of the button', async () => {
-    const [a] = await start()
-    selectTab(a)
-    await settle()
-    button()?.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }))
-    await settle()
-    expect(tabView(a)).toBe('live')
-  })
 })
 
 describe('ISC-1120: the Toggle Reading View command', () => {
@@ -303,11 +137,10 @@ describe('ISC-1120: the Toggle Reading View command', () => {
     const command = getCommand(COMMAND_IDS.toggleReadingView)
     expect(command?.title).toBe('Toggle Reading View')
     expect(command?.group).toBe('View')
-    const { buildMenuEntries } = await import('@/shell/menuEntries')
-    const ids = buildMenuEntries('other').flatMap((entry) =>
-      entry.kind === 'item' ? [entry.id] : [],
-    )
-    expect(ids).toContain(COMMAND_IDS.toggleReadingView)
+    const { buildMenuBar, findMenuItem } = await import('@/shell/menuModel')
+    const view = buildMenuBar('other').find((menu) => menu.label === 'View')
+    expect(view).toBeDefined()
+    expect(findMenuItem(view ? [view] : [], COMMAND_IDS.toggleReadingView)).toBeDefined()
   })
 
   it('shows On while the active tab reads, and acts on the active tab only', async () => {
@@ -366,11 +199,9 @@ describe('ISC-1151: Ctrl+R toggles the reading view', () => {
   it('is the shortcut of the command, shown in the palette and the View menu as Ctrl+R', async () => {
     expect(getCommand(COMMAND_IDS.toggleReadingView)?.keybinding).toBe('Mod+R')
     expect(shortcutLabel(COMMAND_IDS.toggleReadingView, 'other')).toBe('Ctrl+R')
-    const { buildMenuEntries } = await import('@/shell/menuEntries')
-    const entry = buildMenuEntries('other').find(
-      (item) => item.kind === 'item' && item.id === COMMAND_IDS.toggleReadingView,
-    )
-    expect(entry).toBeDefined()
+    const { buildMenuBar, findMenuItem } = await import('@/shell/menuModel')
+    const entry = findMenuItem(buildMenuBar('other'), COMMAND_IDS.toggleReadingView)
+    expect(entry?.shortcut).toBe('Ctrl+R')
   })
 
   it('switches the active Markdown tab, from the page and from inside the editor, once a press', async () => {

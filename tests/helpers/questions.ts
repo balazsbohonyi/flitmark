@@ -14,7 +14,7 @@ import {
   resetDocuments,
   watchDisk,
 } from '@/documents/store'
-import FontPresetCards from '@/features/settings/FontPresetCards.vue'
+import FontPresetList from '@/features/settings/FontPresetList.vue'
 import ResetAllDialog from '@/features/settings/ResetAllDialog.vue'
 import SettingsView from '@/features/settings/SettingsView.vue'
 import { loadSettings, resetSettingsState, watchSettingsFile } from '@/features/settings/store'
@@ -181,9 +181,9 @@ export async function openPopup(name: PopupName): Promise<HTMLElement> {
       )
       await loadSettings()
       await loadFontPresets()
-      mount(FontPresetCards, { modelValue: 'system', customized: false, density: 'comfort' })
+      mount(FontPresetList, { modelValue: 'system', customized: false, density: 'comfort' })
       await flush()
-      await openMenu(need<HTMLElement>('[data-font-preset-card="Studio"] [data-font-preset-menu]'))
+      await openMenu(need<HTMLElement>('[data-font-preset-row="Studio"] [data-font-preset-menu]'))
       need<HTMLElement>('[data-font-preset-action="delete"]').click()
       selector = '[data-font-preset-delete-dialog]'
       break

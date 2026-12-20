@@ -13,7 +13,7 @@ const SRC = join(process.cwd(), 'src')
 const SURFACES = [
   'components/ui/context-menu/ContextMenuShortcut.vue',
   'components/ui/dropdown-menu/DropdownMenuShortcut.vue',
-  'shell/TitleBarMenu.vue',
+  'shell/MenuRow.vue',
 ]
 
 describe('menu key baseline (ISC-237)', () => {

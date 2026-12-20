@@ -9,7 +9,7 @@ import {
   type Text,
 } from '@codemirror/state'
 import { drawSelection, EditorView, keymap } from '@codemirror/view'
-import { appKeys } from './appKeys'
+import { appKeys, paneEscape, setPaneEscapeHandler, type PaneEscapeHandler } from './appKeys'
 import { findSupport } from './find'
 import { matchTicks, placedHitsField } from './matchTicks'
 import { revealMark } from './revealMark'
@@ -80,16 +80,16 @@ const frame = EditorView.theme({
     // the defaults, for the moment before the file is read or when it cannot be (a test keeps them
     // equal to DEFAULT_SETTINGS).
     fontFamily: `var(--doc-font-body, ${BUILT_IN_BODY_FAMILY})`,
-    fontSize: 'var(--doc-size, 16px)',
+    fontSize: 'var(--doc-size, 17px)',
     // One line height for everything in the text (headings, lists, quotes, tables inherit it);
     // code blocks and source mode have their own.
-    lineHeight: 'var(--doc-line-height, 1.5)',
+    lineHeight: 'var(--doc-line-height, 1.6)',
   },
   // Plain-source files (JSON, code, large files) and Markdown Raw Mode stay in the code font at
   // the code size and line height, rather than the proportional Markdown body font (P9.1-T38).
   [`&.${SOURCE_MODE_CLASS} .cm-content`]: {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px))',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px))',
     lineHeight: 'var(--doc-code-line-height, 1.5)',
   },
   // Without wrapping there is no column to keep: a long line runs out of it, so the limit waits for
@@ -113,16 +113,16 @@ const frame = EditorView.theme({
     border: 'none',
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
     // 0.9 times the code size (`fonts.codeSize` as a ratio of the text size, times the text size).
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px) * 0.9)',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px) * 0.9)',
     // The height of one line of body text, as a length: a number sits on the middle of the line it
     // names at any line height, however small the number's own size is.
-    lineHeight: 'calc(var(--doc-line-height, 1.5) * var(--doc-size, 16px))',
+    lineHeight: 'calc(var(--doc-line-height, 1.6) * var(--doc-size, 17px))',
     userSelect: 'none',
   },
   // In plain-source and Raw Mode, each line is `codeLineHeight * codeSize`, so the gutter matches.
   [`&.cm-lineNumbersOn.${SOURCE_MODE_CLASS} .cm-gutters`]: {
     lineHeight:
-      'calc(var(--doc-code-line-height, 1.5) * var(--doc-code-ratio, calc(14 / 16)) * var(--doc-size, 16px))',
+      'calc(var(--doc-code-line-height, 1.5) * var(--doc-code-ratio, calc(14 / 17)) * var(--doc-size, 17px))',
   },
   // The same room on both sides of the digits (CodeMirror's own is 5px on the left and 3px on the
   // right, and the numbers are right-aligned).
@@ -140,8 +140,9 @@ const frame = EditorView.theme({
 /**
  * Keys the app's own commands use, taken out of CodeMirror's default keymap so they reach the
  * command registry. The app listens in the bubble phase and leaves a key the editor handled alone,
- * so an editor binding for the same key would win. On Windows, Alt+Left and Alt+Right are
- * CodeMirror's syntax-wise caret moves; here they are history (P5-T3).
+ * so an editor binding for the same key would win. Alt+Left and Alt+Right are CodeMirror's
+ * syntax-wise caret moves on Windows. They were history until P9.3-T89 and now do nothing, rather than
+ * move the caret for someone who still expects to go back.
  */
 export const APP_KEYS: ReadonlySet<string> = new Set([
   'Alt-ArrowLeft',
@@ -185,6 +186,7 @@ const common: Extension = [
   textDrag(),
   findSupport(),
   revealMark(),
+  paneEscape,
   matchTicks(),
   stickyHeadings,
   scrollHold(),
@@ -245,6 +247,8 @@ const followerBase: Extension = [
   findSupport(),
   // The match a search result jumped to, until the caret moves.
   revealMark(),
+  // Pane-level Escape (e.g. closing the Find/Replace bar) after editor states, before search marks.
+  paneEscape,
   // Ticks along the scrollbar for the find matches and the folder search hits (P7-T6).
   matchTicks(),
   // Hints for things drawn in the editor, in the shadcn tooltip's colors (ISC-226).
@@ -263,15 +267,7 @@ const parsingSlot = new Compartment()
 /** Live preview rides with the parser, so a tab drawn as plain source gets neither. */
 function parsingExtensions(parser: boolean, needingIt: Extension): Extension {
   return parser
-    ? [
-        markdownSupport(),
-        syntaxHighlighting(tokenHighlight),
-        previewSlot(),
-        parseBeforeJumps,
-        listEditing(),
-        smartPaste(),
-        needingIt,
-      ]
+    ? [markdownSupport(), previewSlot(), parseBeforeJumps, listEditing(), smartPaste(), needingIt]
     : sourceModeAttr
 }
 
@@ -317,7 +313,18 @@ export function blankState(): EditorState {
   })
 }
 
+export interface ViewOptions {
+  /** Called on Escape after higher-priority editor states and before folder-search marks. */
+  onEscape?: PaneEscapeHandler | undefined
+}
+
 /** A view that shows `state` inside `parent`. One per pane. */
-export function createView(parent: HTMLElement, state: EditorState): EditorView {
-  return new EditorView({ state, parent })
+export function createView(
+  parent: HTMLElement,
+  state: EditorState,
+  options?: ViewOptions,
+): EditorView {
+  const view = new EditorView({ state, parent })
+  if (options?.onEscape !== undefined) setPaneEscapeHandler(view, options.onEscape)
+  return view
 }

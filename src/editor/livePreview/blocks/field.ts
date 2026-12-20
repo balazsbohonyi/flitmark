@@ -1,5 +1,5 @@
 /**
- * The block layer: widgets that replace whole lines (tables, images, the frontmatter pill). CodeMirror lets only directly provided decorations change block structure, so this is a
+ * The block layer: widgets that replace whole lines (tables, images, the frontmatter row). CodeMirror lets only directly provided decorations change block structure, so this is a
  * `StateField`, not a plugin.
  *
  * The field keeps one decoration set and edits it instead of rebuilding it:
@@ -35,9 +35,11 @@ import { MermaidWidget } from './diagramWidget'
 import { HtmlBlockWidget } from './htmlBlock'
 import { imageRefresh } from './imageRefresh'
 import { diagramEscape } from './diagramSource'
+import { frontmatterRow } from './frontmatterRow'
 import { imageSelection, isSelected, selectedImageOf, type SelectedImage } from './imageSelect'
 import { isReading, revealRanges } from '../../readingView'
 import { scanBlocks, touchesRange, type BlockItem } from './scan'
+import { SvgBlockWidget } from './svgBlock'
 import { blockTheme } from './theme'
 import {
   FrontmatterWidget,
@@ -83,7 +85,7 @@ function decorationFor(
 ): ReturnType<Decoration['range']> {
   if (item.kind === 'frontmatter') {
     return Decoration.replace({
-      widget: new FrontmatterWidget(item.source),
+      widget: new FrontmatterWidget(item.source, item.reading ? 'hidden' : 'closed'),
       block: true,
     }).range(item.from, item.to)
   }
@@ -108,6 +110,12 @@ function decorationFor(
   if (item.kind === 'html') {
     return Decoration.replace({
       widget: new HtmlBlockWidget(item),
+      block: true,
+    }).range(item.from, item.to)
+  }
+  if (item.kind === 'svg') {
+    return Decoration.replace({
+      widget: new SvgBlockWidget(item, column),
       block: true,
     }).range(item.from, item.to)
   }
@@ -302,11 +310,17 @@ export const pictureColumn = StateEffect.define<PictureColumn>()
 function* unseen(
   set: DecorationSet,
   drawn: Span,
-): Generator<{ from: number; to: number; value: Decoration; widget: ImageWidget }> {
+): Generator<{
+  from: number
+  to: number
+  value: Decoration
+  widget: ImageWidget | SvgBlockWidget
+}> {
   for (const at = set.iter(); at.value !== null; at.next()) {
     const { from, to, value } = at
     const widget = (value.spec as { widget: BlockWidget }).widget
-    if (!(widget instanceof ImageWidget) || !widget.block) continue
+    if (!(widget instanceof SvgBlockWidget) && !(widget instanceof ImageWidget && widget.block))
+      continue
     if (from <= drawn.to && to >= drawn.from) continue
     yield { from, to, value, widget }
   }
@@ -423,7 +437,9 @@ export const blockField = StateField.define<BlockValue>({
  * and up on its last, which touches the block and shows its source.
  *
  * It applies only to a single caret moved by the keyboard (`select`, not a click or a search) onto
- * the line just past a drawn block that starts on the very next line.
+ * the line just past a drawn block that starts on the very next line. Above a block that starts the
+ * document (a frontmatter) there is no such line, and a step up ends at the start of the block. Ctrl+Home ends there too and is
+ * left alone: only a vertical step has a goal column.
  */
 const stepIntoBlock = EditorState.transactionFilter.of(
   (tr): Transaction | readonly TransactionSpec[] => {
@@ -448,7 +464,9 @@ const stepIntoBlock = EditorState.transactionFilter.of(
     })
     if (block === undefined) return tr
     const past = down ? doc.lineAt(block.to).number + 1 : doc.lineAt(block.from).number - 1
-    if (doc.lineAt(to).number !== past) return tr
+    const atStart =
+      !down && block.from === 0 && to < block.to && tr.selection.main.goalColumn !== undefined
+    if (doc.lineAt(to).number !== past && !atStart) return tr
     return [
       tr,
       {
@@ -473,6 +491,7 @@ export function blockLayer(): Extension {
     diagramEscape(),
     imageRefresh(),
     blockField,
+    frontmatterRow,
     stepIntoBlock,
   ]
 }

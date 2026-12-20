@@ -1,6 +1,9 @@
 import darkCss from '@/styles/themes/dark.css?raw'
+import fjordCss from '@/styles/themes/fjord.css?raw'
 import lightCss from '@/styles/themes/light.css?raw'
 import monochromeCss from '@/styles/themes/monochrome.css?raw'
+import mossCss from '@/styles/themes/moss.css?raw'
+import onyxCss from '@/styles/themes/onyx.css?raw'
 import sepiaCss from '@/styles/themes/sepia.css?raw'
 
 /**
@@ -12,7 +15,15 @@ import sepiaCss from '@/styles/themes/sepia.css?raw'
 /** Whether a theme is dark or light: the root's `dark` class (Tailwind's `dark:` variants) follows it. */
 export type Scheme = 'dark' | 'light'
 
-export const BUILT_IN_IDS = ['dark', 'light', 'sepia', 'monochrome'] as const
+export const BUILT_IN_IDS = [
+  'dark',
+  'light',
+  'onyx',
+  'monochrome',
+  'sepia',
+  'fjord',
+  'moss',
+] as const
 export type BuiltInId = (typeof BUILT_IN_IDS)[number]
 
 export interface BuiltInTheme {
@@ -45,8 +56,11 @@ function make(id: BuiltInId, label: string, css: string): BuiltInTheme {
 export const BUILT_IN_THEMES: Readonly<Record<BuiltInId, BuiltInTheme>> = {
   dark: make('dark', 'Dark', darkCss),
   light: make('light', 'Light', lightCss),
-  sepia: make('sepia', 'Sepia', sepiaCss),
+  onyx: make('onyx', 'Onyx', onyxCss),
   monochrome: make('monochrome', 'Monochrome', monochromeCss),
+  sepia: make('sepia', 'Sepia', sepiaCss),
+  fjord: make('fjord', 'Fjord', fjordCss),
+  moss: make('moss', 'Moss', mossCss),
 }
 
 /** The built-in theme an id names, in any case, or undefined. */

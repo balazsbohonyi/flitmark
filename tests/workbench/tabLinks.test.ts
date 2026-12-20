@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Linked tabs (P9.2-T31, ISC-1122 to ISC-1128): Ctrl+click on the view button opens the other view
+ * Linked tabs (P9.2-T31, ISC-1122 to ISC-1128): Ctrl+click on a view icon opens that view
  * to the right and links the two tabs; a link shows in both tab strips, is ended by a click on its
  * icon, by closing either tab and by sharing a pane, and never changes a view.
  */
@@ -67,10 +67,14 @@ function paneOf(tabId: string): string {
   return pane.id
 }
 
-/** The view button of the pane that shows the tab, pressed with or without Ctrl. */
+/**
+ * The icon of the other of live and reading in the strip of the pane that shows the tab (reading
+ * for a tab in an editing view, live for one in reading), pressed with or without Ctrl.
+ */
 async function press(tabId: string, ctrl: boolean): Promise<void> {
+  const view = tabView(tabId) === 'reading' ? 'live' : 'reading'
   const button = document.querySelector<HTMLElement>(
-    `[data-pane-id="${paneOf(tabId)}"] [data-view-toggle]`,
+    `[data-pane-id="${paneOf(tabId)}"] [data-view-icon="${view}"]`,
   )
   if (button === null) throw new Error('no button')
   button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: ctrl }))

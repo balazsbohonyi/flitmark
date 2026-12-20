@@ -6,13 +6,25 @@
  * the editor.
  */
 
+export interface ThemeGroupEntry {
+  readonly id: 'core' | 'sidebar' | 'chrome' | 'editor' | 'syntax' | 'source'
+  readonly label: string
+  readonly description?: string
+}
+
 export const THEME_GROUPS = [
   { id: 'core', label: 'Core' },
   { id: 'sidebar', label: 'Sidebar' },
   { id: 'chrome', label: 'Chrome' },
   { id: 'editor', label: 'Editor' },
   { id: 'syntax', label: 'Syntax' },
-] as const
+  {
+    id: 'source',
+    label: 'Markdown source',
+    description:
+      'Applies only to Markdown Source view. Live Preview and Reading view are not affected.',
+  },
+] as const satisfies readonly ThemeGroupEntry[]
 
 export type ThemeGroup = (typeof THEME_GROUPS)[number]['id']
 
@@ -118,6 +130,19 @@ const NAMES: Readonly<Record<ThemeGroup, readonly string[]>> = {
     'syntax-punctuation',
     'syntax-invalid',
   ],
+  source: [
+    'source-heading',
+    'source-strong',
+    'source-emphasis',
+    'source-strikethrough',
+    'source-code',
+    'source-code-background',
+    'source-link-text',
+    'source-link-url',
+    'source-list-marker',
+    'source-quote',
+    'source-marker',
+  ],
 }
 
 function labelOf(name: string): string {
@@ -216,4 +241,15 @@ export const CONTRAST_PAIRS: readonly (readonly [string, string, number])[] = [
   ['diagram-series-6', 'background', 3],
   ['diagram-series-7', 'background', 3],
   ['diagram-series-8', 'background', 3],
+  ['source-heading', 'background', 4.5],
+  ['source-strong', 'background', 4.5],
+  ['source-emphasis', 'background', 4.5],
+  ['source-strikethrough', 'background', 3],
+  ['source-code', 'source-code-background', 4.5],
+  ['source-code', 'background', 4.5],
+  ['source-link-text', 'background', 4.5],
+  ['source-link-url', 'background', 4.5],
+  ['source-list-marker', 'background', 4.5],
+  ['source-quote', 'background', 4.5],
+  ['source-marker', 'background', 3],
 ]

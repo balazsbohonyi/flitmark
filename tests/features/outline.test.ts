@@ -29,6 +29,7 @@ import {
 import { resetTree, restoreWorkspace } from '@/features/tree/store'
 import { setHost, type OutlineAnswer, type OutlineRequest } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
+import ActivityBar from '@/shell/ActivityBar.vue'
 import SidebarFrame from '@/shell/SidebarFrame.vue'
 import { clearCommands, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
@@ -84,7 +85,11 @@ function mount(): void {
   document.body.append(root)
   const app = createApp({
     render: () =>
-      h(TooltipProvider, { delayDuration: 0 }, () => [h(SidebarFrame), h(WorkbenchView)]),
+      h(TooltipProvider, { delayDuration: 0 }, () => [
+        h(ActivityBar),
+        h(SidebarFrame),
+        h(WorkbenchView),
+      ]),
   })
   app.mount(root)
   mounted = { app, root }
@@ -889,7 +894,7 @@ describe('row height and muting (ISC-608)', () => {
   })
 
   it('holds the contrast of the muted text on the sidebar and its selected row in every theme', () => {
-    for (const name of ['dark', 'light', 'sepia']) {
+    for (const name of ['dark', 'light', 'sepia', 'onyx']) {
       const css = readFileSync(join(process.cwd(), `src/styles/themes/${name}.css`), 'utf8')
       const value = (token: string): string => {
         let found = new RegExp(`--${token}:\\s*([^;]+);`).exec(css)?.[1]?.trim() ?? ''

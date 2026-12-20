@@ -5,10 +5,12 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_IDS, BUILT_IN_THEMES, resolveToken } from '@/lib/builtinThemes'
 import {
+  contrast,
   formatColor,
   fromHsv,
   parseColor,
   toHex,
+  toHexColor,
   toHexString,
   toHsv,
   toOklchString,
@@ -125,6 +127,35 @@ describe('formatColor shows a color in the format asked for', () => {
   })
 })
 
+describe('ISC-1275 and ISC-1276: toHexColor is the form a theme file holds', () => {
+  it('writes hex for every format, lower case, with the alpha as two more digits', () => {
+    expect(toHexColor('#FF8800')).toBe('#ff8800')
+    expect(toHexColor(' #ff8800 ')).toBe('#ff8800')
+    expect(toHexColor('rgb(255, 136, 0)')).toBe('#ff8800')
+    expect(toHexColor('rgba(255 136 0 / 0.5)')).toBe('#ff880080')
+    expect(toHexColor('hsl(30 100% 50%)')).toBe('#ff8000')
+    expect(toHexColor('oklch(0.59987 0 0)')).toBe('#808080')
+    expect(toHexColor('oklch(0.59987 0 0 / 50%)')).toBe('#80808080')
+  })
+
+  it('is the color the original was, within one 8-bit step', () => {
+    for (const value of ['oklch(0.7 0.1 200)', 'hsl(183 48% 48%)', 'rgb(64, 177, 183)']) {
+      const first = parseColor(value)
+      const again = parseColor(toHexColor(value))
+      for (const [at, channel] of first.linear.entries()) {
+        const back = again.linear[at] ?? 0
+        expect(Math.abs(channel - back), value).toBeLessThan(0.01)
+      }
+    }
+  })
+
+  it('returns what it cannot read unchanged', () => {
+    expect(toHexColor('red')).toBe('red')
+    expect(toHexColor('var(--x)')).toBe('var(--x)')
+    expect(toHexColor('')).toBe('')
+  })
+})
+
 describe('ISC-490: withOpacity changes only the opacity', () => {
   it.each(['hex', 'oklch'] as const)('keeps the color and sets the opacity in %s', (format) => {
     const color = parseColor('#336699')
@@ -189,5 +220,60 @@ describe('ISC-497: hue, saturation and brightness', () => {
   it('does not change the color of an out-of-gamut value more than clamping it into sRGB', () => {
     const outside = parseColor('oklch(0.8 0.4 150)')
     expect(toHex(fromHsv(toHsv(outside)))).toBe(toHex(outside))
+  })
+})
+
+describe('ISC-1240: a color in any form is the same color', () => {
+  const FORMS = ['hex', 'rgb', 'hsl', 'oklch'] as const
+  const eight = (value: string): string => toHexString(parseColor(value))
+
+  it.each(['#336699', '#e8c547', '#0a0b0c', '#d0d4dc'])(
+    '%s written in each format has the same 8-bit color, contrast and picker color',
+    (hex) => {
+      const forms = FORMS.map((format) => formatColor(hex, format))
+      for (const form of forms) {
+        expect(eight(form), form).toBe(hex)
+        const here = parseColor(form)
+        const there = parseColor(hex)
+        expect(contrast(here, parseColor('#14171c')), form).toBeCloseTo(
+          contrast(there, parseColor('#14171c')),
+          2,
+        )
+        const picker = toHsv(here)
+        const wanted = toHsv(there)
+        expect(picker.h, form).toBeCloseTo(wanted.h, 0)
+        expect(picker.s, form).toBeCloseTo(wanted.s, 2)
+        expect(picker.v, form).toBeCloseTo(wanted.v, 2)
+      }
+    },
+  )
+
+  it.each(['#33669980', '#e8c54740', '#0a0b0cff'])('%s keeps its alpha in each format', (hex) => {
+    for (const format of FORMS) {
+      const text = formatColor(hex, format)
+      expect(eight(text), text).toBe(hex === '#0a0b0cff' ? '#0a0b0c' : hex)
+      expect(parseColor(text).alpha, text).toBeCloseTo(parseColor(hex).alpha, 2)
+    }
+  })
+
+  it('reads the percentage and the space forms as the same color as the comma form', () => {
+    expect(eight('rgb(20%, 40%, 60%)')).toBe('#336699')
+    expect(eight('rgb(51 102 153 / 100%)')).toBe('#336699')
+    expect(eight('hsl(210 50% 40%)')).toBe('#336699')
+    expect(eight('hsla(210deg, 50%, 40%, 1)')).toBe('#336699')
+  })
+
+  it('refuses what the page would read differently, so it has no color here', () => {
+    for (const bad of [
+      'rgb(1 2 3 0.5)',
+      'rgb(1, 2%, 3)',
+      'rgb(256, 0, 0)',
+      'hsl(10, 20, 30)',
+      'hsl(361, 0%, 0%)',
+      'rgb(var(--x), 1, 2)',
+      'rgb(+1, 2, 3)',
+      'rgb(1e1, 2, 3)',
+    ])
+      expect(tryParseColor(bad), bad).toBeNull()
   })
 })

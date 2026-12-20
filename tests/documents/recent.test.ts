@@ -11,9 +11,9 @@ import { restoreSession, resetSession, flushSession } from '@/documents/session'
 import { resetTree, workspaceRoots } from '@/features/tree/store'
 import { setHost } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
-import { buildMenuEntries, findMenuItem } from '@/shell/menuEntries'
-import { clearCommands } from '@/workbench/commands'
-import { registerDefaultCommands } from '@/workbench/defaultCommands'
+import { buildMenuBar, findMenuItem } from '@/shell/menuModel'
+import { clearCommands, runCommand } from '@/workbench/commands'
+import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import { allTabs } from '@/workbench/splitTree'
 import { resetWorkbench, workbenchLayout } from '@/workbench/store'
 import { toasts } from '../helpers/toasts'
@@ -111,7 +111,8 @@ describe('Open Recent', () => {
     host.recent.folders.push('C:/notes')
     await openPath('C:/work/docs/c.md')
     await refreshRecent()
-    const submenu = buildMenuEntries('other').find((entry) => entry.kind === 'submenu')
+    const file = buildMenuBar('other').find((menu) => menu.label === 'File')
+    const submenu = file?.items.find((entry) => entry.kind === 'submenu')
     if (submenu?.kind !== 'submenu') throw new Error('no Open Recent submenu')
     expect(submenu.label).toBe('Open Recent')
     expect(submenu.items.map((item) => (item.kind === 'separator' ? '-' : item.label))).toEqual([
@@ -123,20 +124,22 @@ describe('Open Recent', () => {
       '-',
       'Clear Recent',
     ])
-    const file = findMenuItem(buildMenuEntries('other'), 'recent.file:C:/work/docs/c.md')
-    expect(file?.detail).toBe('C:/work/docs')
+    const entry = findMenuItem(buildMenuBar('other'), 'recent.file:C:/work/docs/c.md')
+    // A Windows path shows with Windows separators only, in the row and in its hint (ISC-1378).
+    expect(entry?.detail).toBe('C:\\work\\docs')
+    expect(entry?.hint).toBe('C:\\work\\docs\\c.md')
   })
 
   it('clears both lists from the menu item', async () => {
     host.recent.folders.push('C:/notes')
     await openPath('C:/notes/a.md')
     await refreshRecent()
-    const clear = findMenuItem(buildMenuEntries('other'), 'recent.clear')
+    const clear = findMenuItem(buildMenuBar('other'), COMMAND_IDS.clearRecent)
     expect(clear?.disabled).toBe(false)
-    await clear?.run?.()
+    await runCommand(COMMAND_IDS.clearRecent)
     expect(recentLists.value).toEqual({ files: [], folders: [] })
     expect(host.recent).toEqual({ files: [], folders: [] })
     await clearRecent()
-    expect(findMenuItem(buildMenuEntries('other'), 'recent.clear')?.disabled).toBe(true)
+    expect(findMenuItem(buildMenuBar('other'), COMMAND_IDS.clearRecent)?.disabled).toBe(true)
   })
 })

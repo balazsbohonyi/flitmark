@@ -1,3 +1,4 @@
+import type { ChangeDesc } from '@codemirror/state'
 import { computed, nextTick, shallowRef, watch } from 'vue'
 import { uniformEndings, type Endings } from '@/lib/endings'
 import { bumpImageEpoch, refreshPictures } from '@/editor/livePreview/blocks'
@@ -94,6 +95,15 @@ export function watchDocuments(listener: () => void): () => void {
   return () => {
     watchers.delete(listener)
   }
+}
+
+let editListener: ((docId: number, changes: ChangeDesc) => void) | undefined
+
+/** Calls `listener` with each change of a document's text, so a kept place can move along. One listener. */
+export function onDocumentEdited(
+  listener: ((docId: number, changes: ChangeDesc) => void) | undefined,
+): void {
+  editListener = listener
 }
 
 const savedListeners = new Set<() => void>()
@@ -249,6 +259,7 @@ function documentOptions(
 ): ConstructorParameters<typeof Document>[2] {
   return {
     touched,
+    edited: (changes) => editListener?.(id, changes),
     assetUrl: (path) => host.assetUrl(path),
     imageBoundary: (path) => imageBoundaryOf(path),
     followLink: (tabId, href) => linkFollower?.(tabId, href),

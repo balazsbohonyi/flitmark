@@ -1577,6 +1577,53 @@ pub(crate) fn reveal_entry(state: State<'_, Arc<AppState>>, path: String) -> Res
     ops::reveal_entry(&state, &platform::current(), std::path::Path::new(&path))
 }
 
+/// Shows the folder that holds `settings.json` and `keybindings.json` in the system's file manager.
+/// The folder is always the data folder; the page names no path.
+#[tauri::command]
+pub(crate) async fn config_folder_open(
+    store: State<'_, Arc<SettingsStore>>,
+) -> Result<(), AppError> {
+    let store = store.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = store.ensure_file()?;
+        let folder = file
+            .parent()
+            .ok_or_else(|| AppError::Invalid("the settings file has no folder".into()))?;
+        platform::current().show_folder(folder)?;
+        Ok::<_, AppError>(())
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))?
+}
+
+/// The version of this build, for the About dialog.
+#[tauri::command]
+pub(crate) fn app_version(app: tauri::AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+/// Opens the project's page on GitHub in the default browser. The address is fixed in Rust, so the
+/// page cannot ask for any other through this call.
+#[tauri::command]
+pub(crate) fn open_project_page() -> Result<(), AppError> {
+    use crate::links::Opener as _;
+    crate::links::PlatformOpener.open(&crate::links::guard::Approved::project_page())
+}
+
+/// Opens an address from the Licenses dialog in the default browser, when the list built into this
+/// binary holds that exact `https` address. Any other text is refused with `not-allowed`.
+#[tauri::command]
+pub(crate) fn open_license_link(url: String) -> Result<(), AppError> {
+    crate::links::licenses::open_listed(&crate::links::PlatformOpener, &url)
+}
+
+/// The text on the system clipboard, or null when it holds none. The page cannot read it itself:
+/// the web view refuses `navigator.clipboard.readText()`.
+#[tauri::command]
+pub(crate) fn clipboard_read_text() -> Result<Option<String>, AppError> {
+    Ok(platform::current().read_clipboard_text()?)
+}
+
 /// Opens a folder of the workspace itself in the system's file manager.
 #[tauri::command]
 pub(crate) fn show_folder(state: State<'_, Arc<AppState>>, path: String) -> Result<(), AppError> {

@@ -11,6 +11,10 @@ import {
   type DiagramFont,
   DIAGRAM_FONTS,
   type LinksOnRename,
+  MARKDOWN_VIEW_SWITCHERS,
+  MENU_BAR_MODES,
+  type MarkdownViewSwitcher,
+  type MenuBarMode,
   type Settings,
 } from './settings'
 import { ZOOM_MAX, ZOOM_MIN } from './zoom'
@@ -52,17 +56,24 @@ export interface SettingValueMap {
   'editor.limitContentWidth': boolean
   'editor.contentMaxWidth': number
   'editor.highlightExtensions': readonly string[]
+  'editor.coloredMarkdownSource': boolean
   'images.pasteFolder': string
   'links.onRename': LinksOnRename
   'recent.files': number
   'recent.folders': number
   'workspace.excludedFolders': readonly string[]
   'workspace.hiddenNames': readonly string[]
+  'workspace.autoReveal': boolean
   'git.enabled': boolean
   'git.path': string
   'themes.hideContrastWarnings': boolean
   'themes.colorFormat': ColorFormat
-  'view.zoom': number
+  'ui.fontFamily': string
+  'ui.fontSize': number
+  'ui.zoom': number
+  'ui.tabFileIcons': boolean
+  'ui.markdownViewSwitcher': MarkdownViewSwitcher
+  'ui.menuBar': MenuBarMode
   devtools: boolean
 }
 
@@ -91,6 +102,10 @@ function numberIn(min: number, max: number, whole: boolean): (value: unknown) =>
     return good(value)
   }
 }
+
+/** The size of the window's own text, in px (`ui.fontSize`): whole numbers, 13 by default. */
+export const UI_FONT_SIZE_MIN = 11
+export const UI_FONT_SIZE_MAX = 16
 
 /** The line heights: a unitless multiple from 1 to 3, in steps of 0.05 (1.45 yes, 1.42 no). */
 export const LINE_HEIGHT_MIN = 1
@@ -188,9 +203,19 @@ function checkDiagramFont(value: unknown): Checked<DiagramFont> {
   return found === undefined ? bad('Use "code", "body" or "system".') : good(found)
 }
 
+function checkMarkdownViewSwitcher(value: unknown): Checked<MarkdownViewSwitcher> {
+  const found = MARKDOWN_VIEW_SWITCHERS.find((place) => place === value)
+  return found === undefined ? bad('Use "tabStrip" or "floating".') : good(found)
+}
+
+function checkMenuBar(value: unknown): Checked<MenuBarMode> {
+  const found = MENU_BAR_MODES.find((mode) => mode === value)
+  return found === undefined ? bad('Use "compact" or "visible".') : good(found)
+}
+
 function checkColorFormat(value: unknown): Checked<ColorFormat> {
   const found = COLOR_FORMATS.find((format) => format === value)
-  return found === undefined ? bad('Use "hex" or "oklch".') : good(found)
+  return found === undefined ? bad('Use "hex", "rgb", "hsl" or "oklch".') : good(found)
 }
 
 function checkHeadingScale(value: unknown): Checked<readonly number[]> {
@@ -524,6 +549,13 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     // The list is a set of extensions: order and repeats do not change what is colored.
     equals: (a, b) => sameList([...a].sort(), [...b].sort()),
   },
+  'editor.coloredMarkdownSource': {
+    key: 'editor.coloredMarkdownSource',
+    path: ['editor', 'coloredMarkdownSource'],
+    default: DEFAULT_SETTINGS.editor.coloredMarkdownSource,
+    check: isBoolean,
+    equals: same,
+  },
   'images.pasteFolder': {
     key: 'images.pasteFolder',
     path: ['images', 'pasteFolder'],
@@ -572,6 +604,13 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
         b.map((name) => name.toLowerCase()).sort(),
       ),
   },
+  'workspace.autoReveal': {
+    key: 'workspace.autoReveal',
+    path: ['workspace', 'autoReveal'],
+    default: DEFAULT_SETTINGS.workspace.autoReveal,
+    check: isBoolean,
+    equals: same,
+  },
   'git.enabled': {
     key: 'git.enabled',
     path: ['git', 'enabled'],
@@ -600,11 +639,46 @@ export const SETTING_DEFS: { readonly [K in SettingKey]: SettingDef<SettingValue
     check: checkColorFormat,
     equals: same,
   },
-  'view.zoom': {
-    key: 'view.zoom',
-    path: ['view', 'zoom'],
-    default: DEFAULT_SETTINGS.view.zoom,
+  'ui.fontFamily': {
+    key: 'ui.fontFamily',
+    path: ['ui', 'fontFamily'],
+    default: DEFAULT_SETTINGS.ui.fontFamily,
+    check: checkFamily,
+    equals: same,
+  },
+  'ui.fontSize': {
+    key: 'ui.fontSize',
+    path: ['ui', 'fontSize'],
+    default: DEFAULT_SETTINGS.ui.fontSize,
+    check: numberIn(UI_FONT_SIZE_MIN, UI_FONT_SIZE_MAX, true),
+    equals: same,
+  },
+  'ui.zoom': {
+    key: 'ui.zoom',
+    path: ['ui', 'zoom'],
+    default: DEFAULT_SETTINGS.ui.zoom,
     check: numberIn(ZOOM_MIN, ZOOM_MAX, true),
+    equals: same,
+  },
+  'ui.tabFileIcons': {
+    key: 'ui.tabFileIcons',
+    path: ['ui', 'tabFileIcons'],
+    default: DEFAULT_SETTINGS.ui.tabFileIcons,
+    check: isBoolean,
+    equals: same,
+  },
+  'ui.markdownViewSwitcher': {
+    key: 'ui.markdownViewSwitcher',
+    path: ['ui', 'markdownViewSwitcher'],
+    default: DEFAULT_SETTINGS.ui.markdownViewSwitcher,
+    check: checkMarkdownViewSwitcher,
+    equals: same,
+  },
+  'ui.menuBar': {
+    key: 'ui.menuBar',
+    path: ['ui', 'menuBar'],
+    default: DEFAULT_SETTINGS.ui.menuBar,
+    check: checkMenuBar,
     equals: same,
   },
   devtools: {

@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 /**
- * The preview minimap reads blocks from CodeMirror's height map. Where lines have not been
+ * The preview minimap read its blocks from CodeMirror's height map. Where lines have not been
  * measured, a line's own height is an estimate and the next line starts further down than the line
  * ends, and the painter spreads a line's rows over its height, so the difference showed as an
  * empty stretch at the top of the minimap that went away as the page was scrolled (ISC-1140, ISC-1141).
+ * Its heights are its own since P9.3-T91, and still have to meet.
  */
 import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it } from 'vitest'
+import { PageHeights } from '@/editor/minimapHeights'
+import { pageMetrics } from '@/editor/minimapMetrics'
 import { readPage } from '@/editor/minimapPreview'
 
 const views: EditorView[] = []
@@ -29,7 +32,8 @@ describe('ISC-1140: a block is as tall as the way to the next block', () => {
     const long = `${'word '.repeat(110)}end`
     const lines = Array.from({ length: 40 }, (_, i) => (i % 5 === 2 ? long : `line ${String(i)}`))
     const view = viewOf(lines.join('\n\n'))
-    const { blocks } = readPage(view, 100, 1_000_000)
+    const heights = PageHeights.of(view.state.doc, pageMetrics(view))
+    const { blocks } = readPage(view, 100, 1_000_000, heights)
     expect(blocks.length).toBeGreaterThan(10)
     for (let i = 0; i + 1 < blocks.length; i++) {
       const block = blocks[i]

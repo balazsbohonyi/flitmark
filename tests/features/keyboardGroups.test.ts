@@ -118,10 +118,11 @@ describe('ISC-414: the Keyboard category is grouped', () => {
     }
     expect(all.map((title) => title.length > 0)).not.toContain(false)
     expect(titlesIn('File')).toHaveLength(10)
+    expect(titlesIn('Edit')).toHaveLength(6)
     expect(titlesIn('Find')).toHaveLength(5)
     expect(titlesIn('Formatting')).toHaveLength(7)
-    expect(titlesIn('View')).toHaveLength(20)
-    expect(titlesIn('Tabs & Navigation')).toHaveLength(11)
+    expect(titlesIn('View')).toHaveLength(23)
+    expect(titlesIn('Tabs & Navigation')).toHaveLength(15)
     expect(titlesIn('App')).toHaveLength(6)
     const ids = rowIds()
     expect(ids).toHaveLength(listCommands().length)
@@ -156,6 +157,8 @@ describe('ISC-416: the search finds by title, id, group and shortcut', () => {
     expect(rowIds().sort()).toEqual(
       [
         COMMAND_IDS.toggleSidebar,
+        COMMAND_IDS.toggleFullScreen,
+        COMMAND_IDS.toggleZenMode,
         COMMAND_IDS.toggleRawSource,
         COMMAND_IDS.toggleReadingView,
         COMMAND_IDS.toggleWordWrap,
@@ -168,6 +171,7 @@ describe('ISC-416: the search finds by title, id, group and shortcut', () => {
         COMMAND_IDS.toggleCenterDiagrams,
         COMMAND_IDS.toggleHtml,
         COMMAND_IDS.toggleContentWidth,
+        COMMAND_IDS.toggleAutoReveal,
       ].sort(),
     )
     await type('formatting')
@@ -324,5 +328,134 @@ describe('ISC-550: the content width toggle is in the Keyboard category', () => 
       .filter((label): label is string => label !== undefined)
     expect(keys.filter((key) => key === 'Alt+Shift+W')).toHaveLength(1)
     expect(new Set(keys).size).toBe(keys.length)
+  })
+})
+
+describe('ISC-1347 & F26 (ISC-1455..1457): the Edit commands on the Keyboard page', () => {
+  it('lists the six under Edit with their keys as fixed text, and finds them by key', async () => {
+    await mount()
+    expect(headings()[1]).toBe('Edit')
+    const row = document.querySelector(`[data-setting-row="${COMMAND_IDS.copy}"]`)
+    expect(row?.querySelector('[data-shortcut-fixed]')?.textContent.trim()).toBe('Ctrl+C')
+    expect(row?.querySelector('[data-shortcut-button]')).toBeNull()
+    expect(row?.textContent).toContain('Fixed: the editor handles this key itself.')
+    await type('ctrl+v')
+    expect(rowIds()).toEqual([COMMAND_IDS.paste])
+  })
+
+  it('ISC-1455 & ISC-1456: shows the short fixed description inline and explains every command via a label tooltip with cursor-default', async () => {
+    await mount()
+    const allCommands = listCommands()
+    for (const command of allCommands) {
+      const note = command.description ?? command.nativeKeyNote ?? ''
+      expect(note.length, command.id).toBeGreaterThan(10)
+      const label = document.querySelector<HTMLElement>(
+        `[data-setting-row="${command.id}"] [data-setting-label]`,
+      )
+      expect(label, command.id).not.toBeNull()
+      expect(label?.classList.contains('cursor-default'), command.id).toBe(true)
+    }
+
+    const editIds = [
+      COMMAND_IDS.undo,
+      COMMAND_IDS.redo,
+      COMMAND_IDS.cut,
+      COMMAND_IDS.copy,
+      COMMAND_IDS.paste,
+      COMMAND_IDS.selectAll,
+    ]
+    const tooltipTexts: string[] = []
+    for (const id of editIds) {
+      const row = document.querySelector(`[data-setting-row="${id}"]`)
+      expect(row?.querySelector('[data-shortcut-fixed]')).not.toBeNull()
+      expect(row?.textContent).toContain('Fixed: the editor handles this key itself.')
+      expect(row?.textContent).not.toContain('The key is fixed.')
+      const label = row?.querySelector<HTMLElement>('[data-setting-label]')
+      const note = allCommands.find((c) => c.id === id)?.nativeKeyNote ?? ''
+      expect(row?.textContent).not.toContain(note)
+
+      label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+      label?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+      await flush()
+      const hints = [...document.body.querySelectorAll<HTMLElement>('[data-hover-hint]')]
+      const match = hints.find((el) => el.textContent.includes(note))
+      expect(match, id).toBeDefined()
+      expect(match?.classList.contains('max-w-sm')).toBe(true)
+      tooltipTexts.push(note)
+    }
+    expect(new Set(tooltipTexts).size).toBe(editIds.length)
+    expect(tooltipTexts[0]).toContain('history')
+    expect(tooltipTexts[2]).toContain('removes it from the file')
+    expect(tooltipTexts[3]).toContain('reading view')
+    expect(tooltipTexts[4]).toContain('line endings')
+    expect(tooltipTexts[5]).toContain('all the text')
+
+    // Commands in every other group also show their action description in a max-w-sm label tooltip.
+    for (const id of [
+      COMMAND_IDS.newFile,
+      COMMAND_IDS.find,
+      COMMAND_IDS.bold,
+      COMMAND_IDS.toggleFullScreen,
+      COMMAND_IDS.splitRight,
+      COMMAND_IDS.openSettings,
+      COMMAND_IDS.about,
+    ]) {
+      const note = allCommands.find((c) => c.id === id)?.description ?? ''
+      const label = document.querySelector<HTMLElement>(
+        `[data-setting-row="${id}"] [data-setting-label]`,
+      )
+      label?.dispatchEvent(new MouseEvent('pointerenter', { bubbles: false }))
+      label?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+      await flush()
+      const hints = [...document.body.querySelectorAll<HTMLElement>('[data-hover-hint]')]
+      const match = hints.find((el) => el.textContent.includes(note))
+      expect(match, id).toBeDefined()
+      expect(match?.classList.contains('max-w-sm')).toBe(true)
+    }
+  })
+
+  it('ISC-1457: renders the recording hint on one right-aligned line out of flow and hides it on refusal', async () => {
+    await mount()
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-setting-row="${COMMAND_IDS.newFile}"] [data-shortcut-button]`,
+    )
+    if (button === null) throw new Error('no shortcut button')
+    button.click()
+    await flush()
+    const hint = document.querySelector<HTMLElement>('[data-shortcut-recording-hint]')
+    expect(hint).not.toBeNull()
+    expect(hint?.parentElement?.classList.contains('relative')).toBe(true)
+    expect(hint?.textContent?.trim()).toBe('Esc cancels. Backspace removes the shortcut.')
+    expect(hint?.classList.contains('absolute')).toBe(true)
+    expect(hint?.classList.contains('top-full')).toBe(true)
+    expect(hint?.classList.contains('right-0')).toBe(true)
+    expect(hint?.classList.contains('whitespace-nowrap')).toBe(true)
+    expect(hint?.classList.contains('text-right')).toBe(true)
+
+    // Pressing a refused key (plain letter) replaces the hint with the error so they never overlap.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', cancelable: true }))
+    await flush()
+    expect(document.querySelector('[data-shortcut-recording-hint]')).toBeNull()
+    expect(
+      document.querySelector('[data-setting-error]')?.textContent?.trim().length,
+    ).toBeGreaterThan(0)
+  })
+
+  it('says a fixed key cannot be taken, with no way to replace it', async () => {
+    await mount()
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-setting-row="${COMMAND_IDS.newFile}"] [data-shortcut-button]`,
+    )
+    if (button === null) throw new Error('no shortcut button')
+    button.click()
+    await flush()
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', ctrlKey: true, cancelable: true }),
+    )
+    await flush()
+    const conflict = document.querySelector('[data-shortcut-conflict]')
+    expect(conflict?.textContent).toContain('Ctrl+C is used by Copy, which cannot give it up')
+    expect(conflict?.querySelector('[data-shortcut-replace]')).toBeNull()
+    expect(shortcutLabel(COMMAND_IDS.newFile, 'other')).toBe('Ctrl+N')
   })
 })

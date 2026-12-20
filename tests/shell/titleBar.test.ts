@@ -3,14 +3,14 @@
  * The title bar names the shown file, left-aligned, in place of the app's name: its path, or the
  * tab's name for a new file (Untitled-N), or "No file open".
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { nextTick, type App } from 'vue'
 import { openPath, resetDocuments } from '@/documents/store'
 import { newUntitledTab } from '@/documents/untitled'
 import { setHost } from '@/platform'
 import { createMockHost } from '@/platform/mock'
 import { activeFileLabel } from '@/shell/activeFile'
-import { menuOpen, returnFocus, toggleMenu } from '@/shell/menuState'
+import { returnFocus, toggleMenu } from '@/shell/menuState'
 import TitleBar from '@/shell/TitleBar.vue'
 import { clearCommands, setKeybindingOverrides } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
@@ -34,7 +34,7 @@ async function mountBar(): Promise<HTMLElement> {
   setHost(createMockHost({ files: { '/w/a.md': 'a' } }))
   const root = document.createElement('div')
   document.body.append(root)
-  const app = tooltipApp(TitleBar, { entries: [] })
+  const app = tooltipApp(TitleBar, { menus: [] })
   app.mount(root)
   mounted = { app, root }
   await nextTick()
@@ -212,24 +212,6 @@ describe('the Settings gear (ISC-348)', () => {
 })
 
 describe('the menu opened from the keyboard (ISC-1041)', () => {
-  it('tells the shell it opened, so the entries are made fresh, as a click does', async () => {
-    setHost(createMockHost({ files: {} }))
-    const root = document.createElement('div')
-    document.body.append(root)
-    const opened = vi.fn()
-    const app = tooltipApp(TitleBar, { entries: [], onMenuOpen: opened })
-    app.mount(root)
-    mounted = { app, root }
-    await nextTick()
-    toggleMenu()
-    await nextTick()
-    expect(opened).toHaveBeenCalledTimes(1)
-    toggleMenu()
-    await nextTick()
-    expect(opened).toHaveBeenCalledTimes(1)
-    expect(menuOpen.value).toBe(false)
-  })
-
   it('gives the focus back to what had it, and to the editor only when that is gone', () => {
     const field = document.createElement('input')
     document.body.append(field)

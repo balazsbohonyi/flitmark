@@ -42,7 +42,7 @@ export const previewTheme = EditorView.baseTheme({
   // included). The code size setting is for blocks and source mode only.
   '.cm-md-code': {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-inline-code-scale, 0.82) * 1em)',
+    fontSize: 'calc(var(--doc-inline-code-scale, 0.9) * 1em)',
     color: 'var(--syntax-code)',
     backgroundColor: 'var(--syntax-code-background)',
     border: '1px solid var(--syntax-code-border)',
@@ -71,7 +71,7 @@ export const previewTheme = EditorView.baseTheme({
   // A key cap: the code look, with a heavier foot, as GitHub draws it.
   '.cm-md-html-kbd': {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-inline-code-scale, 0.82) * 1em)',
+    fontSize: 'calc(var(--doc-inline-code-scale, 0.9) * 1em)',
     color: 'var(--syntax-code)',
     backgroundColor: 'var(--syntax-code-background)',
     border: '1px solid var(--syntax-code-border)',
@@ -97,11 +97,11 @@ export const previewTheme = EditorView.baseTheme({
   },
   '.cm-md-html-source, .cm-md-html-comment': {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-inline-code-scale, 0.82) * 1em)',
+    fontSize: 'calc(var(--doc-inline-code-scale, 0.9) * 1em)',
   },
   '.cm-line.cm-md-html-source-line': {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * 1em)',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * 1em)',
     lineHeight: 'var(--doc-code-line-height, 1.5)',
   },
   '.cm-md-html-source-line .cm-md-html-source, .cm-md-html-source-line .cm-md-html-comment': {
@@ -262,6 +262,8 @@ export const previewTheme = EditorView.baseTheme({
   '.cm-md-math': { cursor: 'text' },
   '.cm-md-math-pending': { color: 'var(--syntax-marker)' },
   '.cm-md-math-error': { color: 'var(--destructive)' },
-  // A rule is an empty line with a bottom border; its `---` shows over it only on the caret line.
+  // A rule is an empty line with a bottom border. On the caret line the `---` shows and the line does
+  // not; the border stays, transparent, so the text below does not move by 1px as the caret comes and goes.
   '.cm-md-hr': { borderBottom: '1px solid var(--border)' },
+  '.cm-md-hr-source': { borderBottom: '1px solid transparent' },
 })

@@ -18,7 +18,7 @@ const LOADED = { systemDark: false, loaded: true }
 
 function userSlot(
   id: string,
-  base: 'dark' | 'light' | 'sepia' | 'monochrome',
+  base: 'dark' | 'light' | 'sepia' | 'monochrome' | 'onyx',
   colors: Record<string, string> = {},
   problems: string[] = [],
 ): Map<string, UserThemeSlot> {
@@ -34,12 +34,15 @@ function userSlot(
 }
 
 describe('the themes a person can choose', () => {
-  it('are Dark, Light, Sepia, Monochrome and System, in that order (ISC-798)', () => {
+  it('are Dark, Light, Onyx, Monochrome, Sepia, Fjord, Moss and System, in that order (ISC-798, ISC-1188, ISC-1282)', () => {
     expect(BUILT_IN_CHOICES.map((theme) => theme.value)).toEqual([
       'dark',
       'light',
-      'sepia',
+      'onyx',
       'monochrome',
+      'sepia',
+      'fjord',
+      'moss',
       'system',
     ])
   })
@@ -62,7 +65,7 @@ describe('the themes a person can choose', () => {
   })
 
   it('show the palette a built-in names, with no notice', () => {
-    for (const id of ['dark', 'light', 'sepia', 'monochrome'] as const) {
+    for (const id of ['dark', 'light', 'sepia', 'monochrome', 'onyx'] as const) {
       const shown = resolveTheme(id, NOTHING, LOADED)
       expect(shown.palette).toBe(id)
       expect(shown.scheme).toBe(BUILT_IN_THEMES[id].scheme)

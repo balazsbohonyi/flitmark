@@ -48,7 +48,7 @@ export const FONT_VARIABLES = {
    */
   codeRatio: '--doc-code-ratio',
   /**
-   * Optical `em` multiplier for inline code (`0.82` for System/monospace, `0.9` for Lora, Open
+   * Optical `em` multiplier for inline code (`0.82` for System Monospace, `0.9` for System, Lora, Open
    * Sans, Merriweather and custom body fonts) so monospace x-height aligns visually with
    * surrounding text while still scaling inside headings (P9.1-T38).
    */
@@ -72,7 +72,7 @@ export const FONT_VARIABLES = {
   diagramAlign: '--doc-diagram-align',
   /**
    * The font stack a drawn diagram's text is set in (`editor.diagramFont`): the code stack, the body
-   * stack, or the System preset's body stack. Changing it draws the diagrams again, since Pele measures
+   * stack, or the System Monospace preset's body stack. Changing it draws the diagrams again, since Pele measures
    * its labels with the font.
    */
   diagramFont: '--doc-diagram-font',
@@ -124,7 +124,7 @@ export function documentFontVariables(
       editor.diagramFont === 'body'
         ? familyStack('body', fonts.body, preset)
         : editor.diagramFont === 'system'
-          ? FONT_PRESETS.system.body.stack
+          ? FONT_PRESETS['system-mono'].body.stack
           : familyStack('code', fonts.code, preset),
   }
   effective.headingScale.forEach((multiplier, index) => {

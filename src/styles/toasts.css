@@ -23,6 +23,20 @@
   --gray12: var(--popover-foreground);
 }
 
+/* The library sets its own family (ui-sans-serif) and 13px / 12px. A toast is part of the window, so it
+   takes the interface font and the type scale: ui.fontFamily and ui.fontSize reach it (ISC-1203). */
+[data-sonner-toaster][data-sonner-toaster] {
+  font-family: var(--font-sans);
+}
+
+[data-sonner-toast][data-sonner-toast] {
+  font-size: var(--text-chrome);
+}
+
+[data-sonner-toast] [data-description] {
+  font-size: var(--text-xs);
+}
+
 [data-sonner-toast][data-type='warning'] [data-icon] {
   color: var(--warning);
 }

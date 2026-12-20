@@ -1,6 +1,10 @@
+import { syntaxHighlighting } from '@codemirror/language'
 import { Compartment, type EditorState, type Extension, type StateEffect } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { settings } from '@/lib/settings'
+import { tokenHighlight } from './highlight'
 import { livePreview } from './livePreview'
+import { sourceHighlight } from './sourceHighlight'
 
 /** Class on `.cm-editor` while showing plain source or Raw Markdown, so the code font applies. */
 export const SOURCE_MODE_CLASS = 'cm-source-mode'
@@ -16,8 +20,9 @@ export const sourceModeAttr: Extension = EditorView.editorAttributes.of({
  * source) has no preview to switch.
  */
 const slot = new Compartment()
-const on: Extension = livePreview()
-const off: Extension = sourceModeAttr
+const on: Extension = [livePreview(), syntaxHighlighting(tokenHighlight)]
+const offColored: Extension = [sourceModeAttr, sourceHighlight(SOURCE_MODE_CLASS, true)]
+const offPlain: Extension = [sourceModeAttr, sourceHighlight(SOURCE_MODE_CLASS, false)]
 
 /** The extension that holds the preview, for a state's configuration. Starts on. */
 export function previewSlot(): Extension {
@@ -28,7 +33,7 @@ export function previewSlot(): Extension {
 export function previewEffect(state: EditorState, preview: boolean): StateEffect<unknown> | null {
   const current = slot.get(state)
   if (current === undefined) return null
-  const wanted = preview ? on : off
+  const wanted = preview ? on : settings.editor.coloredMarkdownSource ? offColored : offPlain
   return current === wanted ? null : slot.reconfigure(wanted)
 }
 

@@ -14,10 +14,13 @@ const BASE_INDENT = 12
 /** What each rank is indented more than the one above it. */
 const RANK_STEP = 16
 
-/** Font sizes of H1, H2 and H3; H4 to H6 take the H3 size. All fit the row height. */
-const H1_SIZE = '0.9375rem'
-const H2_SIZE = '0.875rem'
-const H3_SIZE = '0.8125rem'
+/**
+ * Font sizes of H1, H2 and H3; H4 to H6 take the H3 size: 15, 14 and 13 px at the default UI size,
+ * and they follow it. All fit the row height at the sizes the UI size allows (11 to 16 px).
+ */
+const H1_SIZE = 'calc(var(--ui-font-size) * 15 / 13)'
+const H2_SIZE = 'calc(var(--ui-font-size) * 14 / 13)'
+const H3_SIZE = 'calc(var(--ui-font-size) * 13 / 13)'
 
 /**
  * The text color classes from the top rank down: the sidebar text, two mixes of it with the muted

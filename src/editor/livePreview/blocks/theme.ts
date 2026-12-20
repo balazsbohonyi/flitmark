@@ -267,22 +267,34 @@ export const blockTheme = EditorView.baseTheme({
     overflowWrap: 'anywhere',
     color: 'var(--syntax-code)',
   },
-  '.cm-md-frontmatter': { padding: '0.4em 0 0.4em 6px' },
-  '.cm-md-frontmatter-pill': {
-    display: 'inline-flex',
-    alignItems: 'baseline',
-    gap: '0.7em',
-    maxWidth: '100%',
-    padding: '0.2em 0.9em',
-    border: '1px solid var(--border)',
-    borderRadius: '999px',
-    backgroundColor: 'var(--muted)',
+  // The frontmatter row: shadcn's outlined Item, in the colours of a code block's box.
+  '.cm-md-frontmatter': { padding: '0.4em 2px 0.4em 6px' },
+  '.cm-md-frontmatter-row': {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.6em',
+    boxSizing: 'border-box',
+    padding: '0.3em 0.8em',
+    border: '1px solid var(--syntax-code-border)',
+    borderRadius: 'var(--radius)',
+    backgroundColor: 'var(--syntax-code-background)',
     color: 'var(--muted-foreground)',
     fontSize: '0.85em',
     cursor: 'pointer',
+    userSelect: 'none',
   },
-  '.cm-md-frontmatter-label': { fontWeight: '650', color: 'var(--foreground)' },
+  '.cm-md-frontmatter-row:hover': {
+    backgroundColor: 'var(--accent)',
+    color: 'var(--accent-foreground)',
+  },
+  '.cm-md-frontmatter-row > svg': { flex: 'none' },
+  '.cm-md-frontmatter-label': { fontWeight: '500', color: 'var(--foreground)' },
+  '.cm-md-frontmatter-row:hover .cm-md-frontmatter-label': { color: 'inherit' },
+  '.cm-md-frontmatter-count': { marginLeft: 'auto', whiteSpace: 'nowrap' },
   '.cm-md-image-block': { padding: '14px 0' },
+  // A standalone SVG: a box of the size it states, no wider than the text (svgBlock.ts).
+  '.cm-md-svg-block': { padding: '14px 2px 14px 6px' },
+  '.cm-md-svg-card img': { display: 'block', width: '100%' },
   // An HTML block: its own whitespace is not text (the editor keeps spaces and line breaks).
   '.cm-md-html-block': {
     padding: '0.45em 2px 0.45em 6px',
@@ -336,7 +348,7 @@ export const blockTheme = EditorView.baseTheme({
   '.cm-md-image-label': {
     overflowWrap: 'anywhere',
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 16)) * 1em)',
+    fontSize: 'calc(var(--doc-code-ratio, calc(14 / 17)) * 1em)',
   },
   // A selected image: an outline on the picture and, once it has loaded, a handle at its corner, both
   // in --handle-active (one color whether or not the pointer is on the handle).
@@ -363,7 +375,7 @@ export const blockTheme = EditorView.baseTheme({
   // Inline code in a cell, as outside a table: the code family optically scaled to the cell's text.
   '.cm-md-table code': {
     fontFamily: `var(--doc-font-code, ${BUILT_IN_CODE_FAMILY})`,
-    fontSize: 'calc(var(--doc-inline-code-scale, 0.82) * 1em)',
+    fontSize: 'calc(var(--doc-inline-code-scale, 0.9) * 1em)',
     color: 'var(--syntax-code)',
     backgroundColor: 'var(--syntax-code-background)',
     border: '1px solid var(--syntax-code-border)',

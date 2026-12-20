@@ -15,7 +15,9 @@ import { createMockHost } from '@/platform/mock'
 import { runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import PaneView from '@/workbench/PaneView.vue'
-import { closeFind, findBars, openFind } from '@/workbench/find'
+import type { TabView } from '@/workbench/tabs'
+import { toggleReading } from '@/workbench/viewMode'
+import { closeFind, findBar, openFind } from '@/workbench/find'
 import { panesOf } from '@/workbench/splitTree'
 import {
   dropTabOnEdge,
@@ -23,6 +25,7 @@ import {
   resetWorkbench,
   selectTab,
   setTabView,
+  tabView,
   workbenchLayout,
 } from '@/workbench/store'
 
@@ -122,11 +125,11 @@ describe('ISC-1113: the find bar of a tab in reading view', () => {
     setTabView(a, 'reading')
     selectTab(a)
     openFind(true)
-    expect(findBars.get(workbenchLayout.value.activePane)?.replace).toBe(false)
-    closeFind(workbenchLayout.value.activePane, false)
+    expect(findBar.value?.replace).toBe(false)
+    closeFind(false)
     setTabView(a, 'live')
     openFind(true)
-    expect(findBars.get(workbenchLayout.value.activePane)?.replace).toBe(true)
+    expect(findBar.value?.replace).toBe(true)
   })
 })
 
@@ -152,5 +155,37 @@ describe('ISC-1107: a moved tab keeps its view', () => {
     selectTab(b)
     await settle()
     expect(live(1)).toBe(false)
+  })
+})
+
+describe('ISC-1338: the keys do what they did before the switcher', () => {
+  // The four starts the switcher can leave a tab in: live, source, reading after live and reading
+  // after source. Ctrl+R (Toggle Reading View) and Ctrl+E (Toggle Raw Source) go where they went.
+  const starts: [string, (tab: string) => void, TabView, TabView][] = [
+    ['live', () => undefined, 'reading', 'source'],
+    ['source', (tab) => setTabView(tab, 'source'), 'reading', 'live'],
+    ['reading after live', (tab) => toggleReading(tab), 'live', 'source'],
+    [
+      'reading after source',
+      (tab) => {
+        setTabView(tab, 'source')
+        toggleReading(tab)
+      },
+      'source',
+      'source',
+    ],
+  ]
+
+  it.each(starts)('from %s', async (_name, enter, afterReading, afterRaw) => {
+    const [a] = await start()
+    selectTab(a)
+    enter(a)
+    const from = tabView(a)
+    await runCommand(COMMAND_IDS.toggleReadingView)
+    expect(tabView(a)).toBe(from === 'reading' ? afterReading : 'reading')
+
+    setTabView(a, from)
+    await runCommand(COMMAND_IDS.toggleRawSource)
+    expect(tabView(a)).toBe(afterRaw)
   })
 })

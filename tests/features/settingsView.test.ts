@@ -166,7 +166,7 @@ describe('ISC-350: the default takes the key out', () => {
     await start(HAND_WRITTEN)
     await changeSetting('fonts.size', 20)
     expect(isModified('fonts.size')).toBe(true)
-    await changeSetting('fonts.size', 16)
+    await changeSetting('fonts.size', 17)
     expect(fileObject()).toEqual({
       theme: 'light',
       fonts: { body: 'Georgia', futureKey: [1, 2] },
@@ -194,7 +194,7 @@ describe('ISC-350: the default takes the key out', () => {
 
   it('does not write a file when a default is set on a file that is not there', async () => {
     await start()
-    await changeSetting('fonts.size', 16)
+    await changeSetting('fonts.size', 17)
     expect(host.files.has(MOCK_SETTINGS_FILE)).toBe(false)
   })
 
@@ -337,7 +337,7 @@ describe('ISC-641 to ISC-643: the font pickers on the screen', () => {
     expect(ask).toHaveBeenCalledTimes(1)
     const expected = mergeBundledFonts(MOCK_FONT_FAMILIES)
     expect(optionsOf('fonts.body').map((option) => option.textContent.trim())).toEqual([
-      'Preset default (System Monospace)',
+      'Preset default (System UI)',
       ...expected,
     ])
     // A second field uses the answer it already has.
@@ -355,7 +355,7 @@ describe('ISC-641 to ISC-643: the font pickers on the screen', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await flush()
     expect(optionsOf('fonts.heading').map((option) => option.textContent.trim())).toEqual([
-      'Preset default (System Monospace)',
+      'Preset default (System UI)',
       'Segoe UI',
     ])
     expect(sampleFamily('fonts.heading')).toContain('seg')
@@ -440,7 +440,11 @@ describe('ISC-355: every row is the same row', () => {
       await flush()
       // A key drawn inside another row (a line height beside its size) has no row of its own.
       const expected = SETTING_ROWS.filter(
-        (row) => row.category === id && row.inEditor !== true && row.drawnIn === undefined,
+        (row) =>
+          row.category === id &&
+          row.inEditor !== true &&
+          row.inCards !== true &&
+          row.drawnIn === undefined,
       )
       expect(rowKeys()).toEqual(expected.map((row) => row.key))
       for (const spec of expected) {
@@ -694,7 +698,7 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
 
   it('ISC-393: a heading sample uses the preset heading family, and code uses the preset code font', async () => {
     await mountScreen('appearance', '{"fonts": {"body": "Segoe UI"}}')
-    expect(sampleOf('fonts.heading').style.fontFamily).toContain('monospace')
+    expect(sampleOf('fonts.heading').style.fontFamily).toContain('system-ui')
     expect(sampleOf('fonts.code').style.fontFamily).toContain('--font-mono')
   })
 
@@ -734,8 +738,8 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     await mountScreen('appearance')
     await typeAndLeave(inputOf('fonts.codeSize'), '18')
     expect(fileObject()).toEqual({ fonts: { codeSize: 18 } })
-    expect(Number(rootVar('--doc-code-ratio')) * 16).toBeCloseTo(18, 10)
-    expect(rootVar('--doc-size')).toBe('16px')
+    expect(Number(rootVar('--doc-code-ratio')) * 17).toBeCloseTo(18, 10)
+    expect(rootVar('--doc-size')).toBe('17px')
   })
 
   it('ISC-362: six boxes write the heading scale as one value, and reset takes it out', async () => {
@@ -777,78 +781,98 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     expect(scaleBoxes().map((box) => box.value)).toEqual(['3', '2', '1.5', '1.2', '1', '0.8'])
   })
 
-  it('ISC-719 & ISC-720: shows four live preset cards, updates state on override, and clears overrides on click', async () => {
+  it('ISC-719 & ISC-720: previews each preset live, updates state on override, and clears overrides on click', async () => {
     await mountScreen('appearance')
     const card = (id: string): HTMLButtonElement => {
-      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-card="${id}"]`)
-      if (el === null) throw new Error(`no preset card ${id}`)
+      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-row="${id}"]`)
+      if (el === null) throw new Error(`no preset row ${id}`)
       return el
     }
-    for (const id of ['system', 'editorial', 'modern', 'journal'] as const) {
-      const c = card(id)
+    const preview = (): HTMLElement => {
+      const el = document.querySelector<HTMLElement>('[data-font-preset-preview]')
+      if (el === null) throw new Error('no preset preview')
+      return el
+    }
+    const FAMILY_OF = { system: 'system-ui', 'system-mono': 'monospace' } as const
+    // The preview draws the preset in use; each preset is applied in turn and read.
+    for (const id of ['system-mono', 'editorial', 'modern', 'journal', 'system'] as const) {
+      await click(card(id))
+      expect(preview().dataset.fontPresetPreview).toBe(id)
+      const c = preview()
       const heading = c.querySelector<HTMLElement>('[data-font-preset-heading]')
-      const body = c.querySelector<HTMLElement>('[data-font-preset-body]')
+      // The page carries the body family; the paragraphs inherit it.
+      const body = c.querySelector<HTMLElement>('[data-font-preset-specimen]')
       const inline = c.querySelector<HTMLElement>('[data-font-preset-inline-code]')
       const block = c.querySelector<HTMLElement>('[data-font-preset-code-block]')
       expect(heading?.style.fontFamily).toContain(
-        id === 'system' ? 'monospace' : FONT_PRESETS[id].heading.name,
+        id === 'system' || id === 'system-mono' ? FAMILY_OF[id] : FONT_PRESETS[id].heading.name,
       )
       expect(body?.style.fontFamily).toContain(
-        id === 'system' ? 'monospace' : FONT_PRESETS[id].body.name,
+        id === 'system' || id === 'system-mono' ? FAMILY_OF[id] : FONT_PRESETS[id].body.name,
       )
       expect(inline?.style.fontFamily).toContain(
-        id === 'system' ? '--font-mono' : FONT_PRESETS[id].code.name,
+        id === 'system' || id === 'system-mono' ? '--font-mono' : FONT_PRESETS[id].code.name,
       )
       expect(inline?.style.fontSize).toBe(`${String(FONT_PRESETS[id].inlineCodeScale)}em`)
       expect(block?.style.fontFamily).toContain(
-        id === 'system' ? '--font-mono' : FONT_PRESETS[id].code.name,
+        id === 'system' || id === 'system-mono' ? '--font-mono' : FONT_PRESETS[id].code.name,
       )
     }
 
     // System is active by default, with Preset default (<name>) placeholders on pickers.
     expect(card('system').getAttribute('aria-checked')).toBe('true')
-    expect(card('system').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
-    expect(inputOf('fonts.heading').placeholder).toBe('Preset default (System Monospace)')
-    expect(inputOf('fonts.body').placeholder).toBe('Preset default (System Monospace)')
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
+    expect(inputOf('fonts.heading').placeholder).toBe('Preset default (System UI)')
+    expect(inputOf('fonts.body').placeholder).toBe('Preset default (System UI)')
     expect(inputOf('fonts.code').placeholder).toBe('Preset default (System Code)')
 
     // Overriding body marks System as Customized.
     await typeAndLeave(inputOf('fonts.body'), 'Georgia')
-    expect(card('system').querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
-    expect(card('system').querySelector('[data-font-preset-state="in-use"]')).toBeNull()
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
 
     // Clicking Editorial sets fonts.preset and clears individual overrides atomically.
     await click(card('editorial'))
     expect(fileObject()).toEqual({ fonts: { preset: 'editorial' } })
     expect(settings.fonts.preset).toBe('editorial')
     expect(settings.fonts.body).toBe('')
-    expect(card('editorial').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
+    expect(card('editorial').getAttribute('aria-checked')).toBe('true')
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
     expect(inputOf('fonts.body').placeholder).toBe('Preset default (Lora)')
     expect(rootVar('--doc-font-heading')).toBe(FONT_PRESETS.editorial.heading.stack)
     expect(rootVar('--doc-inline-code-scale')).toBe('0.9')
 
     // Overriding code then clicking Editorial again resets the override back to pure Editorial.
     await typeAndLeave(inputOf('fonts.code'), 'Consolas')
-    expect(card('editorial').querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
     await click(card('editorial'))
     expect(fileObject()).toEqual({ fonts: { preset: 'editorial' } })
     expect(settings.fonts.code).toBe('')
-    expect(card('editorial').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
+    expect(card('editorial').getAttribute('aria-checked')).toBe('true')
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
 
     // Clicking System (the default) clears fonts.preset from the file too.
     await click(card('system'))
     expect(fileObject()).toEqual({})
     expect(settings.fonts.preset).toBe('system')
-    expect(rootVar('--doc-inline-code-scale')).toBe('0.82')
+    expect(rootVar('--doc-inline-code-scale')).toBe('0.9')
   })
 
   it('ISC-723 & ISC-726: presets set tuned sizes, Comfort/Compact toggles live, and picking a preset clears all 8 overrides', async () => {
     await mountScreen('appearance')
     const card = (id: string): HTMLButtonElement => {
-      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-card="${id}"]`)
-      if (el === null) throw new Error(`no preset card ${id}`)
+      const el = document.querySelector<HTMLButtonElement>(`[data-font-preset-row="${id}"]`)
+      if (el === null) throw new Error(`no preset row ${id}`)
       return el
     }
+    const preview = (): HTMLElement => {
+      const el = document.querySelector<HTMLElement>('[data-font-preset-preview]')
+      if (el === null) throw new Error('no preset preview')
+      return el
+    }
+    // What the preset in use says about its size, in its row of the list.
+    const previewMeta = (): string =>
+      document.querySelector('[data-font-preset-row][data-active="true"] [data-font-preset-size]')
+        ?.textContent ?? ''
     const densityButton = (value: 'comfort' | 'compact'): HTMLButtonElement => {
       const el = document.querySelector<HTMLButtonElement>(`[data-font-density-choice="${value}"]`)
       if (el === null) throw new Error(`no density choice ${value}`)
@@ -867,17 +891,11 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
       return el
     }
 
-    // Comfort is active by default; card footers display each preset's Comfort text size / lh.
+    // Comfort is active by default; the row of the preset in use shows its Comfort text size / lh.
     expect(document.querySelector('[data-font-density-effective]')).toBeNull()
-    expect(card('system').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '16px / 1.5',
-    )
-    expect(card('editorial').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '18px / 1.6',
-    )
-    expect(card('modern').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '17px / 1.6',
-    )
+    expect(previewMeta()).toContain('17px / 1.6')
+    await click(card('modern'))
+    expect(previewMeta()).toContain('17px / 1.6')
 
     // Selecting Editorial inherits 18 / 1.6 cleanly with no modified dots on size fields.
     await click(card('editorial'))
@@ -898,29 +916,26 @@ describe('ISC-360 to ISC-363, ISC-393: the font rows', () => {
     expect(document.querySelector('[data-font-density-effective]')?.textContent).toContain(
       'Effective: 15px / 1.5 · Code 12px / 1.4',
     )
-    expect(card('editorial').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '15px / 1.5',
-    )
-    expect(card('modern').querySelector('[data-font-preset-meta]')?.textContent).toContain(
-      '15px / 1.5',
-    )
+    expect(previewMeta()).toContain('15px / 1.5')
 
     // Overriding text size marks Editorial Customized; switching to Modern clears all font & size overrides atomically while preserving Compact.
     await typeAndLeave(sizeField(), '20')
-    expect(card('editorial').querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).not.toBeNull()
     expect(rootVar('--doc-size')).toBe('17px')
     await click(card('modern'))
     expect(fileObject()).toEqual({ fonts: { preset: 'modern', density: 'compact' } })
     expect(settings.fonts.size).toBeNull()
     expect(sizeField().value).toBe('17')
     expect(rootVar('--doc-size')).toBe('15px')
-    expect(card('modern').querySelector('[data-font-preset-state="in-use"]')).not.toBeNull()
+    expect(card('modern').getAttribute('aria-checked')).toBe('true')
+    expect(preview().querySelector('[data-font-preset-state="customized"]')).toBeNull()
+    expect(previewMeta()).toContain('15px / 1.5')
   })
 })
 
 describe('ISC-628: the sizes and their line heights share a row', () => {
   const PAIRS = [
-    { host: 'fonts.size', second: 'fonts.lineHeight', word: 'Text', size: 16, lineHeight: '1.5' },
+    { host: 'fonts.size', second: 'fonts.lineHeight', word: 'Text', size: 17, lineHeight: '1.6' },
     {
       host: 'fonts.codeSize',
       second: 'fonts.codeLineHeight',
@@ -1004,7 +1019,7 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     await typeAndLeave(fieldOf('fonts.codeLineHeight'), '1.6')
     expect(fileObject()).toEqual({ note: 'mine', fonts: { lineHeight: 1.8, codeLineHeight: 1.6 } })
     expect(rootVar('--doc-code-line-height')).toBe('1.6')
-    expect(fieldOf('fonts.size').value).toBe('16')
+    expect(fieldOf('fonts.size').value).toBe('17')
   })
 
   it('writes the size beside it with no change to the line height', async () => {
@@ -1012,7 +1027,7 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     await typeAndLeave(fieldOf('fonts.size'), '18')
     expect(fileObject()).toEqual({ fonts: { size: 18 } })
     expect(rootVar('--doc-size')).toBe('18px')
-    expect(rootVar('--doc-line-height')).toBe('1.5')
+    expect(rootVar('--doc-line-height')).toBe('1.6')
   })
 
   it('refuses a line height under its own field, and leaves the size field and the file alone', async () => {
@@ -1032,7 +1047,7 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     )
     await flush()
     expect(pairError('fonts.lineHeight')).toBeNull()
-    expect(fieldOf('fonts.lineHeight').value).toBe('1.5')
+    expect(fieldOf('fonts.lineHeight').value).toBe('1.6')
   })
 
   it('refuses a size under the size field, and not under the line height', async () => {
@@ -1050,14 +1065,14 @@ describe('ISC-628: the sizes and their line heights share a row', () => {
     expect(resetOf('fonts.lineHeight')).not.toBeNull()
     expect(resetOf('fonts.size')).toBeNull()
     expect(resetOf('fonts.codeLineHeight')).toBeNull()
-    await typeAndLeave(fieldOf('fonts.size'), '17')
+    await typeAndLeave(fieldOf('fonts.size'), '18')
     expect(resetOf('fonts.size')).not.toBeNull()
     await click(resetOf('fonts.lineHeight'))
-    expect(fileObject()).toEqual({ fonts: { size: 17 } })
-    expect(fieldOf('fonts.lineHeight').value).toBe('1.5')
+    expect(fileObject()).toEqual({ fonts: { size: 18 } })
+    expect(fieldOf('fonts.lineHeight').value).toBe('1.6')
     expect(resetOf('fonts.lineHeight')).toBeNull()
     expect(resetOf('fonts.size')).not.toBeNull()
-    expect(rootVar('--doc-line-height')).toBe('1.5')
+    expect(rootVar('--doc-line-height')).toBe('1.6')
     await click(resetOf('fonts.size'))
     expect(fileObject()).toEqual({})
   })
@@ -1213,7 +1228,7 @@ describe('ISC-354: unsaved edits in the settings.json tab are asked about first'
   it('asks before applying a font preset when settings.json has unsaved edits (ISC-719)', async () => {
     await mountScreen('appearance', '{"fonts": {"body": "Georgia"}}')
     await dirtyTab()
-    const card = document.querySelector<HTMLButtonElement>('[data-font-preset-card="journal"]')
+    const card = document.querySelector<HTMLButtonElement>('[data-font-preset-row="journal"]')
     await click(card)
     expect(prompt()?.textContent).toContain('Font preset')
     expect(settings.fonts.preset).toBe('system')
@@ -1234,6 +1249,138 @@ describe('ISC-354: unsaved edits in the settings.json tab are asked about first'
     await click(switchOf('editor.wordWrap'))
     expect(prompt()).toBeNull()
     expect(fileObject()).toEqual({})
+  })
+})
+
+describe('ISC-1202: the interface font and size rows', () => {
+  const search = (): HTMLInputElement => {
+    const input = document.querySelector<HTMLInputElement>('[data-settings-search]')
+    if (input === null) throw new Error('no search box')
+    return input
+  }
+  async function find(text: string): Promise<void> {
+    search().value = text
+    search().dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+  }
+
+  it('ISC-1325: the tab icons row is a switch, on by default, under Interface after Zoom, that writes its key', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    expect(keys.indexOf('ui.tabFileIcons')).toBe(keys.indexOf('ui.zoom') + 1)
+    expect(keys.indexOf('ui.tabFileIcons')).toBeLessThan(keys.indexOf('fonts.preset'))
+    expect(switchOf('ui.tabFileIcons').getAttribute('aria-checked')).toBe('true')
+    expect(document.body.textContent).toContain('Show file icons in tabs')
+    await click(switchOf('ui.tabFileIcons'))
+    expect(fileObject()).toEqual({ ui: { tabFileIcons: false } })
+    expect(settings.ui.tabFileIcons).toBe(false)
+    await click(switchOf('ui.tabFileIcons'))
+    expect(fileObject()).toEqual({})
+  })
+
+  it('ISC-1339: the view switcher row is a choice of Tab strip and Floating after the tab icons, that writes its key and is found by search', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    expect(keys.indexOf('ui.markdownViewSwitcher')).toBe(keys.indexOf('ui.tabFileIcons') + 1)
+    expect(keys.indexOf('ui.markdownViewSwitcher')).toBeLessThan(keys.indexOf('fonts.preset'))
+    const group = document.querySelector(
+      '[data-setting-row="ui.markdownViewSwitcher"] [data-choice-group]',
+    )
+    expect(group?.getAttribute('aria-label')).toBe('Markdown view switcher')
+    const choice = (value: string): HTMLElement | null =>
+      document.querySelector(`[data-choice-ui\\.markdownViewSwitcher="${value}"]`)
+    expect([
+      choice('tabStrip')?.textContent?.trim(),
+      choice('floating')?.textContent?.trim(),
+    ]).toEqual(['Tab strip', 'Floating'])
+    expect(choice('tabStrip')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('floating'))
+    expect(fileObject()).toEqual({ ui: { markdownViewSwitcher: 'floating' } })
+    expect(settings.ui.markdownViewSwitcher).toBe('floating')
+    expect(choice('floating')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('tabStrip'))
+    expect(fileObject()).toEqual({})
+    expect(settings.ui.markdownViewSwitcher).toBe('tabStrip')
+
+    // The words of the label find it from any category.
+    await click(document.querySelector('[data-settings-category="editor"]'))
+    await find('view switcher')
+    expect(rowKeys()).toEqual(['ui.markdownViewSwitcher'])
+  })
+
+  it('ISC-1369: the Menu bar row is a choice of Compact and Always visible after the view switcher, that writes its key at once and is found by search', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    expect(keys.indexOf('ui.menuBar')).toBe(keys.indexOf('ui.markdownViewSwitcher') + 1)
+    expect(keys.indexOf('ui.menuBar')).toBeLessThan(keys.indexOf('fonts.preset'))
+    const group = document.querySelector('[data-setting-row="ui.menuBar"] [data-choice-group]')
+    expect(group?.getAttribute('aria-label')).toBe('Menu bar')
+    const choice = (value: string): HTMLElement | null =>
+      document.querySelector(`[data-choice-ui\\.menuBar="${value}"]`)
+    expect([
+      choice('compact')?.textContent?.trim(),
+      choice('visible')?.textContent?.trim(),
+    ]).toEqual(['Compact', 'Always visible'])
+    expect(choice('compact')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('visible'))
+    expect(fileObject()).toEqual({ ui: { menuBar: 'visible' } })
+    expect(settings.ui.menuBar).toBe('visible')
+    expect(choice('visible')?.getAttribute('data-state')).toBe('on')
+
+    await click(choice('compact'))
+    expect(fileObject()).toEqual({})
+    expect(settings.ui.menuBar).toBe('compact')
+
+    await click(document.querySelector('[data-settings-category="editor"]'))
+    await find('menu bar')
+    expect(rowKeys()).toContain('ui.menuBar')
+  })
+
+  it('puts the family, with the font combobox, and the size under Interface above Fonts', async () => {
+    await mountScreen('appearance')
+    const keys = rowKeys()
+    // The theme is picked on the cards, so it has no row, and Interface is the first group.
+    expect(keys).not.toContain('theme')
+    expect(keys.indexOf('ui.fontFamily')).toBe(0)
+    expect(keys.indexOf('ui.fontSize')).toBe(keys.indexOf('ui.fontFamily') + 1)
+    expect(keys.indexOf('ui.fontSize')).toBeLessThan(keys.indexOf('fonts.preset'))
+    const family = document.querySelector('[data-setting-row="ui.fontFamily"]')
+    expect(family?.querySelector('[role="combobox"]')).not.toBeNull()
+    // Its default is Inter, and the sample under it is drawn in what is typed.
+    expect(family?.querySelector('input')?.getAttribute('placeholder')).toBe('Built-in (Inter)')
+    expect(family?.querySelector('[data-font-sample]')).not.toBeNull()
+    expect(
+      document.querySelector('[data-setting-row="ui.fontSize"] input')?.getAttribute('aria-label'),
+    ).toBe('Interface size')
+  })
+
+  it('is found by a search for interface, UI font and UI size', async () => {
+    await mountScreen('appearance')
+    await find('interface')
+    expect(rowKeys()).toEqual(expect.arrayContaining(['ui.fontFamily', 'ui.fontSize']))
+    await find('UI font')
+    expect(rowKeys()).toContain('ui.fontFamily')
+    await find('UI size')
+    expect(rowKeys()).toContain('ui.fontSize')
+  })
+
+  it('applies a typed size and family without a restart, and writes them to the file', async () => {
+    await mountScreen('appearance')
+    await typeAndLeave(inputOf('ui.fontSize'), '15')
+    expect(settings.ui.fontSize).toBe(15)
+    expect(document.documentElement.style.getPropertyValue('--ui-font-size')).toBe('15px')
+    expect(fileObject()).toEqual({ ui: { fontSize: 15 } })
+    await typeAndLeave(inputOf('ui.fontFamily'), 'Georgia')
+    expect(document.documentElement.style.getPropertyValue('--font-sans')).toContain('"Georgia"')
+    expect(fileObject()).toEqual({ ui: { fontSize: 15, fontFamily: 'Georgia' } })
+    // A size out of range is refused on the row, and the one in force stays.
+    await typeAndLeave(inputOf('ui.fontSize'), '17')
+    expect(errorOf('ui.fontSize')).not.toBeNull()
+    expect(document.documentElement.style.getPropertyValue('--ui-font-size')).toBe('15px')
+    expect(fileObject()).toEqual({ ui: { fontSize: 15, fontFamily: 'Georgia' } })
   })
 })
 
@@ -1290,6 +1437,7 @@ describe('ISC-357: the search box filters the rows of every group', () => {
       'editor.limitContentWidth',
       'editor.contentMaxWidth',
       'editor.highlightExtensions',
+      'editor.coloredMarkdownSource',
       'editor.math',
       'editor.mermaid',
       'editor.mermaidLivePreview',
@@ -1433,11 +1581,22 @@ describe('ISC-653: the Git rows on Files and workspace', () => {
     await mountScreen('files')
     const keys = rowKeys()
     expect(keys.slice(-2)).toEqual(['git.enabled', 'git.path'])
-    expect(keys.indexOf('git.enabled')).toBe(keys.indexOf('workspace.hiddenNames') + 1)
+    // The auto-reveal switch (ISC-1311) sits between the hidden names and the Git group.
+    expect(keys.indexOf('workspace.autoReveal')).toBe(keys.indexOf('workspace.hiddenNames') + 1)
+    expect(keys.indexOf('git.enabled')).toBe(keys.indexOf('workspace.autoReveal') + 1)
     const heading = document.querySelector('[data-sub-group-heading]')
     expect(heading?.textContent.trim()).toBe('Git')
     expect(switchOf('git.enabled').getAttribute('aria-checked')).toBe('true')
     expect(inputOf('git.path').value).toBe('')
+  })
+
+  it('ISC-1311: the auto-reveal row is a switch, on by default, that writes its key and tells the host nothing', async () => {
+    await mountScreen('files')
+    expect(switchOf('workspace.autoReveal').getAttribute('aria-checked')).toBe('true')
+    expect(document.body.textContent).toContain('Reveal the active file in the sidebar')
+    await click(switchOf('workspace.autoReveal'))
+    expect(fileObject()).toEqual({ workspace: { autoReveal: false } })
+    expect(settings.workspace.autoReveal).toBe(false)
   })
 
   it('turning git off writes the key and tells the host', async () => {
@@ -1840,7 +1999,7 @@ describe('ISC-734: Open font presets folder on Advanced', () => {
     const presetsBtn = document.querySelector<HTMLButtonElement>('[data-open-font-presets-folder]')
     expect(themesBtn).not.toBeNull()
     expect(presetsBtn).not.toBeNull()
-    expect(presetsBtn?.className).toContain('w-[10.25rem]')
+    expect(presetsBtn?.className).toContain('min-w-[10.25rem]')
     await click(presetsBtn)
     expect(host.openedFolders).toContain('/mock-data/font-presets')
   })
@@ -1877,5 +2036,127 @@ describe('ISC-736: custom thin clear button on Search settings and Search shortc
     await click(clearKb)
     expect(kbSearch?.value).toBe('')
     expect(document.querySelector('[data-keyboard-search-clear]')).toBeNull()
+  })
+})
+
+describe('ISC-1220: searching for the theme shows the theme cards', () => {
+  // Earlier tests in this file leave their pages in the body, so these look in this test's page only.
+  const page = (): HTMLElement => {
+    if (screen === undefined) throw new Error('no page')
+    return screen.root
+  }
+  async function find(text: string): Promise<void> {
+    const box = page().querySelector<HTMLInputElement>('[data-settings-search]')
+    if (box === null) throw new Error('no search box')
+    box.value = text
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+  }
+  const cards = (): HTMLElement | null => page().querySelector('[data-theme-list]')
+  const ids = (): string[] =>
+    [...page().querySelectorAll<HTMLElement>('[data-theme-item]')].map(
+      (card) => card.dataset.themeItem ?? '',
+    )
+
+  it.each(['theme', 'color', 'colors', 'THEME'])(
+    'shows the grid at the top of the results for "%s"',
+    async (text) => {
+      await mountScreen('editor')
+      await find(text)
+      expect(cards(), text).not.toBeNull()
+      expect(ids()).toEqual([
+        'system',
+        'dark',
+        'light',
+        'onyx',
+        'monochrome',
+        'sepia',
+        'fjord',
+        'moss',
+      ])
+      // Above the rows the search found, and the Theme row is not one of them.
+      expect(page().querySelector('[data-setting-row="theme"]')).toBeNull()
+      const firstRow = page().querySelector('[data-setting-row]')
+      if (firstRow !== null) {
+        expect(cards()?.compareDocumentPosition(firstRow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      }
+    },
+  )
+
+  it('shows it once, not also in the Appearance place, and clears with the search', async () => {
+    await mountScreen('appearance')
+    await find('theme')
+    expect(page().querySelectorAll('[data-theme-list]')).toHaveLength(1)
+    await find('')
+    expect(page().querySelectorAll('[data-theme-list]')).toHaveLength(1)
+    expect(page().querySelector('[data-settings-themes-heading]')).not.toBeNull()
+  })
+
+  it('shows it, and no "No setting matches that", for words only the Theme row has', async () => {
+    await mountScreen('editor')
+    await find('operating')
+    expect(cards()).not.toBeNull()
+    expect(page().querySelector('[data-settings-empty]')).toBeNull()
+  })
+
+  it('says nothing matches, with no cards, for a word no row has', async () => {
+    await mountScreen('editor')
+    await find('zzzz')
+    expect(cards()).toBeNull()
+    expect(page().querySelector('[data-settings-empty]')).not.toBeNull()
+  })
+
+  it('does not show it for a word the color editor and other rows have but the Theme row has not', async () => {
+    await mountScreen('editor')
+    await find('editor')
+    expect(cards()).toBeNull()
+    await find('contrast')
+    expect(cards()).toBeNull()
+  })
+
+  it('does not show it for a search about something else', async () => {
+    await mountScreen('appearance')
+    await find('zoom')
+    expect(cards()).toBeNull()
+    await find('minimap')
+    expect(cards()).toBeNull()
+  })
+
+  it('uses a theme from a card found by a search', async () => {
+    await mountScreen('editor')
+    await find('theme')
+    page().querySelector<HTMLElement>('[data-theme-item="sepia"] [data-theme-select]')?.click()
+    await flush()
+    expect(settings.theme).toBe('sepia')
+  })
+})
+
+describe('ISC-1412: editor.coloredMarkdownSource in Settings > Editor', () => {
+  it('renders the Colored Markdown source switch on by default, persists toggles, and keeps the last good value on invalid settings.json', async () => {
+    await mountScreen('editor')
+    const row = rowOf('editor.coloredMarkdownSource')
+    expect(row.textContent).toContain('Colored Markdown source')
+    const toggle = switchOf('editor.coloredMarkdownSource')
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(settings.editor.coloredMarkdownSource).toBe(true)
+
+    await click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+    expect(fileObject()).toEqual({ editor: { coloredMarkdownSource: false } })
+
+    // Invalid settings.json edit keeps the last good value (false) and flags the row.
+    stop = await watchSettingsFile()
+    host.files.write(MOCK_SETTINGS_FILE, '{"editor": {"coloredMarkdownSource": "nope"}}')
+    await settle()
+    await nextTick()
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+    expect(row.querySelector('[data-setting-error]')?.textContent).toContain('true or false')
+
+    // Valid edit back to true restores the default cleanly.
+    await click(toggle)
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(settings.editor.coloredMarkdownSource).toBe(true)
+    expect(fileObject()).toEqual({})
   })
 })

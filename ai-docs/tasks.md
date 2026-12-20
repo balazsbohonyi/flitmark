@@ -257,6 +257,102 @@ Reading view and developer tools (owner request, 2026-12-05; plan: [T27 to T33](
 - [x] P9.2-T48: A more visible line between split panes, in every theme (owner request, after T47) — closes ISC-1184; ISC-1185 is the owner's
 - [x] P9.2-T49: The sidebar edge is a 1 px line at rest and a 4 px band on hover, focus or drag, like the pane handle (owner request, after T48) — closes ISC-1186 and ISC-1187
 
+## Phase 9.3: Settings polish ([plan](phases/phase-09.3/plan.md))
+
+Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-12): drawn theme cards with all colour work in a side Sheet, a preset list beside a bigger preview, UI font family and size settings, the near-black Onyx theme, and a system-font preset. The answers behind the plan are in [decisions](phases/phase-09.3/decisions.md).
+
+- [x] P9.3-T1: Onyx, a near-black built-in theme — closes ISC-1188 to ISC-1190; ISC-1191 is the owner's
+- [x] P9.3-T2: New System preset on the system fonts, the old one renamed System Monospace (`system-mono`) — closes ISC-1192 to ISC-1194; ISC-1195 is the owner's
+- [x] P9.3-T3: UI type scale: every chrome text size a ratio of `--ui-font-size` — closes ISC-1196 to ISC-1199
+- [x] P9.3-T4: `ui.fontFamily` and `ui.fontSize` settings in an Interface sub-group (after T3) — closes ISC-1200 to ISC-1203; ISC-1204 is the owner's
+- [x] P9.3-T5: Font presets as a list beside the preview, active row kept in view — closes ISC-1205 to ISC-1209; ISC-1210 is the owner's
+- [x] P9.3-T6: Bigger preset preview with a TypeScript block in the theme's syntax colours (after T5) — closes ISC-1211 to ISC-1213; ISC-1214 is the owner's
+- [x] P9.3-T7: Theme cards replace the theme table and the Theme section — closes ISC-1215 to ISC-1220; ISC-1221 is the owner's
+- [x] P9.3-T8: Theme Sheet for Edit colors, with Preview, Filter colors and Show colors as (after T7) — closes ISC-1222 to ISC-1228; ISC-1229 is the owner's
+- [x] P9.3-T9: Duplicate and New theme as drafts in the Sheet (after T8) — closes ISC-1230 to ISC-1234; ISC-1235 is the owner's
+- [x] P9.3-T10: RGB and HSL colour formats, shown and written, with the theme-file allowlist widened (after T8) — closes ISC-449, ISC-455, ISC-467 (reopened), ISC-1236 to ISC-1238 and ISC-1240
+- [x] P9.3-T11: Themes section polish: System default and first, smaller cards, dirty dot, swatches, outline offset (after T10) — closes ISC-1241 to ISC-1246
+- [x] P9.3-T12: Fonts section polish: narrow list with two-line rows, the old-style preview card, outline, the selected preset in view (after T11) — closes ISC-1247 to ISC-1251
+- [x] P9.3-T13: Sheet polish: Preview keeps the Sheet open, right-aligned token names, space between groups (after T12) — closes ISC-1252 and ISC-1253
+- [x] P9.3-T14: Action button contrast, System inline code, Comfort and Compact centering (after T13) — closes ISC-1254 to ISC-1256. ISC-1239 stays the owner's: they walk the phase as they go and say when it is done
+- [x] P9.3-T15: Fonts section: wider list that fits a seventh row, longer specimen paragraph, the card follows Compact, System body 17px (after T14) — closes ISC-1257 to ISC-1261
+- [x] P9.3-T16: Themes section: doubled card gaps, at least three cards per row, New theme in the heading row (after T15) — closes ISC-1262 to ISC-1264
+- [x] P9.3-T17: Onyx blue as the primary of Dark and Light, a status bar top border (after T16) — closes ISC-1265 and ISC-1266
+- [x] P9.3-T18: Sheet: Start from as a Select, Show colors as a toggle group, the switch on its label's line, no Based on text, search icon, separators only between groups (after T17) — closes ISC-1267 to ISC-1272
+- [x] P9.3-T19: Font preview: blank lines, a second paragraph and a link (after T18) — closes ISC-1273 and ISC-1274
+- [x] P9.3-T20: Theme files hold hex only; Show colors as is display only (after T19) — closes ISC-1275 to ISC-1277
+- [x] P9.3-T21: Lighter primary blue, a taller status bar, Onyx code and tab strip (after T20) — closes ISC-1278 to ISC-1281
+- [x] P9.3-T22: Fjord and Moss themes, the new card order (after T21) — closes ISC-1282 to ISC-1284
+- [x] P9.3-T23: At most four theme cards in a row (after T22) — closes ISC-1285
+- [x] P9.3-T24: The Settings content is no wider than four theme cards (after T23) — closes ISC-1286
+- [x] P9.3-T25: Joined toggle groups get a Button's corner radius (after T24) — closes ISC-1287
+- [x] P9.3-T26: The font preset card shows developer text that fills it on a full HD screen (after T25) — closes ISC-1288
+- [x] P9.3-T27: A page of four font combinations for three new presets (after T26) — closes ISC-1289
+- [x] P9.3-T28: Almanac, Blueprint and Gazette presets with their fonts and licenses (after T27) — closes ISC-1292, ISC-1293
+- [x] P9.3-T29: The preview scrolls, scrollbar only while scrolling, titled "Preset Preview: <name>" (after T28) — closes ISC-1290, ISC-1294
+- [x] P9.3-T30: Lock icon for Built-in, Duplicate icon button on built-in rows, vertical ellipsis menus (after T29) — closes ISC-1295 to ISC-1297
+- [x] P9.3-T31: The theme cards before the Window group on Appearance (after T30) — closes ISC-1291
+- [x] P9.3-T32: Presets by name, Show in folder, icons on the items of both menus (after T31) — closes ISC-1298 to ISC-1301
+- [x] P9.3-T33: The lock on built-in theme cards (after T32) — closes ISC-1302
+- [x] P9.3-T34: Zoom moves to Interface and is renamed ui.zoom (after T33) — closes ISC-1303
+- [x] P9.3-T35: A 3px selection outline on presets and cards (after T34) — closes ISC-1304
+- [x] P9.3-T36: Start from begins on the theme in use, then every theme by name (after T35) — closes ISC-1305 to ISC-1307
+- [x] P9.3-T37: Theme card footer: centered squares, name with ellipsis and tooltip (after T36) — closes ISC-1308 to ISC-1310
+- [x] P9.3-T38: Reveal the file of the active tab in the sidebar, with the setting workspace.autoReveal on by default (after T37) — closes ISC-1311 to ISC-1319
+- [x] P9.3-T39: Toggle command for the auto-reveal setting, command launcher only (owner request, after T38) — closes ISC-1320
+- [x] P9.3-T40: The Pierre file icon set (the one T3 Code uses) replaces Material Icon Theme in the tree and Ctrl+P, in hue tokens, with its folder icons (owner request, after T39) — closes ISC-1321 to ISC-1324, refines ISC-576 and ISC-577
+- [x] P9.3-T41: File icons in tabs, with the setting ui.tabFileIcons on by default (after T40) — closes ISC-1325 to ISC-1328
+- [x] P9.3-T42: A horizontal rule shows its source alone, no line, while the caret is on it (owner request, after T41) — closes ISC-1329, ISC-1330, refines ISC-56
+- [x] P9.3-T43: A changed setting row is as tall as an unchanged one (owner request, after T42) — closes ISC-1331 to ISC-1333
+- [x] P9.3-T44: Three-view model behind the view switcher: Ctrl+click opens live, reading or source to the side, and on a linked tab switches the partner's view (owner request, after T43) — closes ISC-1334 to ISC-1338, refines ISC-1122, ISC-1125
+- [x] P9.3-T45: Markdown view switcher: three icons in the tab strip by default, or a floating pill that expands on hover, with the setting ui.markdownViewSwitcher (after T44) — closes ISC-1339 to ISC-1344, refines ISC-1117, ISC-1118, ISC-1144, ISC-1145
+- [x] P9.3-T46: View switcher look: no primary color on the current icon (the tab text color, the others at half strength), stronger separators, the floating border in the pane dividers' color, no hover background on `+` and `∨` (owner request, after T45) — closes ISC-1345, refines ISC-1144, ISC-1340
+- [x] P9.3-T47: Auto-reveal waits 100 ms for the active file to stay put, so a held Ctrl+PageDown with the sidebar open no longer lags (owner report, after T46) — closes ISC-1346
+- [x] P9.3-T48: Undo, Redo, Cut, Copy, Paste and Select All as registered commands in a new Edit group, paste spike first (owner request, menu bar grill) — closes ISC-1347 to ISC-1350; ISC-1351 is the owner's
+- [x] P9.3-T49: Help commands: Keyboard Shortcuts, Open Config Folder and an About mdmate dialog (after T48) — closes ISC-1352 to ISC-1354; ISC-1355 is the owner's
+- [x] P9.3-T50: Menu model: eight menus holding every command but three, menu titles with checkmarks, mnemonic letters, a coverage test (after T49) — closes ISC-1356 to ISC-1360
+- [x] P9.3-T51: Compact menu bar: the hamburger or Ctrl+. swaps the file name for File Edit Find View Go Format Tools Help in the title bar, the old dropdown goes (after T50) — closes ISC-1361 to ISC-1367; ISC-1368 is the owner's
+- [x] P9.3-T52: `ui.menuBar: "visible"`: the menu bar as a Sublime-style row below the title bar, no hamburger (after T51) — closes ISC-1369 to ISC-1371; ISC-1372 is the owner's
+- [x] P9.3-T53: Menus that do not fit fold into a `…` button, in both modes (after T52) — closes ISC-1373 to ISC-1375; ISC-1376 is the owner's
+- [x] P9.3-T54: Settings > Keyboard explains each of the six fixed Edit keys (owner request, after T53) — closes ISC-1377
+- [x] P9.3-T55: Recent file and folder hints use the OS path separator (owner request, after T54) — closes ISC-1378
+- [x] P9.3-T56: No open or close animation on the main menu and its submenus, one menu out and the next in at once (owner request, after T55) — closes ISC-1379, ISC-1380
+- [x] P9.3-T57: The visible menu row in the popover color, Sepia's popover between page and sidebar (owner request, after T56) — closes ISC-1381 to ISC-1383
+- [x] P9.3-T58: No markdown view switcher in the panes that are not maximized (owner request, after T57) — closes ISC-1384
+- [x] P9.3-T59: Third-party software CSV, the script that builds it and a project skill that keeps it fresh (owner request, after T58) — closes ISC-1385 to ISC-1387
+- [x] P9.3-T60: A Rust command that opens only addresses listed in the CSV (owner request, after T59) — closes ISC-1388
+- [x] P9.3-T61: Licenses dialog: virtualized, borderless, alphabetical table with links (owner request, after T60) — closes ISC-1389 to ISC-1392
+- [x] P9.3-T62: About: logo column, a text link, "Powered by open-source software" opening the Licenses dialog (owner request, after T61) — closes ISC-1393 to ISC-1395; ISC-1396 and ISC-1397 are the owner's
+- [x] P9.3-T63: Markdown source theme tokens (`Markdown source` group, 11 `--source-*` tokens across all 7 themes) and core Glow-style Source view highlighting (owner brainstorm, after T62) — closes ISC-1401 to ISC-1407
+- [x] P9.3-T64: Secondary Markdown constructs in Source view: tables, math, HTML and YAML frontmatter (after T63) — closes ISC-1408 to ISC-1411
+- [x] P9.3-T65: `editor.coloredMarkdownSource` setting (default on) and live toggle, large-file plain-source behavior preserved (after T64) — closes ISC-1412 to ISC-1414
+- [x] P9.3-T66: Minimap sync with Markdown Source colors when in Source view with the setting on (after T65) — closes ISC-1415, ISC-1416
+- [x] P9.3-T67: Theme Editor Sheet check, `pnpm dev` multi-theme visual verification, architecture docs and owner review (after T66) — closes ISC-1417, ISC-1418; ISC-1419 is the owner's
+- [x] P9.3-T68: Follow-up fixes from owner verification: keep parser in Source once a >10 MB file is rendered, suppress code-block colors when `editor.coloredMarkdownSource` is off, separate link-text/link-url hues, and add Markdown source group description in Theme Sheet (after T67) — closes ISC-1420 to ISC-1423; refines ISC-877, ISC-880, ISC-1337, ISC-1401, ISC-1413, ISC-1414, ISC-1415
+- [x] P9.3-T69: Mute `--find-match` across all 7 built-in themes so the current match (`--find-match-active`) stands out clearly (owner request, after T68) — closes ISC-1424, ISC-1425
+- [x] P9.3-T70: Folder search respects the selected sidebar folder (or the selected file's workspace root) when opening Search (owner request, after T69) — closes ISC-1426 to ISC-1428; refines ISC-300
+- [x] P9.3-T71: Always-visible vertical activity strip (Folders, Search, Outline, temporary References) with delayed tooltips and single-title sidebar heading (owner request, after T70) — closes ISC-1429 to ISC-1433; refines ISC-636
+- [x] P9.3-T72: Directional keyboard shortcuts (`Mod+Alt+Arrow*`) to move the active tab into an adjacent pane or a new split pane (owner request, after T71) — closes ISC-1434 to ISC-1437
+- [x] P9.3-T73: Pressing Escape in the editor closes an open Find/Replace bar (after higher-priority editor Escape states) (owner request, after T72) — closes ISC-1438, ISC-1439; refines ISC-1019
+- [x] P9.3-T74: Settings Preset Preview respects user font size, line height, heading scale and family overrides first, then Comfort/Compact density, live (owner request, after T73) — closes ISC-1440, ISC-1441; refines ISC-1211
+- [x] P9.3-T75: Keep the Theme Editor Sheet color filter intact after picking a color and closing the color picker, plus owner review (owner request, after T74) — closes ISC-1442; ISC-1443 closed on owner review 2026-12-18
+- [x] P9.3-T76: ActivityBar polish: remove left primary bar, mute inactive icons (`text-muted-foreground/60`, stroke `1.75`), make active icon bolder (`text-sidebar-accent-foreground` on `bg-sidebar-accent`, stroke `2`), no new tokens (owner request, after T75) — closes ISC-1444 to ISC-1446; refines ISC-1433
+- [x] P9.3-T77: Sublime-style inactive pane background: blend each surface's own token (`--background`, `--gutter`, `--tab-active`) 25% toward `--tabstrip` on inactive panes' selected tab and content/editor/gutter/minimap surfaces (`src/styles/panes.css`), keeping active pane and all text unchanged, no new tokens (owner request, after T76) — closes ISC-1447 to ISC-1449; ISC-1450 is the owner's
+- [x] P9.3-T78: Stronger fade of unfocused panes (50% toward `--tabstrip`, every theme), dimmed tab strip buttons on unfocused panes (owner request, after T77; a lit tab was tried and removed, ISC-1452 dropped) — closes ISC-1451 and ISC-1453; refines ISC-1447; ISC-1454 is the owner's
+- [x] P9.3-T79: Settings > Keyboard: restore short fixed Edit key description, show `nativeKeyNote` in delayed label tooltip with arrow cursor, and stop recording-hint row height jump (owner request, after T78) — closes ISC-1455 to ISC-1457, ISC-1465
+- [x] P9.3-T80: Single shared Find/Replace bar below all split panes (Sublime Text style) highlighting and counting the active pane only (owner request, after T79) — closes ISC-1458 to ISC-1460; refines ISC-890
+- [x] P9.3-T81: Full Screen (`F11`) and Distraction Free / Zen mode (`Shift+F11`) via platform `setFullscreen`, direct mode switching, compact `Alt+letter` menu access in Full Screen (owner request, after T80) — closes ISC-1461 to ISC-1463
+- [x] P9.3-T82: Share one minimap stroke-height helper using Source view's formula so Source, Edit, and Reading views match (`1px` at 1x DPR) (owner request, after T81) — closes ISC-1464, ISC-1466, ISC-1467
+- [x] P9.3-T83: Minimap shade polish: hover/drag-only with quick fade, sharp corners, more transparent `--minimap-shade` (22%/15%/16%), and no empty left strip (`MINIMAP_PAD = 0`) (owner request, after T82) — closes ISC-1468 to ISC-1470; refines ISC-930, ISC-938
+- [x] P9.3-T84: Draw a standalone `<svg>` as an isolated picture, in live preview and reading view, under `editor.html` (owner request, after T83) — closes ISC-1471 to ISC-1473, ISC-1475, ISC-1477 to ISC-1481; refines ISC-1074
+- [x] P9.3-T85: Light card for SVGs in dark themes, fixture, hostile-file check in both windows, docs and owner review (after T84) — closes ISC-1474, ISC-1476, ISC-1482; ISC-1483 is the owner's
+- [x] P9.3-T86: Back and Forward remember tab switches, caret moves and every jump, through one observer (owner report, after T85) — closes ISC-80, ISC-81, ISC-1484 to ISC-1490, ISC-1494
+- [x] P9.3-T87: Going back lands right: places follow edits, unreachable ones are passed over, no needless scroll; docs (after T86) — closes ISC-1491 to ISC-1493
+- [x] P9.3-T88: The mouse's back and forward buttons walk the same history; owner review (after T87) — closes ISC-1496, ISC-1497; ISC-1495 is the owner's
+- [x] P9.3-T89: Go Back and Go Forward default to Ctrl+Alt+comma and Ctrl+Alt+period (owner request, after T88) — closes ISC-1498
+- [x] P9.3-T90: A document with frontmatter opens with its caret below it, and the frontmatter pill becomes a full-width row with a field count that opens and closes, hidden in Reading view (owner request, after T89) — closes ISC-238, ISC-1499 to ISC-1513; refines ISC-68, ISC-226, ISC-614
+- [x] P9.3-T91: The preview minimap holds still while scrolling: heights of its own, worked out from the text and kept, in place of the editor’s estimates (owner report, after T90) — closes ISC-1514 to ISC-1525; refines ISC-946, ISC-948, ISC-955, ISC-1011
+
 ## Phase 10: Ship ([plan](phases/phase-10/plan.md))
 
 - [ ] P10-T1: Single instance and launch arguments — closes ISC-161, ISC-162, ISC-163

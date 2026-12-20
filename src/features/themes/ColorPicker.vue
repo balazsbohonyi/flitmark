@@ -11,6 +11,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { fromHsv, toHex, toHexString, toHsv, tryParseColor, withOpacity } from '@/lib/color'
+import type { ColorFormat } from '@/lib/settings'
 import '@/styles/colorpicker.css'
 
 /**
@@ -27,7 +28,7 @@ const props = defineProps<{
   value: string
   /** What the color is called, for the screen reader. */
   label: string
-  format: 'hex' | 'oklch'
+  format: ColorFormat
   /** The CSS the swatch is painted with (a variable of the theme, so it shows what the page shows). */
   swatch: string
 }>()

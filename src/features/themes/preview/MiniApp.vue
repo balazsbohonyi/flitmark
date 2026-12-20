@@ -155,7 +155,7 @@ const rows: Row[] = [
       </main>
     </div>
     <footer
-      class="flex h-statusbar shrink-0 items-center gap-4 bg-statusbar px-3 text-xs text-statusbar-foreground select-none"
+      class="flex h-statusbar shrink-0 items-center gap-4 border-t border-handle bg-statusbar px-3 text-xs text-statusbar-foreground select-none"
     >
       <span>3 of 9</span>
     </footer>

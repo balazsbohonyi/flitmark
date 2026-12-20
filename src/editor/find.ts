@@ -26,7 +26,7 @@ import { followScan, sameMatches } from './findScan'
 
 /**
  * Find and replace in one file (P7-T1). CodeMirror's search does the matching, the stepping and
- * the replacing; the panel is not CodeMirror's. It is a bar the pane draws (`FindBar.vue`), because
+ * the replacing; the panel is not CodeMirror's. It is one bar below all split panes (`FindBar.vue`), because
  * a panel in the editor's own DOM cannot hold the app's components and would be closed by every
  * `setState`, which is what a tab switch does. So the query is set on the state with an effect,
  * the matches are marked here, and the commands below refuse to run without a usable query,

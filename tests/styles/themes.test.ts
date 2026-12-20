@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { contrast, inGamut, parseColor } from '@/lib/color'
+import { contrast, inGamut, luminance, parseColor, toOklchString } from '@/lib/color'
 import { CONTRAST_PAIRS, THEME_TOKEN_NAMES } from '@/lib/themeTokens'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -57,8 +57,16 @@ function resolveToken(theme: Map<string, string>, name: string): string {
 }
 
 describe('theme files', () => {
-  it('are the four built-ins, and no other file sits in the folder', () => {
-    expect([...themes.keys()]).toEqual(['dark', 'light', 'monochrome', 'sepia'])
+  it('are the seven built-ins, and no other file sits in the folder', () => {
+    expect([...themes.keys()]).toEqual([
+      'dark',
+      'fjord',
+      'light',
+      'monochrome',
+      'moss',
+      'onyx',
+      'sepia',
+    ])
   })
 
   it('define exactly the same tokens in every theme, and exactly the tokens the editor lists', () => {
@@ -79,6 +87,7 @@ describe('theme files', () => {
     expect(schemeOf('light')).toBe('light')
     expect(schemeOf('sepia')).toBe('light')
     expect(schemeOf('monochrome')).toBe('dark')
+    expect(schemeOf('onyx')).toBe('dark')
   })
 
   it('map every color token to a Tailwind utility, and every utility to a real token', () => {
@@ -148,7 +157,10 @@ describe.each([...parsed])('%s theme colors', (name, theme) => {
     const sidebar = parseColor(resolveToken(theme, '--sidebar'))
     const editor = parseColor(resolveToken(theme, '--background'))
     // In a light theme the strip is darker than the page, so the active tab has to stand out clearly.
-    expect(contrast(idle, active)).toBeGreaterThan(schemeOf(name) === 'light' ? 1.2 : 1.3)
+    // Onyx's page is pure black and its strip may be at most 0.18 light (ISC-1189), which tops out
+    // near 1.12, so its floor is lower (decisions.md, P9.3-T1).
+    const floor = name === 'onyx' ? 1.1 : schemeOf(name) === 'light' ? 1.2 : 1.3
+    expect(contrast(idle, active)).toBeGreaterThan(floor)
     expect(contrast(sidebar, editor)).toBeGreaterThan(1.03)
   })
 
@@ -302,6 +314,17 @@ describe.each([...parsed])('%s theme colors', (name, theme) => {
   })
 })
 
+describe.each([...parsed])('%s theme: the visible menu row (ISC-1381)', (name, theme) => {
+  it('is set apart from the title bar and from the tab strip by its popover color', () => {
+    const popover = parseColor(resolveToken(theme, '--popover'))
+    for (const other of ['--titlebar', '--tabstrip']) {
+      const ratio = contrast(popover, parseColor(resolveToken(theme, other)))
+      // Onyx is the closest at 1.046; a theme with the same color in both places would be 1.
+      expect(ratio, `${name}: --popover against ${other}`).toBeGreaterThanOrEqual(1.04)
+    }
+  })
+})
+
 describe('the Sepia theme (ISC-446)', () => {
   const sepia = parsed.get('sepia') ?? new Map<string, string>()
   const others = [parsed.get('dark'), parsed.get('light')]
@@ -322,6 +345,21 @@ describe('the Sepia theme (ISC-446)', () => {
       expect(sepia.get(token), token).toMatch(/^(#|oklch\()/)
     }
   })
+
+  it('draws menus, dialogs and selects on a surface between the page and the sidebar, not white (ISC-1382)', () => {
+    const lightness = (token: string): number => luminance(parseColor(resolveToken(sepia, token)))
+    const popover = lightness('--popover')
+    expect(popover).toBeLessThan(lightness('--background'))
+    expect(popover).toBeGreaterThan(lightness('--sidebar'))
+    // The old white-ish surface, `#fffaf0`, was lighter than the page itself.
+    expect(popover).toBeLessThan(lightness('--card'))
+    expect(
+      contrast(
+        parseColor(resolveToken(sepia, '--popover-foreground')),
+        parseColor(resolveToken(sepia, '--popover')),
+      ),
+    ).toBeGreaterThanOrEqual(7)
+  })
 })
 
 describe('the strip under a large file (ISC-892)', () => {
@@ -337,5 +375,158 @@ describe('the strip under a large file (ISC-892)', () => {
 
   it('has its text held to the contrast floor', () => {
     expect(CONTRAST_PAIRS).toContainEqual(['warning-strip-foreground', 'warning-strip', 4.5])
+  })
+})
+
+describe('Fjord and Moss, the two colorful dark built-ins (ISC-1282, ISC-1283)', () => {
+  // The page may be written as hex, so every color goes through the same OKLCH reading.
+  const oklchOf = (value: string | undefined): number[] =>
+    [
+      ...(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/.exec(toOklchString(parseColor(value ?? '#000'))) ??
+        []),
+    ]
+      .slice(1)
+      .map(Number)
+  const WANTED = [
+    ['fjord', 230, 260],
+    ['moss', 150, 170],
+  ] as const
+
+  it.each(WANTED)(
+    'makes %s a dark theme with a deep page and a primary of its hue',
+    (name, from, to) => {
+      const theme = parsed.get(name) ?? new Map<string, string>()
+      expect(schemeOf(name)).toBe('dark')
+      const [pageLightness, pageChroma, pageHue] = oklchOf(theme.get('--background'))
+      expect(pageLightness ?? 1).toBeLessThan(0.3)
+      // A page you can tell from Dark's gray: it carries color.
+      expect(pageChroma ?? 0).toBeGreaterThan(0.02)
+      expect(pageHue ?? 0).toBeGreaterThanOrEqual(from)
+      expect(pageHue ?? 0).toBeLessThanOrEqual(to)
+      const [primaryLightness, primaryChroma, primaryHue] = oklchOf(theme.get('--primary'))
+      expect(primaryLightness ?? 0).toBeGreaterThan(0.7)
+      expect(primaryChroma ?? 0).toBeGreaterThan(0.08)
+      expect(primaryHue ?? 0).toBeGreaterThanOrEqual(from - 20)
+      expect(primaryHue ?? 0).toBeLessThanOrEqual(to + 20)
+    },
+  )
+
+  it('imports both files in tokens.css, like the others', () => {
+    for (const name of ['fjord', 'moss'])
+      expect(tokensCss).toContain(`@import './themes/${name}.css';`)
+  })
+})
+
+describe('the blue of Dark and Light is Onyx’s hue, a little lighter (ISC-1265, ISC-1278)', () => {
+  const onyx = parsed.get('onyx') ?? new Map<string, string>()
+  const light = parsed.get('light') ?? new Map<string, string>()
+  const oklchOf = (value: string | undefined): number[] =>
+    [...(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(value ?? '') ?? [])].slice(1).map(Number)
+
+  it('gives Dark Onyx’s hue and label, a lighter primary than Onyx and than after T17, and a drop mark that follows it (ISC-1278)', () => {
+    expect(onyx.get('--primary')).toBe('oklch(0.68 0.17 255)')
+    const [lightness, , hue] = oklchOf(dark.get('--primary'))
+    // Lighter than the 0.68 of T17 and of Onyx, but still a blue the dark label reads on.
+    expect(lightness).toBeGreaterThanOrEqual(0.72)
+    expect(lightness).toBeLessThanOrEqual(0.76)
+    expect(hue).toBe(255)
+    const blue = parseColor(resolveToken(dark, '--primary'))
+    const page = parseColor(resolveToken(dark, '--background'))
+    const label = parseColor(resolveToken(dark, '--primary-foreground'))
+    if (blue === null || page === null || label === null) throw new Error('unreadable colors')
+    expect(inGamut(blue)).toBe(true)
+    expect(contrast(label, blue)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(blue, page)).toBeGreaterThanOrEqual(4.5)
+    expect(dark.get('--primary-foreground')).toBe(onyx.get('--primary-foreground'))
+    expect(dark.get('--caret')).toBe(onyx.get('--caret'))
+    // The drop mark is the primary at 22%, as Onyx's is its own.
+    expect(dark.get('--drop-preview')).toBe(
+      `${(dark.get('--primary') ?? '').replace(/\)$/, '')} / 22%)`,
+    )
+  })
+
+  it('gives Light the hue and chroma of Onyx’s blue, lighter than after T17 and as light as the page lets it be (ISC-1278)', () => {
+    const [lightness, chroma, hue] = oklchOf(light.get('--primary'))
+    const [, onyxChroma, onyxHue] = oklchOf(onyx.get('--primary'))
+    expect([chroma, hue]).toEqual([onyxChroma, onyxHue])
+    // Onyx's own 0.68 is under 3:1 on the paper page; the lightness is what the contrast pairs allow.
+    expect(lightness).toBeLessThan(0.68)
+    expect(lightness).toBeGreaterThan(0.53)
+    const page = parseColor(resolveToken(light, '--background'))
+    const blue = parseColor(resolveToken(light, '--primary'))
+    if (page === null || blue === null) throw new Error('unreadable colors')
+    expect(contrast(blue, page)).toBeGreaterThanOrEqual(4.5)
+    expect(inGamut(blue)).toBe(true)
+    expect(light.get('--primary-foreground')).toMatch(/^oklch\(0\.985 /)
+    // As light as 4.5:1 allows, to within 0.015: a slightly lighter blue is under it.
+    const lighter = parseColor(
+      `oklch(${String((lightness ?? 0) + 0.015)} ${String(chroma)} ${String(hue)})`,
+    )
+    if (lighter === null) throw new Error('unreadable color')
+    expect(contrast(lighter, page)).toBeLessThan(4.5)
+  })
+
+  it('leaves no token at the old teal hues, 182 and 188, in the two files', () => {
+    for (const name of ['dark', 'light']) {
+      const teal = [...(parsed.get(name) ?? new Map<string, string>())].filter(([, value]) =>
+        /oklch\([\d.]+ [\d.]+ (182|188)\b/.test(value),
+      )
+      expect(teal, name).toEqual([])
+    }
+  })
+})
+
+describe('the status bar has a line over it in the color of the split between panes (ISC-1266)', () => {
+  it('is the handle token in every theme, a pixel wide', () => {
+    for (const [name, theme] of parsed) expect(theme.get('--handle'), name).toBeDefined()
+    const bar = readFileSync(resolve(root, 'src/shell/StatusBar.vue'), 'utf8')
+    const footer = /<footer[\s\S]*?class="([^"]+)"/.exec(bar)?.[1] ?? ''
+    expect(footer.split(/\s+/)).toEqual(expect.arrayContaining(['border-t', 'border-handle']))
+    // The pane split draws its line with the same token.
+    const split = readFileSync(resolve(root, 'src/workbench/SplitNodeView.vue'), 'utf8')
+    expect(split).toMatch(/\bbg-handle\b/)
+    // The miniature app of the Theme preview has the same line.
+    const mini = readFileSync(resolve(root, 'src/features/themes/preview/MiniApp.vue'), 'utf8')
+    expect(mini).toMatch(/h-statusbar[^"]*border-t border-handle/)
+  })
+})
+
+describe('Markdown source link text and URL hues stay distinct (ISC-1422)', () => {
+  const hueOf = (cssColor: string): number => {
+    const [, hue] = /^oklch\([\d.]+ [\d.]+ ([\d.]+)/.exec(toOklchString(parseColor(cssColor))) ?? []
+    if (hue === undefined) throw new Error(`missing OKLCH hue for ${cssColor}`)
+    return Number(hue)
+  }
+
+  it('separates --source-link-text and --source-link-url by at least 90 OKLCH degrees in every chromatic built-in theme', () => {
+    for (const [name, theme] of parsed) {
+      if (name === 'monochrome') continue
+      const textHue = hueOf(resolveToken(theme, '--source-link-text'))
+      const urlHue = hueOf(resolveToken(theme, '--source-link-url'))
+      const diff = Math.abs(textHue - urlHue)
+      const separation = Math.min(diff, 360 - diff)
+      expect(separation, `${name}: ${String(textHue)} vs ${String(urlHue)}`).toBeGreaterThanOrEqual(
+        90,
+      )
+    }
+    const sepia = parsed.get('sepia')
+    expect(sepia?.get('--source-link-text')).toBe('var(--syntax-type)')
+    expect(sepia?.get('--source-link-url')).toBe('var(--syntax-link)')
+  })
+})
+
+describe('in-file find matches stay muted beside the active match (ISC-1424)', () => {
+  it('gives --find-match a noticeably lower alpha than --find-match-active in every built-in theme while staying legible', () => {
+    for (const [name, theme] of parsed) {
+      const match = parseColor(resolveToken(theme, '--find-match'))
+      const active = parseColor(resolveToken(theme, '--find-match-active'))
+      const minGap = name === 'monochrome' ? 0.25 : 0.3
+      expect(match.alpha, `${name} --find-match alpha`).toBeGreaterThanOrEqual(0.2)
+      expect(match.alpha, `${name} --find-match alpha`).toBeLessThanOrEqual(0.5)
+      expect(
+        active.alpha - match.alpha,
+        `${name}: ${String(active.alpha)} - ${String(match.alpha)}`,
+      ).toBeGreaterThanOrEqual(minGap)
+    }
   })
 })

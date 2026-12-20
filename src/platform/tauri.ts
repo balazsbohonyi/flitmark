@@ -150,6 +150,12 @@ export const tauriHost: Host = {
     isMaximized() {
       return getCurrentWindow().isMaximized()
     },
+    async setFullscreen(fullscreen) {
+      await getCurrentWindow().setFullscreen(fullscreen)
+    },
+    isFullscreen() {
+      return getCurrentWindow().isFullscreen()
+    },
     onMaximizedChange(handler) {
       const current = getCurrentWindow()
       // Maximizing and restoring both resize the window, and `isMaximized` tells them apart.
@@ -454,6 +460,21 @@ export const tauriHost: Host = {
   },
   async writeClipboard(text) {
     await navigator.clipboard.writeText(text)
+  },
+  async readClipboardText() {
+    return await invoke<string | null>('clipboard_read_text')
+  },
+  async openConfigFolder() {
+    await invoke('config_folder_open')
+  },
+  async appVersion() {
+    return await invoke<string>('app_version')
+  },
+  async openProjectPage() {
+    await invoke('open_project_page')
+  },
+  async openLicenseLink(url) {
+    await invoke('open_license_link', { url })
   },
   async copyClashes(into, paths) {
     return parseClashes(await invoke<unknown>('copy_clashes', { into, paths }))

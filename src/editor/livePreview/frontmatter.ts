@@ -31,3 +31,38 @@ export function frontmatterEnd(doc: Text): number | null {
   }
   return null
 }
+
+/** How many lines after the frontmatter are looked at for an empty one to open the document on. */
+export const LANDING_LINES = 10
+
+const CODE_FENCE = /^ {0,3}(?:```|~~~)/
+
+/**
+ * Where the caret of a document opens, so that its frontmatter is collapsed: the first empty line
+ * soon after the block, as a caret there shows no syntax of a heading on the way. With none near,
+ * or a code block first (its empty lines are inside it), the line right after the block. Null with
+ * no frontmatter, or with no line after it.
+ */
+export function landingAfterFrontmatter(doc: Text): number | null {
+  const end = frontmatterEnd(doc)
+  if (end === null || end === doc.length) return null
+  const first = doc.lineAt(end).number + 1
+  const last = Math.min(doc.lines, first + LANDING_LINES - 1)
+  for (let n = first; n <= last; n++) {
+    const line = doc.line(n)
+    if (line.text.trim() === '') return line.from
+    if (CODE_FENCE.test(line.text)) break
+  }
+  return doc.line(first).from
+}
+
+/** A key at the margin, quoted or plain, then a colon that ends the line or has a blank after it. */
+const TOP_LEVEL_KEY = /^(?:"[^"]*"|'[^']*'|(?![-?][ \t])[^\s#"'[\]{}&*!|>%@`].*?)[ \t]*:(?:[ \t]|$)/
+
+/** How many top-level keys a frontmatter block has, from its text with both fences. */
+export function frontmatterFields(source: string): number {
+  return source
+    .split('\n')
+    .slice(1, -1)
+    .filter((line) => TOP_LEVEL_KEY.test(line)).length
+}

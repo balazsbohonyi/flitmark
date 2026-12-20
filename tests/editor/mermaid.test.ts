@@ -11,6 +11,7 @@ import type { EditorView } from '@codemirror/view'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { drawDiagram, loadEngines, sanitizeSvg } from '@/editor/diagram'
 import { blocksOf, scanBlocks, type MermaidItem } from '@/editor/livePreview/blocks'
+import { guessDiagramHeight } from '@/editor/livePreview/blocks/diagramGuess'
 import { MermaidWidget } from '@/editor/livePreview/blocks/diagramWidget'
 import { resetDocumentFonts, updateDocumentFonts } from '@/editor/documentFonts'
 import { mermaidEnabled, refreshMermaid } from '@/editor/mermaid'
@@ -295,7 +296,7 @@ describe('the height a drawn diagram leaves behind (ISC-985)', () => {
     rect.mockRestore()
     // The same text outside a list is another key: not yet drawn, so the first guess.
     const top = { ...item!, shift: '', indent: '', listEnd: false }
-    expect(new MermaidWidget(top).estimatedHeight).toBe(220)
+    expect(new MermaidWidget(top).estimatedHeight).toBe(guessDiagramHeight(top.code))
   })
 })
 

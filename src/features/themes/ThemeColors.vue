@@ -5,29 +5,54 @@ import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { BUILT_IN_THEMES } from '@/lib/builtinThemes'
-import { contrast, formatColor, toHexString, tryParseColor } from '@/lib/color'
+import { contrast, formatColor, toHexColor, toHexString, tryParseColor } from '@/lib/color'
 import { settings } from '@/lib/settings'
 import { checkThemeColor } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
-import { CONTRAST_PAIRS, THEME_GROUPS, THEME_TOKENS, tokensOf } from '@/lib/themeTokens'
+import {
+  CONTRAST_PAIRS,
+  THEME_GROUPS,
+  THEME_TOKENS,
+  tokensOf,
+  type ThemeGroup,
+  type ThemeToken,
+} from '@/lib/themeTokens'
 import { usageOf } from '@/lib/themeTokenUsage'
 import SubGroupHeading from '@/features/settings/SubGroupHeading.vue'
-import { baseColorOf, changeThemeColor, flushThemeColors } from './customize'
+import { baseColorOf, changeDraftColor, changeThemeColor, flushThemeColors } from './customize'
 import ColorPicker from './ColorPicker.vue'
-import { currentTheme, openThemeForm } from './store'
+import { currentTheme, themeDraft } from './store'
 
 /**
- * The color editor on the Appearance page: every token of the theme in force, in groups, each with
- * a swatch (it opens a color picker with an opacity slider and field), a text field, and a warning when the color
- * brings a required pair of text and surface under its contrast floor. A built-in theme has no
- * editor, only Customize, which copies it into a file you can edit; a color changed here is written
- * to the theme's file as it changes. Loaded with the Settings screen (settings-lazy).
+ * The color editor in the theme Sheet: every token of the theme in force, in groups, each with a
+ * swatch (it opens a color picker with an opacity slider and field), a text field, and a warning
+ * when the color brings a required pair of text and surface under its contrast floor. A color
+ * changed here is written to the theme's file as it changes. `filter` keeps the tokens whose label
+ * or name holds it, in any case, and hides a group left empty. It edits the draft when one is open
+ * (a color goes into the draft and onto the page, and nowhere else), otherwise the theme of the
+ * user's in force, and draws nothing for a built-in theme. Loaded with the Settings screen
+ * (settings-lazy).
  */
+const { filter = '' } = defineProps<{ filter?: string }>()
 
 const shown = computed(() => currentTheme.value)
 const user = computed(() => shown.value.user)
-const colors = computed(() => effectiveTokens(shown.value))
-const baseName = computed(() => (user.value === null ? '' : BUILT_IN_THEMES[user.value.base].label))
+const draft = computed(() => themeDraft.value)
+const editing = computed(() => draft.value !== null || user.value !== null)
+const colors = computed(() =>
+  draft.value !== null ? draft.value.colors : effectiveTokens(shown.value),
+)
+/** The palette the colors being edited are based on. */
+const basePalette = computed(() => draft.value?.palette ?? user.value?.base ?? null)
+const baseName = computed(() =>
+  basePalette.value === null ? '' : BUILT_IN_THEMES[basePalette.value].label,
+)
+
+/** A color changed: into the draft, or into the file of the theme in force. */
+function write(token: string, value: string, now = false): void {
+  if (draft.value !== null) changeDraftColor(token, value)
+  else void changeThemeColor(token, value, now)
+}
 
 const labels = new Map(THEME_TOKENS.map((token) => [token.name, token.label]))
 
@@ -40,10 +65,10 @@ function valueOf(token: string): string {
   return colors.value.get(token) ?? ''
 }
 
-/** The format every color is shown in, and a changed one is written in. */
+/** The format every color is shown in. Only the display: a changed color is always written as hex (ISC-1275). */
 const format = computed(() => settings.themes.colorFormat)
 
-/** A color as the field shows it: in the chosen format, as written when it already is in it. */
+/** A color as the field shows it: in the chosen format, as stored when it already is in it. */
 function displayed(token: string): string {
   return formatColor(valueOf(token), format.value)
 }
@@ -52,11 +77,11 @@ function shownText(token: string): string {
   return drafts[token] ?? displayed(token)
 }
 
-/** What the popover sends: the color in the chosen format, written as it changes. */
+/** What the popover sends: hex (the picker is asked for it), written as it changes. */
 function onPick(token: string, text: string): void {
   delete drafts[token]
   delete refused[token]
-  void changeThemeColor(token, text)
+  write(token, text)
 }
 
 function onType(token: string, text: string | number): void {
@@ -74,9 +99,8 @@ function accept(token: string): void {
   }
   delete drafts[token]
   delete refused[token]
-  // Written in the chosen format, and not at all when it is what the field already showed.
-  const written = formatColor(checked.value, format.value)
-  if (written !== displayed(token)) void changeThemeColor(token, written, true)
+  // Typed in any of the four formats, written as hex, and not at all when it is the color the file holds.
+  if (!sameColor(checked.value, valueOf(token))) write(token, toHexColor(checked.value), true)
 }
 
 /** Whether two colors are the same one, whatever format each is written in. */
@@ -89,8 +113,8 @@ function sameColor(a: string, b: string): boolean {
 
 /** The palette's color for a token, when the file holds a different one: what Reset goes back to. */
 function resetTarget(token: string): string | null {
-  const own = user.value?.colors.get(token)
-  const base = user.value === null ? undefined : baseColorOf(user.value.base, token)
+  const own = draft.value !== null ? draft.value.colors.get(token) : user.value?.colors.get(token)
+  const base = basePalette.value === null ? undefined : baseColorOf(basePalette.value, token)
   if (own === undefined || base === undefined || sameColor(own, base)) return null
   return base
 }
@@ -100,7 +124,7 @@ function reset(token: string): void {
   if (target === null) return
   delete drafts[token]
   delete refused[token]
-  void changeThemeColor(token, formatColor(target, format.value), true)
+  write(token, toHexColor(target), true)
 }
 
 function revert(token: string): void {
@@ -124,161 +148,143 @@ const warnings = computed(() => {
   return found
 })
 
-/** Customize and Duplicate ask for the copy's name in the Themes list, which comes into view. */
-function customize(): void {
-  openThemeForm({ kind: 'copy' })
+/** The tokens of a group that the filter keeps. */
+function visibleTokens(group: ThemeGroup): readonly ThemeToken[] {
+  // A name is shown as --name, so typing it with its dashes finds it too.
+  const needle = filter.trim().toLowerCase().replace(/^--/, '')
+  const all = tokensOf(group)
+  if (needle === '') return all
+  return all.filter(
+    (token) =>
+      token.label.toLowerCase().includes(needle) || token.name.toLowerCase().includes(needle),
+  )
 }
+
+const groups = computed(() =>
+  THEME_GROUPS.map((group) => ({ ...group, tokens: visibleTokens(group.id) })).filter(
+    (group) => group.tokens.length > 0,
+  ),
+)
 </script>
 
 <template>
   <section
+    v-if="editing"
     aria-label="Theme colors"
-    class="mt-4"
     data-theme-colors
   >
-    <div
-      v-if="user === null"
-      class="mt-2 flex flex-wrap items-center gap-3"
-      data-theme-builtin
+    <p
+      v-if="groups.length === 0"
+      class="mt-4 text-sm text-muted-foreground"
+      data-theme-filter-empty
     >
-      <p class="min-w-0 flex-1 text-chrome text-muted-foreground">
-        {{ shown.label }} is built in and cannot be changed. Customize makes a copy in your themes
-        folder, selects it, and lets you change its colors here or in the file.
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        data-theme-customize
-        @click="customize"
-      >
-        Customize
-      </Button>
-    </div>
-    <template v-else>
-      <div class="mt-2 flex flex-wrap items-center gap-3">
-        <p
-          class="min-w-0 flex-1 text-chrome text-muted-foreground"
-          data-theme-editing
-        >
-          Editing {{ user.label }} (themes/{{ user.id }}.json). A color is written to the file as
-          you change it.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-theme-customize
-          @click="customize"
-        >
-          Duplicate
-        </Button>
-      </div>
+      No color matches that.
+    </p>
+    <div
+      v-for="group in groups"
+      :key="group.id"
+      class="mt-16 border-b border-border first:mt-2"
+      :data-theme-group="group.id"
+    >
+      <SubGroupHeading :level="3">{{ group.label }}</SubGroupHeading>
       <p
-        class="mt-3 text-sm text-foreground"
-        data-theme-base
+        v-if="'description' in group && group.description !== undefined"
+        class="mb-2 text-xs text-muted-foreground"
+        data-theme-group-description
       >
-        Based on
-        <span
-          class="font-medium"
-          data-theme-base-name
-          >{{ baseName }}</span
-        >.
-        <span class="ml-1 text-xs text-muted-foreground"
-          >Fixed when the theme was made: a color the file leaves out comes from it.</span
-        >
+        {{ group.description }}
       </p>
-      <!-- What the Settings screen puts above the colors of a theme being edited. -->
-      <slot name="user-options" />
       <div
-        v-for="group in THEME_GROUPS"
-        :key="group.id"
-        class="mt-6"
-        :data-theme-group="group.id"
+        v-for="token in group.tokens"
+        :key="token.name"
+        class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 py-2"
+        :data-theme-token="token.name"
       >
-        <SubGroupHeading :level="3">{{ group.label }}</SubGroupHeading>
-        <div
-          v-for="token in tokensOf(group.id)"
-          :key="token.name"
-          class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,19rem)] items-center gap-x-3 border-b border-border py-1.5"
-          :data-theme-token="token.name"
-        >
-          <div class="min-w-0">
-            <HoverHint
-              :text="usageOf(token.name)"
-              side="top"
-            >
-              <span
-                class="inline-block max-w-full cursor-default"
-                data-theme-token-label
-              >
-                <span class="text-sm text-foreground">{{ token.label }}</span>
-                <code class="ml-2 text-xs text-muted-foreground/80">--{{ token.name }}</code>
-              </span>
-            </HoverHint>
-            <HoverHint
-              v-if="resetTarget(token.name) !== null"
-              :text="`Reset to ${baseName}'s color`"
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                class="ml-1 align-middle"
-                :aria-label="`Reset ${token.label}`"
-                data-theme-reset
-                @click="reset(token.name)"
-              >
-                <RotateCcw />
-              </Button>
-            </HoverHint>
-          </div>
-          <ColorPicker
-            v-if="tryParseColor(valueOf(token.name)) !== null"
-            :value="valueOf(token.name)"
-            :label="token.label"
-            :format="format"
-            :swatch="`var(--${token.name})`"
-            @pick="(text: string) => onPick(token.name, text)"
-            @close="flushThemeColors()"
-          />
-          <span
-            v-else
-            class="relative size-7 shrink-0 rounded-md border border-border"
-            :style="{ backgroundColor: `var(--${token.name})` }"
-            aria-hidden="true"
-            data-theme-swatch
-          />
-          <Input
-            :model-value="shownText(token.name)"
-            :aria-label="token.label"
-            :aria-invalid="refused[token.name] !== undefined ? true : undefined"
-            class="font-mono text-xs"
-            data-theme-text
-            @update:model-value="(text: string | number) => onType(token.name, text)"
-            @change="accept(token.name)"
-            @keydown.enter="accept(token.name)"
-            @keydown.esc="revert(token.name)"
-          />
-          <p
-            v-if="refused[token.name] !== undefined"
-            role="alert"
-            class="col-span-full pb-1 text-xs text-destructive"
-            data-theme-error
+        <div class="col-span-full flex min-w-0 items-center gap-1">
+          <HoverHint
+            :text="usageOf(token.name)"
+            side="top"
           >
-            {{ refused[token.name] }}
-          </p>
-          <p
-            v-for="line in warnings.get(token.name) ?? []"
-            :key="line"
-            role="status"
-            class="col-span-full pb-1 text-xs text-warning"
-            data-theme-warning
+            <span
+              class="inline-block min-w-0 cursor-default text-sm text-foreground"
+              data-theme-token-label
+            >
+              {{ token.label }}
+            </span>
+          </HoverHint>
+          <HoverHint
+            v-if="resetTarget(token.name) !== null"
+            :text="`Reset to ${baseName}'s color`"
           >
-            {{ line }}
-          </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              class="-my-0.5"
+              :aria-label="`Reset ${token.label}`"
+              data-theme-reset
+              @click="reset(token.name)"
+            >
+              <RotateCcw />
+            </Button>
+          </HoverHint>
+          <!-- The token's name, flush with the right edge of the line the label is on. -->
+          <HoverHint
+            :text="usageOf(token.name)"
+            side="top"
+          >
+            <code
+              class="ml-auto inline-block shrink-0 cursor-default text-xs text-muted-foreground/80"
+              data-theme-token-name
+              >--{{ token.name }}</code
+            >
+          </HoverHint>
         </div>
+        <ColorPicker
+          v-if="tryParseColor(valueOf(token.name)) !== null"
+          :value="valueOf(token.name)"
+          :label="token.label"
+          format="hex"
+          :swatch="`var(--${token.name})`"
+          @pick="(text: string) => onPick(token.name, text)"
+          @close="flushThemeColors()"
+        />
+        <span
+          v-else
+          class="relative size-7 shrink-0 rounded-md border border-border"
+          :style="{ backgroundColor: `var(--${token.name})` }"
+          aria-hidden="true"
+          data-theme-swatch
+        />
+        <Input
+          :model-value="shownText(token.name)"
+          :aria-label="token.label"
+          :aria-invalid="refused[token.name] !== undefined ? true : undefined"
+          class="font-mono text-xs"
+          data-theme-text
+          @update:model-value="(text: string | number) => onType(token.name, text)"
+          @change="accept(token.name)"
+          @keydown.enter="accept(token.name)"
+          @keydown.esc="revert(token.name)"
+        />
+        <p
+          v-if="refused[token.name] !== undefined"
+          role="alert"
+          class="col-span-full text-xs text-destructive"
+          data-theme-error
+        >
+          {{ refused[token.name] }}
+        </p>
+        <p
+          v-for="line in warnings.get(token.name) ?? []"
+          :key="line"
+          role="status"
+          class="col-span-full text-xs text-warning"
+          data-theme-warning
+        >
+          {{ line }}
+        </p>
       </div>
-    </template>
+    </div>
   </section>
 </template>

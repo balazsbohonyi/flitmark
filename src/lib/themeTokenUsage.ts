@@ -27,7 +27,7 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
   'secondary-foreground':
     'Text on secondary buttons. No screen of the app has one yet; only the Theme preview shows it.',
   muted:
-    'A quiet surface: notices above a pane, the find bar, notices and chips in Settings, markdown table headers, the front matter pill, the strip at the foot of a dialog, and the checkerboard behind a translucent color.',
+    'A quiet surface: notices above a pane, the find bar, notices and chips in Settings, markdown table headers, the strip at the foot of a dialog, and the checkerboard behind a translucent color.',
   'muted-foreground':
     'Secondary text: descriptions, hints, keyboard shortcuts, and text on a muted surface.',
   accent:
@@ -132,8 +132,9 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
     'Markdown headings in the editor, and the rows of the sticky headings at the top of it.',
   'syntax-link': 'Links in the editor.',
   'syntax-code': 'The text of inline code.',
-  'syntax-code-background': 'The background behind inline code and code blocks.',
-  'syntax-code-border': 'The thin outline around inline code and code blocks.',
+  'syntax-code-background':
+    'The background behind inline code, code blocks and the frontmatter row.',
+  'syntax-code-border': 'The thin outline around inline code, code blocks and the frontmatter row.',
   'syntax-highlight':
     'The fill behind text marked with the HTML <mark> tag, like a highlighter pen.',
   'syntax-highlight-foreground': 'The text of the HTML <mark> tag, on the highlight fill.',
@@ -148,6 +149,20 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
   'syntax-type': 'Type and class names in code blocks.',
   'syntax-punctuation': 'Brackets, commas and operators in code blocks.',
   'syntax-invalid': 'Code that does not parse in a code block, such as a broken string.',
+
+  // Markdown source
+  'source-heading': 'Markdown headings in Source view.',
+  'source-strong': 'Bold text in Source view.',
+  'source-emphasis': 'Italic text in Source view.',
+  'source-strikethrough': 'Struck-through text in Source view.',
+  'source-code': 'Text inside inline code spans in Source view.',
+  'source-code-background': 'The background behind inline code spans in Source view.',
+  'source-link-text': 'Link labels and image alt text in Source view.',
+  'source-link-url': 'Link addresses, autolinks and image paths in Source view.',
+  'source-list-marker': 'List bullets, ordered numbers and task checkboxes in Source view.',
+  'source-quote': 'Blockquote marks and quoted prose in Source view.',
+  'source-marker':
+    'Markdown delimiters such as #, **, backticks, fences, brackets and rules in Source view.',
 }
 
 /** The sentence for a token, or an empty string for a name that has none (the hint then stays off). */

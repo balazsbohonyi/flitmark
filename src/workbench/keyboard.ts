@@ -2,6 +2,7 @@ import { setAppKeyHandler } from '@/editor/appKeys'
 import { commandForEvent, runCommand } from './commands'
 import { COMMAND_IDS } from './defaultCommands'
 import { detectPlatform, type KeyInput, type Platform } from './keybinding'
+import { menuForAltKey, openMenuByAlt } from '@/shell/menuState'
 import { cancelCycle, cycleKey, heldModifiers, noteChord, releaseKey } from './tabCycle'
 
 /** What the handler reads from a keyboard event beyond the key itself. */
@@ -67,6 +68,15 @@ function takeShortcut(event: Event, platform: Platform): boolean {
   const command = commandForEvent(event, platform)
   const id = command?.id ?? zoomAliasCommand(event, platform)
   if (id === undefined) {
+    // Alt with a letter opens the menu that letter names, unless a command is bound to the key.
+    if (held === 0 && event.repeat !== true) {
+      const menu = menuForAltKey(event)
+      if (menu !== undefined) {
+        event.preventDefault()
+        openMenuByAlt(menu)
+        return true
+      }
+    }
     // While the tab list is open from Ctrl+Tab, Tab, the arrows, Escape and Enter belong to it.
     if (held > 0 || event.repeat === true || !cycleKey(event)) return false
     event.preventDefault()

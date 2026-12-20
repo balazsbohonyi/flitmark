@@ -111,6 +111,10 @@ describe('the default commands', () => {
       [COMMAND_IDS.clearRecent]: undefined,
       [COMMAND_IDS.splitRight]: 'Alt+Shift+2',
       [COMMAND_IDS.splitDown]: 'Alt+Shift+8',
+      [COMMAND_IDS.moveTabLeft]: 'Ctrl+Alt+ArrowLeft',
+      [COMMAND_IDS.moveTabRight]: 'Ctrl+Alt+ArrowRight',
+      [COMMAND_IDS.moveTabUp]: 'Ctrl+Alt+ArrowUp',
+      [COMMAND_IDS.moveTabDown]: 'Ctrl+Alt+ArrowDown',
       [COMMAND_IDS.closeTab]: 'Ctrl+W',
       [COMMAND_IDS.closeAll]: 'Ctrl+Shift+W',
       [COMMAND_IDS.cycleTabs]: 'Ctrl+Tab',
@@ -123,6 +127,8 @@ describe('the default commands', () => {
       [COMMAND_IDS.findPrevious]: 'Shift+F3',
       [COMMAND_IDS.findInFolders]: 'Ctrl+Shift+F',
       [COMMAND_IDS.toggleSidebar]: 'Ctrl+Shift+B',
+      [COMMAND_IDS.toggleFullScreen]: 'F11',
+      [COMMAND_IDS.toggleZenMode]: 'Shift+F11',
       [COMMAND_IDS.showOutline]: 'Ctrl+Shift+L',
       [COMMAND_IDS.focusSidebar]: 'Ctrl+Shift+E',
       [COMMAND_IDS.toggleRawSource]: 'Ctrl+E',
@@ -132,8 +138,8 @@ describe('the default commands', () => {
       [COMMAND_IDS.zoomOut]: 'Ctrl+-',
       [COMMAND_IDS.zoomReset]: 'Ctrl+0',
       [COMMAND_IDS.switchTheme]: 'Ctrl+T',
-      [COMMAND_IDS.back]: 'Alt+ArrowLeft',
-      [COMMAND_IDS.forward]: 'Alt+ArrowRight',
+      [COMMAND_IDS.back]: 'Ctrl+Alt+,',
+      [COMMAND_IDS.forward]: 'Ctrl+Alt+.',
       [COMMAND_IDS.goToLine]: 'Ctrl+G',
       [COMMAND_IDS.bold]: 'Ctrl+B',
       [COMMAND_IDS.italic]: 'Ctrl+I',
@@ -143,16 +149,23 @@ describe('the default commands', () => {
       [COMMAND_IDS.headingUp]: 'Ctrl+Shift+ArrowUp',
       [COMMAND_IDS.headingDown]: 'Ctrl+Shift+ArrowDown',
       [COMMAND_IDS.exit]: undefined,
+      // The Edit commands show the keys the editor and the browser keep for themselves.
+      [COMMAND_IDS.undo]: 'Ctrl+Z',
+      [COMMAND_IDS.redo]: 'Ctrl+Y',
+      [COMMAND_IDS.cut]: 'Ctrl+X',
+      [COMMAND_IDS.copy]: 'Ctrl+C',
+      [COMMAND_IDS.paste]: 'Ctrl+V',
+      [COMMAND_IDS.selectAll]: 'Ctrl+A',
     })
   })
 
   it('can be registered a second time before the first is removed, as hot reload does', () => {
     const removeOld = removeCommands
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(59)
+    expect(listCommands()).toHaveLength(75)
     // The old shell unmounts after the new one has mounted, and removes what it registered.
     removeOld()
-    expect(listCommands()).toHaveLength(59)
+    expect(listCommands()).toHaveLength(75)
     expect(shortcutLabel(COMMAND_IDS.toggleSidebar, 'other')).toBe('Ctrl+Shift+B')
   })
 
@@ -160,7 +173,7 @@ describe('the default commands', () => {
     removeCommands()
     expect(listCommands()).toEqual([])
     removeCommands = registerDefaultCommands()
-    expect(listCommands()).toHaveLength(59)
+    expect(listCommands()).toHaveLength(75)
   })
 })
 
@@ -431,7 +444,7 @@ describe('keys that are not shortcuts', () => {
   })
 })
 
-describe('ISC-412: every command is in one of the six groups', () => {
+describe('ISC-412: every command is in one of the eight groups', () => {
   it('splits the built-in commands as the owner agreed, by id', () => {
     const byGroup: Record<string, string[]> = {}
     for (const command of listCommands()) (byGroup[command.group] ??= []).push(command.id)
@@ -453,6 +466,7 @@ describe('ISC-412: every command is in one of the six groups', () => {
         'findReferences',
         'clearRecent',
       ),
+      Edit: ids('undo', 'redo', 'cut', 'copy', 'paste', 'selectAll'),
       Find: ids('find', 'replace', 'findNext', 'findPrevious', 'findInFolders'),
       Formatting: ids(
         'bold',
@@ -465,6 +479,8 @@ describe('ISC-412: every command is in one of the six groups', () => {
       ),
       View: ids(
         'toggleSidebar',
+        'toggleFullScreen',
+        'toggleZenMode',
         'focusSidebar',
         'showOutline',
         'toggleRawSource',
@@ -479,6 +495,7 @@ describe('ISC-412: every command is in one of the six groups', () => {
         'toggleCenterDiagrams',
         'toggleHtml',
         'toggleContentWidth',
+        'toggleAutoReveal',
         'switchTheme',
         'commandPalette',
         'zoomIn',
@@ -488,6 +505,10 @@ describe('ISC-412: every command is in one of the six groups', () => {
       'Tabs & Navigation': ids(
         'splitRight',
         'splitDown',
+        'moveTabLeft',
+        'moveTabRight',
+        'moveTabUp',
+        'moveTabDown',
         'closeTab',
         'closeAll',
         'cycleTabs',
@@ -506,11 +527,12 @@ describe('ISC-412: every command is in one of the six groups', () => {
         'toggleDevtools',
         'exit',
       ),
+      Help: ids('keyboardShortcuts', 'openConfigFolder', 'about'),
     })
     expect(Object.values(byGroup).map((list) => list.length)).toEqual(
-      expect.arrayContaining([10, 5, 7, 20, 11, 7]),
+      expect.arrayContaining([10, 6, 5, 7, 23, 15, 6, 3]),
     )
-    expect(listCommands()).toHaveLength(59)
+    expect(listCommands()).toHaveLength(75)
   })
 
   it('has a group for every id the table names, so none is left out of the page', () => {

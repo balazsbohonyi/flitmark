@@ -49,6 +49,7 @@ import {
 import { clearLinks, linksVersion, linkTabs, partnerOf } from '@/workbench/tabLinks'
 import { docIdOf, type TabRecord } from '@/workbench/tabs'
 import type { Caret, Document } from './document'
+import { resetHistory } from './history'
 import { patchDocMeta } from './meta'
 import { isRefusal } from './refusal'
 import {
@@ -785,6 +786,7 @@ export async function restoreSession(): Promise<RestoreReport | null> {
   const unnamed = paths.filter((path) => !opened.has(path) && !named.has(path))
   notices.push(...unnamed.map((path) => `${whyNot(path)}.`))
   const tabs = restoreTabs(snapshot, opened, untitledDocs, images, notices)
+  resetHistory() // the tabs coming back are not places the user went to
   // A new file whose tab did not come back (a damaged layout) must not keep its text only in memory.
   for (const [number, doc] of untitledDocs) {
     if (tabsOfDocument(doc.id).length > 0) continue

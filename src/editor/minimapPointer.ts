@@ -4,14 +4,11 @@ import { EditorView } from '@codemirror/view'
  * The pointer on the minimap, as in VS Code: a press outside the shade brings the pressed line to
  * the middle, the shade can be dragged, and the wheel scrolls the text. Only the scroll place
  * changes; the caret and the keyboard stay where they are. The shade is seen while the pointer is
- * on the minimap or dragging it, and while the wheel scrolls the editor.
+ * on the minimap or dragging it.
  */
 
 /** The frames a dragged place is set again in, as the editor measures the lines it has come to. */
 const SETTLE_FRAMES = 4
-
-/** How long after the last turn of the wheel the shade stays, in ms. */
-const SCROLL_SHOWN_MS = 800
 
 /**
  * What the last drawing showed, as the pointer asks about it. Heights are CSS pixels from the top
@@ -22,8 +19,8 @@ export interface Drawn {
   readonly shade: { readonly top: number; readonly height: number }
   /** What a press outside the shade brings to the middle: a position, or a place. */
   press(at: number): { readonly show: number } | { readonly place: number } | null
-  /** The place of the screen's top for the shade's top dragged to `top`. */
-  drag(top: number): number | 'end'
+  /** For the shade's top dragged to `top`: a place, and how far below the screen's top it goes. */
+  drag(top: number): { readonly place: number; readonly below: number } | 'end'
 }
 
 /** The position in lines, from 0, at a height of the document. */
@@ -137,7 +134,9 @@ export function watchPointer(
       end()
       return
     }
-    goTo(held.drag(heightIn(event) - grab))
+    const asked = held.drag(heightIn(event) - grab)
+    if (asked === 'end') goTo('end')
+    else goTo(asked.place, asked.below)
   })
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     box.addEventListener(type, end)
@@ -154,19 +153,8 @@ export function watchPointer(
     { passive: true },
   )
 
-  // A turn of the wheel anywhere on the editor, the minimap too, shows where the text has got to.
-  let leaving: ReturnType<typeof setTimeout> | undefined
-  const wheeled = (event: WheelEvent): void => {
-    if (event.ctrlKey || event.deltaY === 0) return
-    box.setAttribute('data-scrolling', '')
-    clearTimeout(leaving)
-    leaving = setTimeout(() => {
-      box.removeAttribute('data-scrolling')
-    }, SCROLL_SHOWN_MS)
-  }
-  view.dom.addEventListener('wheel', wheeled, { passive: true })
   return () => {
-    clearTimeout(leaving)
-    view.dom.removeEventListener('wheel', wheeled)
+    settling = 0
+    end()
   }
 }

@@ -42,7 +42,7 @@ describe('the key table', () => {
     expect(DEFAULT_SETTINGS.images.pasteFolder).toBe('assets')
     expect(DEFAULT_SETTINGS.links.onRename).toBe('never')
     expect([DEFAULT_SETTINGS.recent.files, DEFAULT_SETTINGS.recent.folders]).toEqual([10, 5])
-    expect(DEFAULT_SETTINGS.theme).toBe('dark')
+    expect(DEFAULT_SETTINGS.theme).toBe('system')
     expect(DEFAULT_SETTINGS.devtools).toBe(false)
     expect(BUILT_IN_EXCLUDED_FOLDERS).toHaveLength(21)
   })
@@ -57,6 +57,27 @@ describe('the key table', () => {
       false,
       false,
     ])
+  })
+
+  it('ISC-1412: editor.coloredMarkdownSource defaults to true, validates booleans, and keeps the last good value on invalid input', () => {
+    expect(DEFAULT_SETTINGS.editor.coloredMarkdownSource).toBe(true)
+    const def = SETTING_DEFS['editor.coloredMarkdownSource']
+    expect(def.path).toEqual(['editor', 'coloredMarkdownSource'])
+    expect([true, false].map((value) => def.check(value).ok)).toEqual([true, true])
+    for (const bad of ['true', 'false', 1, 0, null, undefined, [], {}]) {
+      expect(def.check(bad).ok, JSON.stringify(bad)).toBe(false)
+    }
+
+    const previous = cloneSettings(DEFAULT_SETTINGS)
+    previous.editor.coloredMarkdownSource = false
+    const invalid = parseSettingsText('{"editor": {"coloredMarkdownSource": "yes"}}')
+    expect(invalid.ok).toBe(true)
+    if (invalid.ok) {
+      expect(invalid.problems).toEqual([
+        { key: 'editor.coloredMarkdownSource', message: 'Use true or false.' },
+      ])
+    }
+    expect(settingsAfter(previous, invalid).editor.coloredMarkdownSource).toBe(false)
   })
 
   it('spells every path as the key spells it', () => {
@@ -133,6 +154,41 @@ describe('parseSettingsText', () => {
 
 describe('the value rules', () => {
   const check = (key: SettingKey, value: unknown): boolean => SETTING_DEFS[key].check(value).ok
+
+  it('ISC-1236: themes.colorFormat takes hex, rgb, hsl and oklch and refuses the rest', () => {
+    for (const good of ['hex', 'rgb', 'hsl', 'oklch']) {
+      expect(check('themes.colorFormat', good), good).toBe(true)
+    }
+    for (const bad of [
+      'rgba',
+      'hsla',
+      'HEX',
+      'Hex',
+      'oklab',
+      'hwb',
+      '',
+      1,
+      null,
+      undefined,
+      ['hex'],
+    ]) {
+      expect(check('themes.colorFormat', bad), String(bad)).toBe(false)
+    }
+    const refused = SETTING_DEFS['themes.colorFormat'].check('lab')
+    expect(refused.ok).toBe(false)
+    expect(refused.ok ? '' : refused.why).toContain('"rgb"')
+    expect(DEFAULT_SETTINGS.themes.colorFormat).toBe('hex')
+  })
+
+  it('ISC-1236: a settings.json holding each format loads it', () => {
+    for (const format of ['hex', 'rgb', 'hsl', 'oklch']) {
+      const parsed = parseSettingsText(`{"themes": {"colorFormat": "${format}"}}`)
+      expect(parsed.ok, format).toBe(true)
+      if (parsed.ok) expect(parsed.problems, format).toEqual([])
+    }
+    const refused = parseSettingsText('{"themes": {"colorFormat": "rgba"}}')
+    expect(refused.ok && refused.problems.length).toBeGreaterThan(0)
+  })
 
   it('takes a size from 8 to 40 or null (inherit) and refuses text, 400 and NaN (ISC-723)', () => {
     expect(check('fonts.size', null)).toBe(true)
@@ -216,7 +272,7 @@ describe('the value rules', () => {
   })
 
   it('takes built-in or custom font preset ids and refuses paths, blanks or non-strings (ISC-715, ISC-730)', () => {
-    for (const good of ['system', 'editorial', 'modern', 'journal', 'My Reading']) {
+    for (const good of ['system', 'system-mono', 'editorial', 'modern', 'journal', 'My Reading']) {
       expect(check('fonts.preset', good), good).toBe(true)
     }
     for (const bad of ['', '   ', '../x', 'a/b', 'a\\b', 'bad\nname', 'x'.repeat(101), 5, null]) {
@@ -296,11 +352,39 @@ describe('the value rules', () => {
   })
 
   it('takes a whole zoom from 50 to 300 percent, and refuses the rest', () => {
-    for (const good of [50, 100, 105, 300])
-      expect(check('view.zoom', good), String(good)).toBe(true)
+    for (const good of [50, 100, 105, 300]) expect(check('ui.zoom', good), String(good)).toBe(true)
     for (const bad of [49, 301, 0, -100, 100.5, '100', null, true, Number.NaN])
-      expect(check('view.zoom', bad), String(bad)).toBe(false)
-    expect(DEFAULT_SETTINGS.view.zoom).toBe(100)
+      expect(check('ui.zoom', bad), String(bad)).toBe(false)
+    expect(DEFAULT_SETTINGS.ui.zoom).toBe(100)
+    // ISC-1303: the key is ui.zoom, beside the two interface font keys, and view.zoom is gone.
+    expect(SETTING_KEYS as string[]).toContain('ui.zoom')
+    expect(SETTING_KEYS as string[]).not.toContain('view.zoom')
+  })
+
+  it('ISC-1201: takes a whole UI font size from 11 to 16 and refuses the rest', () => {
+    for (const good of [11, 12, 13, 15, 16])
+      expect(check('ui.fontSize', good), String(good)).toBe(true)
+    for (const bad of [10, 17, 0, 13.5, '13', null, true, Number.NaN])
+      expect(check('ui.fontSize', bad), String(bad)).toBe(false)
+    expect(DEFAULT_SETTINGS.ui.fontSize).toBe(13)
+    // A refused size keeps the one in force, with the notice the other numbers get.
+    for (const held of ['10', '17', '13.5', '"big"']) {
+      const parsed = parseSettingsText(`{"ui": {"fontSize": ${held}}}`)
+      if (!parsed.ok) throw new Error(parsed.message)
+      expect(
+        parsed.problems.map((problem) => problem.key),
+        held,
+      ).toEqual(['ui.fontSize'])
+      expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.fontSize, held).toBe(13)
+    }
+  })
+
+  it('ISC-1200: takes an empty UI font family, a name and a list, and refuses what cannot be a family', () => {
+    for (const good of ['', 'Inter', 'Georgia', '"Segoe UI", Arial, sans-serif'])
+      expect(check('ui.fontFamily', good), good).toBe(true)
+    for (const bad of ['a;b', 'a{b}', 'x'.repeat(201), 7, null, true])
+      expect(check('ui.fontFamily', bad), String(bad)).toBe(false)
+    expect(DEFAULT_SETTINGS.ui.fontFamily).toBe('')
   })
 
   it('takes a list of folder names, drops repeats and refuses paths', () => {
@@ -342,6 +426,67 @@ describe('the value rules', () => {
       expect(BUILT_IN_HIDDEN_NAMES).not.toContain(name)
     for (const name of ['.env', '.gitignore', '.github'])
       expect(BUILT_IN_HIDDEN_NAMES).not.toContain(name)
+  })
+
+  it('ISC-1311: workspace.autoReveal is a boolean that defaults to true, and a file that leaves it out reads true', () => {
+    expect(DEFAULT_SETTINGS.workspace.autoReveal).toBe(true)
+    expect(SETTING_DEFS['workspace.autoReveal'].default).toBe(true)
+    expect(SETTING_DEFS['workspace.autoReveal'].check(false).ok).toBe(true)
+    expect(SETTING_DEFS['workspace.autoReveal'].check('yes').ok).toBe(false)
+    const off = cloneSettings(DEFAULT_SETTINGS)
+    off.workspace.autoReveal = false
+    expect(settingsAfter(off, parseSettingsText('{}')).workspace.autoReveal).toBe(true)
+    const parsed = parseSettingsText('{ "workspace": { "autoReveal": false } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).workspace.autoReveal).toBe(false)
+  })
+
+  it('ISC-1325: ui.tabFileIcons is a boolean that defaults to true, and a file that leaves it out reads true', () => {
+    expect(DEFAULT_SETTINGS.ui.tabFileIcons).toBe(true)
+    expect(SETTING_DEFS['ui.tabFileIcons'].default).toBe(true)
+    expect(SETTING_DEFS['ui.tabFileIcons'].check(false).ok).toBe(true)
+    expect(SETTING_DEFS['ui.tabFileIcons'].check('yes').ok).toBe(false)
+    const off = cloneSettings(DEFAULT_SETTINGS)
+    off.ui.tabFileIcons = false
+    expect(settingsAfter(off, parseSettingsText('{}')).ui.tabFileIcons).toBe(true)
+    const parsed = parseSettingsText('{ "ui": { "tabFileIcons": false } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.tabFileIcons).toBe(false)
+  })
+
+  it('ISC-1339: ui.markdownViewSwitcher is tabStrip or floating, defaults to tabStrip, and a file that leaves it out reads tabStrip', () => {
+    expect(DEFAULT_SETTINGS.ui.markdownViewSwitcher).toBe('tabStrip')
+    expect(SETTING_DEFS['ui.markdownViewSwitcher'].default).toBe('tabStrip')
+    expect(SETTING_DEFS['ui.markdownViewSwitcher'].check('floating').ok).toBe(true)
+    expect(SETTING_DEFS['ui.markdownViewSwitcher'].check('tabStrip').ok).toBe(true)
+    for (const wrong of ['left', 'Floating', '', true, 1, null]) {
+      expect(SETTING_DEFS['ui.markdownViewSwitcher'].check(wrong).ok, String(wrong)).toBe(false)
+    }
+    const floating = cloneSettings(DEFAULT_SETTINGS)
+    floating.ui.markdownViewSwitcher = 'floating'
+    expect(settingsAfter(floating, parseSettingsText('{}')).ui.markdownViewSwitcher).toBe(
+      'tabStrip',
+    )
+    const parsed = parseSettingsText('{ "ui": { "markdownViewSwitcher": "floating" } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.markdownViewSwitcher).toBe('floating')
+    // A wrong value keeps the last good one and is flagged.
+    const bad = parseSettingsText('{ "ui": { "markdownViewSwitcher": "left" } }')
+    expect(settingsAfter(floating, bad).ui.markdownViewSwitcher).toBe('floating')
+  })
+
+  it('ISC-1369: ui.menuBar is compact or visible, defaults to compact, and a wrong value keeps the last good one', () => {
+    expect(DEFAULT_SETTINGS.ui.menuBar).toBe('compact')
+    expect(SETTING_DEFS['ui.menuBar'].default).toBe('compact')
+    expect(SETTING_DEFS['ui.menuBar'].check('visible').ok).toBe(true)
+    expect(SETTING_DEFS['ui.menuBar'].check('compact').ok).toBe(true)
+    for (const wrong of ['hidden', 'Visible', '', true, 1, null]) {
+      expect(SETTING_DEFS['ui.menuBar'].check(wrong).ok, String(wrong)).toBe(false)
+    }
+    const visible = cloneSettings(DEFAULT_SETTINGS)
+    visible.ui.menuBar = 'visible'
+    expect(settingsAfter(visible, parseSettingsText('{}')).ui.menuBar).toBe('compact')
+    const parsed = parseSettingsText('{ "ui": { "menuBar": "visible" } }')
+    expect(settingsAfter(DEFAULT_SETTINGS, parsed).ui.menuBar).toBe('visible')
+    const bad = parseSettingsText('{ "ui": { "menuBar": "hidden" } }')
+    expect(settingsAfter(visible, bad).ui.menuBar).toBe('visible')
   })
 
   it('ISC-645: takes a list of names, drops blanks and repeats whatever the case, refuses the rest', () => {

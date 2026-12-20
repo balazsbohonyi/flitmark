@@ -260,6 +260,60 @@ rule('no-hard-coded-colors', 'color literals appear only in src/styles/', ({ roo
   return violations
 })
 
+// ISC-1197 (P9.3-T3)
+/**
+ * What may set a font size in px or rem: the document surfaces (the editor, the minimap that is
+ * drawn by it, the preset preview). Everything else, src/styles/ included, is chrome (the scale is
+ * declared there as custom properties, which the rule does not read as a font-size), and its text is a size of the UI type scale (`text-xs`, `text-sm`, `text-chrome`,
+ * ... in tokens.css) or a ratio of `--ui-font-size`, so `ui.fontSize` reaches it.
+ */
+const DOCUMENT_TEXT_SURFACES = [
+  'src/editor/',
+  'src/perf/',
+  'src/features/settings/PresetSpecimen.vue',
+]
+
+rule(
+  'ui-text-tokens',
+  'chrome sets no fixed font size; only the document surfaces do',
+  ({ root }) => {
+    const violations = []
+    const fixed = '\\d[\\d.]*\\s*(?:px|rem|pt|pc|cm|mm|in)\\b'
+    const patterns = [
+      // Tailwind: text-[13px], text-[0.8rem]
+      [new RegExp(`(?<![\\w-])text-\\[\\s*${fixed}\\s*\\]`, 'g'), 'a fixed Tailwind text size'],
+      // CSS: font-size: 13px; and a style object: fontSize: '13px'
+      [
+        new RegExp(`(?<![\\w-])font-size\\s*:\\s*[^;"'\`}\\n]*?${fixed}`, 'gi'),
+        'a fixed font-size declaration',
+      ],
+      [
+        new RegExp(`\\bfontSize\\s*:\\s*['"\`][^'"\`\\n]*?${fixed}`, 'g'),
+        'a fixed fontSize in a style object',
+      ],
+    ]
+    const blank = (text) =>
+      text
+        .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+        .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '))
+        .replace(/^\s*\/\/.*$/gm, (m) => m.replace(/[^\n]/g, ' '))
+    for (const file of walk(root, 'src', [...SOURCE_EXTS, '.css'])) {
+      if (DOCUMENT_TEXT_SURFACES.some((surface) => file.startsWith(surface))) continue
+      const text = blank(readText(root, file))
+      for (const [pattern, what] of patterns) {
+        for (const m of text.matchAll(pattern)) {
+          violations.push({
+            file,
+            line: lineAt(text, m.index),
+            message: `${what} ("${m[0].trim()}") in chrome; use a size of the UI type scale (text-xs, text-sm, text-chrome, ...) or a ratio of --ui-font-size`,
+          })
+        }
+      }
+    }
+    return violations
+  },
+)
+
 // ISC-15 (the claim closes in P10-T2)
 rule('no-unsafe-html', 'innerHTML, v-html and friends never appear in src/', ({ root }) => {
   const violations = []

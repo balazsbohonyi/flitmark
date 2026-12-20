@@ -26,11 +26,17 @@ const OKLCH = new RegExp(
 )
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 
+/** The RGB and HSL functions: their grammar and ranges are `parseColor`'s, so the page and the contrast code read one shape. */
+const FUNCTION = /^(?:rgb|hsl)a?\(/i
+
 /**
- * A color a theme file may hold: hex (3, 4, 6 or 8 digits) or oklch with plain numbers (lightness
- * 0 to 1 or a percentage, chroma 0 to 0.5 or a percentage, hue 0 to 360, optional alpha). Nothing
- * else passes, not even a valid CSS color written as a function such as rgb, or a name, so what reaches the page's
- * styles has exactly the shape this check and the contrast code can read.
+ * A color a theme file may hold: hex (3, 4, 6 or 8 digits), the RGB and HSL functions (plain
+ * numbers in range: channels 0 to 255 or 0 to 100%, hue 0 to 360, saturation and lightness 0 to
+ * 100%, alpha 0 to 1 or 0 to 100%, in the comma form or the space form with a slash before the
+ * alpha) or oklch with plain numbers (lightness 0 to 1 or a percentage, chroma 0 to 0.5 or a
+ * percentage, hue 0 to 360, optional alpha). Nothing else passes, not even another valid CSS color
+ * such as a name or any other color function, and no `var()`, `calc()`, `none` or extra argument, so
+ * what reaches the page's styles has exactly the shape this check and the contrast code can read.
  */
 export function checkThemeColor(value: unknown): Checked<string> {
   const bad = (why: string): Checked<string> => ({ ok: false, why })
@@ -41,8 +47,16 @@ export function checkThemeColor(value: unknown): Checked<string> {
   const sure = (): Checked<string> =>
     tryParseColor(text) === null ? bad('That is not a color.') : { ok: true, value: text }
   if (HEX.test(text)) return sure()
+  if (FUNCTION.test(text)) {
+    return tryParseColor(text) === null
+      ? bad(
+          'Write an rgb or hsl color as plain numbers in range: channels 0 to 255 (or all percentages), hue 0 to 360, saturation and lightness 0 to 100% with the percent sign, alpha 0 to 1.',
+        )
+      : { ok: true, value: text }
+  }
   const match = OKLCH.exec(text)
-  if (match === null) return bad('Use a hex color or an oklch color with three numbers.')
+  if (match === null)
+    return bad('Use a hex color, an rgb or hsl color, or an oklch color, with plain numbers.')
   const [, lightness, lPercent, chroma, cPercent, hue, alpha, aPercent] = match
   const within = (part: string | undefined, percent: string | undefined, max: number): boolean =>
     part === undefined || Number(part) <= (percent === '%' ? 100 : max)
@@ -143,7 +157,7 @@ export function newThemeText(
   const lines: string[] = [
     '{',
     '  // An mdmate theme. "base" is the built-in theme that supplies every color left out of "colors".',
-    '  // Colors are written in hex or oklch. Save the file and the app follows.',
+    '  // Colors are written in hex, rgb, hsl or oklch. Save the file and the app follows.',
     `  "name": ${JSON.stringify(name)},`,
     `  "base": ${JSON.stringify(base)},`,
     '  "colors": {',

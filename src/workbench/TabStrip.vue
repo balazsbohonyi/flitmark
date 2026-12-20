@@ -38,6 +38,8 @@ import {
   togglePinTab,
 } from './tabMenu'
 import { keepQuestionFocus } from '@/components/questionKeys'
+import { settings } from '@/lib/settings'
+import ViewSwitcher from './ViewSwitcher.vue'
 import type { TabInfo } from './tabs'
 
 /**
@@ -50,12 +52,15 @@ const {
   focused = true,
   draggingId = null,
   cycleMark = null,
+  switcherHidden = false,
 } = defineProps<{
   tabs: readonly TabInfo[]
   activeId: string | null
   focused?: boolean
   draggingId?: string | null
   cycleMark?: string | null
+  /** Another pane is maximized, so no tab of this one is in view and the view switcher is not drawn. */
+  switcherHidden?: boolean
 }>()
 const emit = defineEmits<{
   select: [id: string]
@@ -74,6 +79,19 @@ const emit = defineEmits<{
   /** The tab-list menu was dismissed (a click outside it) while Ctrl+Tab had it open. */
   cycleCancel: []
 }>()
+
+/**
+ * The view switcher sits in the strip (`ui.markdownViewSwitcher`, ISC-1340) while this pane's active
+ * tab is Markdown; any other tab, and a pane with no tab, has none.
+ */
+const switcherTab = computed(() =>
+  !switcherHidden &&
+  settings.ui.markdownViewSwitcher === 'tabStrip' &&
+  activeId !== null &&
+  tabs.find((tab) => tab.id === activeId)?.kind === 'markdown'
+    ? activeId
+    : null,
+)
 
 /** True while the chevron button has the tab-list menu open. */
 const listOpen = ref(false)
@@ -320,6 +338,11 @@ function run(action: () => Promise<unknown> | void): void {
       data-tab-actions
       class="flex shrink-0 items-center gap-0.5 px-1"
     >
+      <ViewSwitcher
+        v-if="switcherTab !== null"
+        :tab-id="switcherTab"
+        variant="tabStrip"
+      />
       <HoverHint
         text="New File"
         side="bottom"
@@ -329,7 +352,7 @@ function run(action: () => Promise<unknown> | void): void {
           aria-label="New file"
           data-new-tab
           tabindex="-1"
-          class="flex size-6 items-center justify-center rounded-sm text-tab-foreground hover:bg-accent hover:text-accent-foreground"
+          class="flex size-6 items-center justify-center rounded-sm text-tab-foreground hover:text-foreground"
           @click="emit('new')"
         >
           <Plus class="size-4" />
@@ -355,7 +378,7 @@ function run(action: () => Promise<unknown> | void): void {
                 aria-label="Open tabs"
                 data-tab-list
                 tabindex="-1"
-                class="flex size-6 items-center justify-center rounded-sm text-tab-foreground hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground"
+                class="flex size-6 items-center justify-center rounded-sm text-tab-foreground hover:text-foreground data-[state=open]:text-foreground"
               >
                 <ChevronDown class="size-4" />
               </button>

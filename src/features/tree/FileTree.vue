@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen } from '@lucide/vue'
+import { ChevronDown, ChevronRight, FileText } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ContextMenu,
@@ -78,11 +78,15 @@ import {
   selectedPlaces,
   selectedRoot,
   selectRangeTo,
+  setTreeDrawn,
   takeTreeFocusRequest,
+  takeUnheardScroll,
   toggleFolder,
   toggleSelected,
+  treeDragging,
   treeFocusRequest,
   treeRows,
+  type ScrollRequest,
   type TreeFocusRequest,
 } from './store'
 
@@ -106,8 +110,12 @@ onMounted(() => {
 // A request made while the tree was not drawn (Focus Sidebar with the sidebar hidden) is met here.
 onMounted(() => {
   applyFocusRequest(takeTreeFocusRequest())
+  // The same for a row to bring into view: the active tab's file, while the sidebar was elsewhere.
+  setTreeDrawn(true)
+  void scrollToRequest(takeUnheardScroll())
 })
 onBeforeUnmount(() => {
+  setTreeDrawn(false)
   observer?.disconnect()
   stopDrag()
 })
@@ -129,7 +137,9 @@ function onScroll(): void {
 // ---- bringing a row into view ----
 
 /** Scrolls just far enough for the requested row to show, after the rows have been laid out. */
-watch(scrollRequest, async (request) => {
+watch(scrollRequest, (request) => void scrollToRequest(request))
+
+async function scrollToRequest(request: ScrollRequest | null): Promise<void> {
   if (request === null) return
   await nextTick()
   const element = scroller.value
@@ -156,7 +166,7 @@ watch(scrollRequest, async (request) => {
   else if (bottom > next + height) next = bottom - height
   if (next !== element.scrollTop) element.scrollTop = next
   scrollTop.value = next
-})
+}
 
 // ---- the context menu ----
 
@@ -469,6 +479,7 @@ function onPointerMove(event: PointerEvent): void {
     // Dragging a row that is not selected takes that row alone; dragging a selected one takes them all.
     if (!isSelectedPlace(press.root, press.path)) select(press.path, press.root)
     dragged.value = selectedPlaces.value
+    treeDragging.value = true
     dragPaths = selectedTargets().paths
     if (dragPaths.length === 0) dragPaths = [press.path]
     dragFiles = [...selectedFiles.value]
@@ -537,6 +548,7 @@ function onDragKey(event: KeyboardEvent): void {
 
 function stopDrag(): void {
   press = undefined
+  treeDragging.value = false
   dragged.value = []
   dragPaths = []
   dragFiles = []
@@ -698,25 +710,24 @@ function rowHint(row: TreeRow): string | null {
               @dblclick="onRowDoubleClick($event, row)"
             >
               <template v-if="row.kind === 'root' || row.kind === 'folder'">
+                <!-- A folder has only its chevron, in the 16 px column where a file has its icon. -->
                 <component
                   :is="row.expanded ? ChevronDown : ChevronRight"
-                  class="size-3.5 shrink-0 text-muted-foreground"
-                  :stroke-width="1.5"
-                />
-                <component
-                  :is="row.expanded ? FolderOpen : Folder"
                   class="size-4 shrink-0 text-muted-foreground"
                   :stroke-width="1.5"
                 />
               </template>
               <template v-else-if="row.kind === 'file'">
-                <span class="size-3.5 shrink-0" />
                 <FileIcon :name="row.name" />
               </template>
               <template v-else-if="row.kind === 'new'">
-                <span class="size-3.5 shrink-0" />
-                <component
-                  :is="row.creates === 'folder' ? Folder : FileText"
+                <ChevronRight
+                  v-if="row.creates === 'folder'"
+                  class="size-4 shrink-0 text-muted-foreground"
+                  :stroke-width="1.5"
+                />
+                <FileText
+                  v-else
                   class="size-4 shrink-0 text-muted-foreground"
                   :stroke-width="1.5"
                 />

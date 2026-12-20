@@ -8,6 +8,9 @@ import {
 } from './image'
 import { cancelDrag, createHandle } from './imageHandle'
 import { selectImage } from './imageSelect'
+import { icon } from '../codeCopy'
+import { guessMathHeight } from './guesses'
+import { frontmatterFields, landingAfterFrontmatter } from '../frontmatter'
 import { createMath } from '../mathWidget'
 import { createSwatch, hexColor } from '../swatch'
 import type {
@@ -53,12 +56,12 @@ export abstract class BlockWidget extends WidgetType {
 }
 
 /**
- * Height of one body row of a table in px, at the default fonts (16 px text, line height 1.5): the
+ * Height of one body row of a table in px, at the default fonts (17 px text, line height 1.6): the
  * table's text is 0.95em, a body cell has 0.5em of padding above and below, and its bottom border
- * is 1px. Measured 38.98 px in Chrome. It does not follow the font settings; CodeMirror measures
+ * is 1px. Measured 42.97 px in Chrome at 17 px (16 px text, the default until P9.3-T15, drew 40.5 px). It does not follow the font settings; CodeMirror measures
  * the real height after the first draw (ISC-804, tests/editor/tableStyle.test.ts).
  */
-export const ROW_HEIGHT = 39
+export const ROW_HEIGHT = 43
 /**
  * A table with more body rows than this is drawn in two steps: these rows at once, so the first
  * screen is cheap, and the rest after the frame. Laying out a table of 2,900 cells took about 35 ms
@@ -73,16 +76,16 @@ const wrapOf = new WeakMap<HTMLElement, HTMLElement>()
 const TABLE_PADDING = 16
 /**
  * What the header row is taller than a body row, in px, at the default fonts: its cells have 0.55em
- * of padding above and below where a body cell has 0.5em, which is 0.1em of the table's 15.2 px
+ * of padding above and below where a body cell has 0.5em, which is 0.1em of the table's 16.15 px
  * text, and it has a top border of 1px that a body row lacks (the theme in `theme.ts`). The header
- * is 41.52 px against 38.98 px, measured in Chrome.
+ * is 45.59 px against 42.97 px, measured in Chrome.
  */
-export const HEADER_EXTRA = 2.5
+export const HEADER_EXTRA = 2.6
 /**
- * What the gap below a list adds to a table that ends one, in px: a body line (24 px at the default
+ * What the gap below a list adds to a table that ends one, in px: a body line (27.2 px at the default
  * text) in place of the 0.45em the table has below it.
  */
-export const LIST_GAP_EXTRA = 17
+export const LIST_GAP_EXTRA = 20
 
 /** Builds `runs` into `parent` as DOM nodes: text nodes and elements only, never markup strings. */
 function appendRuns(parent: HTMLElement, runs: readonly Inline[], view: EditorView): void {
@@ -281,11 +284,6 @@ export class TableWidget extends BlockWidget {
   }
 }
 
-/** The height of a display formula with the room around it, in px, before it is drawn. */
-const MATH_HEIGHT = 56
-/** The height a further line of TeX adds to that guess, in px. */
-const MATH_LINE = 28
-
 /**
  * A display formula: a centred block that gives way to its source when a selection touches it. In
  * a list item it is drawn after the item's own indentation, as a table is, and in a block quote
@@ -314,7 +312,7 @@ export class MathBlockWidget extends BlockWidget {
 
   override get estimatedHeight(): number {
     const lines = this.item.tex.split('\n').length
-    return MATH_HEIGHT + (lines - 1) * MATH_LINE + (this.item.listEnd ? LIST_GAP_EXTRA : 0)
+    return guessMathHeight(lines) + (this.item.listEnd ? LIST_GAP_EXTRA : 0)
   }
 
   override toDOM(view: EditorView): HTMLElement {
@@ -346,48 +344,72 @@ export class MathBlockWidget extends BlockWidget {
   }
 }
 
-/** The height of the frontmatter pill with its padding, in px. */
-const PILL_HEIGHT = 44
+/** The height of the frontmatter row with its padding, in px. */
+const FRONTMATTER_HEIGHT = 48
 
 /**
- * The frontmatter block drawn as a pill that says only "Frontmatter". Pressing it puts
- * the caret at the start of the block, which is what makes the pill give way to the YAML.
+ * How the frontmatter row stands: in place of the collapsed block, above the YAML of an open one,
+ * or not at all, in reading view.
+ */
+export type FrontmatterShape = 'closed' | 'open' | 'hidden'
+
+/**
+ * The frontmatter as a row across the text column: a chevron, "Frontmatter" and how many fields it
+ * has. Pressing the closed row puts the caret at the start of the block, which is what opens it;
+ * pressing the open one puts the caret below the block, where a document opens. The look is
+ * shadcn's outlined Item, in plain DOM since the editor holds no Vue.
  */
 export class FrontmatterWidget extends BlockWidget {
   readonly kind = 'frontmatter'
   /** The block's own text, which is what makes two widgets for it the same widget. */
   readonly source: string
+  readonly shape: FrontmatterShape
+  readonly fields: number
 
-  constructor(source: string) {
+  constructor(source: string, shape: FrontmatterShape = 'closed') {
     super()
     this.source = source
+    this.shape = shape
+    this.fields = frontmatterFields(source)
   }
 
   override eq(other: WidgetType): boolean {
-    return other instanceof FrontmatterWidget && other.source === this.source
+    if (!(other instanceof FrontmatterWidget) || other.shape !== this.shape) return false
+    // The open row stands while its YAML is typed in, so only what it shows makes it another one.
+    return this.shape === 'open' ? other.fields === this.fields : other.source === this.source
   }
 
   override get estimatedHeight(): number {
-    return PILL_HEIGHT
+    return this.shape === 'hidden' ? 0 : FRONTMATTER_HEIGHT
   }
 
   override toDOM(view: EditorView): HTMLElement {
     const wrap = document.createElement('div')
+    if (this.shape === 'hidden') return wrap
+    const open = this.shape === 'open'
     wrap.className = 'cm-md-frontmatter'
-    const pill = document.createElement('span')
-    pill.className = 'cm-md-frontmatter-pill'
-    pill.dataset.hint = 'Show the frontmatter'
+    const row = document.createElement('div')
+    row.className = 'cm-md-frontmatter-row'
+    row.setAttribute('role', 'button')
+    row.setAttribute('aria-expanded', String(open))
+    row.dataset.hint = open ? 'Hide the frontmatter' : 'Show the frontmatter'
     const label = document.createElement('span')
     label.className = 'cm-md-frontmatter-label'
     label.textContent = 'Frontmatter'
-    pill.append(label)
-    wrap.append(pill)
-    wrap.addEventListener('mousedown', (event) => {
+    row.append(icon([{ d: open ? 'm6 9 6 6 6-6' : 'm9 18 6-6-6-6' }]), label)
+    if (this.fields > 0) {
+      const count = document.createElement('span')
+      count.className = 'cm-md-frontmatter-count'
+      count.textContent = this.fields === 1 ? '1 field' : `${String(this.fields)} fields`
+      row.append(count)
+    }
+    wrap.append(row)
+    row.addEventListener('mousedown', (event) => {
       if (event.button !== 0) return
-      // Where the widget is now: its DOM can outlive edits that moved it.
-      const start = view.posAtDOM(wrap)
       event.preventDefault()
-      view.dispatch({ selection: { anchor: start }, scrollIntoView: true })
+      // The block always starts the document.
+      const anchor = open ? landingAfterFrontmatter(view.state.doc) : 0
+      if (anchor !== null) view.dispatch({ selection: { anchor }, scrollIntoView: true })
       view.focus()
     })
     return wrap

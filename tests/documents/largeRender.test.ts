@@ -16,12 +16,12 @@ import { parsedChars } from '@/editor/parsed'
 import { previewShown } from '@/editor/previewMode'
 import { setHost } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
-import { runCommand } from '@/workbench/commands'
+import { commandState, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
 import PaneView from '@/workbench/PaneView.vue'
 import { isReading } from '@/editor/readingView'
 import { openOtherView, partnerOf } from '@/workbench/tabLinks'
-import { isRawTab, showTabView, toggleReading } from '@/workbench/viewMode'
+import { isRawTab, pickView, showTabView, switcherView, toggleReading } from '@/workbench/viewMode'
 import { allTabs, panesOf } from '@/workbench/splitTree'
 import {
   closeTabById,
@@ -182,15 +182,15 @@ describe('ISC-876: the command on a plain tab above the limit', () => {
     expect(follower?.parseShare()).toBeLessThan(0.5)
   })
 
-  it('takes the source strip away, and brings it back with the source', async () => {
+  it('takes the source strip away when rendered and keeps it hidden in parsed Source view', async () => {
     await openLarge()
     expect(document.body.textContent).toContain('Showing Markdown source')
     await toggle()
     await until(() => rendered(viewOf()))
     expect(document.body.textContent).not.toContain('Showing Markdown source')
     await toggle()
-    await until(() => plain(viewOf()))
-    expect(document.body.textContent).toContain('Showing Markdown source')
+    await until(() => !previewShown(viewOf().state))
+    expect(document.body.textContent).not.toContain('Showing Markdown source')
   })
 })
 
@@ -213,14 +213,31 @@ describe('ISC-876: the languages of its code blocks', () => {
   })
 })
 
-describe('ISC-877: the command on a rendered tab above the limit', () => {
-  it('brings back plain source', async () => {
-    await openLarge()
+describe('ISC-877, ISC-1420: the command on a rendered tab above the limit', () => {
+  it('switches to parsed Source keeping the parser and back to Live immediately without re-parsing', async () => {
+    const tab = await openLarge()
+    expect(document.body.textContent).toContain('Showing Markdown source')
     await toggle()
     await until(() => rendered(viewOf()))
+    expect(document.body.textContent).not.toContain('Showing Markdown source')
+
+    // Ctrl+E on a rendered tab switches to parsed Source (keeps parser, hides strip, draws cm-src-*).
     await toggle()
-    await until(() => plain(viewOf()))
+    await until(() => !previewShown(viewOf().state))
+    expect(isTabRendered(tab)).toBe(true)
+    expect(tabView(tab)).toBe('source')
     expect(viewOf().dom.classList.contains('cm-source-mode')).toBe(true)
+    expect(followerOfTab(tab)?.state.facet(language)).not.toBeNull()
+    expect(syntaxTree(viewOf().state).length).toBe(viewOf().state.doc.length)
+    expect(viewOf().contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toContain('Showing Markdown source')
+
+    // Ctrl+E again switches immediately back to Live Preview with zero re-parse.
+    await toggle()
+    await until(() => rendered(viewOf()))
+    expect(isTabRendered(tab)).toBe(true)
+    expect(tabView(tab)).toBe('live')
+    expect(partial).toBe(0)
   })
 })
 
@@ -235,6 +252,7 @@ describe('ISC-878: the command during a render', () => {
     await wait(200)
     expect(plain(viewOf())).toBe(true)
     expect(followerOfTab(tab)?.state.facet(language)).toBeNull()
+    expect(document.body.textContent).toContain('Showing Markdown source')
   })
 
   it('cancels also while the code block languages are still loading', async () => {
@@ -306,7 +324,7 @@ describe('ISC-880: a tab in source view', () => {
 })
 
 describe('ISC-1116: reading view of a tab above the limit', () => {
-  it('parses the whole text, then draws it in reading view; Toggle Raw Markdown then draws source, and live', async () => {
+  it('parses the whole text, then draws it in reading view; Toggle Raw Markdown then draws parsed source, and live', async () => {
     const tab = await openLarge()
     showTabView(tab, 'reading')
     expect(isTabRendered(tab)).toBe(true)
@@ -315,11 +333,15 @@ describe('ISC-1116: reading view of a tab above the limit', () => {
     expect(viewOf().state.readOnly).toBe(true)
 
     await toggle()
-    await until(() => plain(viewOf()))
-    expect(tabView(tab)).toBe('live')
+    await until(() => !previewShown(viewOf().state))
+    expect(isTabRendered(tab)).toBe(true)
+    expect(tabView(tab)).toBe('source')
     expect(isReading(viewOf().state)).toBe(false)
+    expect(viewOf().dom.classList.contains('cm-source-mode')).toBe(true)
+    expect(followerOfTab(tab)?.state.facet(language)).not.toBeNull()
     await toggle()
     await until(() => rendered(viewOf()))
+    expect(tabView(tab)).toBe('live')
     expect(isReading(viewOf().state)).toBe(false)
     expect(partial).toBe(0)
   })
@@ -347,13 +369,23 @@ describe('ISC-1119: the view button on a tab above the limit', () => {
     expect(isTabRendered(tab)).toBe(true)
     await until(() => rendered(viewOf()) && !isReading(viewOf().state))
     expect(partial).toBe(0)
+
+    // And from rendered Source, Ctrl+R enters Reading and returns to rendered Source.
+    pickView(tab, 'source')
+    await until(() => !previewShown(viewOf().state))
+    expect(toggleReading(tab)).toBe('reading')
+    await until(() => isReading(viewOf().state))
+    expect(toggleReading(tab)).toBe('source')
+    expect(isTabRendered(tab)).toBe(true)
+    await until(() => !previewShown(viewOf().state) && !isReading(viewOf().state))
+    expect(viewOf().contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(0)
   })
 })
 
 describe('ISC-1122: Ctrl+click on the view button of a tab above the limit', () => {
   it('renders the new tab behind the bar and shows it in reading; the first tab stays plain source', async () => {
     const tab = await openLarge()
-    const opened = openOtherView(tab)
+    const opened = openOtherView(tab, 'reading')
     if (opened === undefined) throw new Error('nothing opened')
     expect(partnerOf(tab)).toBe(opened)
     expect(tabView(opened)).toBe('reading')
@@ -362,6 +394,142 @@ describe('ISC-1122: Ctrl+click on the view button of a tab above the limit', () 
     expect(partial).toBe(0)
     expect(isTabRendered(tab)).toBe(false)
     expect(plain(viewOf(0))).toBe(true)
+  })
+})
+
+describe('ISC-1337, ISC-1420: the switcher on a tab above the limit', () => {
+  it('counts unrendered plain text as source, and keeps the parser across source and live once rendered', async () => {
+    const tab = await openLarge()
+    expect(switcherView(tab)).toBe('source')
+    expect(tabView(tab)).toBe('live')
+
+    pickView(tab, 'live')
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('live')
+    await until(() => rendered(viewOf()))
+    expect(partial).toBe(0)
+
+    pickView(tab, 'source')
+    expect(isTabRendered(tab)).toBe(true)
+    expect(tabView(tab)).toBe('source')
+    expect(switcherView(tab)).toBe('source')
+    await until(() => !previewShown(viewOf().state))
+    expect(followerOfTab(tab)?.state.facet(language)).not.toBeNull()
+    expect(viewOf().contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toContain('Showing Markdown source')
+
+    pickView(tab, 'live')
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('live')
+    await until(() => rendered(viewOf()))
+    expect(partial).toBe(0)
+  })
+
+  it('matches Toggle Raw Source: once rendered, switcher source and Ctrl+E toggle between rendered source and live', async () => {
+    const tab = await openLarge()
+    pickView(tab, 'live')
+    await until(() => rendered(viewOf()))
+    pickView(tab, 'source')
+    await until(() => !previewShown(viewOf().state))
+    expect(isTabRendered(tab)).toBe(true)
+    // The menu's checkmark for Raw Source is on while the switcher shows source (P9.3-T50).
+    expect(commandState(COMMAND_IDS.toggleRawSource)).toBe(true)
+    await toggle()
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('live')
+    expect(commandState(COMMAND_IDS.toggleRawSource)).toBe(false)
+    await until(() => rendered(viewOf()))
+    await toggle()
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('source')
+    expect(commandState(COMMAND_IDS.toggleRawSource)).toBe(true)
+    await until(() => !previewShown(viewOf().state))
+    expect(followerOfTab(tab)?.state.facet(language)).not.toBeNull()
+  })
+
+  it('goes from reading to parsed source and from reading to live keeping the parser', async () => {
+    const tab = await openLarge()
+    pickView(tab, 'reading')
+    await until(() => rendered(viewOf()) && isReading(viewOf().state))
+    pickView(tab, 'live')
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('live')
+    await until(() => rendered(viewOf()) && !isReading(viewOf().state))
+
+    pickView(tab, 'reading')
+    await until(() => isReading(viewOf().state))
+    pickView(tab, 'source')
+    expect(isTabRendered(tab)).toBe(true)
+    expect(switcherView(tab)).toBe('source')
+    expect(tabView(tab)).toBe('source')
+    await until(() => !previewShown(viewOf().state) && !isReading(viewOf().state))
+    expect(followerOfTab(tab)?.state.facet(language)).not.toBeNull()
+    expect(viewOf().contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(0)
+    expect(partial).toBe(0)
+  })
+})
+
+describe('ISC-1334: Ctrl+click on the icons of a tab above the limit', () => {
+  it('opens live rendered behind the bar from plain source, and leaves the first tab plain', async () => {
+    const tab = await openLarge()
+    const opened = openOtherView(tab, 'live')
+    if (opened === undefined) throw new Error('nothing opened')
+    expect(isTabRendered(opened)).toBe(true)
+    expect(switcherView(opened)).toBe('live')
+    expect(isTabRendered(tab)).toBe(false)
+    await until(() => rendered(viewOf(1)) && !isReading(viewOf(1).state))
+    expect(partial).toBe(0)
+    expect(plain(viewOf(0))).toBe(true)
+  })
+
+  it('opens source as plain text from a rendered tab, which stays rendered', async () => {
+    const tab = await openLarge()
+    pickView(tab, 'live')
+    await until(() => rendered(viewOf()))
+    const opened = openOtherView(tab, 'source')
+    if (opened === undefined) throw new Error('nothing opened')
+    expect(isTabRendered(opened)).toBe(false)
+    expect(switcherView(opened)).toBe('source')
+    expect(tabView(opened)).toBe('live')
+    expect(isTabRendered(tab)).toBe(true)
+    await until(() => plain(viewOf(1)))
+    expect(rendered(viewOf(0))).toBe(true)
+  })
+
+  it('opens nothing on the icon of the view the tab is in', async () => {
+    const tab = await openLarge()
+    expect(openOtherView(tab, 'source')).toBeUndefined()
+    expect(panesOf(workbenchLayout.value)).toHaveLength(1)
+  })
+
+  it('switches the partner of a tab: live from the plain partner renders it', async () => {
+    const tab = await openLarge()
+    const opened = openOtherView(tab, 'reading')
+    if (opened === undefined) throw new Error('nothing opened')
+    await until(() => isReading(viewOf(1).state))
+    selectTab(tab)
+    expect(openOtherView(tab, 'live')).toBe(opened)
+    expect(switcherView(opened)).toBe('live')
+    expect(isTabRendered(opened)).toBe(true)
+    expect(isTabRendered(tab)).toBe(false)
+    await until(() => rendered(viewOf(1)) && !isReading(viewOf(1).state))
+    expect(partial).toBe(0)
+  })
+
+  it('switches a rendered partner to parsed Source while keeping it rendered', async () => {
+    const tab = await openLarge()
+    pickView(tab, 'live')
+    await until(() => rendered(viewOf()))
+    const opened = openOtherView(tab, 'reading')
+    if (opened === undefined) throw new Error('nothing opened')
+    await until(() => isReading(viewOf(1).state))
+    selectTab(tab)
+    expect(openOtherView(tab, 'source')).toBe(opened)
+    expect(switcherView(opened)).toBe('source')
+    expect(tabView(opened)).toBe('source')
+    expect(isTabRendered(opened)).toBe(true)
+    await until(() => !previewShown(viewOf(1).state) && !isReading(viewOf(1).state))
+    expect(followerOfTab(opened)?.state.facet(language)).not.toBeNull()
   })
 })
 
@@ -393,7 +561,7 @@ describe('ISC-882: rendering and going back', () => {
     await toggle()
     await until(() => rendered(viewOf()))
     await toggle()
-    await until(() => plain(viewOf()))
+    await until(() => !previewShown(viewOf().state))
     expect({
       text: doc.master.doc.toString(),
       endings: doc.endings(),
@@ -461,12 +629,30 @@ describe('ISC-884: a restart with a rendered tab above the limit', () => {
     await restart()
     expect(isTabRendered(tab)).toBe(false)
   })
+
+  it('restores a rendered large tab saved in source view as parsed Source view (ISC-1420)', async () => {
+    const tab = await renderedAndSaved()
+    pickView(tab, 'source')
+    await until(() => !previewShown(viewOf().state))
+    await flushSession()
+    await restart()
+    expect(isTabRendered(tab)).toBe(true)
+    expect(tabView(tab)).toBe('source')
+    await until(
+      () =>
+        viewOf().state.doc.length > 0 &&
+        viewOf().contentDOM.querySelectorAll('[class*="cm-src-"]').length > 0,
+    )
+    expect(previewShown(viewOf().state)).toBe(false)
+    expect(viewOf().dom.classList.contains('cm-source-mode')).toBe(true)
+    expect(partial).toBe(0)
+  })
 })
 
 describe('ISC-1133, ISC-1134: reading view of a tab above the limit, and a restart', () => {
   it('comes back in reading view, rendered to the end, and its link comes back too', async () => {
     const tab = await openLarge()
-    const opened = openOtherView(tab)
+    const opened = openOtherView(tab, 'reading')
     if (opened === undefined) throw new Error('nothing opened')
     await until(() => rendered(viewOf(1)) && isReading(viewOf(1).state))
     await flushSession()

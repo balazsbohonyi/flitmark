@@ -323,3 +323,56 @@ describe('changing the preset in use (P9.1-T40 follow-ups)', () => {
     expect(toasts.last).toContain('The font preset is System now')
   })
 })
+
+describe('ISC-1194: the System and System Monospace presets', () => {
+  const bodyVariable = (): string =>
+    document.documentElement.style.getPropertyValue('--doc-font-body')
+
+  it('loads fonts.preset "system-mono" with no notice, set in the monospace the old System preset used', async () => {
+    await start({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'system-mono' } }) })
+    expect(activeFontPreset.value.id).toBe('system-mono')
+    expect(activeFontPreset.value.label).toBe('System Monospace')
+    expect(fontPresetProblem.value).toBeNull()
+    expect(bodyVariable()).toBe('monospace')
+    expect(document.documentElement.style.getPropertyValue('--doc-line-height')).toBe('1.5')
+  })
+
+  it('loads fonts.preset "system" with no notice, set in the system font', async () => {
+    await start({ [MOCK_SETTINGS_FILE]: JSON.stringify({ fonts: { preset: 'system' } }) })
+    expect(activeFontPreset.value.id).toBe('system')
+    expect(fontPresetProblem.value).toBeNull()
+    expect(bodyVariable()).toBe('system-ui')
+    expect(document.documentElement.style.getPropertyValue('--doc-size')).toBe('17px')
+    expect(document.documentElement.style.getPropertyValue('--doc-line-height')).toBe('1.6')
+  })
+
+  it('gives the System preset, not System Monospace, when fonts.preset is not set (ISC-1194)', async () => {
+    await start({ [MOCK_SETTINGS_FILE]: '{}' })
+    expect(settings.fonts.preset).toBe('system')
+    expect(activeFontPreset.value.label).toBe('System')
+    expect(fontPresetProblem.value).toBeNull()
+    expect(bodyVariable()).toBe('system-ui')
+  })
+
+  it('copies System Monospace into a user preset that is still set in the monospace', async () => {
+    await start()
+    const copy = await duplicateFontPreset('system-mono', 'Mono copy')
+    await settledSettings()
+    expect(copy.ok).toBe(true)
+    expect(activeFontPreset.value.label).toBe('Mono copy')
+    expect(fontPresetProblem.value).toBeNull()
+    expect(bodyVariable().startsWith('monospace')).toBe(true)
+    expect(document.documentElement.style.getPropertyValue('--doc-line-height')).toBe('1.5')
+  })
+
+  it('copies System into a user preset that loads and is still set in the system font', async () => {
+    await start()
+    const copy = await duplicateFontPreset('system', 'System copy')
+    await settledSettings()
+    expect(copy.ok).toBe(true)
+    expect(activeFontPreset.value.label).toBe('System copy')
+    expect(fontPresetProblem.value).toBeNull()
+    expect(bodyVariable()).toBe('system-ui')
+    expect(document.documentElement.style.getPropertyValue('--doc-line-height')).toBe('1.6')
+  })
+})

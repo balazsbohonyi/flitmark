@@ -53,9 +53,9 @@ afterEach(() => {
 })
 
 describe('ISC-625: the properties carry the line heights', () => {
-  it('has the default line heights (1.5 body, 1.5 code from System preset) until the file changes them', () => {
+  it('has the default line heights (1.6 body, 1.5 code from System preset) until the file changes them', () => {
     updateDocumentFonts()
-    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.5')
+    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.6')
     expect(root().getPropertyValue(FONT_VARIABLES.codeLineHeight)).toBe('1.5')
     expect(DEFAULT_SETTINGS.fonts.lineHeight).toBeNull()
     expect(DEFAULT_SETTINGS.fonts.codeLineHeight).toBeNull()
@@ -66,7 +66,7 @@ describe('ISC-625: the properties carry the line heights', () => {
     expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('2')
     expect(root().getPropertyValue(FONT_VARIABLES.codeLineHeight)).toBe('1.5')
     load({ codeLineHeight: 1.65 })
-    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.5')
+    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.6')
     expect(root().getPropertyValue(FONT_VARIABLES.codeLineHeight)).toBe('1.65')
   })
 
@@ -86,9 +86,9 @@ describe('ISC-625: the properties carry the line heights', () => {
 })
 
 describe('ISC-626: the body, lists, quotes, tables and every heading take the body line height', () => {
-  it('sets the body line height on the content, from the property, with default 1.5 as the fallback', () => {
+  it('sets the body line height on the content, from the property, with default 1.6 as the fallback', () => {
     open()
-    expect(lineHeightOf('.cm-content')).toEqual([`var(${FONT_VARIABLES.lineHeight}, 1.5)`])
+    expect(lineHeightOf('.cm-content')).toEqual([`var(${FONT_VARIABLES.lineHeight}, 1.6)`])
   })
 
   it('has no line height of its own on any heading level', () => {
@@ -137,7 +137,7 @@ describe('ISC-626: the body, lists, quotes, tables and every heading take the bo
   it('keeps the gutter numbers on the lines they number, at any line height', () => {
     open()
     expect(lineHeightOf('.cm-lineNumbersOn .cm-gutters')).toEqual([
-      `calc(var(${FONT_VARIABLES.lineHeight}, 1.5) * var(--doc-size, 16px))`,
+      `calc(var(${FONT_VARIABLES.lineHeight}, 1.6) * var(--doc-size, 17px))`,
     ])
   })
 
@@ -158,7 +158,7 @@ describe('ISC-626: the body, lists, quotes, tables and every heading take the bo
   it('goes back to the default when the key is taken out of the file', () => {
     load({ lineHeight: 2.2, codeLineHeight: 1.1 })
     applySettingsText('{}')
-    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.5')
+    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.6')
     expect(root().getPropertyValue(FONT_VARIABLES.codeLineHeight)).toBe('1.5')
   })
 })

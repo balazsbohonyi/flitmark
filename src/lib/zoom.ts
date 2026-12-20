@@ -1,5 +1,5 @@
 /**
- * The zoom of the whole window, in percent. Pure: the page keeps the level in the `view.zoom`
+ * The zoom of the whole window, in percent. Pure: the page keeps the level in the `ui.zoom`
  * setting and the web view does the scaling (`host.setZoom`).
  */
 

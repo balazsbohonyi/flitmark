@@ -1,11 +1,12 @@
 import { buildTemplate, type FileTemplate } from '@/lib/fileTemplate'
-import { COMMAND_GROUPS, defaultBindingOf, listCommands } from '@/workbench/commands'
+import { COMMAND_GROUPS, defaultBindingOf, hasNativeKey, listCommands } from '@/workbench/commands'
 import { bindingText } from '@/workbench/keybinding'
 
 /**
  * The commented template of `keybindings.json`: every command, under its group's name as on the
  * Keyboard page, with its default shortcut. A command with no default shows an example key, said so
- * in its note. Built from the command registry each time, so it lists the commands that exist.
+ * in its note. Built from the command registry each time, so it lists the commands that exist. A
+ * command whose key is fixed (the Edit commands) is left out: the file cannot change it.
  */
 
 const HEADER = [
@@ -24,7 +25,7 @@ export function keybindingsTemplate(): FileTemplate {
     HEADER,
     COMMAND_GROUPS.flatMap((group) => {
       const entries = commands
-        .filter((command) => command.group === group)
+        .filter((command) => command.group === group && !hasNativeKey(command.id))
         .sort((a, b) => a.title.localeCompare(b.title))
         .map((command) => {
           const first = defaultBindingOf(command.id)

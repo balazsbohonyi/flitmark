@@ -32,6 +32,7 @@ export type ToggleKey =
   | 'editor.centerDiagrams'
   | 'editor.html'
   | 'editor.limitContentWidth'
+  | 'workspace.autoReveal'
 
 /** Whether a toggle is on now. Reads the live settings, so a computed or a command state follows it. */
 export function isToggleOn(key: ToggleKey): boolean {
@@ -56,6 +57,8 @@ export function isToggleOn(key: ToggleKey): boolean {
       return settings.editor.html
     case 'editor.limitContentWidth':
       return settings.editor.limitContentWidth
+    case 'workspace.autoReveal':
+      return settings.workspace.autoReveal
   }
 }
 

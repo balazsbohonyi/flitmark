@@ -16,11 +16,13 @@ import {
  */
 export const COMMAND_GROUPS = [
   'File',
+  'Edit',
   'Find',
   'Formatting',
   'View',
   'Tabs & Navigation',
   'App',
+  'Help',
 ] as const
 export type CommandGroup = (typeof COMMAND_GROUPS)[number]
 
@@ -39,6 +41,29 @@ export interface Command {
   readonly group: CommandGroup
   /** The default shortcut, as `Mod+Shift+B`. `keybindings.json` can replace it. */
   readonly keybinding?: string
+  /**
+   * A key the editor and the page already handle themselves (Ctrl+C, Ctrl+V and the like). It is
+   * shown as the command's shortcut but never bound: the registry does not take the key, so the
+   * browser's own event reaches the editor, and the key cannot be changed or given to another
+   * command. The command runs from the menu and the palette only. Not with `keybinding`.
+   */
+  readonly nativeKey?: string
+  /**
+   * Short explanation of what the command does, shown as a delayed tooltip on the command's label
+   * on the Keyboard settings page.
+   */
+  readonly description?: string
+  /**
+   * One or two sentences on what the command does, shown as the label tooltip on the Keyboard page
+   * for a `nativeKey` command.
+   */
+  readonly nativeKeyNote?: string
+  /**
+   * What the menu bar calls it, when that is shorter than `title`: a toggle drops "Toggle" ("Word
+   * Wrap", not "Toggle Word Wrap"), since the menu shows its state as a checkmark. The palette and
+   * the Keyboard page keep `title`.
+   */
+  readonly menuTitle?: string
   /** Disabled commands show greyed out in menus and do nothing when run. Default: always enabled. */
   readonly enabled?: () => boolean
   /**
@@ -59,6 +84,8 @@ export interface KeybindingProblem {
 interface Entry {
   readonly command: Command
   readonly defaultBinding: Keybinding | null
+  /** The key of `nativeKey`, which the page keeps. */
+  readonly nativeBinding: Keybinding | null
 }
 
 const entries = new Map<string, Entry>()
@@ -77,6 +104,16 @@ let problems: readonly KeybindingProblem[] = []
 const version = shallowRef(0)
 
 const titleOf = (id: string): string => entries.get(id)?.command.title ?? id
+
+/** The command whose native key this is, or undefined. */
+function nativeHolder(canonical: string): string | undefined {
+  for (const [id, entry] of entries) {
+    if (entry.nativeBinding !== null && canonicalKeybinding(entry.nativeBinding) === canonical) {
+      return id
+    }
+  }
+  return undefined
+}
 
 /** Why an entry of the file is not a shortcut, or the shortcut it holds. */
 function readOverride(
@@ -116,9 +153,28 @@ function resolve(): void {
       found.push({ ids: [id], message: `"${id}" is not a command.` })
       continue
     }
+    if (entries.get(id)?.nativeBinding) {
+      found.push({
+        ids: [id],
+        message: `"${id}": the shortcut of ${titleOf(id)} is fixed, the editor handles that key itself.`,
+      })
+      continue
+    }
     const read = readOverride(id, value)
-    if (read.ok) wanted.set(id, read.binding)
-    else found.push({ ids: [id], message: read.message })
+    if (!read.ok) {
+      found.push({ ids: [id], message: read.message })
+      continue
+    }
+    const reserved =
+      read.binding === null ? undefined : nativeHolder(canonicalKeybinding(read.binding))
+    if (read.binding !== null && reserved !== undefined) {
+      found.push({
+        ids: [id, reserved],
+        message: `${bindingText(read.binding)} stays with ${titleOf(reserved)}, which the editor handles itself. ${titleOf(id)} keeps its default shortcut.`,
+      })
+      continue
+    }
+    wanted.set(id, read.binding)
   }
 
   const dropped = new Set<string>()
@@ -171,19 +227,24 @@ export function registerCommand(command: Command): () => void {
     throw new Error(`Command "${command.id}" names an unknown group "${String(command.group)}"`)
   }
   if (entries.has(command.id)) throw new Error(`Command "${command.id}" is already registered`)
+  if (command.keybinding !== undefined && command.nativeKey !== undefined) {
+    throw new Error(`Command "${command.id}" has a keybinding and a native key; it can have one`)
+  }
   const defaultBinding =
     command.keybinding === undefined ? null : parseKeybinding(command.keybinding)
-  const canonical = defaultBinding === null ? null : canonicalKeybinding(defaultBinding)
+  const nativeBinding = command.nativeKey === undefined ? null : parseKeybinding(command.nativeKey)
+  const kept = defaultBinding ?? nativeBinding
+  const canonical = kept === null ? null : canonicalKeybinding(kept)
   if (canonical !== null) {
     const owner = defaultOwners.get(canonical)
     if (owner !== undefined) {
       throw new Error(
-        `"${command.keybinding}" is held by "${owner}", so "${command.id}" cannot use it`,
+        `"${command.keybinding ?? command.nativeKey}" is held by "${owner}", so "${command.id}" cannot use it`,
       )
     }
     defaultOwners.set(canonical, command.id)
   }
-  entries.set(command.id, { command, defaultBinding })
+  entries.set(command.id, { command, defaultBinding, nativeBinding })
   resolve()
   return () => {
     // Only remove what this call added, so a stale disposer cannot take out a newer command.
@@ -197,7 +258,8 @@ export function removeCommand(id: string): void {
   const entry = entries.get(id)
   if (entry === undefined) return
   entries.delete(id)
-  if (entry.defaultBinding !== null) defaultOwners.delete(canonicalKeybinding(entry.defaultBinding))
+  const kept = entry.defaultBinding ?? entry.nativeBinding
+  if (kept !== null) defaultOwners.delete(canonicalKeybinding(kept))
   resolve()
 }
 
@@ -267,8 +329,13 @@ export function commandForEvent(event: KeyInput, platform: Platform): Command | 
 /** A command's shortcut as a menu shows it, or undefined when it has none. Reactive. */
 export function shortcutLabel(id: string, platform: Platform): string | undefined {
   void version.value
-  const binding = bindings.get(id)
+  const binding = bindings.get(id) ?? entries.get(id)?.nativeBinding
   return binding ? formatKeybinding(binding, platform) : undefined
+}
+
+/** Whether a command's key is one the editor handles itself, so it cannot be changed. */
+export function hasNativeKey(id: string): boolean {
+  return entries.get(id)?.nativeBinding != null
 }
 
 /** A command's default shortcut, or null when it has none or is unknown. */
@@ -278,7 +345,8 @@ export function defaultBindingOf(id: string): Keybinding | null {
 
 /** A command's default shortcut as a menu shows it, or undefined when it has none. */
 export function defaultShortcutLabel(id: string, platform: Platform): string | undefined {
-  const binding = entries.get(id)?.defaultBinding
+  const entry = entries.get(id)
+  const binding = entry?.defaultBinding ?? entry?.nativeBinding
   return binding ? formatKeybinding(binding, platform) : undefined
 }
 
@@ -293,9 +361,12 @@ export function isRebound(id: string): boolean {
   return canonicalKeybinding(now) !== canonicalKeybinding(first)
 }
 
-/** The command that answers to this shortcut now, if any. Reactive. */
+/**
+ * The command that answers to this shortcut now, if any, or the one whose native key it is.
+ * Reactive.
+ */
 export function commandHolding(binding: Keybinding): Command | undefined {
   void version.value
-  const id = owners.get(canonicalKeybinding(binding))
+  const id = owners.get(canonicalKeybinding(binding)) ?? nativeHolder(canonicalKeybinding(binding))
   return id === undefined ? undefined : entries.get(id)?.command
 }

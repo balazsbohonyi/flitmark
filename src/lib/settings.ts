@@ -21,18 +21,36 @@ export const LINKS_ON_RENAME: readonly LinksOnRename[] = ['ask', 'update', 'neve
 
 /**
  * The font a drawn diagram's text is set in (`editor.diagramFont`): the document's `code` font, its
- * `body` font, or `system`, the plain monospace the System preset sets its body in.
+ * `body` font, or `system`, the plain monospace the System Monospace preset sets its body in.
  */
 export type DiagramFont = 'code' | 'body' | 'system'
 
 /** The values, for checking what comes from outside the page. */
 export const DIAGRAM_FONTS: readonly DiagramFont[] = ['code', 'body', 'system']
 
-/** How the theme color editor writes and shows a color. */
-export type ColorFormat = 'hex' | 'oklch'
+/**
+ * Where the view switcher of a Markdown tab is (`ui.markdownViewSwitcher`): `tabStrip`, three
+ * icons in the pane's tab strip, or `floating`, a pill over the top right of the text.
+ */
+export type MarkdownViewSwitcher = 'tabStrip' | 'floating'
+
+/**
+ * Where the menus are (`ui.menuBar`): `compact`, a hamburger in the title bar that swaps the file
+ * name for the bar while a menu is open, or `visible`, a row of menus under the title bar.
+ */
+export type MenuBarMode = 'compact' | 'visible'
 
 /** The values, for checking what comes from outside the page. */
-export const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'oklch']
+export const MENU_BAR_MODES: readonly MenuBarMode[] = ['compact', 'visible']
+
+/** The values, for checking what comes from outside the page. */
+export const MARKDOWN_VIEW_SWITCHERS: readonly MarkdownViewSwitcher[] = ['tabStrip', 'floating']
+
+/** How the theme color editor writes and shows a color. */
+export type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'oklch'
+
+/** The values, for checking what comes from outside the page. */
+export const COLOR_FORMATS: readonly ColorFormat[] = ['hex', 'rgb', 'hsl', 'oklch']
 
 /**
  * The names the file tree does not show, files and folders alike, until the user changes the list
@@ -124,7 +142,7 @@ export const DEFAULT_HEADING_SCALE: readonly number[] = PRESET_HEADING_SCALE
  * variable, which wins over this object (see `host.linksOnRenameOverride`).
  */
 export interface Settings {
-  /** `dark`, `light`, `sepia`, `monochrome`, `system`, or the name of a theme file. Applied by Phase 8's themes. */
+  /** `dark`, `light`, `onyx`, `monochrome`, `sepia`, `fjord`, `moss`, `system`, or the name of a theme file. Applied by Phase 8's themes. */
   theme: string
   fonts: {
     /** The active font preset (`system`, `editorial`, `modern`, `journal`, or custom id). */
@@ -174,6 +192,8 @@ export interface Settings {
     contentMaxWidth: number
     /** The file extensions (no dot, lower case) of non-Markdown files shown with syntax colors. */
     highlightExtensions: readonly string[]
+    /** Whether Markdown Source view uses colored Glow-style syntax highlighting rather than minimal monochrome highlighting. */
+    coloredMarkdownSource: boolean
   }
   images: {
     /** Where a pasted or dropped picture goes: a folder name or relative path under the document's folder. */
@@ -191,6 +211,8 @@ export interface Settings {
     excludedFolders: readonly string[]
     /** The file and folder names the tree does not show, whatever the case. Only the tree reads it. */
     hiddenNames: readonly string[]
+    /** Whether the tree selects the file of the active tab and opens the folders above it. */
+    autoReveal: boolean
   }
   git: {
     /** Whether the tree reads git for the colors of changed, new and ignored files. */
@@ -204,16 +226,26 @@ export interface Settings {
     /** The format the color editor shows every color in, and writes a changed one in. */
     colorFormat: ColorFormat
   }
-  view: {
+  ui: {
+    /** The font of the window around the document: a family or a list, empty for the built-in Inter. */
+    fontFamily: string
+    /** The size of the window's text in px, whole, from 11 to 16: every size of the type scale follows it. */
+    fontSize: number
     /** The zoom of the whole window, in percent (`lib/zoom.ts`). */
     zoom: number
+    /** The tab of a file shows the icon of its file type before its name. */
+    tabFileIcons: boolean
+    /** Where the view switcher of a Markdown tab is: in the tab strip or floating over the text. */
+    markdownViewSwitcher: MarkdownViewSwitcher
+    /** Where the menus are: behind the menu button in the title bar, or a row that is always there. */
+    menuBar: MenuBarMode
   }
   devtools: boolean
 }
 
 /** The values a fresh install has, and what a removed key goes back to. */
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
-  theme: 'dark',
+  theme: 'system',
   fonts: {
     preset: DEFAULT_FONT_PRESET,
     density: DEFAULT_FONT_DENSITY,
@@ -243,14 +275,26 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
     limitContentWidth: true,
     contentMaxWidth: 1024,
     highlightExtensions: DEFAULT_HIGHLIGHT_EXTENSIONS,
+    coloredMarkdownSource: true,
   },
   images: { pasteFolder: 'assets' },
   links: { onRename: 'never' },
   recent: { files: 10, folders: 5 },
-  workspace: { excludedFolders: BUILT_IN_EXCLUDED_FOLDERS, hiddenNames: BUILT_IN_HIDDEN_NAMES },
+  workspace: {
+    excludedFolders: BUILT_IN_EXCLUDED_FOLDERS,
+    hiddenNames: BUILT_IN_HIDDEN_NAMES,
+    autoReveal: true,
+  },
   git: { enabled: true, path: '' },
   themes: { hideContrastWarnings: true, colorFormat: 'hex' },
-  view: { zoom: 100 },
+  ui: {
+    fontFamily: '',
+    fontSize: 13,
+    zoom: 100,
+    tabFileIcons: true,
+    markdownViewSwitcher: 'tabStrip',
+    menuBar: 'compact',
+  },
   devtools: false,
 }
 
@@ -269,10 +313,11 @@ export function cloneSettings(from: Readonly<Settings>): Settings {
     workspace: {
       excludedFolders: [...from.workspace.excludedFolders],
       hiddenNames: [...from.workspace.hiddenNames],
+      autoReveal: from.workspace.autoReveal,
     },
     git: { ...from.git },
     themes: { ...from.themes },
-    view: { ...from.view },
+    ui: { ...from.ui },
     devtools: from.devtools,
   }
 }

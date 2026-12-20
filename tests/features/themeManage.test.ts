@@ -17,15 +17,15 @@ import {
 } from '@/features/themes/customize'
 import {
   currentTheme,
-  editorScrollRequests,
   loadThemes,
   resetThemesState,
   settledThemes,
+  themeSheetOpen,
 } from '@/features/themes/store'
 import { loadSettings, resetSettingsState } from '@/features/settings/store'
 import { BUILT_IN_IDS } from '@/lib/builtinThemes'
-import { formatColor, parseColor, toHex } from '@/lib/color'
-import { resetSettings, settings } from '@/lib/settings'
+import { formatColor, parseColor, toHex, toHexString } from '@/lib/color'
+import { COLOR_FORMATS, resetSettings, settings } from '@/lib/settings'
 import { parseThemeText } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
 import { THEME_TOKENS } from '@/lib/themeTokens'
@@ -89,10 +89,9 @@ const SELECT_MINE = {
 
 describe('ISC-474: New theme', () => {
   it.each(BUILT_IN_IDS)(
-    'from %s: the name, the base and every color of the palette in the chosen format, selected, editor asked for',
+    'from %s: the name, the base and every color of the palette in the chosen format, selected, color Sheet opened',
     async (id) => {
       await start()
-      const asked = editorScrollRequests.value
       const made = await createTheme(`My ${id}`, id)
       expect(made).toEqual({ ok: true, value: `My ${id}` })
       const file = parsed(`My ${id}`).theme
@@ -103,7 +102,7 @@ describe('ISC-474: New theme', () => {
       for (const [token, value] of palette)
         expect(file.colors.get(token), token).toBe(formatColor(value, 'hex'))
       expect(settings.theme).toBe(`My ${id}`)
-      expect(editorScrollRequests.value).toBe(asked + 1)
+      expect(themeSheetOpen.value).toBe(true)
       expect(currentTheme.value.user?.label).toBe(`My ${id}`)
     },
   )
@@ -133,13 +132,12 @@ describe('ISC-474: New theme', () => {
   ])('refuses %j (%s) with a reason and writes nothing', async (name) => {
     await start(SELECT_MINE)
     const before = stems()
-    const asked = editorScrollRequests.value
     const made = await createTheme(name, 'dark')
     expect(made.ok).toBe(false)
     if (!made.ok) expect(made.why.length).toBeGreaterThan(5)
     expect(stems()).toEqual(before)
     expect(settings.theme).toBe('Mine')
-    expect(editorScrollRequests.value).toBe(asked)
+    expect(themeSheetOpen.value).toBe(false)
   })
 
   it('keeps any characters in the name and derives a safe file name from it', async () => {
@@ -286,26 +284,30 @@ describe('ISC-477: Delete', () => {
 /** The 8-bit color a value paints, whatever format it is written in. */
 const seen = (value: string): string => toHex(parseColor(value))
 
-/** True when every color of the file is written in this format. */
-function allIn(stem: string, format: 'hex' | 'oklch'): string[] {
+/** The colors of the file that are not hex (`#rrggbb` or `#rrggbbaa`). */
+function notHex(stem: string): string[] {
   return [...parsed(stem).theme.colors]
-    .filter(([, value]) => (format === 'hex' ? !value.startsWith('#') : !/^oklch\(/i.test(value)))
+    .filter(([, value]) => !/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/.test(value))
     .map(([token, value]) => `${token}=${value}`)
 }
 
-describe('ISC-491: a made theme holds its colors in the chosen format', () => {
-  it.each(['hex', 'oklch'] as const)('New theme in %s mode, from every palette', async (format) => {
+describe('ISC-491 and ISC-1275: a made theme holds its colors as hex, whatever is shown', () => {
+  it.each(COLOR_FORMATS)('New theme in %s mode, from every palette', async (format) => {
     await start({ [MOCK_SETTINGS_FILE]: `{ "themes": { "colorFormat": "${format}" } }` })
     for (const id of BUILT_IN_IDS) {
       await createTheme(`Made ${id}`, id)
-      expect(allIn(`Made ${id}`, format), id).toEqual([])
+      expect(notHex(`Made ${id}`), id).toEqual([])
       const palette = effectiveTokens({ palette: id, overrides: new Map() })
-      for (const [token, value] of palette)
-        expect(seen(parsed(`Made ${id}`).theme.colors.get(token) ?? ''), token).toEqual(seen(value))
+      for (const [token, value] of palette) {
+        const written = parsed(`Made ${id}`).theme.colors.get(token) ?? ''
+        expect(seen(written), token).toEqual(seen(value))
+        // A translucent token keeps its alpha, in the eighth and ninth digit.
+        expect(written, token).toBe(toHexString(parseColor(value)))
+      }
     }
   })
 
-  it.each(['hex', 'oklch'] as const)(
+  it.each(COLOR_FORMATS)(
     'Duplicate in %s mode, of a built-in (oklch sources) and of a file written in hex',
     async (format) => {
       await start({
@@ -314,19 +316,18 @@ describe('ISC-491: a made theme holds its colors in the chosen format', () => {
       })
       expect(await duplicateTheme('dark')).toBe('Dark copy')
       expect(await duplicateTheme('Mine')).toBe('Mine copy')
-      expect(allIn('Dark copy', format)).toEqual([])
-      expect(allIn('Mine copy', format)).toEqual([])
+      expect(notHex('Dark copy')).toEqual([])
+      expect(notHex('Mine copy')).toEqual([])
       expect(seen(parsed('Mine copy').theme.colors.get('background') ?? '')).toBe('#abcdef')
     },
   )
 })
 
 describe('ISC-481: choosing a theme to edit', () => {
-  it('asks for the editor, and does not touch the file', async () => {
+  it('opens the color Sheet on it, and does not touch the file', async () => {
     await start({ ...SELECT_MINE, [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
-    const asked = editorScrollRequests.value
     await editTheme('Mine')
-    expect(editorScrollRequests.value).toBe(asked + 1)
+    expect(themeSheetOpen.value).toBe(true)
     expect(settings.theme).toBe('Mine')
     expect(host.files.read(themeFile('Mine'))).toBe(MINE)
   })
@@ -340,7 +341,6 @@ describe('ISC-482: a built-in theme is never renamed, deleted or written', () =>
     async (id) => {
       await start(SELECT_MINE)
       const files = stems().map((stem) => [stem, host.files.read(themeFile(stem))])
-      const asked = editorScrollRequests.value
       const renamed = await renameTheme(id, 'Something else')
       expect(renamed.ok).toBe(false)
       if (!renamed.ok) expect(renamed.why).toContain('built-in')
@@ -350,7 +350,7 @@ describe('ISC-482: a built-in theme is never renamed, deleted or written', () =>
       expect(stems().map((stem) => [stem, host.files.read(themeFile(stem))])).toEqual(files)
       expect(host.recycled).toEqual([])
       expect(settings.theme).toBe('Mine')
-      expect(editorScrollRequests.value).toBe(asked)
+      expect(themeSheetOpen.value).toBe(false)
       expect(toasts.all).toEqual([])
     },
   )
@@ -383,7 +383,7 @@ describe('ISC-486: a copy takes the name it is given', () => {
   })
 
   it('copies the theme in force when none is named, and a built-in under the name given', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     expect((await copyTheme(undefined, 'Night')).ok).toBe(true)
     expect(parsed('Night').theme.base).toBe('dark')
     expect((await copyTheme('sepia', 'Warm')).ok).toBe(true)
@@ -398,12 +398,11 @@ describe('ISC-486: a copy takes the name it is given', () => {
   ])('refuses %j with a reason and writes nothing', async (name, reason) => {
     await start(SELECT_MINE)
     const before = stems()
-    const asked = editorScrollRequests.value
     const refused = await copyTheme('dark', name)
     expect(refused.ok).toBe(false)
     if (!refused.ok) expect(refused.why).toContain(reason)
     expect(stems()).toEqual(before)
     expect(settings.theme).toBe('Mine')
-    expect(editorScrollRequests.value).toBe(asked)
+    expect(themeSheetOpen.value).toBe(false)
   })
 })

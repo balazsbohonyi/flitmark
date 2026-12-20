@@ -40,16 +40,19 @@ import {
  * folder, deleted via Recycle Bin.
  */
 
-/** Raw font families for a preset id (empty strings for `system` so it inherits system stacks). */
+/**
+ * Raw font families for a preset id. `system` writes empty strings, so a copy inherits the default
+ * stacks; `system-mono` writes the generic `monospace` for its text, and an empty code family.
+ */
 function rawDataOf(id: string): FontPresetWriteData {
   const key = presetSlotKey(id)
   if (isBuiltInFontPreset(key)) {
     const builtIn = FONT_PRESETS[key]
     return {
       name: builtIn.label,
-      heading: key === 'system' ? '' : builtIn.heading.name,
-      body: key === 'system' ? '' : builtIn.body.name,
-      code: key === 'system' ? '' : builtIn.code.name,
+      heading: key === 'system' ? '' : key === 'system-mono' ? 'monospace' : builtIn.heading.name,
+      body: key === 'system' ? '' : key === 'system-mono' ? 'monospace' : builtIn.body.name,
+      code: key === 'system' || key === 'system-mono' ? '' : builtIn.code.name,
       size: builtIn.size,
       lineHeight: builtIn.lineHeight,
       codeSize: builtIn.codeSize,

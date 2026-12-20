@@ -19,7 +19,8 @@ export function injectedRules(): InjectedRule[] {
     const selectors = (match[1] ?? '').split(',').map((selector) =>
       selector
         .trim()
-        .replace(/^\.ͼ\d+/, '')
+        // The class is a counter in base 36, so it holds letters too once there are ten: `.ͼ1d`.
+        .replace(/^\.ͼ[0-9a-z]+/, '')
         .trim(),
     )
     found.push({ selectors, body: match[2] ?? '' })

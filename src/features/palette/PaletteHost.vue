@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Folder } from '@lucide/vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { describe, openInActivePane } from '@/documents/store'
 import { indexStatus } from '@/features/index/status'
@@ -12,6 +11,7 @@ import { focusActiveEditor } from '@/workbench/focus'
 import { detectPlatform } from '@/workbench/keybinding'
 import { changeSettingFromCommand } from '@/features/settings/quick'
 import FileIcon from '@/features/tree/FileIcon.vue'
+import FolderIcon from '@/features/tree/FolderIcon.vue'
 import { isHiddenByName, showFolderInSidebar } from '@/features/tree/store'
 import { startLineJump } from './lineJump'
 import { commandRows, fileRow, folderRow, segments, themeRows, type PickRow } from './rows'
@@ -304,12 +304,9 @@ function onKeydown(event: KeyboardEvent): void {
           @click="accept(index)"
         >
           <span class="shrink-0">
-            <Folder
+            <FolderIcon
               v-if="row.icon === 'folder'"
-              data-folder-icon
-              class="mr-1.5 inline-block size-4 align-[-0.2em] text-muted-foreground"
-              :stroke-width="1.5"
-              aria-hidden="true"
+              class="mr-1.5 inline-block align-[-0.2em] text-muted-foreground"
             />
             <FileIcon
               v-else-if="row.icon === 'file'"

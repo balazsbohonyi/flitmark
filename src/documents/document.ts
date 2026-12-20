@@ -1,7 +1,7 @@
 import { headingSource } from '@/editor/stickyHeadings'
 import { scanHeadings } from './outlineRequest'
 import type { OutlineAnswer, OutlineRequest } from '@/platform'
-import { redo, undo } from '@codemirror/commands'
+import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
 import {
   ChangeSet,
   Compartment,
@@ -29,6 +29,7 @@ import {
   type DiagramPanelHost,
 } from '@/editor/livePreview/blocks/diagramPanel'
 import { codeCopy } from '@/editor/livePreview/codeCopy'
+import { landingAfterFrontmatter } from '@/editor/livePreview/frontmatter'
 import { brokenLinks, LinkStatus, linkStatus } from '@/editor/brokenLinks'
 import { linkNavigation } from '@/editor/links'
 import { renameEdits } from './draftLinks'
@@ -101,6 +102,8 @@ export interface DocumentOptions {
   readonly imageBoundary?: (path: string) => string | null
   /** Called whenever something a session snapshot holds may have changed: text, caret, saved state. */
   readonly touched?: () => void
+  /** Called with every change of the text, whoever made it, before `touched`. */
+  readonly edited?: (changes: ChangeSet) => void
   /** Called on Ctrl+click on a link in a tab of this document, with the target as written. */
   readonly followLink?: (tabId: string, href: string) => void
   /** The number in the name of an untitled document, which has no path. */
@@ -186,6 +189,8 @@ export class Document implements FollowerHost {
   readonly #touched: () => void
   /** Carets restored from a session, for tabs whose follower does not exist yet. */
   readonly #seeds = new Map<string, EditorSelection>()
+  /** The selections this document opened with below its frontmatter, as against ones a user placed. */
+  readonly #unplaced = new WeakSet<EditorSelection>()
 
   constructor(opened: OpenedFile, changed: (doc: Document) => void, options: DocumentOptions = {}) {
     this.id = opened.id
@@ -209,6 +214,21 @@ export class Document implements FollowerHost {
       readOnlyFacet(opened.readOnly),
     ])
     this.#saved = { doc: this.#master.doc, endings: endingsOf(this.#master) }
+    const landing = this.#landing()
+    if (landing !== null) this.#master = this.#master.update({ selection: landing }).state
+  }
+
+  /**
+   * Where the caret opens when nobody has placed it: below the frontmatter, so that the block is
+   * collapsed. Null to open at the start. Only Markdown has frontmatter: a YAML file may hold `---`
+   * between its documents.
+   */
+  #landing(): EditorSelection | null {
+    const pos = this.kind === 'markdown' ? landingAfterFrontmatter(this.#master.doc) : null
+    if (pos === null) return null
+    const selection = EditorSelection.single(pos)
+    this.#unplaced.add(selection)
+    return selection
   }
 
   /**
@@ -261,10 +281,11 @@ export class Document implements FollowerHost {
   followerFor(tabId: string): Follower {
     let follower = this.#followers.get(tabId)
     if (follower === undefined) {
+      const selection = this.#seeds.get(tabId) ?? this.#master.selection
       follower = new Follower(tabId, this, (link) =>
         createFollowerState({
           doc: this.#master.doc,
-          selection: this.#seeds.get(tabId) ?? this.#master.selection,
+          selection,
           parser: this.#options.parser,
           needingParser: this.#needingParser(),
           extensions: [
@@ -285,6 +306,7 @@ export class Document implements FollowerHost {
           ],
         }),
       )
+      if (this.#unplaced.has(selection)) follower.openAtTop()
       this.#followers.set(tabId, follower)
       this.#seeds.delete(tabId)
     }
@@ -408,11 +430,20 @@ export class Document implements FollowerHost {
     return { anchor, head }
   }
 
-  /** Sets where a tab's caret will be when its follower is made. Positions are clamped to the text. */
+  /** How often a tab's caret was taken somewhere by a jump. */
+  jumpsOf(tabId: string): number {
+    return this.#followers.get(tabId)?.jumps ?? 0
+  }
+
+  /**
+   * Sets where a tab's caret will be when its follower is made. Positions are clamped to the text. A
+   * caret at the very start counts as never placed, so it goes where a newly opened document has it.
+   */
   seedCaret(tabId: string, caret: Caret): void {
     const length = this.#master.doc.length
     const clamp = (position: number): number => Math.max(0, Math.min(length, position))
-    const selection = EditorSelection.single(clamp(caret.anchor), clamp(caret.head))
+    const landing = caret.anchor === 0 && caret.head === 0 ? this.#landing() : null
+    const selection = landing ?? EditorSelection.single(clamp(caret.anchor), clamp(caret.head))
     const follower = this.#followers.get(tabId)
     if (follower === undefined) this.#seeds.set(tabId, selection)
     else follower.dispatch({ selection })
@@ -445,6 +476,7 @@ export class Document implements FollowerHost {
         annotations: tr.docChanged ? carriedAnnotations(tr) : Transaction.addToHistory.of(false),
       }).state
       if (!tr.docChanged) continue
+      this.#options.edited?.(tr.changes)
       for (const follower of this.#followers.values()) {
         if (follower !== origin) follower.receive(tr.changes)
       }
@@ -467,6 +499,7 @@ export class Document implements FollowerHost {
       master.lineBreak,
     )
     this.#master = master.update({ changes, userEvent: 'input.rewrite' }).state
+    this.#options.edited?.(changes)
     for (const follower of this.#followers.values()) follower.receive(changes)
     this.#touched()
     this.#refreshDirty()
@@ -475,6 +508,16 @@ export class Document implements FollowerHost {
   /** The line ending of every break, as the file had them. Followers hold `\n` only. */
   endings(): Endings {
     return endingsOf(this.#master)
+  }
+
+  /** Whether there is an edit to undo. */
+  canUndo(): boolean {
+    return undoDepth(this.#master) > 0
+  }
+
+  /** Whether there is an undone edit to redo. */
+  canRedo(): boolean {
+    return redoDepth(this.#master) > 0
   }
 
   undo(origin: Follower): boolean {
@@ -497,6 +540,7 @@ export class Document implements FollowerHost {
     const step = steps[0]
     if (!ran || step === undefined) return false
     this.#master = step.state
+    this.#options.edited?.(step.changes)
     for (const follower of this.#followers.values()) {
       if (follower === origin) follower.receive(step.changes, step.newSelection)
       else follower.receive(step.changes)
@@ -570,6 +614,7 @@ export class Document implements FollowerHost {
       changes,
       annotations: Transaction.addToHistory.of(false),
     }).state
+    this.#options.edited?.(changes)
     for (const follower of this.#followers.values()) follower.receive(changes)
   }
 
@@ -597,6 +642,7 @@ export class Document implements FollowerHost {
     this.encoding = opened.encoding
     this.#applyReadOnly(opened.readOnly)
     if (changes !== null) {
+      this.#options.edited?.(changes)
       for (const follower of this.#followers.values()) follower.receive(changes)
     }
     this.#touched()

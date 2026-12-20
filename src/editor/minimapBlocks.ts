@@ -1,0 +1,57 @@
+/**
+ * The heights of what the preview draws in place of text, for the heights of the minimap
+ * (P9.3-T91): diagrams, formulas, HTML blocks and pictures, each as tall as the editor knows it to
+ * be or guesses. A table is left to its text, as its rows wrap with the page.
+ */
+import type { EditorState } from '@codemirror/state'
+import { frontmatterEnd } from './livePreview/frontmatter'
+import { blockField } from './livePreview/blocks/field'
+import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
+import { SvgBlockWidget } from './livePreview/blocks/svgBlock'
+import { FrontmatterWidget, ImageWidget, type BlockWidget } from './livePreview/blocks/widgets'
+import type { BlockHeight } from './minimapHeights'
+
+/** How far into the text the blocks are known, as the parser has come. */
+export const blocksKnownTo = (state: EditorState): number =>
+  state.field(blockField, false)?.parsedTo ?? 0
+
+/** The blocks drawn from `from` to `to` in a text column `column` wide; `pictures` asks for those only. */
+export function blocksIn(
+  state: EditorState,
+  column: number,
+  from: number,
+  to: number,
+  pictures = false,
+): BlockHeight[] {
+  const found: BlockHeight[] = []
+  const { doc } = state
+  state.field(blockField, false)?.set.between(from, to, (start, end, decoration) => {
+    const widget = (decoration.spec as { widget: BlockWidget }).widget
+    if (widget.kind === 'table' || widget.kind === 'frontmatter') return
+    const picture = widget instanceof ImageWidget || widget instanceof SvgBlockWidget
+    if (pictures && !picture) return
+    if (widget instanceof ImageWidget && !widget.block) return
+    const height = (picture ? widget.inColumn(column) : widget).estimatedHeight
+    if (height < 0) return
+    found.push({ first: doc.lineAt(start).number, last: doc.lineAt(end).number, height })
+  })
+  return found
+}
+
+/** The frontmatter as it stands: a row, its lines under a row, or nothing at all. */
+export function frontmatterIn(state: EditorState, line: number): BlockHeight[] {
+  const end = frontmatterEnd(state.doc)
+  if (end === null) return []
+  const last = state.doc.lineAt(end).number
+  let drawn: FrontmatterWidget | undefined
+  state.field(blockField, false)?.set.between(0, 0, (_from, _to, decoration) => {
+    const widget = (decoration.spec as { widget: BlockWidget }).widget
+    if (widget instanceof FrontmatterWidget) drawn = widget
+  })
+  if (drawn !== undefined) return [{ first: 1, last, height: drawn.estimatedHeight }]
+  const row = frontmatterRowShown(state) ? new FrontmatterWidget('', 'open').estimatedHeight : 0
+  return [
+    { first: 1, last: 1, height: line + row },
+    { first: 2, last, height: (last - 1) * line },
+  ]
+}

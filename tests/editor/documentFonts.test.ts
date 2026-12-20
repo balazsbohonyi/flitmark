@@ -99,6 +99,11 @@ describe('ISC-360: each family is used for its own kind of text', () => {
 describe('ISC-361 & ISC-716: an empty family uses the active preset stack', () => {
   it('uses System by default and switches cleanly for Editorial, Modern and Journal', () => {
     load({ heading: '', body: '', code: '' })
+    expect(root().getPropertyValue(FONT_VARIABLES.heading)).toBe('system-ui')
+    expect(root().getPropertyValue(FONT_VARIABLES.body)).toBe('system-ui')
+    expect(root().getPropertyValue(FONT_VARIABLES.code)).toBe('var(--font-mono)')
+
+    load({ preset: 'system-mono' })
     expect(root().getPropertyValue(FONT_VARIABLES.heading)).toBe('monospace')
     expect(root().getPropertyValue(FONT_VARIABLES.body)).toBe('monospace')
     expect(root().getPropertyValue(FONT_VARIABLES.code)).toBe('var(--font-mono)')
@@ -132,7 +137,7 @@ describe('ISC-361 & ISC-716: an empty family uses the active preset stack', () =
   it('every stack ends in a family that always exists', () => {
     for (const kind of ['heading', 'body', 'code'] as const) {
       expect(familyStack(kind, 'No Such Font')).toMatch(
-        /(monospace|serif|sans-serif|var\(--font-mono\))$/,
+        /(monospace|serif|sans-serif|system-ui|var\(--font-mono\))$/,
       )
     }
   })
@@ -147,10 +152,10 @@ describe('ISC-362 & ISC-716: the size and each heading level follow the settings
     }
   })
 
-  it('has default size 16px, lineHeight 1.5 and the six heading multiples until the file changes them', () => {
+  it('has default size 17px, lineHeight 1.6 and the six heading multiples until the file changes them', () => {
     updateDocumentFonts()
-    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('16px')
-    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.5')
+    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('17px')
+    expect(root().getPropertyValue(FONT_VARIABLES.lineHeight)).toBe('1.6')
     expect(
       [1, 2, 3, 4, 5, 6].map((level) =>
         root().getPropertyValue(FONT_VARIABLES.headingScale(level)),
@@ -185,13 +190,15 @@ describe('ISC-563 & ISC-717: inline code scales optically with its surroundings 
     (file, selector) => {
       const rule = ruleOf(file, selector)
       expect(rule).toContain(`var(${FONT_VARIABLES.code},`)
-      expect(rule).toMatch(/fontSize: 'calc\(var\(--doc-inline-code-scale, 0\.82\) \* 1em\)'/)
+      expect(rule).toMatch(/fontSize: 'calc\(var\(--doc-inline-code-scale, 0\.9\) \* 1em\)'/)
       expect(rule).not.toContain(FONT_VARIABLES.codeRatio)
     },
   )
 
-  it('sets --doc-inline-code-scale to 0.82 for System/monospace and 0.9 for Editorial, Modern, Journal and custom fonts', () => {
+  it('sets --doc-inline-code-scale to 0.82 for System Monospace and 0.9 for System, Editorial, Modern, Journal and custom fonts', () => {
     load({ preset: 'system' })
+    expect(root().getPropertyValue(FONT_VARIABLES.inlineCodeScale)).toBe('0.9')
+    load({ preset: 'system-mono' })
     expect(root().getPropertyValue(FONT_VARIABLES.inlineCodeScale)).toBe('0.82')
     load({ preset: 'editorial' })
     expect(root().getPropertyValue(FONT_VARIABLES.inlineCodeScale)).toBe('0.9')
@@ -256,8 +263,8 @@ describe('ISC-581: code text uses the code font from the settings', () => {
 describe('ISC-363: the code size is its own setting', () => {
   it('sets the code size as a multiple of the text size and leaves the text size alone', () => {
     load({ codeSize: 18 })
-    expect(Number(root().getPropertyValue(FONT_VARIABLES.codeRatio)) * 16).toBeCloseTo(18, 10)
-    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('16px')
+    expect(Number(root().getPropertyValue(FONT_VARIABLES.codeRatio)) * 17).toBeCloseTo(18, 10)
+    expect(root().getPropertyValue(FONT_VARIABLES.size)).toBe('17px')
   })
 
   it('keeps the code at its own size when the text size changes', () => {
@@ -344,6 +351,7 @@ describe('the properties are what the editor theme reads', () => {
       new RegExp(`var\\(${name}, (calc\\([^)]*\\)|[^)]+)\\)`).exec(text)?.[1]
     const system = FONT_PRESETS.system
     expect(fallback(theme('create.ts'), FONT_VARIABLES.size)).toBe(`${String(system.size)}px`)
+    expect(fallback(theme('create.ts'), FONT_VARIABLES.lineHeight)).toBe(String(system.lineHeight))
     const preview = theme('livePreview/theme.ts')
     system.headingScale.forEach((multiple, index) => {
       expect(fallback(preview, FONT_VARIABLES.headingScale(index + 1))).toBe(String(multiple))

@@ -2,7 +2,7 @@ This file provides guidance to AI coding agents working in this repository.
 
 ## Project
 
-**Status: Phases 0 to 9, including 7.1, 9.1 (polish) and 9.2 (Mermaid, math, reading view and linked tabs), are done. Phase 10 (ship) is next. See `ai-docs/tasks.md` for what is done.**
+**Status: Phases 0 to 9, including 7.1, 9.1 (polish) and 9.2 (Mermaid, math, reading view and linked tabs), are done. Phase 9.3 (settings polish) is next, then Phase 10 (ship). See `ai-docs/tasks.md` for what is done.**
 
 mdmate is a fast desktop Markdown editor with Obsidian-style inline editing and a SublimeText look and feel. It ships for Windows first, and is built so macOS and Linux need only new platform implementations.
 
@@ -75,6 +75,7 @@ For each task:
 - Pin Tauri plugins to major 2 and `notify` to a stable release. crates.io defaults currently resolve to prereleases.
 - `tailwind.cssVariables` in `components.json` is set at shadcn-vue init. Changing it later means reinstalling components.
 - shadcn-vue: run `add`, never `init`, because `init` rewrites `tokens.css`. Generated files fail `exactOptionalPropertyTypes`, so each carries a `ts-nocheck` line with a reason (P0-T9 decisions).
+- `cn` (the package) reads a custom size such as `text-compact`, `text-chrome` or `text-micro` as a text color and drops the color class before it. Write a size inside a merged class string as `text-[length:var(--text-compact)]`, as the Button and Toggle variants do. `tests/components/actionButtons.test.ts` checks the Button.
 - Release builds keep `panic = "unwind"`, so a crashed background thread can't lose unsaved typing.
 
 ## Verification

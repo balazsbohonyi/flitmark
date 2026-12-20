@@ -3,8 +3,7 @@ import { computed, defineAsyncComponent } from 'vue'
 import { requestCloseTab } from '@/documents/store'
 import { newUntitledTab } from '@/documents/untitled'
 import EditorHost from './EditorHost.vue'
-import FindBar from './FindBar.vue'
-import { findBars } from './find'
+import { closeFind, findBar } from './find'
 import { focusActiveEditor } from './focus'
 import ImageView from './ImageView.vue'
 import LargeFileStrip from './LargeFileStrip.vue'
@@ -21,11 +20,13 @@ import {
   tabView,
   toggleMaximize,
   unpinTabById,
+  workbenchLayout,
 } from './store'
 import { docIdOf } from './tabs'
 import { beginTabDrag, tabDrag } from './tabDrag'
 import { cancelCycle, markedTab, tabCycle } from './tabCycle'
 import TabStrip from './TabStrip.vue'
+import { isZen } from './windowMode'
 
 // The Settings screen loads the first time its tab is shown (check-arch: settings-lazy), so a
 // window that never opens it never pays for it.
@@ -47,6 +48,14 @@ const tabs = computed(() =>
 const activeRecord = computed(() =>
   pane.activeTab === null ? undefined : tabRecord(pane.activeTab),
 )
+/**
+ * Another pane is maximized, so this one is kept small and none of its tabs is in view: its tab
+ * strip and its content show no markdown view switcher (ISC-1384).
+ */
+const besideMaximized = computed(() => {
+  const { maximized } = workbenchLayout.value
+  return maximized !== undefined && maximized.paneId !== pane.id
+})
 /** The tab Ctrl+Tab has marked in this pane, or null when no cycle is open here. */
 const cycleMark = computed(() => {
   const cycle = tabCycle.value
@@ -96,6 +105,13 @@ function onPanePress(event: PointerEvent): void {
   focusPane(pane.id, event.button !== 0 || onButton ? 'never' : onStrip ? 'soon' : 'now')
 }
 
+/** Closes the Find/Replace bar when Escape reaches the pane from inside the editor. */
+function onEditorEscape(): boolean {
+  if (findBar.value === null) return false
+  closeFind(false)
+  return true
+}
+
 function startDrag(id: string, event: PointerEvent): void {
   beginTabDrag(event, {
     id,
@@ -115,11 +131,13 @@ function startDrag(id: string, event: PointerEvent): void {
     @pointerdown.capture="onPanePress"
   >
     <TabStrip
+      v-if="!isZen"
       :tabs="tabs"
       :active-id="pane.activeTab"
       :focused="active"
       :dragging-id="tabDrag?.tabId ?? null"
       :cycle-mark="cycleMark"
+      :switcher-hidden="besideMaximized"
       @select="onSelect"
       @pick="onPick"
       @close="requestCloseTab"
@@ -145,14 +163,10 @@ function startDrag(id: string, event: PointerEvent): void {
             :active="active"
             :view="tabView(pane.activeTab)"
             :rendered="isTabRendered(pane.activeTab)"
+            :switcher-hidden="besideMaximized"
+            :on-escape="onEditorEscape"
           />
         </div>
-        <FindBar
-          v-if="findBars.has(pane.id)"
-          :pane-id="pane.id"
-          :tab-id="pane.activeTab"
-          :doc-id="activeDocId"
-        />
         <LargeFileStrip
           :doc-id="activeDocId"
           :tab-id="pane.activeTab"

@@ -4,14 +4,15 @@
  * the block. So leaving the source is a caret that touches no block, plus the selection of the block
  * that was just left:
  *
- * - Escape with the caret in a diagram's source (`diagramEscape`), which comes after every other use
- *   of the key (search marks, popups, an image selection);
+ * - Escape with the caret in a diagram's source (`diagramEscape`), which comes after higher-priority
+ *   editor uses (app keys, image selection, range/multi-selection collapse) and before pane Escape
+ *   (Find/Replace bar) and folder-search marks;
  * - the show-rendered button of a source (`showDrawing`).
  *
  * Going in is `reveal` of `imageSelect.ts`: Enter or an arrow on a selected diagram, a double press,
  * and the edit-source control.
  */
-import { Prec, type EditorState, type Extension } from '@codemirror/state'
+import { type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { selectedImageOf, selectImage } from './imageSelect'
 import { scanBlocks, touchesRange, type MermaidItem } from './scan'
@@ -58,17 +59,15 @@ export function showDrawing(view: EditorView, item: MermaidItem): boolean {
 
 /** Escape in a diagram's source shows the drawing, selected; a second one (`imageSelect.ts`) deselects it. */
 export function diagramEscape(): Extension {
-  return Prec.lowest(
-    keymap.of([
-      {
-        key: 'Escape',
-        run: (view) => {
-          const { state } = view
-          if (selectedImageOf(state) !== null) return false
-          const item = diagramAt(state, state.selection.main.head)
-          return item !== null && showDrawing(view, item)
-        },
+  return keymap.of([
+    {
+      key: 'Escape',
+      run: (view) => {
+        const { state } = view
+        if (selectedImageOf(state) !== null) return false
+        const item = diagramAt(state, state.selection.main.head)
+        return item !== null && showDrawing(view, item)
       },
-    ]),
-  )
+    },
+  ])
 }

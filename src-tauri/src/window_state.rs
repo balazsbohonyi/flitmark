@@ -132,6 +132,7 @@ pub(crate) fn fit(saved: Geometry, monitors: &[Area]) -> Geometry {
 #[derive(Default)]
 pub(crate) struct WindowMemory {
     normal: Mutex<Option<Geometry>>,
+    maximized: Mutex<bool>,
 }
 
 impl WindowMemory {
@@ -142,15 +143,36 @@ impl WindowMemory {
     pub(crate) fn normal(&self) -> Option<Geometry> {
         *self.normal.lock().unwrap_or_else(PoisonError::into_inner)
     }
+
+    pub(crate) fn note_maximized(&self, maximized: bool) {
+        *self
+            .maximized
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = maximized;
+    }
+
+    pub(crate) fn maximized(&self) -> bool {
+        *self
+            .maximized
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 /// The window now: its normal bounds and whether it is maximised. A minimised or full-screen
-/// window reports positions that are not its own, so it keeps the bounds it had.
+/// window reports positions (and on Windows, maximized = false) that are not its own, so it keeps
+/// the bounds and maximized state it had before entering that state.
 pub(crate) fn current(window: &tauri::Window, memory: &WindowMemory) -> Option<Geometry> {
-    let maximized = window.is_maximized().unwrap_or(false);
-    let resting = !maximized
-        && !window.is_minimized().unwrap_or(false)
-        && !window.is_fullscreen().unwrap_or(false);
+    let minimized = window.is_minimized().unwrap_or(false);
+    let fullscreen = window.is_fullscreen().unwrap_or(false);
+    let maximized = if minimized || fullscreen {
+        memory.maximized()
+    } else {
+        let now = window.is_maximized().unwrap_or(false);
+        memory.note_maximized(now);
+        now
+    };
+    let resting = !maximized && !minimized && !fullscreen;
     if resting && let (Ok(position), Ok(size)) = (window.outer_position(), window.inner_size()) {
         memory.note(Geometry {
             x: position.x,

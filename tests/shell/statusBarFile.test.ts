@@ -15,7 +15,7 @@ import { createMockHost, type MockHost } from '@/platform/mock'
 import StatusBar from '@/shell/StatusBar.vue'
 import { clearCommands } from '@/workbench/commands'
 import { registerDefaultCommands } from '@/workbench/defaultCommands'
-import { findCounts } from '@/workbench/find'
+import { findCount } from '@/workbench/find'
 import { findPane } from '@/workbench/splitTree'
 import {
   closeTabById,
@@ -71,7 +71,7 @@ afterEach(() => {
   closePalette()
   resetDocuments()
   resetWorkbench()
-  findCounts.clear()
+  findCount.value = ''
   indexStatus.value = IDLE_INDEX
   setHost(undefined)
   document.body.replaceChildren()
@@ -303,7 +303,7 @@ describe('which tab they are about (ISC-773)', () => {
 
   it('keeps the message and the indexing bar, and cuts the message first', async () => {
     await open('/work/a.md')
-    findCounts.set(workbenchLayout.value.activePane, '3 of 12')
+    findCount.value = '3 of 12'
     indexStatus.value = { ...IDLE_INDEX, indexing: true, percent: 40 }
     await nextTick()
     const message = document.querySelector('[data-status-text]')!

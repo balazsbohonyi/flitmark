@@ -21,19 +21,16 @@ import { WidgetType, type EditorView } from '@codemirror/view'
 import { drawDiagram, type DiagramOutcome } from '../../diagram'
 import { countDiagramOnPage, currentDrawEpoch } from '../../mermaid'
 import { createChrome, drawnSvg, fitChrome, watchDrawing } from './diagramDrawing'
+import { guessDiagramHeight } from './diagramGuess'
 import { createDiagramHandle } from './diagramHandle'
 import { attachZoom, noteDiagramWidth, type DiagramZoom } from './diagramZoom'
 import { cancelDrag } from './imageHandle'
 import { reveal, selectImage } from './imageSelect'
 import type { MermaidItem } from './scan'
-import { BlockWidget, fillIndent, keepLine, lineItWouldMove } from './widgets'
+import { BlockWidget, fillIndent, keepLine, LIST_GAP_EXTRA, lineItWouldMove } from './widgets'
 
-/** The height of a diagram not yet drawn, in px, when its text has never been drawn before. */
-const DIAGRAM_HEIGHT = 220
 /** What the block adds around a diagram's own height, for a first guess: its padding above and below. */
 const FRAME_CHROME = 18
-/** Extra height of the gap below a list that ends in this block, as for the other blocks. */
-const LIST_GAP_EXTRA = 17
 /** How many sizes are remembered; the oldest go first. */
 const REMEMBERED = 200
 
@@ -121,7 +118,7 @@ export class MermaidWidget extends BlockWidget {
 
   override get estimatedHeight(): number {
     const known = sizes.get(sizeKey(this.item))
-    const own = known === undefined ? DIAGRAM_HEIGHT : known.host + known.chrome
+    const own = known === undefined ? guessDiagramHeight(this.item.code) : known.host + known.chrome
     return own + (this.item.listEnd ? LIST_GAP_EXTRA : 0)
   }
 
@@ -153,7 +150,7 @@ export class MermaidWidget extends BlockWidget {
     // A fixed height, not a minimum: the drawing is put in the host while it is still this tall (the host
     // clips), and the height is let go in the view's own measure cycle, where the line at the top of the
     // view can be held still (see `arrive` below).
-    host.style.height = `${known === undefined ? DIAGRAM_HEIGHT - FRAME_CHROME : known.host}px`
+    host.style.height = `${known === undefined ? guessDiagramHeight(item.code) - FRAME_CHROME : known.host}px`
     const { chrome, box: chromeBox } = createChrome()
     figure.append(host, chrome)
     frame.append(figure)

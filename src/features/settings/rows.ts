@@ -20,7 +20,7 @@ export type RowControl =
   /** Comfort / Compact density toggle for document font sizing. */
   | { readonly kind: 'fontDensity' }
   /** A font family, with a sample line in the family typed. */
-  | { readonly kind: 'font'; readonly family: FontKind }
+  | { readonly kind: 'font'; readonly family: FontKind | 'ui' }
   /** Six numbers, one for each heading level. */
   | { readonly kind: 'scale' }
   /**
@@ -33,10 +33,23 @@ export type RowControl =
       readonly second: SettingKey
       readonly labels: readonly [string, string]
     }
-  | { readonly kind: 'choice'; readonly options: readonly { value: string; label: string }[] }
+  | {
+      readonly kind: 'choice'
+      readonly options: readonly { value: string; label: string }[]
+      /** Drawn as a group of buttons side by side, for two or three short choices. */
+      readonly segmented?: true
+    }
   | { readonly kind: 'folders' }
   /** File extensions as chips, added by picking a language from a searchable list. */
   | { readonly kind: 'extensions' }
+
+/** The formats the color editor shows a color in; the Sheet's own select reads the same list. */
+export const COLOR_FORMAT_OPTIONS: readonly { value: string; label: string }[] = [
+  { value: 'hex', label: 'Hex' },
+  { value: 'rgb', label: 'RGB' },
+  { value: 'hsl', label: 'HSL' },
+  { value: 'oklch', label: 'OKLCH' },
+]
 
 export interface SettingRowSpec {
   readonly key: SettingKey
@@ -51,10 +64,16 @@ export interface SettingRowSpec {
    */
   readonly group?: string
   /**
-   * The row is drawn by the color editor, not in the list, and only while a theme of the user's is
-   * being edited. It still has its key, default and place in the `settings.json` template.
+   * The row is drawn at the top of the theme Sheet, not in the list, and only while a theme of the
+   * user's is being edited. It still has its key, default and place in the `settings.json` template.
    */
   readonly inEditor?: boolean
+  /**
+   * The row is drawn by the theme cards, not in the list: a click on a card writes the key. It still
+   * has its key, default and place in the `settings.json` template, and a search that finds it
+   * shows the cards.
+   */
+  readonly inCards?: boolean
   /**
    * The key of the row this one is drawn inside (a line height beside its size). It has no row of
    * its own on the screen, and a search finds the row that holds it. It keeps its own key, default
@@ -72,8 +91,76 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     category: 'appearance',
     label: 'Theme',
     group: 'Theme',
-    description: 'The colours of the whole window. System follows the operating system.',
+    inCards: true,
+    description: 'The colors of the whole window. System follows the operating system.',
     control: { kind: 'choice', options: BUILT_IN_CHOICES },
+  },
+  {
+    key: 'ui.fontFamily',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Interface font',
+    description:
+      'The font of the window around the document: menus, tabs, sidebar, dialogs and this screen. Empty uses Inter. The document keeps its own fonts.',
+    control: { kind: 'font', family: 'ui' },
+  },
+  {
+    key: 'ui.fontSize',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Interface size',
+    description:
+      "The size of the window's text in pixels, a whole number from 11 to 16. The document text does not change.",
+    control: { kind: 'number' },
+  },
+  {
+    key: 'ui.zoom',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Zoom',
+    description:
+      'How big the whole window is, in percent, from 50 to 300. Ctrl+plus, Ctrl+minus and Ctrl+wheel change it, Ctrl+0 goes back to 100.',
+    control: { kind: 'number' },
+  },
+  {
+    key: 'ui.tabFileIcons',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Show file icons in tabs',
+    description: 'Show the icon of the file type before the name on the tab of a file.',
+    control: { kind: 'switch' },
+  },
+  {
+    key: 'ui.markdownViewSwitcher',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Markdown view switcher',
+    description:
+      'Where the live, reading and source buttons of a Markdown tab are: in the tab strip beside the + button, or in a small button over the top right of the text that opens on hover.',
+    control: {
+      kind: 'choice',
+      segmented: true,
+      options: [
+        { value: 'tabStrip', label: 'Tab strip' },
+        { value: 'floating', label: 'Floating' },
+      ],
+    },
+  },
+  {
+    key: 'ui.menuBar',
+    category: 'appearance',
+    group: 'Interface',
+    label: 'Menu bar',
+    description:
+      'Where the menus are: behind the menu button in the title bar, shown in place of the file name while one is open, or in a row under the title bar that is always there.',
+    control: {
+      kind: 'choice',
+      segmented: true,
+      options: [
+        { value: 'compact', label: 'Compact' },
+        { value: 'visible', label: 'Always visible' },
+      ],
+    },
   },
   {
     key: 'fonts.preset',
@@ -173,15 +260,6 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     control: { kind: 'scale' },
   },
   {
-    key: 'view.zoom',
-    category: 'appearance',
-    label: 'Zoom',
-    group: 'Window',
-    description:
-      'How big the whole window is, in percent, from 50 to 300. Ctrl+plus, Ctrl+minus and Ctrl+wheel change it, Ctrl+0 goes back to 100.',
-    control: { kind: 'number' },
-  },
-  {
     key: 'themes.hideContrastWarnings',
     category: 'appearance',
     group: 'Theme colors',
@@ -195,15 +273,11 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     key: 'themes.colorFormat',
     category: 'appearance',
     group: 'Theme colors',
+    inEditor: true,
     label: 'Show colors as',
-    description: 'How the color editor shows every color. A color you change is written this way.',
-    control: {
-      kind: 'choice',
-      options: [
-        { value: 'hex', label: 'Hex (#rrggbb)' },
-        { value: 'oklch', label: 'OKLCH' },
-      ],
-    },
+    description:
+      'How the color editor shows colors. Theme files always hold hex, whatever you pick here.',
+    control: { kind: 'choice', options: COLOR_FORMAT_OPTIONS },
   },
   {
     key: 'editor.wordWrap',
@@ -266,6 +340,14 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     control: { kind: 'extensions' },
   },
   {
+    key: 'editor.coloredMarkdownSource',
+    category: 'editor',
+    label: 'Colored Markdown source',
+    description:
+      'Color headings, emphasis, code, links and markers in Source view instead of using minimal monochrome highlighting.',
+    control: { kind: 'switch' },
+  },
+  {
     key: 'editor.math',
     category: 'editor',
     group: 'Math, Mermaid & HTML',
@@ -307,7 +389,7 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     group: 'Math, Mermaid & HTML',
     label: 'Diagram font',
     description:
-      'The font a drawn diagram’s text is set in: the code font, the body font, or the system monospace (what the System font preset sets its body in).',
+      'The font a drawn diagram’s text is set in: the code font, the body font, or the system monospace (what the System Monospace font preset sets its body in).',
     control: {
       kind: 'choice',
       options: [
@@ -375,6 +457,14 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
     description:
       'Files and folders the file tree does not show, by name or as *.ext, whatever the case. Search and the file index still see them.',
     control: { kind: 'folders' },
+  },
+  {
+    key: 'workspace.autoReveal',
+    category: 'files',
+    label: 'Reveal the active file in the sidebar',
+    description:
+      'Select the file of the active tab in the file tree and open the folders above it.',
+    control: { kind: 'switch' },
   },
   {
     key: 'git.enabled',

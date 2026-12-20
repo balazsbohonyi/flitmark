@@ -1,0 +1,365 @@
+software,version,license,software_url,license_url
+adler2,2.0.1,0BSD OR MIT OR Apache-2.0,https://github.com/oyvindln/adler2,https://spdx.org/licenses/0BSD.html
+aho-corasick,1.1.5,Unlicense OR MIT,https://github.com/BurntSushi/aho-corasick,https://spdx.org/licenses/Unlicense.html
+alloc-no-stdlib,3.0.0,BSD-3-Clause,https://github.com/dropbox/rust-alloc-no-stdlib,https://spdx.org/licenses/BSD-3-Clause.html
+alloc-stdlib,0.3.0,BSD-3-Clause,https://github.com/dropbox/rust-alloc-no-stdlib,https://spdx.org/licenses/BSD-3-Clause.html
+anyhow,1.0.104,MIT OR Apache-2.0,https://github.com/dtolnay/anyhow,https://spdx.org/licenses/MIT.html
+aria-hidden,1.2.6,MIT,https://github.com/theKashey/aria-hidden#readme,https://spdx.org/licenses/MIT.html
+@babel/helper-string-parser,7.29.13,MIT,https://babel.dev/docs/en/next/babel-helper-string-parser,https://spdx.org/licenses/MIT.html
+@babel/helper-validator-identifier,7.29.7,MIT,https://github.com/babel/babel#readme,https://spdx.org/licenses/MIT.html
+@babel/parser,7.29.13,MIT,https://babel.dev/docs/en/next/babel-parser,https://spdx.org/licenses/MIT.html
+@babel/types,7.29.11,MIT,https://babel.dev/docs/en/next/babel-types,https://spdx.org/licenses/MIT.html
+base64,0.23.1,MIT OR Apache-2.0,https://github.com/marshallpierce/rust-base64,https://spdx.org/licenses/MIT.html
+bit-set,0.8.0,Apache-2.0 OR MIT,https://github.com/contain-rs/bit-set,https://spdx.org/licenses/Apache-2.0.html
+bit-vec,0.8.0,Apache-2.0 OR MIT,https://github.com/contain-rs/bit-vec,https://spdx.org/licenses/Apache-2.0.html
+bitflags,2.13.2,MIT OR Apache-2.0,https://github.com/bitflags/bitflags,https://spdx.org/licenses/MIT.html
+block-buffer,0.10.4,MIT OR Apache-2.0,https://github.com/RustCrypto/utils,https://spdx.org/licenses/MIT.html
+brotli,9.1.1,BSD-3-Clause AND MIT,https://github.com/dropbox/rust-brotli,https://spdx.org/licenses/BSD-3-Clause.html
+brotli-decompressor,6.3.0,BSD-3-Clause/MIT,https://github.com/dropbox/rust-brotli-decompressor,https://spdx.org/licenses/BSD-3-Clause.html
+bstr,1.13.1,MIT OR Apache-2.0,https://github.com/BurntSushi/bstr,https://spdx.org/licenses/MIT.html
+byteorder,1.5.0,Unlicense OR MIT,https://github.com/BurntSushi/byteorder,https://spdx.org/licenses/Unlicense.html
+bytes,1.12.1,MIT,https://github.com/tokio-rs/bytes,https://spdx.org/licenses/MIT.html
+camino,1.2.6,MIT OR Apache-2.0,https://github.com/camino-rs/camino,https://spdx.org/licenses/MIT.html
+cargo-platform,0.1.9,MIT OR Apache-2.0,https://github.com/rust-lang/cargo,https://spdx.org/licenses/MIT.html
+cargo_metadata,0.19.2,MIT,https://github.com/oli-obk/cargo_metadata,https://spdx.org/licenses/MIT.html
+cfb,0.14.0,MIT,https://github.com/mdsteele/rust-cfb,https://spdx.org/licenses/MIT.html
+cfg-if,1.0.5,MIT OR Apache-2.0,https://github.com/rust-lang/cfg-if,https://spdx.org/licenses/MIT.html
+class-variance-authority,0.7.1,Apache-2.0,https://github.com/joe-bell/cva#readme,https://spdx.org/licenses/Apache-2.0.html
+clsx,2.1.1,MIT,https://github.com/lukeed/clsx#readme,https://spdx.org/licenses/MIT.html
+cn,0.5.2,MIT,https://github.com/shadcn-ui/cn#readme,https://spdx.org/licenses/MIT.html
+@codemirror/autocomplete,6.20.4,MIT,https://www.npmjs.com/package/@codemirror/autocomplete,https://spdx.org/licenses/MIT.html
+@codemirror/commands,6.11.1,MIT,https://www.npmjs.com/package/@codemirror/commands,https://spdx.org/licenses/MIT.html
+@codemirror/lang-angular,0.1.4,MIT,https://github.com/codemirror/lang-angular#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-cpp,6.0.3,MIT,https://github.com/codemirror/lang-cpp#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-css,6.3.1,MIT,https://github.com/codemirror/lang-css#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-go,6.0.1,MIT,https://github.com/codemirror/lang-go#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-html,6.4.12,MIT,https://www.npmjs.com/package/@codemirror/lang-html,https://spdx.org/licenses/MIT.html
+@codemirror/lang-java,6.0.2,MIT,https://github.com/codemirror/lang-java#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-javascript,6.2.5,MIT,https://github.com/codemirror/lang-javascript#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-jinja,6.0.1,MIT,https://www.npmjs.com/package/@codemirror/lang-jinja,https://spdx.org/licenses/MIT.html
+@codemirror/lang-json,6.0.2,MIT,https://github.com/codemirror/lang-json#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-less,6.0.2,MIT,https://github.com/codemirror/lang-less#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-liquid,6.3.3,MIT,https://www.npmjs.com/package/@codemirror/lang-liquid,https://spdx.org/licenses/MIT.html
+@codemirror/lang-markdown,6.5.2,MIT,https://www.npmjs.com/package/@codemirror/lang-markdown,https://spdx.org/licenses/MIT.html
+@codemirror/lang-php,6.0.2,MIT,https://github.com/codemirror/lang-php#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-python,6.2.1,MIT,https://github.com/codemirror/lang-python#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-rust,6.0.2,MIT,https://github.com/codemirror/lang-rust#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-sass,6.0.2,MIT,https://github.com/codemirror/lang-sass#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-sql,6.10.0,MIT,https://github.com/codemirror/lang-sql#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-vue,0.1.3,MIT,https://github.com/codemirror/lang-vue#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-wast,6.0.2,MIT,https://github.com/codemirror/lang-wast#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-xml,6.1.0,MIT,https://github.com/codemirror/lang-xml#readme,https://spdx.org/licenses/MIT.html
+@codemirror/lang-yaml,6.1.3,MIT,https://github.com/codemirror/lang-yaml#readme,https://spdx.org/licenses/MIT.html
+@codemirror/language,6.13.1,MIT,https://www.npmjs.com/package/@codemirror/language,https://spdx.org/licenses/MIT.html
+@codemirror/language-data,6.5.2,MIT,https://github.com/codemirror/language-data#readme,https://spdx.org/licenses/MIT.html
+@codemirror/legacy-modes,6.5.5,MIT,https://www.npmjs.com/package/@codemirror/legacy-modes,https://spdx.org/licenses/MIT.html
+@codemirror/lint,6.9.7,MIT,https://www.npmjs.com/package/@codemirror/lint,https://spdx.org/licenses/MIT.html
+@codemirror/search,6.7.2,MIT,https://www.npmjs.com/package/@codemirror/search,https://spdx.org/licenses/MIT.html
+@codemirror/state,6.7.6,MIT,https://www.npmjs.com/package/@codemirror/state,https://spdx.org/licenses/MIT.html
+@codemirror/streamparser,6.0.0,MIT,https://www.npmjs.com/package/@codemirror/streamparser,https://spdx.org/licenses/MIT.html
+@codemirror/view,6.43.15,MIT,https://www.npmjs.com/package/@codemirror/view,https://spdx.org/licenses/MIT.html
+commander,15.1.0,MIT,https://github.com/tj/commander.js#readme,https://spdx.org/licenses/MIT.html
+cookie,0.18.2,MIT OR Apache-2.0,https://github.com/SergioBenitez/cookie-rs,https://spdx.org/licenses/MIT.html
+cpufeatures,0.2.17,MIT OR Apache-2.0,https://github.com/RustCrypto/utils,https://spdx.org/licenses/MIT.html
+crc32fast,1.5.4,MIT OR Apache-2.0,https://github.com/srijs/rust-crc32fast,https://spdx.org/licenses/MIT.html
+crelt,1.0.7,MIT,https://code.haverbeke.berlin/marijn/crelt,https://spdx.org/licenses/MIT.html
+crossbeam-channel,0.5.17,MIT OR Apache-2.0,https://github.com/crossbeam-rs/crossbeam,https://spdx.org/licenses/MIT.html
+crossbeam-utils,0.8.23,MIT OR Apache-2.0,https://github.com/crossbeam-rs/crossbeam,https://spdx.org/licenses/MIT.html
+crypto-common,0.1.7,MIT OR Apache-2.0,https://github.com/RustCrypto/traits,https://spdx.org/licenses/MIT.html
+cssparser,0.37.0,MPL-2.0,https://github.com/servo/rust-cssparser,https://spdx.org/licenses/MPL-2.0.html
+cssparser-macros,0.7.1,MPL-2.0,https://github.com/servo/rust-cssparser,https://spdx.org/licenses/MPL-2.0.html
+csstype,3.2.3,MIT,https://github.com/frenic/csstype#readme,https://spdx.org/licenses/MIT.html
+ctor,1.0.13,Apache-2.0 OR MIT,https://github.com/mmastrac/linktime,https://spdx.org/licenses/Apache-2.0.html
+darling,0.24.1,MIT,https://github.com/TedDriggs/darling,https://spdx.org/licenses/MIT.html
+darling_core,0.24.1,MIT,https://github.com/TedDriggs/darling,https://spdx.org/licenses/MIT.html
+darling_macro,0.24.1,MIT,https://github.com/TedDriggs/darling,https://spdx.org/licenses/MIT.html
+defu,6.1.7,MIT,https://github.com/unjs/defu#readme,https://spdx.org/licenses/MIT.html
+deranged,0.5.9,MIT OR Apache-2.0,https://github.com/jhpratt/deranged,https://spdx.org/licenses/MIT.html
+derive_more,2.1.1,MIT,https://github.com/JelteF/derive_more,https://spdx.org/licenses/MIT.html
+derive_more-impl,2.1.1,MIT,https://github.com/JelteF/derive_more,https://spdx.org/licenses/MIT.html
+digest,0.10.7,MIT OR Apache-2.0,https://github.com/RustCrypto/traits,https://spdx.org/licenses/MIT.html
+dirs,7.0.0,MIT OR Apache-2.0,https://codeberg.org/dirs/dirs-rs,https://spdx.org/licenses/MIT.html
+dirs-sys,0.5.0,MIT OR Apache-2.0,https://github.com/dirs-dev/dirs-sys-rs,https://spdx.org/licenses/MIT.html
+displaydoc,0.2.7,MIT OR Apache-2.0,https://github.com/yaahc/displaydoc,https://spdx.org/licenses/MIT.html
+dom_query,0.28.0,MIT,https://github.com/niklak/dom_query,https://spdx.org/licenses/MIT.html
+dompurify,3.5.1,(MPL-2.0 OR Apache-2.0),https://github.com/cure53/DOMPurify,https://spdx.org/licenses/MPL-2.0.html
+dpi,0.1.2,Apache-2.0 AND MIT,https://github.com/rust-windowing/winit,https://spdx.org/licenses/Apache-2.0.html
+drag,2.1.1,Apache-2.0 OR MIT,https://crates.io/crates/drag,https://spdx.org/licenses/Apache-2.0.html
+dtoa,1.0.11,MIT OR Apache-2.0,https://github.com/dtolnay/dtoa,https://spdx.org/licenses/MIT.html
+dtoa-short,0.3.5,MPL-2.0,https://github.com/upsuper/dtoa-short,https://spdx.org/licenses/MPL-2.0.html
+dunce,1.0.5,CC0-1.0 OR MIT-0 OR Apache-2.0,https://gitlab.com/kornelski/dunce,https://spdx.org/licenses/CC0-1.0.html
+dyn-clone,1.0.20,MIT OR Apache-2.0,https://github.com/dtolnay/dyn-clone,https://spdx.org/licenses/MIT.html
+entities,7.0.1,BSD-2-Clause,https://github.com/fb55/entities#readme,https://spdx.org/licenses/BSD-2-Clause.html
+equivalent,1.0.3,Apache-2.0 OR MIT,https://github.com/indexmap-rs/equivalent,https://spdx.org/licenses/Apache-2.0.html
+erased-serde,0.4.11,MIT OR Apache-2.0,https://github.com/dtolnay/erased-serde,https://spdx.org/licenses/MIT.html
+estree-walker,2.0.2,MIT,https://github.com/Rich-Harris/estree-walker#readme,https://spdx.org/licenses/MIT.html
+fastrand,2.5.0,Apache-2.0 OR MIT,https://github.com/smol-rs/fastrand,https://spdx.org/licenses/Apache-2.0.html
+fdeflate,0.3.7,MIT OR Apache-2.0,https://github.com/image-rs/fdeflate,https://spdx.org/licenses/MIT.html
+flate2,1.1.11,MIT OR Apache-2.0,https://github.com/rust-lang/flate2-rs,https://spdx.org/licenses/MIT.html
+@floating-ui/core,1.8.0,MIT,https://floating-ui.com,https://spdx.org/licenses/MIT.html
+@floating-ui/dom,1.8.0,MIT,https://floating-ui.com,https://spdx.org/licenses/MIT.html
+@floating-ui/utils,0.2.12,MIT,https://floating-ui.com,https://spdx.org/licenses/MIT.html
+@floating-ui/vue,2.0.1,MIT,https://floating-ui.com/docs/vue,https://spdx.org/licenses/MIT.html
+fnv,1.0.7,Apache-2.0 / MIT,https://github.com/servo/rust-fnv,https://spdx.org/licenses/Apache-2.0.html
+foldhash,0.2.0,Zlib,https://github.com/orlp/foldhash,https://spdx.org/licenses/Zlib.html
+fontdb,0.24.0,MIT,https://github.com/RazrFalcon/fontdb,https://spdx.org/licenses/MIT.html
+@fontsource-variable/fira-code,5.3.0,OFL-1.1,https://fontsource.org/fonts/fira-code,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/fraunces,5.3.2,OFL-1.1,https://fontsource.org/fonts/fraunces,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/geist-mono,5.3.1,OFL-1.1,https://fontsource.org/fonts/geist-mono,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/ibm-plex-sans,5.3.1,OFL-1.1,https://fontsource.org/fonts/ibm-plex-sans,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/inter,5.3.0,OFL-1.1,https://fontsource.org/fonts/inter,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/jetbrains-mono,5.3.0,OFL-1.1,https://fontsource.org/fonts/jetbrains-mono,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/literata,5.3.1,OFL-1.1,https://fontsource.org/fonts/literata,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/lora,5.3.0,OFL-1.1,https://fontsource.org/fonts/lora,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/merriweather,5.3.0,OFL-1.1,https://fontsource.org/fonts/merriweather,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/montserrat,5.3.0,OFL-1.1,https://fontsource.org/fonts/montserrat,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/open-sans,5.3.0,OFL-1.1,https://fontsource.org/fonts/open-sans,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/oswald,5.3.0,OFL-1.1,https://fontsource.org/fonts/oswald,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/playfair-display,5.3.1,OFL-1.1,https://fontsource.org/fonts/playfair-display,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/raleway,5.3.0,OFL-1.1,https://fontsource.org/fonts/raleway,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/red-hat-mono,5.3.1,OFL-1.1,https://fontsource.org/fonts/red-hat-mono,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/source-code-pro,5.3.2,OFL-1.1,https://fontsource.org/fonts/source-code-pro,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/source-sans-3,5.3.2,OFL-1.1,https://fontsource.org/fonts/source-sans-3,https://spdx.org/licenses/OFL-1.1.html
+@fontsource-variable/space-grotesk,5.3.1,OFL-1.1,https://fontsource.org/fonts/space-grotesk,https://spdx.org/licenses/OFL-1.1.html
+@fontsource/ibm-plex-mono,5.3.0,OFL-1.1,https://fontsource.org/fonts/ibm-plex-mono,https://spdx.org/licenses/OFL-1.1.html
+form_urlencoded,1.2.2,MIT OR Apache-2.0,https://github.com/servo/rust-url,https://spdx.org/licenses/MIT.html
+generic-array,0.14.7,MIT,https://github.com/fizyk20/generic-array,https://spdx.org/licenses/MIT.html
+getrandom,0.3.4,MIT OR Apache-2.0,https://github.com/rust-random/getrandom,https://spdx.org/licenses/MIT.html
+getrandom,0.4.3,MIT OR Apache-2.0,https://github.com/rust-random/getrandom,https://spdx.org/licenses/MIT.html
+glob,0.3.4,MIT OR Apache-2.0,https://github.com/rust-lang/glob,https://spdx.org/licenses/MIT.html
+globset,0.4.21,Unlicense OR MIT,https://github.com/BurntSushi/ripgrep/tree/master/crates/globset,https://spdx.org/licenses/Unlicense.html
+hashbrown,0.12.3,MIT OR Apache-2.0,https://github.com/rust-lang/hashbrown,https://spdx.org/licenses/MIT.html
+hashbrown,0.17.1,MIT OR Apache-2.0,https://github.com/rust-lang/hashbrown,https://spdx.org/licenses/MIT.html
+heck,0.5.0,MIT OR Apache-2.0,https://github.com/withoutboats/heck,https://spdx.org/licenses/MIT.html
+html5ever,0.39.0,MIT OR Apache-2.0,https://github.com/servo/html5ever,https://spdx.org/licenses/MIT.html
+http,1.5.0,MIT OR Apache-2.0,https://github.com/hyperium/http,https://spdx.org/licenses/MIT.html
+http-range,0.1.5,MIT,https://github.com/bancek/rust-http-range,https://spdx.org/licenses/MIT.html
+ico,0.6.0,MIT,https://github.com/mdsteele/rust-ico,https://spdx.org/licenses/MIT.html
+icu_collections,2.4.0,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+icu_locale_core,2.4.0,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+icu_normalizer,2.4.0,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+icu_normalizer_data,2.4.0,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+icu_properties,2.4.0,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+icu_properties_data,2.4.0,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+icu_provider,2.4.0,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+ident_case,1.0.1,MIT/Apache-2.0,https://github.com/TedDriggs/ident_case,https://spdx.org/licenses/MIT.html
+idna,1.1.0,MIT OR Apache-2.0,https://github.com/servo/rust-url/,https://spdx.org/licenses/MIT.html
+idna_adapter,1.2.2,Apache-2.0 OR MIT,https://github.com/hsivonen/idna_adapter,https://spdx.org/licenses/Apache-2.0.html
+indexmap,1.9.3,Apache-2.0 OR MIT,https://github.com/bluss/indexmap,https://spdx.org/licenses/Apache-2.0.html
+indexmap,2.14.2,Apache-2.0 OR MIT,https://github.com/indexmap-rs/indexmap,https://spdx.org/licenses/Apache-2.0.html
+infer,0.22.0,MIT,https://github.com/bojand/infer,https://spdx.org/licenses/MIT.html
+@internationalized/date,3.12.4,Apache-2.0,https://github.com/adobe/react-spectrum/tree/main#readme,https://spdx.org/licenses/Apache-2.0.html
+@internationalized/number,3.6.9,Apache-2.0,https://github.com/adobe/react-spectrum#readme,https://spdx.org/licenses/Apache-2.0.html
+itoa,1.0.18,MIT OR Apache-2.0,https://github.com/dtolnay/itoa,https://spdx.org/licenses/MIT.html
+@jridgewell/sourcemap-codec,1.6.0,MIT,https://github.com/jridgewell/sourcemaps/tree/main/packages/sourcemap-codec,https://spdx.org/licenses/MIT.html
+json-patch,4.2.0,MIT/Apache-2.0,https://github.com/idubrov/json-patch,https://spdx.org/licenses/MIT.html
+jsonc-parser,3.3.1,MIT,https://github.com/microsoft/node-jsonc-parser#readme,https://spdx.org/licenses/MIT.html
+jsonptr,0.7.1,MIT OR Apache-2.0,https://github.com/chanced/jsonptr,https://spdx.org/licenses/MIT.html
+katex,0.19.1,MIT,https://katex.org,https://spdx.org/licenses/MIT.html
+keyboard-types,0.8.3,MIT OR Apache-2.0,https://github.com/rust-windowing/keyboard-types,https://spdx.org/licenses/MIT.html
+@lezer/common,1.5.7,MIT,https://www.npmjs.com/package/@lezer/common,https://spdx.org/licenses/MIT.html
+@lezer/cpp,1.1.6,MIT,https://www.npmjs.com/package/@lezer/cpp,https://spdx.org/licenses/MIT.html
+@lezer/css,1.3.9,MIT,https://www.npmjs.com/package/@lezer/css,https://spdx.org/licenses/MIT.html
+@lezer/go,1.0.1,MIT,https://github.com/lezer-parser/go#readme,https://spdx.org/licenses/MIT.html
+@lezer/highlight,1.2.5,MIT,https://www.npmjs.com/package/@lezer/highlight,https://spdx.org/licenses/MIT.html
+@lezer/html,1.3.13,MIT,https://github.com/lezer-parser/html#readme,https://spdx.org/licenses/MIT.html
+@lezer/java,1.1.5,MIT,https://www.npmjs.com/package/@lezer/java,https://spdx.org/licenses/MIT.html
+@lezer/javascript,1.5.6,MIT,https://www.npmjs.com/package/@lezer/javascript,https://spdx.org/licenses/MIT.html
+@lezer/json,1.0.3,MIT,https://github.com/lezer-parser/json#readme,https://spdx.org/licenses/MIT.html
+@lezer/lr,1.4.12,MIT,https://www.npmjs.com/package/@lezer/lr,https://spdx.org/licenses/MIT.html
+@lezer/markdown,1.8.1,MIT,https://www.npmjs.com/package/@lezer/markdown,https://spdx.org/licenses/MIT.html
+@lezer/php,1.0.6,MIT,https://www.npmjs.com/package/@lezer/php,https://spdx.org/licenses/MIT.html
+@lezer/python,1.1.19,MIT,https://www.npmjs.com/package/@lezer/python,https://spdx.org/licenses/MIT.html
+@lezer/rust,1.0.3,MIT,https://www.npmjs.com/package/@lezer/rust,https://spdx.org/licenses/MIT.html
+@lezer/sass,1.1.0,MIT,https://github.com/lezer-parser/sass#readme,https://spdx.org/licenses/MIT.html
+@lezer/xml,1.0.6,MIT,https://github.com/lezer-parser/xml#readme,https://spdx.org/licenses/MIT.html
+@lezer/yaml,1.0.4,MIT,https://github.com/lezer-parser/yaml#readme,https://spdx.org/licenses/MIT.html
+libc,0.2.191,MIT OR Apache-2.0,https://github.com/rust-lang/libc,https://spdx.org/licenses/MIT.html
+litemap,0.8.3,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+lock_api,0.4.14,MIT OR Apache-2.0,https://github.com/Amanieu/parking_lot,https://spdx.org/licenses/MIT.html
+log,0.4.35,MIT OR Apache-2.0,https://github.com/rust-lang/log,https://spdx.org/licenses/MIT.html
+Lucide icon drawings,,ISC,https://lucide.dev,https://spdx.org/licenses/ISC.html
+@lucide/vue,1.70.0,ISC,https://lucide.dev,https://spdx.org/licenses/ISC.html
+magic-string,0.30.21,MIT,https://github.com/Rich-Harris/magic-string#readme,https://spdx.org/licenses/MIT.html
+@marijn/find-cluster-break,1.0.4,MIT,https://code.haverbeke.berlin/marijn/find-cluster-break,https://spdx.org/licenses/MIT.html
+markup5ever,0.39.0,MIT OR Apache-2.0,https://github.com/servo/html5ever,https://spdx.org/licenses/MIT.html
+memchr,2.8.3,Unlicense OR MIT,https://github.com/BurntSushi/memchr,https://spdx.org/licenses/Unlicense.html
+memmap2,0.9.12,MIT OR Apache-2.0,https://github.com/RazrFalcon/memmap2-rs,https://spdx.org/licenses/MIT.html
+mime,0.3.18,MIT OR Apache-2.0,https://github.com/hyperium/mime,https://spdx.org/licenses/MIT.html
+miniz_oxide,0.8.9,MIT OR Zlib OR Apache-2.0,https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide,https://spdx.org/licenses/MIT.html
+miniz_oxide,0.9.1,MIT OR Zlib OR Apache-2.0,https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide,https://spdx.org/licenses/MIT.html
+muda,0.20.0,Apache-2.0 OR MIT,https://github.com/tauri-apps/muda,https://spdx.org/licenses/Apache-2.0.html
+nanoid,3.3.20,MIT,https://github.com/ai/nanoid#readme,https://spdx.org/licenses/MIT.html
+new_debug_unreachable,1.0.6,MIT,https://github.com/mbrubeck/rust-debug-unreachable,https://spdx.org/licenses/MIT.html
+notify,8.2.1,CC0-1.0,https://github.com/notify-rs/notify,https://spdx.org/licenses/CC0-1.0.html
+notify-types,2.2.0,MIT OR Apache-2.0,https://github.com/notify-rs/notify,https://spdx.org/licenses/MIT.html
+num-conv,0.2.2,MIT OR Apache-2.0,https://github.com/jhpratt/num-conv,https://spdx.org/licenses/MIT.html
+ohash,2.0.12,MIT,https://github.com/unjs/ohash#readme,https://spdx.org/licenses/MIT.html
+once_cell,1.21.4,MIT OR Apache-2.0,https://github.com/matklad/once_cell,https://spdx.org/licenses/MIT.html
+option-ext,0.2.0,MPL-2.0,https://github.com/soc/option-ext,https://spdx.org/licenses/MPL-2.0.html
+parking_lot,0.12.5,MIT OR Apache-2.0,https://github.com/Amanieu/parking_lot,https://spdx.org/licenses/MIT.html
+parking_lot_core,0.9.12,MIT OR Apache-2.0,https://github.com/Amanieu/parking_lot,https://spdx.org/licenses/MIT.html
+pele,1.13.0,MIT,https://pele.run,https://spdx.org/licenses/MIT.html
+percent-encoding,2.3.2,MIT OR Apache-2.0,https://github.com/servo/rust-url/,https://spdx.org/licenses/MIT.html
+phf,0.13.1,MIT,https://github.com/rust-phf/rust-phf,https://spdx.org/licenses/MIT.html
+phf_generator,0.13.1,MIT,https://github.com/rust-phf/rust-phf,https://spdx.org/licenses/MIT.html
+phf_macros,0.13.1,MIT,https://github.com/rust-phf/rust-phf,https://spdx.org/licenses/MIT.html
+phf_shared,0.13.1,MIT,https://github.com/rust-phf/rust-phf,https://spdx.org/licenses/MIT.html
+picocolors,1.1.1,ISC,https://github.com/alexeyraspopov/picocolors#readme,https://spdx.org/licenses/ISC.html
+Pierre VS Code Icons,,MIT,https://github.com/pierrecomputer/vscode-icons,https://spdx.org/licenses/MIT.html
+@pierre/trees (icon drawings only),,Apache-2.0,https://www.npmjs.com/package/@pierre/trees,https://spdx.org/licenses/Apache-2.0.html
+pin-project-lite,0.2.17,Apache-2.0 OR MIT,https://github.com/taiki-e/pin-project-lite,https://spdx.org/licenses/Apache-2.0.html
+plist,1.10.3,MIT,https://github.com/ebarnard/rust-plist/,https://spdx.org/licenses/MIT.html
+png,0.18.1,MIT OR Apache-2.0,https://github.com/image-rs/image-png,https://spdx.org/licenses/MIT.html
+postcss,8.5.32,MIT,https://postcss.org/,https://spdx.org/licenses/MIT.html
+potential_utf,0.1.6,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+powerfmt,0.2.1,MIT OR Apache-2.0,https://github.com/jhpratt/powerfmt,https://spdx.org/licenses/MIT.html
+precomputed-hash,0.1.1,MIT,https://github.com/emilio/precomputed-hash,https://spdx.org/licenses/MIT.html
+proc-macro2,1.0.107,MIT OR Apache-2.0,https://github.com/dtolnay/proc-macro2,https://spdx.org/licenses/MIT.html
+quick-xml,0.42.0,MIT,https://github.com/tafia/quick-xml,https://spdx.org/licenses/MIT.html
+quote,1.0.47,MIT OR Apache-2.0,https://github.com/dtolnay/quote,https://spdx.org/licenses/MIT.html
+raw-window-handle,0.6.2,MIT OR Apache-2.0 OR Zlib,https://github.com/rust-windowing/raw-window-handle,https://spdx.org/licenses/MIT.html
+regex,1.13.1,MIT OR Apache-2.0,https://github.com/rust-lang/regex,https://spdx.org/licenses/MIT.html
+regex-automata,0.4.18,MIT OR Apache-2.0,https://github.com/rust-lang/regex,https://spdx.org/licenses/MIT.html
+regex-syntax,0.8.11,MIT OR Apache-2.0,https://github.com/rust-lang/regex,https://spdx.org/licenses/MIT.html
+reka-ui,2.11.0,MIT,https://github.com/unovue/reka-ui,https://spdx.org/licenses/MIT.html
+rfd,0.17.2,MIT,https://github.com/PolyMeilex/rfd,https://spdx.org/licenses/MIT.html
+rustc-hash,2.1.3,Apache-2.0 OR MIT,https://github.com/rust-lang/rustc-hash,https://spdx.org/licenses/Apache-2.0.html
+same-file,1.0.6,Unlicense/MIT,https://github.com/BurntSushi/same-file,https://spdx.org/licenses/Unlicense.html
+schemars,0.8.22,MIT,https://github.com/GREsau/schemars,https://spdx.org/licenses/MIT.html
+schemars_derive,0.8.22,MIT,https://github.com/GREsau/schemars,https://spdx.org/licenses/MIT.html
+scopeguard,1.2.0,MIT OR Apache-2.0,https://github.com/bluss/scopeguard,https://spdx.org/licenses/MIT.html
+selectors,0.38.0,MPL-2.0,https://github.com/servo/stylo,https://spdx.org/licenses/MPL-2.0.html
+semver,1.0.28,MIT OR Apache-2.0,https://github.com/dtolnay/semver,https://spdx.org/licenses/MIT.html
+serde,1.0.229,MIT OR Apache-2.0,https://github.com/serde-rs/serde,https://spdx.org/licenses/MIT.html
+serde-untagged,0.1.9,MIT OR Apache-2.0,https://github.com/dtolnay/serde-untagged,https://spdx.org/licenses/MIT.html
+serde_core,1.0.229,MIT OR Apache-2.0,https://github.com/serde-rs/serde,https://spdx.org/licenses/MIT.html
+serde_derive,1.0.229,MIT OR Apache-2.0,https://github.com/serde-rs/serde,https://spdx.org/licenses/MIT.html
+serde_derive_internals,0.29.1,MIT OR Apache-2.0,https://github.com/serde-rs/serde,https://spdx.org/licenses/MIT.html
+serde_json,1.0.154,MIT OR Apache-2.0,https://github.com/serde-rs/json,https://spdx.org/licenses/MIT.html
+serde_repr,0.1.21,MIT OR Apache-2.0,https://github.com/dtolnay/serde-repr,https://spdx.org/licenses/MIT.html
+serde_spanned,1.1.3,MIT OR Apache-2.0,https://github.com/toml-rs/toml,https://spdx.org/licenses/MIT.html
+serde_with,3.24.0,MIT OR Apache-2.0,https://github.com/jonasbb/serde_with/,https://spdx.org/licenses/MIT.html
+serde_with_macros,3.24.0,MIT OR Apache-2.0,https://github.com/jonasbb/serde_with/,https://spdx.org/licenses/MIT.html
+serialize-to-javascript,0.1.2,MIT OR Apache-2.0,https://github.com/chippers/serialize-to-javascript,https://spdx.org/licenses/MIT.html
+serialize-to-javascript-impl,0.1.2,MIT OR Apache-2.0,https://github.com/chippers/serialize-to-javascript,https://spdx.org/licenses/MIT.html
+servo_arc,0.4.3,MIT OR Apache-2.0,https://github.com/servo/stylo,https://spdx.org/licenses/MIT.html
+sha2,0.10.9,MIT OR Apache-2.0,https://github.com/RustCrypto/hashes,https://spdx.org/licenses/MIT.html
+simd-adler32,0.3.10,MIT,https://github.com/mcountryman/simd-adler32,https://spdx.org/licenses/MIT.html
+Simple Icons,,CC0-1.0,https://simpleicons.org,https://spdx.org/licenses/CC0-1.0.html
+siphasher,1.0.4,MIT OR Apache-2.0,https://github.com/jedisct1/rust-siphash,https://spdx.org/licenses/MIT.html
+slotmap,1.1.1,Zlib,https://github.com/orlp/slotmap,https://spdx.org/licenses/Zlib.html
+smallvec,1.16.5,MIT OR Apache-2.0,https://github.com/servo/rust-smallvec,https://spdx.org/licenses/MIT.html
+softbuffer,0.4.8,MIT OR Apache-2.0,https://github.com/rust-windowing/softbuffer,https://spdx.org/licenses/MIT.html
+source-map-js,1.2.2,BSD-3-Clause,https://github.com/7rulnik/source-map-js,https://spdx.org/licenses/BSD-3-Clause.html
+stable_deref_trait,1.2.1,MIT OR Apache-2.0,https://github.com/storyyeller/stable_deref_trait,https://spdx.org/licenses/MIT.html
+string_cache,0.9.0,MIT OR Apache-2.0,https://github.com/servo/string-cache,https://spdx.org/licenses/MIT.html
+strsim,0.11.1,MIT,https://github.com/rapidfuzz/strsim-rs,https://spdx.org/licenses/MIT.html
+style-mod,4.1.4,MIT,https://code.haverbeke.berlin/marijn/style-mod,https://spdx.org/licenses/MIT.html
+@swc/helpers,0.5.24,Apache-2.0,https://swc.rs,https://spdx.org/licenses/Apache-2.0.html
+syn,2.0.119,MIT OR Apache-2.0,https://github.com/dtolnay/syn,https://spdx.org/licenses/MIT.html
+syn,3.0.9,MIT OR Apache-2.0,https://github.com/dtolnay/syn,https://spdx.org/licenses/MIT.html
+synstructure,0.14.0,MIT,https://github.com/mystor/synstructure,https://spdx.org/licenses/MIT.html
+T3 Code web app icons,,MIT,https://github.com/pingdotgg/t3code,https://spdx.org/licenses/MIT.html
+tailwindcss,4.3.5,MIT,https://tailwindcss.com,https://spdx.org/licenses/MIT.html
+@tanstack/virtual-core,3.19.11,MIT,https://tanstack.com/virtual,https://spdx.org/licenses/MIT.html
+@tanstack/vue-virtual,3.13.52,MIT,https://tanstack.com/virtual,https://spdx.org/licenses/MIT.html
+tao,0.37.2,Apache-2.0,https://github.com/tauri-apps/tao,https://spdx.org/licenses/Apache-2.0.html
+tauri,2.12.5,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri,https://spdx.org/licenses/Apache-2.0.html
+@tauri-apps/api,2.12.4,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri#readme,https://spdx.org/licenses/Apache-2.0.html
+tauri-codegen,2.7.4,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri,https://spdx.org/licenses/Apache-2.0.html
+tauri-macros,2.7.4,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri,https://spdx.org/licenses/Apache-2.0.html
+tauri-runtime,2.12.2,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri,https://spdx.org/licenses/Apache-2.0.html
+tauri-runtime-wry,2.12.3,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri,https://spdx.org/licenses/Apache-2.0.html
+tauri-utils,2.10.2,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri,https://spdx.org/licenses/Apache-2.0.html
+tendril,0.5.1,MIT OR Apache-2.0,https://github.com/servo/html5ever,https://spdx.org/licenses/MIT.html
+thiserror,2.0.21,MIT OR Apache-2.0,https://github.com/dtolnay/thiserror,https://spdx.org/licenses/MIT.html
+thiserror-impl,2.0.21,MIT OR Apache-2.0,https://github.com/dtolnay/thiserror,https://spdx.org/licenses/MIT.html
+time,0.3.55,MIT OR Apache-2.0,https://github.com/time-rs/time,https://spdx.org/licenses/MIT.html
+time-core,0.1.9,MIT OR Apache-2.0,https://github.com/time-rs/time,https://spdx.org/licenses/MIT.html
+time-macros,0.2.32,MIT OR Apache-2.0,https://github.com/time-rs/time,https://spdx.org/licenses/MIT.html
+tinystr,0.8.5,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+tinyvec,1.13.3,Zlib OR Apache-2.0 OR MIT,https://github.com/Lokathor/tinyvec,https://spdx.org/licenses/Zlib.html
+tokio,1.54.1,MIT,https://github.com/tokio-rs/tokio,https://spdx.org/licenses/MIT.html
+toml,1.2.1+spec-1.1.0,MIT OR Apache-2.0,https://github.com/toml-rs/toml,https://spdx.org/licenses/MIT.html
+toml_datetime,1.1.3+spec-1.1.0,MIT OR Apache-2.0,https://github.com/toml-rs/toml,https://spdx.org/licenses/MIT.html
+toml_parser,1.1.5+spec-1.1.0,MIT OR Apache-2.0,https://github.com/toml-rs/toml,https://spdx.org/licenses/MIT.html
+toml_writer,1.2.0+spec-1.1.0,MIT OR Apache-2.0,https://github.com/toml-rs/toml,https://spdx.org/licenses/MIT.html
+tracing,0.1.44,MIT,https://github.com/tokio-rs/tracing,https://spdx.org/licenses/MIT.html
+tracing-core,0.1.36,MIT,https://github.com/tokio-rs/tracing,https://spdx.org/licenses/MIT.html
+tslib,2.9.1,0BSD,https://www.typescriptlang.org/,https://spdx.org/licenses/0BSD.html
+tw-animate-css,1.4.0,MIT,https://github.com/Wombosvideo/tw-animate-css#readme,https://spdx.org/licenses/MIT.html
+typeid,1.0.3,MIT OR Apache-2.0,https://github.com/dtolnay/typeid,https://spdx.org/licenses/MIT.html
+typenum,1.20.1,MIT OR Apache-2.0,https://github.com/paholg/typenum,https://spdx.org/licenses/MIT.html
+@types/trusted-types,2.0.7,MIT,https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types,https://spdx.org/licenses/MIT.html
+@types/web-bluetooth,0.0.21,MIT,https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/web-bluetooth,https://spdx.org/licenses/MIT.html
+typescript,6.0.3,Apache-2.0,https://www.typescriptlang.org/,https://spdx.org/licenses/Apache-2.0.html
+unicode-ident,1.0.27,(MIT OR Apache-2.0) AND Unicode-3.0,https://github.com/dtolnay/unicode-ident,https://spdx.org/licenses/MIT.html
+unicode-segmentation,1.13.3,MIT OR Apache-2.0,https://github.com/unicode-rs/unicode-segmentation,https://spdx.org/licenses/MIT.html
+url,2.5.8,MIT OR Apache-2.0,https://github.com/servo/rust-url,https://spdx.org/licenses/MIT.html
+urlpattern,0.6.0,MIT,https://github.com/denoland/rust-urlpattern,https://spdx.org/licenses/MIT.html
+utf8_iter,1.1.0,Apache-2.0 OR MIT,https://github.com/hsivonen/utf8_iter,https://spdx.org/licenses/Apache-2.0.html
+utf_types,1.0.0,Apache-2.0 OR MIT,https://github.com/hsivonen/utf_types,https://spdx.org/licenses/Apache-2.0.html
+uuid,1.29.1,Apache-2.0 OR MIT,https://github.com/uuid-rs/uuid,https://spdx.org/licenses/Apache-2.0.html
+vue,3.5.45,MIT,https://vuejs.org/,https://spdx.org/licenses/MIT.html
+vue-sonner,2.0.9,MIT,https://github.com/xiaoluoboding/vue-sonner,https://spdx.org/licenses/MIT.html
+@vue/compiler-core,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/compiler-core#readme,https://spdx.org/licenses/MIT.html
+@vue/compiler-dom,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/compiler-dom#readme,https://spdx.org/licenses/MIT.html
+@vue/compiler-sfc,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/compiler-sfc#readme,https://spdx.org/licenses/MIT.html
+@vue/compiler-ssr,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/compiler-ssr#readme,https://spdx.org/licenses/MIT.html
+@vue/reactivity,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/reactivity#readme,https://spdx.org/licenses/MIT.html
+@vue/runtime-core,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/runtime-core#readme,https://spdx.org/licenses/MIT.html
+@vue/runtime-dom,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/runtime-dom#readme,https://spdx.org/licenses/MIT.html
+@vue/server-renderer,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/server-renderer#readme,https://spdx.org/licenses/MIT.html
+@vue/shared,3.5.45,MIT,https://github.com/vuejs/core/tree/main/packages/shared#readme,https://spdx.org/licenses/MIT.html
+@vueuse/core,14.4.0,MIT,https://github.com/vueuse/vueuse#readme,https://spdx.org/licenses/MIT.html
+@vueuse/core,15.0.0,MIT,https://github.com/vueuse/vueuse#readme,https://spdx.org/licenses/MIT.html
+@vueuse/metadata,14.4.0,MIT,https://github.com/vueuse/vueuse/tree/main/packages/metadata#readme,https://spdx.org/licenses/MIT.html
+@vueuse/metadata,15.0.0,MIT,https://github.com/vueuse/vueuse/tree/main/packages/metadata#readme,https://spdx.org/licenses/MIT.html
+@vueuse/shared,14.4.0,MIT,https://github.com/vueuse/vueuse/tree/main/packages/shared#readme,https://spdx.org/licenses/MIT.html
+@vueuse/shared,15.0.0,MIT,https://github.com/vueuse/vueuse/tree/main/packages/shared#readme,https://spdx.org/licenses/MIT.html
+w3c-keyname,2.2.8,MIT,https://github.com/marijnh/w3c-keyname#readme,https://spdx.org/licenses/MIT.html
+walkdir,2.5.0,Unlicense/MIT,https://github.com/BurntSushi/walkdir,https://spdx.org/licenses/Unlicense.html
+web-time,1.1.0,MIT OR Apache-2.0,https://github.com/daxpedda/web-time,https://spdx.org/licenses/MIT.html
+web_atoms,0.2.6,MIT OR Apache-2.0,https://github.com/servo/html5ever,https://spdx.org/licenses/MIT.html
+webview2-com,0.39.1,MIT,https://github.com/wravery/webview2-rs,https://spdx.org/licenses/MIT.html
+webview2-com-macros,0.8.1,MIT,https://github.com/wravery/webview2-rs,https://spdx.org/licenses/MIT.html
+webview2-com-sys,0.39.1,MIT,https://github.com/wravery/webview2-rs,https://spdx.org/licenses/MIT.html
+winapi-util,0.1.11,Unlicense OR MIT,https://github.com/BurntSushi/winapi-util,https://spdx.org/licenses/Unlicense.html
+window-vibrancy,0.8.1,Apache-2.0 OR MIT,https://github.com/tauri-apps/tauri-plugin-vibrancy,https://spdx.org/licenses/Apache-2.0.html
+windows,0.52.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows,0.62.2,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-collections,0.3.2,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-core,0.52.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-core,0.58.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-core,0.62.2,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-future,0.3.2,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-implement,0.52.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-implement,0.58.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-implement,0.60.2,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-interface,0.52.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-interface,0.58.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-interface,0.59.3,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-link,0.2.1,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-numerics,0.3.1,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-result,0.2.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-result,0.4.1,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-strings,0.1.0,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-strings,0.5.1,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-sys,0.61.2,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-targets,0.52.6,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-threading,0.2.1,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows-version,0.1.7,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+windows_x86_64_msvc,0.52.6,MIT OR Apache-2.0,https://github.com/microsoft/windows-rs,https://spdx.org/licenses/MIT.html
+winnow,1.0.5,MIT,https://github.com/winnow-rs/winnow,https://spdx.org/licenses/MIT.html
+writeable,0.6.4,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+wry,0.57.1,Apache-2.0 OR MIT,https://github.com/tauri-apps/wry,https://spdx.org/licenses/Apache-2.0.html
+xxhash-rust,0.8.19,BSL-1.0,https://github.com/DoumanAsh/xxhash-rust,https://spdx.org/licenses/BSL-1.0.html
+yoke,0.8.4,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+yoke-derive,0.8.4,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+zerofrom,0.1.8,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+zerofrom-derive,0.1.8,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+zerotrie,0.2.5,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+zerovec,0.11.9,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+zerovec-derive,0.11.7,Unicode-3.0,https://github.com/unicode-org/icu4x,https://spdx.org/licenses/Unicode-3.0.html
+zmij,1.0.23,MIT,https://github.com/dtolnay/zmij,https://spdx.org/licenses/MIT.html

@@ -35,7 +35,7 @@ import {
   MOCK_THEMES_FOLDER,
   type MockHost,
 } from '@/platform/mock'
-import { findCounts } from '@/workbench/find'
+import { findCount } from '@/workbench/find'
 import { tabDrag } from '@/workbench/tabDrag'
 import { allTabs } from '@/workbench/splitTree'
 import { resetWorkbench, workbenchLayout } from '@/workbench/store'
@@ -467,7 +467,7 @@ describe('the miniature has no effect outside the tab (ISC-522)', () => {
     // The editor counts its matches and says so with an event that bubbles; it stops at the tab.
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(findEvents).toEqual([])
-    expect(findCounts.size).toBe(0)
+    expect(findCount.value).toBe('')
     expect(hostCalls).toEqual([])
   })
 })

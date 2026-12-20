@@ -29,7 +29,7 @@ import {
 import { resetSettings, settings } from '@/lib/settings'
 import { setHost } from '@/platform'
 import { createMockHost, MOCK_SETTINGS_FILE, type MockHost } from '@/platform/mock'
-import { buildMenuEntries, findMenuItem } from '@/shell/menuEntries'
+import { buildMenuBar, findMenuItem } from '@/shell/menuModel'
 import { clearCommands, commandForEvent, commandState, runCommand } from '@/workbench/commands'
 import { refreshDevtools, resetDevtools } from '@/workbench/devtools'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
@@ -236,7 +236,7 @@ describe('ISC-854: On or Off follows the window', () => {
     await refreshDevtools()
     expect(settings.devtools).toBe(true)
     expect(state()).toBe(false)
-    expect(findMenuItem(buildMenuEntries('other'), COMMAND_IDS.toggleDevtools)?.state).toBe(false)
+    expect(findMenuItem(buildMenuBar('other'), COMMAND_IDS.toggleDevtools)?.checked).toBe(false)
     expect(
       commandRows('developer tools').find((r) => r.key === COMMAND_IDS.toggleDevtools)?.state,
     ).toBe(false)

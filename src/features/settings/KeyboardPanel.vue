@@ -7,6 +7,7 @@ import { keybindingsFileState, requestKeybindingChange } from '@/features/keybin
 import {
   commandHolding,
   defaultShortcutLabel,
+  hasNativeKey,
   isRebound,
   keybindingProblems,
   listCommands,
@@ -139,6 +140,7 @@ function openFile(): void {
 }
 
 function describeDefault(command: Command): string {
+  if (hasNativeKey(command.id)) return 'Fixed: the editor handles this key itself.'
   const first = defaultShortcutLabel(command.id, platform)
   return first === undefined ? 'No default shortcut.' : `Default: ${first}.`
 }
@@ -197,30 +199,44 @@ function buttonText(command: Command): string {
           :key="command.id"
           :setting-key="command.id"
           :label="command.title"
+          :label-hint="command.description ?? command.nativeKeyNote"
           :description="describeDefault(command)"
           :modified="isRebound(command.id)"
           :error="refusal?.id === command.id ? refusal.message : null"
           :locked="null"
           @reset="reset(command)"
         >
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            class="justify-between font-normal"
-            :aria-label="`Shortcut for ${command.title}`"
-            data-shortcut-button
-            @click="startRecording(command.id)"
-            @blur="recordingId === command.id && stopRecording()"
+          <span
+            v-if="hasNativeKey(command.id)"
+            class="text-chrome text-muted-foreground"
+            data-shortcut-fixed
           >
             {{ buttonText(command) }}
-          </Button>
-          <p
-            v-if="recordingId === command.id"
-            class="text-xs text-muted-foreground"
+          </span>
+          <div
+            v-else
+            class="relative flex flex-col items-stretch"
           >
-            Esc cancels. Backspace removes the shortcut.
-          </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="justify-between font-normal"
+              :aria-label="`Shortcut for ${command.title}`"
+              data-shortcut-button
+              @click="startRecording(command.id)"
+              @blur="recordingId === command.id && stopRecording()"
+            >
+              {{ buttonText(command) }}
+            </Button>
+            <p
+              v-if="recordingId === command.id && refusal?.id !== command.id"
+              class="pointer-events-none absolute top-full right-0 z-10 mt-0.5 whitespace-nowrap text-right text-xs leading-tight text-muted-foreground"
+              data-shortcut-recording-hint
+            >
+              Esc cancels. Backspace removes the shortcut.
+            </p>
+          </div>
           <div
             v-if="conflict?.id === command.id"
             role="alert"
@@ -231,11 +247,13 @@ function buttonText(command: Command): string {
               class="text-warning"
               data-shortcut-conflict-message
             >
-              {{ formatKeybinding(conflict.binding, platform) }} is used by
-              {{ conflict.other.title }}.
+              {{ formatKeybinding(conflict.binding, platform) }} is used by {{ conflict.other.title
+              }}<template v-if="hasNativeKey(conflict.other.id)">, which cannot give it up</template
+              >.
             </span>
             <span class="flex gap-1">
               <Button
+                v-if="!hasNativeKey(conflict.other.id)"
                 type="button"
                 variant="outline"
                 size="xs"

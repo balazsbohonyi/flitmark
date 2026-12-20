@@ -28,6 +28,7 @@ import {
   type SearchSummary,
 } from '@/platform'
 import { createMockHost, type MockHost } from '@/platform/mock'
+import ActivityBar from '@/shell/ActivityBar.vue'
 import SidebarFrame from '@/shell/SidebarFrame.vue'
 import { clearCommands, runCommand } from '@/workbench/commands'
 import { COMMAND_IDS, registerDefaultCommands } from '@/workbench/defaultCommands'
@@ -75,7 +76,11 @@ function mount(): void {
   document.body.append(root)
   const app = createApp({
     render: () =>
-      h(TooltipProvider, { delayDuration: 0 }, () => [h(SidebarFrame), h(WorkbenchView)]),
+      h(TooltipProvider, { delayDuration: 0 }, () => [
+        h(ActivityBar),
+        h(SidebarFrame),
+        h(WorkbenchView),
+      ]),
   })
   app.mount(root)
   mounted = { app, root }
@@ -857,7 +862,7 @@ describe('files to include and files to exclude (ISC-296 to ISC-303)', () => {
     expect(fileNames()).toEqual(['b.md'])
   })
 
-  it('Find in Folder on a root with one root fills nothing, and Ctrl+Shift+F never changes include', async () => {
+  it('Find in Folder on a root with one root fills nothing, and Ctrl+Shift+F with nothing selected clears include', async () => {
     await start(FOLDERS)
     findInFolder('/work', '/work')
     await until(() => document.querySelector('[data-search-input]') !== null)
@@ -865,7 +870,7 @@ describe('files to include and files to exclude (ISC-296 to ISC-303)', () => {
     setSearchOptions({ include: './docs' })
     await runCommand(COMMAND_IDS.findInFolders)
     await flush()
-    expect(searchOptions.value.include).toBe('./docs')
+    expect(searchOptions.value.include).toBe('')
   })
 
   it('a pattern in a folded box shows as a dot on the ... button, and the dot goes when the boxes open or the text is cleared (ISC-304)', async () => {

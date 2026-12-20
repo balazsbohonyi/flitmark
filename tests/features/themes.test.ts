@@ -31,6 +31,7 @@ import {
   settingsFileState,
 } from '@/features/settings/store'
 import { resetSettings, settings } from '@/lib/settings'
+import { effectiveTokens } from '@/lib/themes'
 import { THEME_TOKENS } from '@/lib/themeTokens'
 import { parseThemeText } from '@/lib/themeFile'
 import { setHost } from '@/platform'
@@ -98,10 +99,16 @@ const savedSettings = (): unknown => {
 }
 
 describe('the built-in themes', () => {
-  it('start on Dark with nothing in the folder and nothing said', async () => {
+  it('start on System, which follows the OS, with nothing in the folder and nothing said', async () => {
+    const media = stubSystemAppearance(true)
     await start()
+    stops.push(watchSystemAppearance())
+    applyCurrentTheme()
+    expect(settings.theme).toBe('system')
     expect(root().dataset.theme).toBe('dark')
     expect(root().classList.contains('dark')).toBe(true)
+    media.set(false)
+    expect(root().dataset.theme).toBe('light')
     expect(themeProblem.value).toBeNull()
     expect(toasts.all).toEqual([])
   })
@@ -133,8 +140,11 @@ describe('the built-in themes', () => {
     expect(themeChoices.value.map((choice) => choice.label)).toEqual([
       'Dark',
       'Light',
-      'Sepia',
+      'Onyx',
       'Monochrome',
+      'Sepia',
+      'Fjord',
+      'Moss',
       'System',
       'Orchard',
       'zebra',
@@ -187,6 +197,29 @@ describe('ISC-448: a user theme file is data, and a bad one costs only itself', 
     expect(root().style.getPropertyValue('--primary')).toBe('oklch(0.5 0.1 250)')
     expect(root().style.getPropertyValue('--foreground')).toBe('')
     expect(toasts.all).toEqual([])
+  })
+
+  it('inherits all 11 source-* tokens from the base built-in palette with no warning when omitted (ISC-1403)', async () => {
+    const sourceTokens = THEME_TOKENS.filter((token) => token.group === 'source').map(
+      (token) => token.name,
+    )
+    expect(sourceTokens).toHaveLength(11)
+    for (const base of ['dark', 'light', 'sepia', 'monochrome', 'onyx', 'fjord', 'moss'] as const) {
+      await start({
+        [MOCK_SETTINGS_FILE]: '{ "theme": "custom" }',
+        [themeFile('custom')]: JSON.stringify({ base, colors: { background: '#123456' } }),
+      })
+      expect(currentTheme.value.notice, base).toBeNull()
+      expect(themeProblem.value, base).toBeNull()
+      expect(toasts.all, base).toEqual([])
+      const resolved = effectiveTokens(currentTheme.value)
+      const baseResolved = effectiveTokens({ palette: base, overrides: new Map() })
+      for (const token of sourceTokens) {
+        expect(resolved.get(token), `${base} ${token}`).toBe(baseResolved.get(token))
+        expect(resolved.get(token), `${base} ${token}`).toBeTruthy()
+        expect(root().style.getPropertyValue(`--${token}`), `${base} ${token}`).toBe('')
+      }
+    }
   })
 
   it('drops a bad value, keeps the base color for it, and says which', async () => {
@@ -263,17 +296,31 @@ describe('ISC-451: a file named like a built-in is ignored', () => {
       [themeFile('SEPIA')]: '{ "colors": {} }',
       [themeFile('system')]: '{ "colors": {} }',
       [themeFile('Monochrome')]: '{ "colors": {} }',
+      [themeFile('ONYX')]: '{ "colors": {} }',
+      [themeFile('fjord')]: '{ "colors": {} }',
+      [themeFile('MOSS')]: '{ "colors": {} }',
     })
     expect(root().style.getPropertyValue('--background')).toBe('')
     expect(themeChoices.value.map((choice) => choice.value)).toEqual([
       'dark',
       'light',
-      'sepia',
+      'onyx',
       'monochrome',
+      'sepia',
+      'fjord',
+      'moss',
       'system',
     ])
     const notice = themeProblem.value ?? ''
-    for (const name of ['dark.json', 'Light.json', 'SEPIA.json', 'system.json'])
+    for (const name of [
+      'dark.json',
+      'Light.json',
+      'SEPIA.json',
+      'system.json',
+      'ONYX.json',
+      'fjord.json',
+      'MOSS.json',
+    ])
       expect(notice).toContain(name)
     expect(toasts.all).toHaveLength(1)
   })
@@ -332,7 +379,7 @@ describe('ISC-453: Customize', () => {
   }
 
   it('copies Dark into "Dark copy", selects it, and writes a literal color for every token', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     const before = new Set(host.files.paths())
     expect(await customizeTheme()).toBe('Dark copy')
     expect(settings.theme).toBe('Dark copy')
@@ -395,22 +442,40 @@ describe('ISC-453: Customize', () => {
     expect(copy.ok && copy.theme.colors.size).toBe(THEME_TOKENS.length)
   })
 
+  it('copies System as it looks now: "System copy", on Dark or Light as the OS is', async () => {
+    const media = stubSystemAppearance(true)
+    await start()
+    stops.push(watchSystemAppearance())
+    applyCurrentTheme()
+    expect(settings.theme).toBe('system')
+    expect(await customizeTheme()).toBe('System copy')
+    const parsed = made('System copy')
+    expect(parsed.ok && parsed.theme.base).toBe('dark')
+    media.set(false)
+    await start()
+    stops.push(watchSystemAppearance())
+    applyCurrentTheme()
+    expect(await customizeTheme()).toBe('System copy')
+    const next = made('System copy')
+    expect(next.ok && next.theme.base).toBe('light')
+  })
+
   it('never replaces a file: a name taken in any case moves to the next', async () => {
     const taken = '{ "colors": { "background": "#010101" } }'
-    await start({ [themeFile('dark COPY')]: taken })
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }', [themeFile('dark COPY')]: taken })
     expect(await customizeTheme()).toBe('Dark copy 2')
     expect(host.files.read(themeFile('dark COPY'))).toBe(taken)
   })
 
   it('moves on when a file with the name appears after the folder was read', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     host.files.write(themeFile('Dark copy'), '{ "colors": {} }')
     expect(await customizeTheme()).toBe('Dark copy 2')
     expect(host.files.read(themeFile('Dark copy'))).toBe('{ "colors": {} }')
   })
 
   it('leaves the built-in CSS and every other file alone, and says so when the write fails', async () => {
-    await start()
+    await start({ [MOCK_SETTINGS_FILE]: '{ "theme": "dark" }' })
     host.themeWrite = () => Promise.reject(new Error('disk full'))
     expect(await customizeTheme()).toBeNull()
     expect(toasts.last).toContain('disk full')

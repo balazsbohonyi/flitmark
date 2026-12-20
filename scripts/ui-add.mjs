@@ -47,6 +47,31 @@ const FIXES = [
     from: "'--gray2': 'hsl(var(--popover) / 0.9)',",
     to: "'--gray2': 'var(--popover)',",
   },
+  {
+    // `bg-black` is a palette class outside src/styles/ (no-hard-coded-colors). The alert dialog's
+    // overlay, already in the app, is the page background at 60%.
+    file: `${UI_DIR}/dialog/DialogOverlay.vue`,
+    from: 'bg-black/10',
+    to: 'bg-background/60',
+  },
+  {
+    file: `${UI_DIR}/dialog/DialogScrollContent.vue`,
+    from: 'bg-black/80',
+    to: 'bg-background/60',
+  },
+  {
+    // A fill is paired with its text color at the same state (ISC-534).
+    file: `${UI_DIR}/dialog/DialogScrollContent.vue`,
+    from: 'hover:bg-secondary"',
+    to: 'hover:bg-secondary hover:text-secondary-foreground"',
+  },
+  {
+    // A fill is paired with its text color at the same state (ISC-534). The title bar's own
+    // buttons hover and open in the accent pair.
+    file: `${UI_DIR}/menubar/MenubarTrigger.vue`,
+    from: 'hover:bg-muted aria-expanded:bg-muted',
+    to: 'hover:bg-accent hover:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground',
+  },
 ]
 
 /** An opening <script ...> tag; attribute values may hold `>` (generic="T extends A<B>"). */

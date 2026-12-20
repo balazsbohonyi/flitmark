@@ -32,11 +32,12 @@ import { resetSettingsState } from '@/features/settings/store'
 import { resetSettings } from '@/lib/settings'
 import { setHost } from '@/platform'
 import { createMockHost, MOCK_KEYBINDINGS_FILE, type MockHost } from '@/platform/mock'
-import { buildMenuEntries, findMenuItem } from '@/shell/menuEntries'
+import { buildMenuBar, findMenuItem } from '@/shell/menuModel'
 import {
   clearCommands,
   commandForEvent,
   getCommand,
+  hasNativeKey,
   keybindingProblems,
   listCommands,
   registerCommand,
@@ -391,9 +392,11 @@ describe('ISC-372: the Keyboard category lists every command with its shortcut',
       const row = rowOf(command.id)
       expect(row.textContent).toContain(command.title)
       expect(row.querySelector('[data-setting-key]')?.textContent.trim()).toBe(command.id)
-      expect(buttonOf(command.id).textContent.trim()).toBe(
-        shortcutLabel(command.id, 'other') ?? 'Not set',
-      )
+      // The Edit commands' keys are fixed: the row shows the key as text, with no button to record.
+      const shown = hasNativeKey(command.id)
+        ? row.querySelector('[data-shortcut-fixed]')
+        : buttonOf(command.id)
+      expect(shown?.textContent.trim()).toBe(shortcutLabel(command.id, 'other') ?? 'Not set')
     }
     expect(buttonOf(COMMAND_IDS.newFile).textContent.trim()).toBe('Ctrl+N')
     expect(buttonOf(COMMAND_IDS.revert).textContent.trim()).toBe('Not set')
@@ -691,7 +694,7 @@ describe('ISC-411: a rebinding shows everywhere with no reload', () => {
     const paletteDetail = (): string | undefined =>
       commandRows('').find((row) => row.key === COMMAND_IDS.newFile)?.detail
     const menuShortcut = (): string | undefined =>
-      findMenuItem(buildMenuEntries('other'), COMMAND_IDS.newFile)?.shortcut
+      findMenuItem(buildMenuBar('other'), COMMAND_IDS.newFile)?.shortcut
     expect(buttonOf(COMMAND_IDS.newFile).textContent.trim()).toBe('Ctrl+N')
     expect(paletteDetail()).toBe('Ctrl+N')
     expect(menuShortcut()).toBe('Ctrl+N')

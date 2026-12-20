@@ -2,14 +2,17 @@
 // P9.1-T71: the minimap's drawing (ISC-922 to ISC-929). jsdom has no layout and no canvas, so the
 // pane is given a width and a height, and the canvas is stood in for by one that keeps what is
 // painted. What it looks like is the real window's to show.
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFollowerState, createView } from '@/editor/create'
 import { minimap, minimapWidth, refreshMinimap } from '@/editor/minimap'
+import { drawsPreview } from '@/editor/minimapPreview'
 import {
   layoutMinimap,
   MINIMAP_COLUMNS,
+  MINIMAP_PAD,
   MINIMAP_PANE_MIN,
   minimapSize,
   rowRuns,
@@ -17,7 +20,10 @@ import {
   type MinimapView,
 } from '@/editor/minimapModel'
 import { previewEffect } from '@/editor/previewMode'
+import { isColoredSource, refreshSourceHighlight } from '@/editor/sourceHighlight'
+import { sourceLanguage } from '@/editor/sourceLanguage'
 import { refreshWordWrap } from '@/editor/wordWrap'
+import { applySettingsText, resetSettingsState } from '@/features/settings/store'
 import { resetSettings, settings } from '@/lib/settings'
 
 const linesOf = (count: number, line: (n: number) => string = (n) => `line ${n}`): Text =>
@@ -39,15 +45,15 @@ describe('the minimap’s size (ISC-924, ISC-927)', () => {
   })
 
   it('takes columns in proportion to the pane, up to 120', () => {
-    expect(minimapSize(540, 8, 1)).toMatchObject({ columns: 60, unit: 1, width: 64 })
-    expect(minimapSize(2000, 8, 1)).toMatchObject({ columns: MINIMAP_COLUMNS, width: 124 })
+    expect(minimapSize(540, 8, 1)).toMatchObject({ columns: 60, unit: 1, width: 60 })
+    expect(minimapSize(2000, 8, 1)).toMatchObject({ columns: MINIMAP_COLUMNS, width: 120 })
   })
 
   it('draws a column on whole device pixels when the display is scaled', () => {
-    expect(minimapSize(2000, 8, 2)).toMatchObject({ unit: 2, columns: 120, width: 124 })
+    expect(minimapSize(2000, 8, 2)).toMatchObject({ unit: 2, columns: 120, width: 120 })
     const scaled = minimapSize(2000, 8, 1.25)
     expect(scaled).toMatchObject({ unit: 1, columns: 120 })
-    expect(scaled?.width).toBeCloseTo(120 / 1.25 + 4)
+    expect(scaled?.width).toBeCloseTo(120 / 1.25)
   })
 })
 
@@ -188,6 +194,7 @@ describe('the minimap in the editor', () => {
     readonly x: number
     readonly y: number
     readonly width: number
+    readonly height: number
   }
   let painted: Block[] = []
   let drawings = 0
@@ -207,8 +214,8 @@ describe('the minimap in the editor', () => {
         drawings++
         painted = []
       },
-      fillRect(x: number, y: number, width: number) {
-        painted.push({ color: this.fillStyle, x, y, width })
+      fillRect(x: number, y: number, width: number, height: number) {
+        painted.push({ color: this.fillStyle, x, y, width, height })
       },
     }
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -235,6 +242,8 @@ describe('the minimap in the editor', () => {
     document.documentElement.removeAttribute('data-theme')
     vi.restoreAllMocks()
     resetSettings()
+    resetSettingsState()
+    refreshSourceHighlight()
   })
 
   async function open(doc: string, parser = true, extensions = [minimap()]): Promise<EditorView> {
@@ -310,7 +319,7 @@ describe('the minimap in the editor', () => {
 
   it('colors parsed text by its syntax and the rest in the text color (ISC-924)', async () => {
     await open('# Title\n\nbody text')
-    expect(colors().join()).toContain('--syntax-heading')
+    expect(colors().join()).toContain('--source-heading')
     expect(colors().join()).toContain('--foreground')
     painted = []
     await open('# Title\n\nbody text', false)
@@ -343,5 +352,210 @@ describe('the minimap in the editor', () => {
     const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
     box(view)?.dispatchEvent(press)
     expect(press.defaultPrevented).toBe(true)
+  })
+
+  it('paints Source view with --source-* tokens, quiet frontmatter and fenced code --syntax-* tokens, and repaints live on toggle (ISC-1415)', async () => {
+    const doc = [
+      '---',
+      'title: Note',
+      '---',
+      '',
+      '# Heading **nested**',
+      '',
+      'Text **bold** *italic* ~~strike~~ `code` [label](https://example.com)',
+      '',
+      '- list item',
+      '',
+      '> quote line',
+      '',
+      '```js',
+      'const answer = 42',
+      '```',
+    ].join('\n')
+    const view = await open(doc)
+    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+
+    await vi.waitFor(
+      () => {
+        expect(colors().join()).toContain('--syntax-keyword')
+      },
+      { timeout: 10_000 },
+    )
+
+    expect(isColoredSource(view.state)).toBe(true)
+    const coloredTokens = colors().join()
+    for (const expected of [
+      '--source-heading',
+      '--source-strong',
+      '--source-emphasis',
+      '--source-strikethrough',
+      '--source-code',
+      '--source-link-text',
+      '--source-link-url',
+      '--source-list-marker',
+      '--source-quote',
+      '--source-marker',
+      '--syntax-keyword',
+      '--syntax-number',
+    ]) {
+      expect(coloredTokens).toContain(expected)
+    }
+
+    // Frontmatter rows (first 3 lines) paint quietly in --source-marker, never as a Setext heading.
+    const rowYs = [...new Set(painted.map((block) => block.y))].sort((a, b) => a - b)
+    const frontmatterBlocks = painted.filter((block) => rowYs.slice(0, 3).includes(block.y))
+    expect(frontmatterBlocks.length).toBeGreaterThan(0)
+    for (const block of frontmatterBlocks) {
+      expect(block.color).toBe('var(--source-marker)')
+    }
+
+    // Toggle editor.coloredMarkdownSource off -> repaints live with minimal monochrome Markdown (zero --source-* or code --syntax-* tokens).
+    const beforeOff = drawings
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+    expect(isColoredSource(view.state)).toBe(false)
+    await vi.waitFor(() => expect(drawings).toBeGreaterThan(beforeOff))
+
+    const offTokens = colors().join()
+    expect(offTokens).not.toContain('--source-')
+    expect(offTokens).not.toContain('--syntax-keyword')
+    expect(offTokens).not.toContain('--syntax-number')
+    expect(offTokens).not.toContain('--syntax-heading')
+    expect(offTokens).not.toContain('--syntax-link')
+    expect(offTokens).toContain('--syntax-marker')
+    expect(offTokens).toContain('--syntax-quote')
+    expect(offTokens).toContain('--foreground')
+
+    // Toggle editor.coloredMarkdownSource back on -> repaints live and restores --source-* tokens.
+    const beforeOn = drawings
+    applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
+    expect(settings.editor.coloredMarkdownSource).toBe(true)
+    expect(isColoredSource(view.state)).toBe(true)
+    await vi.waitFor(() => expect(drawings).toBeGreaterThan(beforeOn))
+    expect(colors().join()).toContain('--source-heading')
+    expect(colors().join()).toContain('--source-strong')
+    expect(colors().join()).toContain('--syntax-keyword')
+  })
+
+  it('keeps Live Preview minimaps and plain-source code minimaps free of --source-* tokens while editor.coloredMarkdownSource is on (ISC-1416)', async () => {
+    expect(settings.editor.coloredMarkdownSource).toBe(true)
+
+    // 1. Live Preview Markdown tab stays on minimapPreview (no --source-* tokens).
+    const liveParent = document.createElement('div')
+    document.body.append(liveParent)
+    const liveState = createFollowerState({
+      doc: Text.of([
+        '# Heading',
+        '',
+        '**bold** and `code`',
+        ...Array.from({ length: 40 }, () => 'body'),
+      ]),
+      parser: true,
+      extensions: [minimap()],
+    })
+    const liveView = createView(liveParent, liveState)
+    views.push(liveView)
+    await wait()
+    expect(drawsPreview(liveView.state)).toBe(true)
+    expect(isColoredSource(liveView.state)).toBe(false)
+    expect(box(liveView)?.dataset.minimapKind).toBe('page')
+    expect(colors().join()).toContain('--syntax-heading')
+    expect(colors().join()).not.toContain('--source-')
+
+    // 2. Plain-source TypeScript file stays on tokenClasses (no --source-* tokens).
+    painted = []
+    const tsView = await open(
+      'export const count: number = 42\nfunction run() { return "ok" }',
+      false,
+      [minimap(), sourceLanguage('sample.ts')],
+    )
+    await vi.waitFor(
+      () => {
+        expect(colors().join()).toContain('--syntax-keyword')
+      },
+      { timeout: 10_000 },
+    )
+    expect(drawsPreview(tsView.state)).toBe(false)
+    expect(isColoredSource(tsView.state)).toBe(false)
+    expect(box(tsView)?.dataset.minimapKind).toBe('text')
+    expect(colors().join()).not.toContain('--source-')
+  })
+
+  it('suppresses fenced code, HTML and task marker --syntax-* colors on Markdown Source minimaps while keeping standalone .ts minimaps colored (ISC-1421)', async () => {
+    applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
+    expect(settings.editor.coloredMarkdownSource).toBe(false)
+
+    const mdView = await open(
+      [
+        '# Heading',
+        '',
+        '```ts',
+        'const count: number = 42',
+        'function run() { return "ok" }',
+        '```',
+        '',
+        '- [x] done',
+        '<kbd>Ctrl</kbd>',
+      ].join('\n'),
+    )
+    await vi.waitFor(
+      () => {
+        ensureSyntaxTree(mdView.state, mdView.state.doc.length, 5000)
+        expect(
+          syntaxTree(mdView.state).resolveInner(mdView.state.doc.toString().indexOf('const') + 1, 1)
+            .name,
+        ).toBe('const')
+      },
+      { timeout: 10_000 },
+    )
+    // Wait for minimap repaint after TS parser load.
+    await wait()
+    const mdTokens = colors().join()
+    expect(mdTokens).not.toContain('--source-')
+    expect(mdTokens).not.toContain('--syntax-keyword')
+    expect(mdTokens).not.toContain('--syntax-number')
+    expect(mdTokens).not.toContain('--syntax-string')
+    expect(mdTokens).not.toContain('--syntax-type')
+
+    // Standalone .ts minimap stays colored with --syntax-* while coloredMarkdownSource is false.
+    painted = []
+    await open('export const count: number = 42\nfunction run() { return "ok" }', false, [
+      minimap(),
+      sourceLanguage('sample.ts'),
+    ])
+    await vi.waitFor(
+      () => {
+        expect(colors().join()).toContain('--syntax-keyword')
+      },
+      { timeout: 10_000 },
+    )
+    expect(colors().join()).toContain('--syntax-number')
+    expect(colors().join()).toContain('--syntax-string')
+  })
+
+  it('draws Source view lines using minimapStrokeHeight at 1x and 2x DPR (ISC-1464)', async () => {
+    for (const [ratio, expected] of [
+      [1, 1],
+      [2, 3],
+    ] as const) {
+      vi.stubGlobal('devicePixelRatio', ratio)
+      painted = []
+      await open('plain line one\nplain line two\nplain line three')
+      const heights = [...new Set(painted.map((b) => b.height))]
+      expect(heights, `DPR ${String(ratio)}`).toEqual([expected])
+    }
+    vi.unstubAllGlobals()
+  })
+
+  it('draws the canvas flush with no left margin and keeps shade corners sharp with fade transition (ISC-1468, ISC-1470)', async () => {
+    const view = await open('plain line one\nplain line two\nplain line three')
+    const canvas = view.dom.querySelector<HTMLCanvasElement>('[data-minimap] canvas')
+    expect(canvas).not.toBeNull()
+    expect(canvas?.style.marginLeft).toBe('')
+    expect(MINIMAP_PAD).toBe(0)
+    const styles = [...document.querySelectorAll('style')].map((s) => s.textContent).join('\n')
+    expect(styles).toContain('transition: opacity 120ms ease')
+    expect(styles).not.toContain('data-scrolling')
+    expect(styles).not.toContain('border-radius: calc(var(--radius) * 1.5)')
   })
 })

@@ -8,6 +8,7 @@ import {
   STRIKETHROUGH,
   toggleInline,
 } from '@/editor/format'
+import { openAbout } from '@/features/about/state'
 import { clearRecent } from '@/documents/recent'
 import {
   canRevertActive,
@@ -40,11 +41,21 @@ import { getHost } from '@/platform'
 import { toggleMenu } from '@/shell/menuState'
 import { reportError } from '@/shell/toasts'
 import { registerCommand, removeCommand } from './commands'
+import { EDIT_COMMAND_IDS, registerEditCommands } from './editCommands'
 import { canFind, openFind, stepFind } from './find'
 import { findPane } from './splitTree'
-import { openSettingsTab, splitActivePane, tabRecord, tabView, workbenchLayout } from './store'
-import { toggleRaw, toggleReading, toggleRenderedTab } from './viewMode'
-import { showSidebar, toggleSidebar } from './sidebar'
+import {
+  canMoveActiveTab,
+  moveActiveTab,
+  openSettingsTab,
+  splitActivePane,
+  tabRecord,
+  tabView,
+  workbenchLayout,
+} from './store'
+import { switcherView, toggleRaw, toggleReading, toggleRenderedTab } from './viewMode'
+import { showSidebar, sidebarVisible, toggleSidebar } from './sidebar'
+import { isFullscreen, isZen, toggleFullScreen, toggleZenMode } from './windowMode'
 import { canCycleTabs, cycleTabs, stepTabs } from './tabCycle'
 import { devtoolsShown, toggleDevtools } from './devtools'
 import { activeTabId, findTabReferences, renameTab, tabMenuState, tabPath } from './tabMenu'
@@ -69,6 +80,10 @@ export const COMMAND_IDS = {
   showOutline: 'view.showOutline',
   splitRight: 'workbench.splitRight',
   splitDown: 'workbench.splitDown',
+  moveTabLeft: 'workbench.moveTabLeft',
+  moveTabRight: 'workbench.moveTabRight',
+  moveTabUp: 'workbench.moveTabUp',
+  moveTabDown: 'workbench.moveTabDown',
   closeTab: 'workbench.closeTab',
   closeAll: 'workbench.closeAll',
   cycleTabs: 'workbench.cycleTabs',
@@ -76,6 +91,8 @@ export const COMMAND_IDS = {
   nextTab: 'workbench.nextTab',
   previousTab: 'workbench.previousTab',
   toggleSidebar: 'view.toggleSidebar',
+  toggleFullScreen: 'view.toggleFullScreen',
+  toggleZenMode: 'view.toggleZenMode',
   focusSidebar: 'view.focusSidebar',
   toggleRawSource: 'view.toggleRawSource',
   toggleReadingView: 'view.toggleReadingView',
@@ -89,6 +106,7 @@ export const COMMAND_IDS = {
   toggleCenterDiagrams: 'view.toggleCenterDiagrams',
   toggleHtml: 'view.toggleHtml',
   toggleContentWidth: 'view.toggleContentWidth',
+  toggleAutoReveal: 'view.toggleAutoReveal',
   switchTheme: 'view.switchTheme',
   zoomIn: 'view.zoomIn',
   zoomOut: 'view.zoomOut',
@@ -108,7 +126,11 @@ export const COMMAND_IDS = {
   openSettings: 'tools.openSettings',
   openSettingsFile: 'tools.openSettingsFile',
   openKeybindingsFile: 'tools.openKeybindingsFile',
+  keyboardShortcuts: 'help.keyboardShortcuts',
+  openConfigFolder: 'help.openConfigFolder',
+  about: 'help.about',
   exit: 'app.exit',
+  ...EDIT_COMMAND_IDS,
 } as const
 
 /** The active tab of the active pane, or null when there is none. */
@@ -135,37 +157,52 @@ const FORMATS = [
   {
     id: COMMAND_IDS.bold,
     title: 'Bold',
+    description: 'Wraps or unwraps the selection or word at the caret in bold markers (**text**).',
     keybinding: 'Mod+B',
     make: (s: EditorState) => toggleInline(s, BOLD),
   },
   {
     id: COMMAND_IDS.italic,
     title: 'Italic',
+    description: 'Wraps or unwraps the selection or word at the caret in italic markers (*text*).',
     keybinding: 'Mod+I',
     make: (s: EditorState) => toggleInline(s, ITALIC),
   },
-  { id: COMMAND_IDS.link, title: 'Insert Link', keybinding: 'Mod+K', make: insertLink },
+  {
+    id: COMMAND_IDS.link,
+    title: 'Insert Link',
+    description: 'Inserts a Markdown link around the selection or at the caret.',
+    keybinding: 'Mod+K',
+    make: insertLink,
+  },
   {
     id: COMMAND_IDS.inlineCode,
     title: 'Inline Code',
+    description: 'Wraps or unwraps the selection or word at the caret in inline code backticks.',
     keybinding: 'Mod+`',
     make: (s: EditorState) => toggleInline(s, INLINE_CODE),
   },
   {
     id: COMMAND_IDS.strikethrough,
     title: 'Strikethrough',
+    description:
+      'Wraps or unwraps the selection or word at the caret in strikethrough markers (~~text~~).',
     keybinding: 'Alt+Shift+5',
     make: (s: EditorState) => toggleInline(s, STRIKETHROUGH),
   },
   {
     id: COMMAND_IDS.headingUp,
     title: 'Raise Heading',
+    description:
+      'Promotes the current line to a higher heading level (or turns a paragraph into a heading).',
     keybinding: 'Mod+Shift+ArrowUp',
     make: (s: EditorState) => shiftHeading(s, 'raise'),
   },
   {
     id: COMMAND_IDS.headingDown,
     title: 'Lower Heading',
+    description:
+      'Demotes the current heading by one level (or removes heading markers on a paragraph).',
     keybinding: 'Mod+Shift+ArrowDown',
     make: (s: EditorState) => shiftHeading(s, 'lower'),
   },
@@ -176,17 +213,21 @@ const FORMATS = [
  * them. Anything already registered under these ids is replaced, because hot reload in development
  * mounts the new shell before the old one has removed its commands.
  *
- * The shortcuts avoid Ctrl+Alt, which many Windows layouts send for AltGr. Ctrl+B, Ctrl+I, Ctrl+K
- * and Ctrl+` are the format commands (P5-T4); the owner chose them, and the keys the editor also
- * uses are taken out of its keymap (`APP_KEYS`).
+ * The shortcuts avoid Ctrl+Alt with a key that types something, since many Windows layouts send
+ * Ctrl+Alt for AltGr. The arrows (move tab) type nothing, and neither do the comma and period on a
+ * US or German layout (Back and Forward; they carry < and > on a US keyboard). Ctrl+B, Ctrl+I,
+ * Ctrl+K and Ctrl+` are the format commands (P5-T4); the owner chose them, and the keys the editor
+ * also uses are taken out of its keymap (`APP_KEYS`).
  */
 export function registerDefaultCommands(): () => void {
   for (const id of Object.values(COMMAND_IDS)) removeCommand(id)
   const disposers = [
+    registerEditCommands(),
     registerCommand({
       id: COMMAND_IDS.newFile,
       group: 'File',
       title: 'New File',
+      description: 'Opens a new untitled Markdown tab in the active pane.',
       keybinding: 'Mod+N',
       run: newUntitledTab,
     }),
@@ -194,6 +235,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.open,
       group: 'File',
       title: 'Open...',
+      description: 'Shows the file dialog to open one or more files in tabs.',
       keybinding: 'Mod+O',
       run: openFromDialog,
     }),
@@ -201,6 +243,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.openFolder,
       group: 'File',
       title: 'Open Folder...',
+      description: 'Shows the folder dialog and adds the chosen folder to the sidebar.',
       keybinding: 'Mod+Shift+O',
       run: openFolderDialog,
     }),
@@ -208,6 +251,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.quickOpen,
       group: 'File',
       title: 'Go to File...',
+      description: 'Opens the quick file switcher to jump to any file in your workspace folders.',
       keybinding: 'Mod+P',
       run: () => {
         togglePalette('files')
@@ -217,6 +261,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.commandPalette,
       group: 'View',
       title: 'Show Command Palette...',
+      menuTitle: 'Command Palette...',
+      description: 'Opens the searchable list of all commands and actions.',
       keybinding: 'Mod+Shift+P',
       run: () => {
         togglePalette('commands')
@@ -226,6 +272,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.save,
       group: 'File',
       title: 'Save',
+      description: 'Saves the active document to disk (or opens Save As for an untitled tab).',
       keybinding: 'Mod+S',
       // Disabled when there is nothing to write, but the key is still taken from the page.
       enabled: canSaveActive,
@@ -235,6 +282,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.saveAs,
       group: 'File',
       title: 'Save As...',
+      description: 'Saves the active document under a new file name or location.',
       keybinding: 'Mod+Shift+S',
       enabled: canSaveActiveAs,
       run: saveActiveDocumentAs,
@@ -243,6 +291,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.revert,
       group: 'File',
       title: 'Revert File',
+      description: 'Discards unsaved edits and reloads the active file from disk.',
       enabled: canRevertActive,
       run: requestRevert,
     }),
@@ -250,6 +299,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.rename,
       group: 'File',
       title: 'Rename...',
+      description: 'Renames the active file in the sidebar and updates Markdown links to it.',
       keybinding: 'F2',
       // A new file has no name to change, so naming it is Save As. A file on disk is renamed in its
       // tree row, with the links that point at it, so it has to be in an open folder.
@@ -266,6 +316,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.openMenu,
       group: 'App',
       title: 'Open Menu',
+      description: 'Opens or closes the application menu bar starting on the File menu.',
       keybinding: 'Mod+.',
       // The title bar's menu, with the keys it holds: Arrow keys move, Enter picks, Escape closes.
       run: toggleMenu,
@@ -274,6 +325,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.openSettings,
       group: 'App',
       title: 'Open Settings',
+      menuTitle: 'Settings',
+      description: 'Opens the Settings tab to configure appearance, editor, themes, and shortcuts.',
       keybinding: 'Mod+,',
       // There is one Settings tab; a second run shows that one (ISC-343).
       run: () => {
@@ -284,6 +337,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.openSettingsFile,
       group: 'App',
       title: 'Open settings.json',
+      menuTitle: 'settings.json',
+      description: 'Opens your raw settings.json configuration file in a tab for direct editing.',
       run: async () => {
         try {
           // Rust makes the file if it is missing and grants that one path; a file that holds
@@ -297,9 +352,43 @@ export function registerDefaultCommands(): () => void {
       },
     }),
     registerCommand({
+      id: COMMAND_IDS.keyboardShortcuts,
+      group: 'Help',
+      title: 'Keyboard Shortcuts',
+      description: 'Opens the Keyboard category of Settings to view and customize shortcuts.',
+      // The Keyboard page of Settings lists every shortcut and changes them.
+      run: () => {
+        openSettingsTab('keyboard')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.openConfigFolder,
+      group: 'Help',
+      title: 'Open Config Folder',
+      description:
+        'Opens the folder holding settings, themes, and keybindings in your file manager.',
+      run: async () => {
+        try {
+          // Rust makes settings.json first when it is missing, so the folder is there to show.
+          await (await getHost()).openConfigFolder()
+        } catch (error) {
+          reportError(`Could not open the config folder: ${describe(error)}`)
+        }
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.about,
+      group: 'Help',
+      title: 'About mdmate',
+      description: 'Shows app version, license details, and third-party open-source credits.',
+      run: openAbout,
+    }),
+    registerCommand({
       id: COMMAND_IDS.openKeybindingsFile,
       group: 'App',
       title: 'Open keybindings.json',
+      menuTitle: 'keybindings.json',
+      description: 'Opens your keybindings.json file in a tab to inspect or edit custom shortcuts.',
       keybinding: 'Mod+Shift+K',
       run: async () => {
         try {
@@ -317,6 +406,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleDevtools,
       group: 'App',
       title: 'Toggle Developer Tools',
+      menuTitle: 'Developer Tools',
+      description: 'Opens or closes the built-in webview developer tools window.',
       keybinding: 'F12',
       // On while the window is open. It moves the `devtools` setting, which lets the window open, along with it.
       state: devtoolsShown,
@@ -326,6 +417,9 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleWordWrap,
       group: 'View',
       title: 'Toggle Word Wrap',
+      menuTitle: 'Word Wrap',
+      description:
+        'Switches between wrapping long lines inside the pane and scrolling horizontally.',
       state: () => isToggleOn('editor.wordWrap'),
       run: async () => {
         await flipSetting('editor.wordWrap')
@@ -335,6 +429,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleLineNumbers,
       group: 'View',
       title: 'Toggle Line Numbers',
+      menuTitle: 'Line Numbers',
+      description: 'Shows or hides line numbers in the editor gutter.',
       state: () => isToggleOn('editor.lineNumbers'),
       run: async () => {
         await flipSetting('editor.lineNumbers')
@@ -344,6 +440,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMinimap,
       group: 'View',
       title: 'Toggle Minimap',
+      menuTitle: 'Minimap',
+      description: 'Shows or hides the scaled document overview beside the scrollbar.',
       state: () => isToggleOn('editor.minimap'),
       run: async () => {
         await flipSetting('editor.minimap')
@@ -353,6 +451,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMath,
       group: 'View',
       title: 'Toggle Math',
+      menuTitle: 'Math',
+      description: 'Turns LaTeX math rendering on or off in Live Preview and Reading view.',
       state: () => isToggleOn('editor.math'),
       run: async () => {
         await flipSetting('editor.math')
@@ -362,6 +462,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMermaid,
       group: 'View',
       title: 'Toggle Mermaid',
+      menuTitle: 'Mermaid',
+      description: 'Turns Mermaid diagram rendering on or off in Live Preview and Reading view.',
       state: () => isToggleOn('editor.mermaid'),
       run: async () => {
         await flipSetting('editor.mermaid')
@@ -371,6 +473,9 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleMermaidLivePreview,
       group: 'View',
       title: 'Toggle Mermaid Live Preview',
+      menuTitle: 'Mermaid Live Preview',
+      description:
+        'Shows or hides the floating preview panel while editing a Mermaid diagram block.',
       state: () => isToggleOn('editor.mermaidLivePreview'),
       run: async () => {
         await flipSetting('editor.mermaidLivePreview')
@@ -380,6 +485,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleCenterDiagrams,
       group: 'View',
       title: 'Toggle Center Diagrams',
+      menuTitle: 'Center Diagrams',
+      description: 'Centers rendered Mermaid diagrams horizontally or aligns them with the text.',
       state: () => isToggleOn('editor.centerDiagrams'),
       run: async () => {
         await flipSetting('editor.centerDiagrams')
@@ -389,6 +496,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleHtml,
       group: 'View',
       title: 'Toggle HTML',
+      menuTitle: 'HTML',
+      description: 'Turns safe inline and block HTML rendering on or off in Markdown documents.',
       state: () => isToggleOn('editor.html'),
       run: async () => {
         await flipSetting('editor.html')
@@ -398,6 +507,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleStickyHeadings,
       group: 'View',
       title: 'Toggle Sticky Headings',
+      menuTitle: 'Sticky Headings',
+      description: 'Pins the current section headings at the top of the editor while scrolling.',
       state: () => isToggleOn('editor.stickyHeadings'),
       run: async () => {
         await flipSetting('editor.stickyHeadings')
@@ -407,6 +518,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleContentWidth,
       group: 'View',
       title: 'Toggle Limit Content Width',
+      menuTitle: 'Limit Content Width',
+      description: 'Switches between a centered readable column and using the full pane width.',
       keybinding: 'Alt+Shift+W',
       // `editor.limitContentWidth`: a readable centered column, or the whole width of the tab.
       state: () => isToggleOn('editor.limitContentWidth'),
@@ -415,9 +528,23 @@ export function registerDefaultCommands(): () => void {
       },
     }),
     registerCommand({
+      id: COMMAND_IDS.toggleAutoReveal,
+      group: 'View',
+      // The words of the setting's label, in its order, so a search for either finds it.
+      title: 'Toggle Reveal Active File in Sidebar',
+      menuTitle: 'Reveal Active File',
+      description:
+        'Automatically expands and highlights the active file in the sidebar folder tree.',
+      state: () => isToggleOn('workspace.autoReveal'),
+      run: async () => {
+        await flipSetting('workspace.autoReveal')
+      },
+    }),
+    registerCommand({
       id: COMMAND_IDS.zoomIn,
       group: 'View',
       title: 'Zoom In',
+      description: 'Increases the zoom level of the entire application window.',
       // Ctrl+plus and the numpad plus work too (`zoomAliasCommand` in keyboard.ts).
       keybinding: 'Mod+=',
       run: async () => {
@@ -428,6 +555,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.zoomOut,
       group: 'View',
       title: 'Zoom Out',
+      description: 'Decreases the zoom level of the entire application window.',
       keybinding: 'Mod+-',
       run: async () => {
         await zoomBy(-1)
@@ -437,6 +565,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.zoomReset,
       group: 'View',
       title: 'Reset Zoom',
+      description: 'Resets the application window zoom back to 100%.',
       keybinding: 'Mod+0',
       run: async () => {
         await zoomTo(ZOOM_DEFAULT)
@@ -446,6 +575,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.switchTheme,
       group: 'View',
       title: 'Switch Theme',
+      menuTitle: 'Switch Theme...',
+      description: 'Opens the theme picker to switch between built-in and custom color themes.',
       keybinding: 'Mod+T',
       // A pick list of the themes there are; choosing one writes `theme` (features/palette). The key
       // closes the list again.
@@ -457,6 +588,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.findReferences,
       group: 'File',
       title: 'Find File References',
+      description:
+        'Lists every Markdown link across your open folders that points to the active file.',
       keybinding: 'Shift+F12',
       enabled: () => {
         const tab = activeTabId()
@@ -471,6 +604,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.find,
       group: 'Find',
       title: 'Find...',
+      description: 'Opens the Find bar to search text in the active pane.',
       keybinding: 'Mod+F',
       // The key is taken from the page even with nothing to search, so the browser's own find never opens.
       enabled: canFind,
@@ -482,6 +616,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.replace,
       group: 'Find',
       title: 'Replace...',
+      description: 'Opens the Find and Replace bar to search and replace text in the active pane.',
       keybinding: 'Mod+H',
       enabled: canFind,
       run: () => {
@@ -492,6 +627,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.findNext,
       group: 'Find',
       title: 'Find Next',
+      description: 'Jumps to the next match for the current Find query.',
       keybinding: 'F3',
       enabled: canFind,
       run: () => {
@@ -502,6 +638,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.findPrevious,
       group: 'Find',
       title: 'Find Previous',
+      description: 'Jumps to the previous match for the current Find query.',
       keybinding: 'Shift+F3',
       enabled: canFind,
       run: () => {
@@ -512,6 +649,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.goToLine,
       group: 'Tabs & Navigation',
       title: 'Go to Line...',
+      description: 'Opens the line jumper to move the caret to a line number in the active file.',
       keybinding: 'Mod+G',
       // Off for an image or the Settings tab. The tabs Find can search are the ones with lines.
       enabled: canFind,
@@ -523,12 +661,14 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.clearRecent,
       group: 'File',
       title: 'Clear Recent',
+      description: 'Clears the list of recently opened files and folders.',
       run: clearRecent,
     }),
     registerCommand({
       id: COMMAND_IDS.splitRight,
       group: 'Tabs & Navigation',
       title: 'Split Right',
+      description: 'Opens a new pane beside the active pane with a linked view of the active tab.',
       keybinding: 'Alt+Shift+2',
       run: () => {
         splitActivePane('row')
@@ -538,15 +678,65 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.splitDown,
       group: 'Tabs & Navigation',
       title: 'Split Down',
+      description: 'Opens a new pane below the active pane with a linked view of the active tab.',
       keybinding: 'Alt+Shift+8',
       run: () => {
         splitActivePane('column')
       },
     }),
     registerCommand({
+      id: COMMAND_IDS.moveTabLeft,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Left',
+      menuTitle: 'Left',
+      description: 'Moves the active tab into the pane to the left, or creates a new split there.',
+      keybinding: 'Mod+Alt+ArrowLeft',
+      enabled: () => canMoveActiveTab('left'),
+      run: () => {
+        moveActiveTab('left')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.moveTabRight,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Right',
+      menuTitle: 'Right',
+      description: 'Moves the active tab into the pane to the right, or creates a new split there.',
+      keybinding: 'Mod+Alt+ArrowRight',
+      enabled: () => canMoveActiveTab('right'),
+      run: () => {
+        moveActiveTab('right')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.moveTabUp,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Up',
+      menuTitle: 'Up',
+      description: 'Moves the active tab into the pane above, or creates a new split there.',
+      keybinding: 'Mod+Alt+ArrowUp',
+      enabled: () => canMoveActiveTab('up'),
+      run: () => {
+        moveActiveTab('up')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.moveTabDown,
+      group: 'Tabs & Navigation',
+      title: 'Move Tab Down',
+      menuTitle: 'Down',
+      description: 'Moves the active tab into the pane below, or creates a new split there.',
+      keybinding: 'Mod+Alt+ArrowDown',
+      enabled: () => canMoveActiveTab('down'),
+      run: () => {
+        moveActiveTab('down')
+      },
+    }),
+    registerCommand({
       id: COMMAND_IDS.closeTab,
       group: 'Tabs & Navigation',
       title: 'Close Tab',
+      description: 'Closes the active tab in the focused pane.',
       keybinding: 'Mod+W',
       enabled: () => activeTab() !== null,
       run: () => {
@@ -558,6 +748,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.closeAll,
       group: 'Tabs & Navigation',
       title: 'Close All',
+      description: 'Closes every unpinned tab in the focused pane.',
       keybinding: 'Mod+Shift+W',
       enabled: activePaneHasTabs,
       run: async () => {
@@ -568,6 +759,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.cycleTabs,
       group: 'Tabs & Navigation',
       title: 'Cycle Tabs',
+      description: 'Cycles forward through open tabs in the focused pane.',
       // Opens the tab list of the focused pane with the next tab marked; each press moves the mark
       // and letting go of Ctrl switches. From the palette there is no key to let go of, so it just
       // switches to the next tab.
@@ -581,6 +773,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.cycleTabsBack,
       group: 'Tabs & Navigation',
       title: 'Cycle Tabs Backward',
+      description: 'Cycles backward through open tabs in the focused pane.',
       keybinding: 'Mod+Shift+Tab',
       enabled: canCycleTabs,
       run: () => {
@@ -591,6 +784,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.nextTab,
       group: 'Tabs & Navigation',
       title: 'Next Tab',
+      description: 'Switches immediately to the next tab in strip order.',
       keybinding: 'Mod+PageDown',
       enabled: canCycleTabs,
       run: () => {
@@ -601,6 +795,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.previousTab,
       group: 'Tabs & Navigation',
       title: 'Previous Tab',
+      description: 'Switches immediately to the previous tab in strip order.',
       keybinding: 'Mod+PageUp',
       enabled: canCycleTabs,
       run: () => {
@@ -611,6 +806,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.findInFolders,
       group: 'Find',
       title: 'Search in Folders...',
+      description: 'Opens the sidebar Search panel to search across files in the workspace.',
       keybinding: 'Mod+Shift+F',
       // The query box takes focus; the selected line of the editor, if any, is the query.
       run: showSearch,
@@ -619,6 +815,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.showOutline,
       group: 'View',
       title: 'Show Outline',
+      menuTitle: 'Outline',
+      description: 'Opens and focuses the document headings outline in the sidebar.',
       keybinding: 'Mod+Shift+L',
       // The list takes focus, so the arrow keys move through the headings at once.
       run: showOutline,
@@ -627,13 +825,37 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleSidebar,
       group: 'View',
       title: 'Toggle Sidebar',
+      menuTitle: 'Sidebar',
+      description: 'Shows or hides the sidebar panel.',
       keybinding: 'Mod+Shift+B',
+      state: () => sidebarVisible.value,
       run: toggleSidebar,
+    }),
+    registerCommand({
+      id: COMMAND_IDS.toggleFullScreen,
+      group: 'View',
+      title: 'Toggle Full Screen',
+      menuTitle: 'Full Screen',
+      description: 'Enters or exits Full Screen mode, hiding the window title bar.',
+      keybinding: 'F11',
+      state: () => isFullscreen.value,
+      run: () => toggleFullScreen(),
+    }),
+    registerCommand({
+      id: COMMAND_IDS.toggleZenMode,
+      group: 'View',
+      title: 'Toggle Distraction Free Mode',
+      menuTitle: 'Distraction Free Mode',
+      description: 'Enters or exits Distraction Free (Zen) mode, hiding chrome and tab strips.',
+      keybinding: 'Shift+F11',
+      state: () => isZen.value,
+      run: () => toggleZenMode(),
     }),
     registerCommand({
       id: COMMAND_IDS.focusSidebar,
       group: 'View',
       title: 'Focus Sidebar',
+      description: 'Shows the Folders sidebar panel and moves keyboard focus to the file tree.',
       keybinding: 'Mod+Shift+E',
       // The tree is in the Folders panel; show that panel, and the sidebar if it was hidden.
       run: () => {
@@ -645,11 +867,19 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleRawSource,
       group: 'View',
       title: 'Toggle Raw Source',
+      menuTitle: 'Raw Source',
+      description: 'Switches the active Markdown tab between Live Preview and raw Source view.',
       keybinding: 'Mod+E',
       // The view belongs to the active tab, and only a Markdown tab has one.
       enabled: () => {
         const tab = activeTab()
         return tab !== null && tabRecord(tab)?.kind === 'markdown'
+      },
+      // On while the tab shows its source; a tab above the size limit that is not rendered yet
+      // counts as source, as in the view switcher.
+      state: () => {
+        const tab = activeTab()
+        return tab !== null && switcherView(tab) === 'source'
       },
       // On a file above the size limit it is the tab that turns: source or, on request, rendered.
       run: () => {
@@ -665,6 +895,8 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.toggleReadingView,
       group: 'View',
       title: 'Toggle Reading View',
+      menuTitle: 'Reading View',
+      description: 'Switches the active Markdown tab between editing and read-only Reading view.',
       // Ctrl+R was the browser's reload; the web view's own keys are off (P9.1-T2) and a bound key
       // is taken from the page even where the command is disabled.
       keybinding: 'Mod+R',
@@ -686,7 +918,9 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.back,
       group: 'Tabs & Navigation',
       title: 'Go Back',
-      keybinding: 'Alt+ArrowLeft',
+      menuTitle: 'Back',
+      description: 'Navigates backward to your previous cursor location or tab.',
+      keybinding: 'Mod+Alt+,',
       enabled: canGoBack,
       run: async () => {
         await goBack()
@@ -696,7 +930,9 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.forward,
       group: 'Tabs & Navigation',
       title: 'Go Forward',
-      keybinding: 'Alt+ArrowRight',
+      menuTitle: 'Forward',
+      description: 'Navigates forward in your cursor and tab history.',
+      keybinding: 'Mod+Alt+.',
       enabled: canGoForward,
       run: async () => {
         await goForward()
@@ -707,6 +943,7 @@ export function registerDefaultCommands(): () => void {
         id: format.id,
         group: 'Formatting',
         title: format.title,
+        description: format.description,
         keybinding: format.keybinding,
         enabled: hasTab,
         run: formatActive(format.make),
@@ -716,6 +953,7 @@ export function registerDefaultCommands(): () => void {
       id: COMMAND_IDS.exit,
       group: 'App',
       title: 'Exit',
+      description: 'Saves the current session and closes mdmate.',
       run: async () => {
         await (await getHost()).windowControls.close()
       },
