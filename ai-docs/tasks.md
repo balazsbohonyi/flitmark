@@ -358,7 +358,7 @@ Phase 9.3 reworks Appearance before the release work (owner's decision, 2026-12-
 Phase 9.4 gets the app ready for its first release (owner's decision, 2026-12-20): a new name and icon, licenses, changelog, developer setup, release workflow and README. Phase 10 then ships it. The answers behind the plan are in [decisions](phases/phase-09.4/decisions.md).
 
 - [x] P9.4-T1: Rename the app to Flitmark everywhere, history docs included, with a check that keeps the old name out — closes ISC-1526 to ISC-1529
-- [ ] P9.4-T2: Copy the owner's app data to the new folder once (after T1) — closes ISC-1530 and ISC-1531
+- [x] P9.4-T2: Copy the owner's app data to the new folder once (after T1) — closes ISC-1530 and ISC-1531
 - [ ] P9.4-T3: New icons from the folded F, with a simpler 16 px drawing (after T1) — closes ISC-1532 to ISC-1534
 - [ ] P9.4-T4: License refresh, one third-party notices file, and all notices shipped with the installer (after T1) — closes ISC-1535 and ISC-1536
 - [ ] P9.4-T5: `CHANGELOG.md` and Help > Release Notes (after T1) — closes ISC-1537 and ISC-1538

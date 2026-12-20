@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1508/1539
+progress: 1509/1539
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3268,7 +3268,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1528: The release build is `flitmark.exe`, with product name `Flitmark` and identifier `com.balazsbohonyi.flitmark`.
 - [x] ISC-1529: The title bar, About, the generated settings files and the error messages say Flitmark in the real window.
 - [ ] ISC-1530: The renamed app opens with the owner's settings, shortcuts, themes, font presets, session and recent list.
-- [ ] ISC-1531: Anti: the one-time copy changes nothing in the old data folder.
+- [x] ISC-1531: Anti: the one-time copy changes nothing in the old data folder.
 - [ ] ISC-1532: The owner approves the redrawn folded F at 256, 48, 32 and 16 px on dark and light before any icon file is replaced.
 - [ ] ISC-1533: One command rebuilds every file in `src-tauri/icons` from the SVG sources in the repo, and the 16 px layer of `icon.ico` comes from the simpler small drawing.
 - [ ] ISC-1534: The taskbar, the title bar, Alt+Tab, Explorer and About show the new icon.
@@ -3729,6 +3729,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 9.4, `progress` 1504/1516 to 1504/1539, tasks T1 to T9, planned): F31 and ISC-1526 to ISC-1548 added from the owner's planning interview (decisions.md of Phase 9.4, D1 to D20). The app is renamed to Flitmark, with no migration code since no version was released, and gets the folded F icon, license notices in both downloads, a changelog, a developer setup guide, a release workflow and a full README. First version: 1.0.0-beta.1.
 - 2026-12-20: refined: ISC-168 says "builds a draft" instead of "publishes". The owner publishes by hand after checking both downloads, so a bad build never reaches anyone.
 - 2026-12-20 (Phase 9.4, `progress` 1504/1539 to 1508/1539, task T1): closed ISC-1526 to ISC-1529. The `no-old-name` rule also reads files git does not track yet, so a new file is caught before its commit, and fails when git cannot list the files.
+- 2026-12-20 (Phase 9.4, `progress` 1508/1539 to 1509/1539, task T2): closed ISC-1531. ISC-1530 waits for the owner; a scratch copy of the new folder opened with the theme, menu bar, 11 tabs, folders and 10 recent files.
 
 ## Learning
 
@@ -3736,6 +3737,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1531 (2026-12-20, P9.4-T2): SHA-256 of all 35 files of the old data folder equal before and after the copy; the new folder holds the same files with the same hashes, without the index cache.
 - ISC-1526, ISC-1527 (2026-12-20, P9.4-T1): `node scripts/check-arch.mjs no-old-name`; `tests/scripts/checkArch.test.ts` (8 planted trees: each casing, inside a longer word, a file name, a folder name, the recorded line changed or moved).
 - ISC-1528 (2026-12-20, P9.4-T1): `pnpm tauri build` gave `flitmark.exe` (version info: product name Flitmark) and `Flitmark_0.1.0_x64-setup.exe`; the identifier is in `tauri.conf.json`.
 - ISC-1529 (2026-12-20, P9.4-T1): Windows release build, scratch data folder: window title, About, the header comments of the new `settings.json` and `keybindings.json`, and the refusal of a zip file from Rust all say Flitmark.

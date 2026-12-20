@@ -46,3 +46,8 @@ The owner and the agent settled the phase in one interview before any code.
 - **Frontmatter too.** The `slug` and `project` fields of `ISA.md` changed with the rest (D4), and so did names inside old evidence, such as test folders and exe paths.
 - **The rule reads untracked files.** It lists what git tracks and what it would track, so a new file with the old name fails before it is committed.
 - **Test time limit.** The full web suite timed out in 5 to 6 of the theme screen tests at 5 s, and all 147 pass alone. Phase 9.3 raised single tests (D39 there); the limit is now 20 s for all, in its own commit.
+
+## T2: What the copy holds
+
+- **Nothing points into the old data folder**, so it can be deleted once everything is seen to work.
+- **Old name left in the copy.** The header comment of `keybindings.json` still has it, and the session, recent list and folders name paths on disk that have it. They are the owner's files, so they were not edited. The paths matter at T9, when the local folder is renamed.
