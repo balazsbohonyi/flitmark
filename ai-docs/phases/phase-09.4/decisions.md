@@ -98,4 +98,4 @@ The owner and the agent settled the phase in one interview before any code.
 - **The link test also checks headings,** and leaves web addresses alone, since some answer only after T9.
 - **T8 stays open** until the owner has read it (ISC-1547).
 
-- **The guide asks for Node 22.18,** while `engines` in `package.json` still says 22.12. Run with 22.12.0, the release scripts fail, because that version cannot run TypeScript files; with 22.18.0 they work. `engines` is left for the owner to decide.
+- **Node 22.18 is the lowest version now,** in `engines` and in the guide. It was 22.12. Run with 22.12.0, the release scripts fail, because that version cannot run TypeScript files; with 22.18.0 they work. The owner chose to raise `engines`.
