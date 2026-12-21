@@ -43,3 +43,14 @@ The plan was older than Phase 9.4, so the owner and the agent reviewed it before
 - **WebView2 contacted Microsoft by itself,** also with an empty document: its settings from `config.edge.skype.com` and reports to `ecs.nel.measure.office.net`. `--disable-background-networking` stops both, and pictures from the web still load, so the README's privacy text holds as written. The local proxy lookup (`wpad`) stays, since pictures behind a company proxy need it. On the owner's network the name resolves to a Microsoft address, and the connection fails at once.
 - **The other paths held:** `<img>` tags, HTML blocks, standalone SVG, formulas, diagrams, pasted and dropped pictures, links and their fixed addresses, and the launch paths from T1.
 - **A diagram with `style … url()`** is refused whole by Pele, so the fixture leaves it out; the rest of the diagram would otherwise never be drawn.
+
+## T3: File association
+
+- **Installer hooks of our own, not `bundle.fileAssociations`,** which sets the association on every install. Tauri's own macros would also save Flitmark as its own predecessor on a second install.
+- **A message box, not a checkbox page.** None of the four hooks can add a page. The question comes after the copy, with No as the default, and a silent or passive install skips it.
+- **The earlier value is saved once,** and only when it isn't Flitmark's. Uninstall puts it back only where the type still names Flitmark, so an app picked since is left alone.
+- **An upgrade asks again.** A newer installer runs the old uninstaller, which gives the types back. Passing `/UPDATE` through to the uninstaller, as Tauri does for its updater, keeps them; Flitmark has no updater.
+- **Tested on a throwaway key.** `tests/installer/hooks.test.ts` compiles the hooks with Tauri's makensis and moves every registry place under a test key, so no test touches the owner's associations. The real installer still needs a clean Windows.
+- **The clean run used the owner's own account.** Windows Sandbox is off, and the owner wanted no restart or new user. The association keys were exported first, the data folders moved aside, and both put back afterwards.
+- **Windows keeps its own records.** After the uninstall the association values match what was there, but Windows' list of apps used for a type (`FileExts`) and its record of seen handlers (`ApplicationAssociationToasts`) still name Flitmark. Windows writes these itself; they point at a file type that no longer exists.
+- **Tauri's install-folder key stays** (`Software\balazsbohonyi\Flitmark`) unless the uninstall's "delete app data" box is ticked. That is Tauri's own behaviour.

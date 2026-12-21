@@ -79,6 +79,8 @@ A change is finished when `pnpm check` and `pnpm check:rust` both pass.
 - `src-tauri/target/release/flitmark.exe`, the app
 - `src-tauri/target/release/bundle/nsis/Flitmark_<version>_x64-setup.exe`, the installer
 
+The installer's file association lives in `src-tauri/windows/hooks.nsh`. `tests/installer/hooks.test.ts` compiles it into a small test installer and runs it against a throwaway registry key, never your own associations. It needs `makensis`, which Tauri downloads with the first `pnpm tauri build`; until then the test is skipped. Set `MAKENSIS` to use another copy.
+
 ## Environment variables
 
 | Variable                   | What it does                                                                      |

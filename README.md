@@ -35,6 +35,24 @@ Get-FileHash .\Flitmark_*
 
 The hash must match the line for that file. Upper and lower case don't matter.
 
+### Open files from Explorer
+
+At the end, the installer asks whether `.md` and `.markdown` files should open with Flitmark. No is the default, and a silent install doesn't ask. If you have already picked an app for these files, Windows keeps your choice: pick Flitmark in **Settings > Apps > Default apps**, or with **Open with** in Explorer. Uninstalling puts back what was there before.
+
+Select several files in Explorer and press Enter, and they all open as tabs in one window.
+
+### Open files from the command line
+
+Give Flitmark files or folders when you start it. The installer doesn't add it to `PATH`, so use the full path. This is the default install folder:
+
+```powershell
+& "$env:LOCALAPPDATA\Flitmark\flitmark.exe" notes.md C:\Projects\docs
+```
+
+A file opens in a tab, and a folder opens in the sidebar. If Flitmark is already running, they open in that window. The installed and the portable copy each run as their own app, with their own files.
+
+Flitmark doesn't open network paths such as `\\server\share\notes.md`, because reading one makes Windows contact that server. Copy the file to a local drive first.
+
 ## Features
 
 ### Editing

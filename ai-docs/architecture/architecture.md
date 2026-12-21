@@ -356,6 +356,11 @@ A `v*` tag runs `.github/workflows/release.yml`, which builds the two downloads 
 - `scripts/changelog.ts` prints the notes of one version from `CHANGELOG.md`. It fails on a section that is missing, empty or without a date.
 - `scripts/portable-zip.ts` packs `flitmark.exe`, the `flitmark.portable` marker, `scripts/portable/README.txt` and the license files. It reads that last list from `bundle.resources` in `tauri.conf.json`, so the zip and the installer carry the same ones.
 - `scripts/checksums.ts` writes `SHA256SUMS.txt`.
+- The installer is Tauri's NSIS one, per user, with our hooks in `src-tauri/windows/hooks.nsh` (`bundle.windows.nsis.installerHooks`). Not `bundle.fileAssociations`, which sets the association on every install with no question.
+  - After the copy, a Yes/No question (No by default) offers `.md` and `.markdown`. A silent or passive install, and one with `/UPDATE`, skip it and change nothing.
+  - Yes writes the file type `Flitmark.Markdown` under `HKCU\Software\Classes`, makes it the default of both types and adds it to their `OpenWithProgids`. The earlier default is saved once under `HKCU\Software\Flitmark\Associations`, never when it is already ours. `UserChoice`, which Windows protects, is never touched, so an app the user picked stays.
+  - Uninstall, except one with `/UPDATE`, puts the saved values back only where the type still names Flitmark, then removes our keys. Explorer is told with `SHChangeNotify` both times.
+  - Running a newer installer runs the old uninstaller without `/UPDATE`, so the association is given back and the new installer asks again. A same-version reinstall that keeps the files skips the uninstall and keeps it. `tests/installer/hooks.test.ts` runs the hooks through makensis on a throwaway key.
 - The job publishes nothing: `gh release create --draft` is its only use of the GitHub token, and no other step can see it.
 
 ## Deleting

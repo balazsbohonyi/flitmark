@@ -48,7 +48,7 @@
       "../public/file-icons-LICENSE.txt": "file-icons-LICENSE.txt"
     },
     "windows": {
-      "nsis": { "installerIcon": "icons/icon.ico" }
+      "nsis": { "installerIcon": "icons/icon.ico", "installerHooks": "./windows/hooks.nsh" }
     }
   }
 }

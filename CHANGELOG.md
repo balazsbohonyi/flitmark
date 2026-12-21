@@ -69,4 +69,8 @@ The first version of Flitmark: a fast desktop Markdown editor for Windows that r
 ### Installing
 
 - **Installer or portable zip.** The portable version keeps all its data in a folder beside the app.
+- **Open from Explorer.** The installer offers to open `.md` and `.markdown` files with Flitmark. No is the default, an app you already picked stays, and uninstalling puts back what was there.
+- **Open from the command line.** Give files and folders when you start Flitmark: files open in tabs, folders in the sidebar. A running Flitmark takes them in its own window, and several files opened together from Explorer end up in one window.
+- **Copies side by side.** The installed and the portable copy each run as their own app, with their own files.
+- **Local files only.** Network paths such as `\\server\share` are refused, because reading one makes Windows contact that server.
 - **No account, no telemetry.** Flitmark sends nothing. It goes online only for pictures a document shows from the web, and for pages you open in your browser.

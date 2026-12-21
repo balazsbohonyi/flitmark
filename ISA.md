@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1545/1557
+progress: 1554/1559
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -503,6 +503,8 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1564 | bash | remove an object from a partial clone whose config names a fetch program, then ask for the status and the branch | plain git runs the program, ours does not | pnpm test:rust a_missing_object_is_never_fetched | derived: safe-with-untrusted-files | critical | |
 | ISC-1565 | bash | scan the capability files | 0 matches | node scripts/check-arch.mjs narrow-capabilities | derived: safe-with-untrusted-files | | |
 | ISC-1566 | bash | draw each kind of content of the fixture and read every element and attribute | each kind is drawn, nothing live is left | pnpm test:web tests/editor/hostile.test.ts | derived: safe-with-untrusted-files | critical | |
+| ISC-1567 | bash | compile the hooks into a test installer and run it with No, silently, passive, and as an uninstall with `/UPDATE`, on a seeded registry key | no value changes | pnpm test:web tests/installer/hooks.test.ts | derived: os-integration | | deep |
+| ISC-1568 | bash | run the hooks with Yes twice, give one type to another app, then uninstall | earlier values back where Flitmark still held them, nothing of Flitmark left | pnpm test:web tests/installer/hooks.test.ts | derived: os-integration | | deep |
 | ISC-171 | screenshot | press the split right shortcut | two columns | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-172 | screenshot | press the split down shortcut | two rows | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-173 | bash | theme loader test with a workspace theme file | file ignored | pnpm test:web tests/features/themes.test.ts | derived: safe-with-untrusted-files | | |
@@ -2397,31 +2399,33 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [x] ISC-161: A second launch with a file opens a tab in the first instance.
 - [x] ISC-162: A relative path resolves against the second launch's working directory.
 - [x] ISC-163: `flitmark file.md` opens the file on a cold launch.
-- [ ] ISC-164: The installer's opt-in makes Flitmark open `.md` and `.markdown` files where the user has not already picked an app for them.
-- [ ] ISC-165: Anti: the installer changes no association without the opt-in.
-- [ ] ISC-166: `pnpm tauri build` produces an NSIS installer.
+- [x] ISC-164: The installer's opt-in makes Flitmark open `.md` and `.markdown` files where the user has not already picked an app for them.
+- [x] ISC-165: Anti: the installer changes no association without the opt-in.
+- [x] ISC-166: `pnpm tauri build` produces an NSIS installer.
 - [ ] ISC-167: The portable zip runs from any folder.
 - [ ] ISC-168: A version tag builds a draft GitHub Release with both artifacts.
 - [x] ISC-169: The repo carries an MIT `LICENSE`.
 - [ ] ISC-170: The README lets a stranger install and use Flitmark.
 - [x] ISC-1549: A launch with no path while Flitmark runs brings its window to the front, restored if minimized, and opens no tab.
-- [ ] ISC-1550: Copies of Flitmark with different data folders run side by side, and neither takes the other's files.
+- [x] ISC-1550: Copies of Flitmark with different data folders run side by side, and neither takes the other's files.
 - [x] ISC-1551: A cold launch with a file restores the session and makes that file the active tab.
 - [x] ISC-1552: A folder given at launch opens in the sidebar.
 - [x] ISC-1553: Anti: a path becomes readable through a launch only when the launch itself named it; the page cannot name one.
 - [x] ISC-1554: A launch path spelled as a network path is refused with a toast, before any file system call.
-- [ ] ISC-1555: Several launches at once, as when Explorer opens several selected files, end in one window with every file in a tab.
+- [x] ISC-1555: Several launches at once, as when Explorer opens several selected files, end in one window with every file in a tab.
 - [x] ISC-1556: `hostile.md` holds hostile input for every kind of content the preview draws: HTML blocks, standalone SVG, math and Mermaid included.
 - [x] ISC-1557: Anti: the Windows build links no crate that makes network requests.
 - [x] ISC-1558: Anti: opening `hostile.md` adds no network traffic over an empty document, except its `https` images.
-- [ ] ISC-1559: Uninstalling after a Yes puts back the `.md` and `.markdown` associations that were there before the first install, also after a second install over the first.
-- [ ] ISC-1560: The README and the beta's changelog section describe opening from Explorer, launching with a file or folder, and the limit on network paths.
+- [x] ISC-1559: Uninstalling after a Yes puts back the `.md` and `.markdown` associations that were there before the first install, also after a second install over the first.
+- [x] ISC-1560: The README and the beta's changelog section describe opening from Explorer, launching with a file or folder, and the limit on network paths.
 - [ ] ISC-1561: The release workflow builds a draft from a throwaway tag, and nothing of that run is left afterwards.
 - [ ] ISC-1562: At 125% display scale a native drop lands on the tree row and the pane under the pointer.
 - [x] ISC-1563: Anti: the status of an opened repository starts no program that the repository itself names, through a filter, a submodule or `core.fsmonitor`.
 - [x] ISC-1564: Anti: git never fetches an object for Flitmark, so a repository can send it to no host and start no program that way.
 - [x] ISC-1565: The page holds single Tauri permissions only, never a default set or a plugin.
 - [x] ISC-1566: Anti: the preview of `hostile.md` holds no script, frame, event attribute, refused address or link that a click could follow.
+- [x] ISC-1567: Anti: the installer's hooks change no registry value on a No, on a silent or passive install, or when the uninstaller runs with `/UPDATE` (as Tauri's updater runs it).
+- [x] ISC-1568: After a Yes the hooks save each type's earlier value only once, and the uninstall puts back only the values Flitmark still holds and removes every key of Flitmark's own.
 
 ### F12 · File lifecycle
 Why: an everyday editor starts, keeps and manages files without sending you to Explorer, and files arrive by drag as often as by dialog.
@@ -3777,6 +3781,8 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 10 plan review, `progress` 1527/1539 to 1527/1553): ISC-1549 to ISC-1562 added and the plan rewritten after Phase 9.4, before any work, from the owner's answers (decisions.md of Phase 10, D1 to D10). The phase ends at the published 1.0.0-beta.1; 1.0.0 comes later, so `phase` stays `climbing`. refined: ISC-164 now names both file types and the case where Windows keeps an app the user has picked, since an installer cannot change that choice; the opt-in is a question, not a checkbox. The probe of ISC-163 uses the full path, because PATH stays as it is.
 - 2026-12-20 (Phase 10, `progress` 1527/1553 to 1534/1553, task T1): closed ISC-161 to ISC-163 and ISC-1551 to ISC-1554. The lock is a named pipe of our own, named after the data folder, and not `tauri-plugin-single-instance`, whose lock is named after the app identifier (decisions.md of Phase 10). ISC-1549 waits for the owner, since the screen was locked during the run and Windows then brings no window to the front. ISC-1550 and ISC-1555 wait for T3, which gives an installed copy and files that open from Explorer.
 - 2026-12-20 (Phase 10, `progress` 1534/1553 to 1542/1557, task T2): the security review. Closed ISC-15, ISC-20, ISC-1556 and ISC-1557, and added and closed ISC-1563 to ISC-1566 for what it found. A repository could make the git status start a program in three ways, and Phase 9.1 had accepted one of them as a risk git has no switch for; all three are closed. WebView2 fetched its own settings from Microsoft and sent reports there, also with an empty document, so the window now starts it with `--disable-background-networking`, and `no-network` requires that switch. ISC-19 and ISC-1558 closed after the owner ran the elevated half of the capture (`progress` 1542/1557 to 1544/1557). ISC-1549 from T1 closed the same evening on the unlocked screen (1545/1557), so T1 is done.
+- 2026-12-20 (Phase 10, `progress` 1545/1557 to 1548/1559, task T3): closed ISC-166, and added and closed ISC-1567 and ISC-1568, the half of ISC-165 and ISC-1559 a test can reach. The association comes from installer hooks of our own, not `bundle.fileAssociations`, which sets it on every install. An upgrade runs the old uninstaller, which gives the types back, so the new installer asks again. ISC-164, ISC-165, ISC-1550, ISC-1555 and ISC-1559 wait for a clean Windows, and ISC-1560 for the owner's review.
+- 2026-12-21 (Phase 10, `progress` 1548/1559 to 1554/1559, task T3): closed ISC-164, ISC-165, ISC-1550, ISC-1555, ISC-1559 and ISC-1560 on the owner's own account, since Windows Sandbox is off and the owner wanted no restart or new user. Phase 10's T3 is done.
 
 ## Learning
 
@@ -3785,6 +3791,12 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-164, ISC-165, ISC-1559 (2026-12-21, P10-T3): the built installer on the owner's own account, with the association keys exported first and the data folders moved aside. The installer pages were clicked through Win32 messages and the registry read before and after each step. No, `/S` and `/P` changed no association value. Yes showed the question, then set both types and saved `.md` = `md_auto_file` and "`.markdown` had none". A `.markdown` file opened through ShellExecute, as a double-click does, opened in Flitmark. A `.md` file still opened in Sublime Text, which the owner had picked (`UserChoiceLatest`). A second Yes install (Add/Reinstall) asked nothing and changed no value. After `uninstall.exe /S`, every value under `Classes\.md`, `Classes\.markdown` and `Software\Flitmark` matched the export. Windows' own records under `FileExts` and `ApplicationAssociationToasts` still named Flitmark, as did Tauri's `Software\balazsbohonyi` key; they were put back by hand.
+- ISC-1555 (2026-12-21, P10-T3): five `.markdown` files opened through ShellExecute at once, as Explorer opens a selection, while the installed app ran and again with it closed. Each time one process stayed, and its saved session held all five. The owner's file manager is Arke, not Explorer, and keys sent to it opened nothing, so the launches came from a script.
+- ISC-1550 (2026-12-21, P10-T3): the installed copy, a portable copy and one with `FLITMARK_DATA_DIR` started side by side (three processes). A second launch of each with its own file ended, and each saved session held only its own file.
+- ISC-1560 (2026-12-21, P10-T3): the owner read the README sections and the changelog lines against the built app.
+- ISC-1567, ISC-1568 (2026-12-20, P10-T3): `pnpm test:web tests/installer/hooks.test.ts` (7 tests) compiles `src-tauri/windows/hooks.nsh` into a small installer with makensis and runs it against a throwaway key under `HKCU\Software\FlitmarkHookTest`. Four planted faults each fail a test: saving Flitmark as its own predecessor, restoring over another app, asking during a silent install, and giving back during an uninstall with `/UPDATE`.
+- ISC-166 (2026-12-20, P10-T3): `pnpm tauri build` exit 0 wrote `bundle/nsis/Flitmark_1.0.0-beta.1_x64-setup.exe` (9.89 MiB), and the generated `installer.nsi` includes `src-tauri\windows\hooks.nsh`.
 - ISC-15 (2026-12-20, P10-T2): `node scripts/check-arch.mjs no-unsafe-html` finds nothing in `src/`, and its planted cases fail (`tests/scripts/checkArch.test.ts`).
 - ISC-20 (2026-12-20, P10-T2): `node scripts/check-arch.mjs no-network` passes with one list of sources per directive of the CSP; eval, inline script, `data:` outside `img-src`, `blob:` and a missing `form-action` are planted and fail, and so is a window without `--disable-background-networking`. In the release build, Chromium's own network log with an empty document showed WebView2 calling Microsoft (`config.edge.skype.com`, `ecs.nel.measure.office.net`); with the switch in `tauri.conf.json` it showed no address outside the app but the local proxy lookup (`wpad`), which pictures behind a company proxy need.
 - ISC-1556 (2026-12-20, P10-T2): `pnpm test:web tests/scripts/fixtures.test.ts` finds the HTML block, the SVG, the formulas and the diagram in the generated fixture, each with its hostile parts, and only reserved hosts.
