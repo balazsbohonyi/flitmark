@@ -65,6 +65,8 @@ Flitmark doesn't open network paths such as `\\server\share\notes.md`, because r
 - **Smart paste.** Paste an address over selected text to make a link.
 - **Drag selected text** to another place.
 - **Frontmatter** folds into one row with a field count.
+- **Tables and code blocks inside list items**, and striped tables.
+- **New documents** start untitled, with Save As, Revert and Open Recent.
 
 ### Code, math, diagrams and HTML
 
@@ -75,14 +77,23 @@ Flitmark doesn't open network paths such as `\\server\share\notes.md`, because r
 
 ![A Mermaid flowchart and a formula, both drawn inside the note](docs/images/diagram-and-math.png)
 
-Math, Mermaid and HTML can each be switched off.
+Math, Mermaid and HTML can each be switched off. Diagrams can also be centered and drawn in a font of their own.
+
+### Other text files
+
+- **Any text file opens,** not only Markdown. Files that aren't text, and files too large to open, are refused with a message.
+- **Code files in color.** JSON (with comments), JavaScript, TypeScript, Vue, HTML, CSS, Sass, Less, YAML, TOML, Rust, XML, SVG, shell, PowerShell and SQL are colored out of the box. Which extensions get colors is a setting.
+- **About a hundred languages** in fenced code blocks, each loaded the first time a block needs it.
+- **Colored Markdown source.** The source view colors the Markdown syntax itself, or stays plain if you prefer.
 
 ### Tabs and splits
 
 - **Split right or down**, as often as you like, with the same file in two panes if you want. Double-click a tab to maximize its pane.
 - **Tabs** can be dragged between panes, pinned, moved and cycled from the keyboard.
 - **Images open in tabs** too.
-- **It comes back as you left it:** tabs, splits, folders and unsaved text, untitled files included.
+- **Move a tab** to the neighboring pane or into a new split from the keyboard.
+- **One find bar** for every pane, and dimmed panes when they don't have focus.
+- **It comes back as you left it:** tabs, splits, folders and unsaved text, untitled files included, and the window and sidebar too.
 
 ![The rendered note on the left and its Markdown source on the right](docs/images/split-view.png)
 
@@ -91,7 +102,10 @@ Math, Mermaid and HTML can each be switched off.
 - **Several folders at once** in the sidebar. Create, rename, move and delete files, one or many at a time. Deleted files go to the Recycle Bin, unless you ask for a permanent delete.
 - **Links follow your files.** When you rename or move a file, Flitmark can update the links that point to it.
 - **Git colors** for new, changed and ignored files, and the branch in the status bar.
-- **Drag and drop** files in from Explorer and out to it.
+- **Drag and drop** files in from the desktop and out to it, or from the sidebar onto any pane. Open several selected files at once.
+- **Big deletes** show their progress and can be cancelled.
+- **A tidy tree** with file-type icons, names and extensions you choose to hide, and the active file shown in the tree.
+- **Fast in big folders,** thanks to an index that keeps Go to File, link updates and search quick.
 - **Changes from outside** are picked up. If you also have unsaved edits, you choose which version to keep.
 - **Large files** over 10 MB open as plain source to stay quick. `Ctrl+E` renders them anyway.
 
@@ -108,14 +122,18 @@ Math, Mermaid and HTML can each be switched off.
 - **Command palette** (`Ctrl+Shift+P`) runs any command.
 - **Find and replace** in a file, and **search in all open folders** (`Ctrl+Shift+F`), with case, whole word and regular expressions.
 - **Outline, go to line, sticky headings** and an optional **minimap**.
+- **Search results on the scrollbar,** and filters for which files a search looks in.
+- **A status bar** with the line and column, the selection, a word count, the line ending, the encoding and the language.
 
 ### Look and settings
 
-- **Seven themes:** Dark, Light, Sepia, Monochrome, Onyx, Fjord and Moss, or follow Windows. Copy one to change any color.
+- **Seven themes:** Dark, Light, Sepia, Monochrome, Onyx, Fjord and Moss, or follow Windows. Copy one to change any color in a theme editor with a live preview.
+- **An interface font and size** of their own, apart from the document's.
 - **Eight font presets**, with 19 bundled fonts. Make your own from those or from the fonts on your computer.
 - **A settings screen** with search. It writes plain files you can edit yourself.
 - **Your own shortcuts,** recorded on screen or written in `keybindings.json`.
 - **Full screen, distraction free mode, window zoom,** line numbers, word wrap, a content width limit, a compact density, and a menu bar that stays visible or folds away.
+- **Full menus.** Eight menus hold the commands, each with an underlined letter for keyboard use. Help lists the keyboard shortcuts and the open-source licenses, and shows the release notes.
 
 ![The settings screen with the theme cards](docs/images/themes.png)
 
