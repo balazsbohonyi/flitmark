@@ -1095,8 +1095,9 @@ pub(crate) fn settings_apply(
     Ok(())
 }
 
-/// Opens the developer tools, only while the `devtools` setting is on. The page asks on F12; the
-/// check is here so a page that skips its own cannot open them.
+/// Opens the developer tools, only in a debug build and only while the `devtools` setting is on.
+/// The page asks on F12; the checks are here so a page that skips its own cannot open them. A
+/// release build has no developer tools at all (no `devtools` feature on tauri).
 #[tauri::command]
 pub(crate) fn devtools_open(
     state: State<'_, Arc<AppState>>,
@@ -1107,8 +1108,18 @@ pub(crate) fn devtools_open(
             "the developer tools while the setting is off".into(),
         ));
     }
-    window.open_devtools();
-    Ok(())
+    #[cfg(debug_assertions)]
+    {
+        window.open_devtools();
+        Ok(())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = window;
+        Err(AppError::NotAllowed(
+            "the developer tools in a release build".into(),
+        ))
+    }
 }
 
 /// Closes the developer tools of this window, whatever the setting says.

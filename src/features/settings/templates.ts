@@ -1,7 +1,7 @@
 import { buildTemplate, type FileTemplate, type TemplateEntry } from '@/lib/fileTemplate'
 import { SETTINGS_CATEGORIES } from '@/lib/settingsCategories'
 import { SETTING_DEFS } from '@/lib/settingsFile'
-import { SETTING_ROWS } from './rows'
+import { buildRows } from './rows'
 
 /**
  * The commented template of `settings.json`: every setting with its default and the row's one-line
@@ -17,21 +17,25 @@ const HEADER = [
   'The Settings screen edits this file too and keeps these comments.',
 ]
 
-let built: FileTemplate | undefined
+/** The template, kept per row list: a test can switch between a dev and a production build. */
+let built: { rows: readonly unknown[]; template: FileTemplate } | undefined
 
 export function settingsTemplate(): FileTemplate {
-  built ??= buildTemplate(
+  const rows = buildRows()
+  if (built?.rows === rows) return built.template
+  const template = buildTemplate(
     HEADER,
     SETTINGS_CATEGORIES.flatMap((category) => {
-      const entries: TemplateEntry[] = SETTING_ROWS.filter(
-        (row) => row.category === category.id,
-      ).map((row) => ({
-        path: SETTING_DEFS[row.key].path,
-        value: JSON.stringify(SETTING_DEFS[row.key].default),
-        note: row.description,
-      }))
+      const entries: TemplateEntry[] = rows
+        .filter((row) => row.category === category.id)
+        .map((row) => ({
+          path: SETTING_DEFS[row.key].path,
+          value: JSON.stringify(SETTING_DEFS[row.key].default),
+          note: row.description,
+        }))
       return entries.length === 0 ? [] : [{ title: category.label, entries }]
     }),
   )
-  return built
+  built = { rows, template }
+  return template
 }

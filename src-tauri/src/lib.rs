@@ -41,6 +41,35 @@ fn bring_to_front(app: &tauri::AppHandle) {
     }
 }
 
+/// Builds the window from `tauri.conf.json`, where it has `create: false` so its browser
+/// arguments can differ by build. Release keeps `--disable-direct-composition`, which stops the
+/// cursor freezing in full screen on some GPUs (P9.3-T81). Debug drops it, because with it the
+/// developer tools window draws only its frame (WebView2 159); the freeze can then come back in a
+/// debug build.
+fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
+    let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") else {
+        return Ok(());
+    };
+    let mut config = config.clone();
+    if cfg!(debug_assertions) {
+        config.additional_browser_args = config
+            .additional_browser_args
+            .as_deref()
+            .map(debug_browser_args);
+    }
+    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.build()?;
+    Ok(())
+}
+
+/// The release browser arguments without the one that blanks the developer tools.
+fn debug_browser_args(release: &str) -> String {
+    release
+        .split_whitespace()
+        .filter(|arg| *arg != "--disable-direct-composition")
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Starts the app and blocks until it exits.
 pub fn run() {
     #[cfg(feature = "perf")]
@@ -109,6 +138,7 @@ pub fn run() {
             )));
             app.manage(Arc::new(session::SessionStore::new(dir)));
             app.manage(Arc::new(window_state::WindowMemory::default()));
+            create_main_window(app)?;
             // Reload, view source and the zoom keys belong to a browser, not to this app.
             if let Some(window) = app.get_webview_window("main") {
                 platform::current().disable_browser_keys(&window);
@@ -404,4 +434,26 @@ pub fn run() {
                 state.index().flush_cache();
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::debug_browser_args;
+
+    #[test]
+    fn debug_builds_drop_only_the_direct_composition_switch() {
+        let release = "--disable-direct-composition --disable-background-networking --disable-features=msWebOOUI";
+        assert_eq!(
+            debug_browser_args(release),
+            "--disable-background-networking --disable-features=msWebOOUI"
+        );
+        assert_eq!(debug_browser_args("--disable-direct-composition"), "");
+    }
+
+    #[test]
+    fn the_config_still_names_the_switch_debug_builds_drop() {
+        let conf = include_str!("../tauri.conf.json");
+        assert!(conf.contains("\"create\": false"));
+        assert!(conf.contains("--disable-direct-composition "));
+    }
 }

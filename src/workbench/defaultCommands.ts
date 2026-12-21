@@ -58,6 +58,7 @@ import { showSidebar, sidebarVisible, toggleSidebar } from './sidebar'
 import { isFullscreen, isZen, toggleFullScreen, toggleZenMode } from './windowMode'
 import { canCycleTabs, cycleTabs, stepTabs } from './tabCycle'
 import { devtoolsShown, toggleDevtools } from './devtools'
+import { devtoolsAvailable } from '@/lib/buildKind'
 import { activeTabId, findTabReferences, renameTab, tabMenuState, tabPath } from './tabMenu'
 
 export const COMMAND_IDS = {
@@ -416,17 +417,22 @@ export function registerDefaultCommands(): () => void {
         }
       },
     }),
-    registerCommand({
-      id: COMMAND_IDS.toggleDevtools,
-      group: 'App',
-      title: 'Toggle Developer Tools',
-      menuTitle: 'Developer Tools',
-      description: 'Opens or closes the built-in webview developer tools window.',
-      keybinding: 'F12',
-      // On while the window is open. It moves the `devtools` setting, which lets the window open, along with it.
-      state: devtoolsShown,
-      run: toggleDevtools,
-    }),
+    // A production build has no developer tools, so no command, menu item, palette row or shortcut.
+    ...(devtoolsAvailable()
+      ? [
+          registerCommand({
+            id: COMMAND_IDS.toggleDevtools,
+            group: 'App',
+            title: 'Toggle Developer Tools',
+            menuTitle: 'Developer Tools',
+            description: 'Opens or closes the built-in webview developer tools window.',
+            keybinding: 'F12',
+            // On while the window is open. It moves the `devtools` setting, which lets the window open, along with it.
+            state: devtoolsShown,
+            run: toggleDevtools,
+          }),
+        ]
+      : []),
     registerCommand({
       id: COMMAND_IDS.toggleWordWrap,
       group: 'View',

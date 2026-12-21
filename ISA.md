@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1556/1560
+progress: 1557/1561
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -506,6 +506,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1567 | bash | compile the hooks into a test installer and run it with No, silently, passive, and as an uninstall with `/UPDATE`, on a seeded registry key | no value changes | pnpm test:web tests/installer/hooks.test.ts | derived: os-integration | | deep |
 | ISC-1569 | bash | seed Windows' records of both types with Flitmark among other apps, then uninstall, and again as an uninstall with `/UPDATE` | Flitmark's entries and its letter in the order are gone, every other entry stays; the update keeps them all | pnpm test:web tests/installer/hooks.test.ts | derived: os-integration | | deep |
 | ISC-1568 | bash | run the hooks with Yes twice, give one type to another app, then uninstall | earlier values back where Flitmark still held them, nothing of Flitmark left | pnpm test:web tests/installer/hooks.test.ts | derived: os-integration | | deep |
+| ISC-1570 | bash | build without and with DEV, list commands, menu, settings rows and both templates; in Rust, invoke devtools_open on a release exe with the setting on | release: none of them names the developer tools and devtools_open refuses; dev: all present | pnpm test:web tests/workbench/devtoolsBuild.test.ts | derived: os-integration | | |
 | ISC-171 | screenshot | press the split right shortcut | two columns | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-172 | screenshot | press the split down shortcut | two rows | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-173 | bash | theme loader test with a workspace theme file | file ignored | pnpm test:web tests/features/themes.test.ts | derived: safe-with-untrusted-files | | |
@@ -2428,6 +2429,7 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [x] ISC-1567: Anti: the installer's hooks change no registry value on a No, on a silent or passive install, or when the uninstaller runs with `/UPDATE` (as Tauri's updater runs it).
 - [x] ISC-1569: Uninstalling also removes Flitmark from what Windows recorded about both types itself (the apps used, its copy of Open with, the new-app notice), and keeps every other app's entry.
 - [x] ISC-1568: After a Yes the hooks save each type's earlier value only once, and the uninstall puts back only the values Flitmark still holds and removes every key of Flitmark's own.
+- [x] ISC-1570: A release build has no developer tools: no command, menu item, palette or Keyboard row, setting or template entry, and Rust refuses to open them; a debug build keeps them and starts WebView2 without `--disable-direct-composition`, so their window draws.
 
 ### F12 · File lifecycle
 Why: an everyday editor starts, keeps and manages files without sending you to Explorer, and files arrive by drag as often as by dialog.
@@ -2489,7 +2491,7 @@ Why: an everyday editor starts, keeps and manages files without sending you to E
 - [x] ISC-246: A file the user picks by hand (a tree click, Quick Open, the open dialog) gets a tab in the active pane even when another pane shows it, sharing one document, text and undo; links, history, references and recent files still jump to the tab that shows the file.
 - [x] ISC-247: A pane's tab strip scrolls sideways with no visible scrollbar, its tabs never shrink below 96 px, the active tab is kept in view, and two buttons stay fixed at its right end: + makes a new file in that pane and a chevron lists the pane's tabs.
 - [x] ISC-248: Every scrolling area (editor, sidebar tree, palette and menu lists, panels) shows a thin, rounded, themed scrollbar with no arrow buttons, in both themes; the tab strip shows none. (With more than one pane only the focused pane shows its thumbs: ISC-546.)
-- [x] ISC-249: The `devtools` setting, also moved by Toggle Developer Tools (F12), says whether the developer tools may open and takes effect while the app runs; a release build has it off until Toggle Developer Tools turns it on.
+- [x] ISC-249: The `devtools` setting, also moved by Toggle Developer Tools (F12), says whether the developer tools may open and takes effect while the app runs, in a dev build; a release build has no developer tools at all (ISC-1570).
 - [x] ISC-851: With the developer tools closed, Toggle Developer Tools turns the `devtools` setting on and opens their window.
 - [x] ISC-852: With the developer tools open, Toggle Developer Tools closes their window and turns the setting off.
 - [ ] ISC-853: [DROPPED — see Decisions 2026-12-05]
@@ -3787,6 +3789,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-21 (Phase 10, `progress` 1548/1559 to 1554/1559, task T3): closed ISC-164, ISC-165, ISC-1550, ISC-1555, ISC-1559 and ISC-1560 on the owner's own account, since Windows Sandbox is off and the owner wanted no restart or new user. Phase 10's T3 is done.
 - 2026-12-21 (Phase 10, `progress` 1554/1559 to 1555/1560, task T3): on the owner's request the uninstaller also removes Flitmark from Windows' own records of both types. Added and closed ISC-1569.
 - 2026-12-21 (Phase 10, `progress` 1555/1560 to 1556/1560, task T4): closed ISC-1561. The workflow ran first time with no fix. CI's macOS job got no runner within its 15 minutes once and passed on a rerun. The `1.0.0-beta.1` heading is dated 2026-12-21; it moves if the tag comes on another day.
+- 2026-12-21 (Phase 10, `progress` 1556/1560 to 1557/1561, task T4): DevTools showed only its frame. The cause is `--disable-direct-composition` from P9.3-T81, not the new favicon: a build with the favicon and no flag drew DevTools. It likely broke with WebView2 runtime 159, installed 2026-12-20. Switching only the overlays off drew DevTools, but the owner saw the cursor freeze return in F11 and Shift+F11. On the owner's call the developer tools are now a debug-build feature: release keeps the full flag and has no developer tools at all, and debug builds the window in `setup` (`create: false`) without that flag, so the freeze can come back in a debug build. Refined ISC-249; added and closed ISC-1570.
 
 ## Learning
 
@@ -3795,6 +3798,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1570 (2026-12-21, P10-T4): `pnpm test:web tests/workbench/devtoolsBuild.test.ts` (4 tests); with the old command, rows, template and menu code the 3 release tests fail. Release exe: `directComposition: false`, `devtools_open` with `"devtools": true` answers not-allowed and no DevTools target appears, the palette finds no command for "developer", F12 opens nothing. Debug exe against Vite on 1438: `directComposition: true`, `devtools_open` opened DevTools and it drew its Welcome page (screenshot). Rust: `debug_browser_args` unit tests; `cargo clippy --release` clean.
 - ISC-1561 (2026-12-21, P10-T4): `v0.0.0-test.1` on a throwaway branch from `feat/phase-10`. Release run 50869969959 passed and made a draft prerelease "Flitmark 0.0.0-test.1" with the changelog section as its notes and three files. Downloaded, `sha256sum -c SHA256SUMS.txt` passed for both; the zip held the exe, the `flitmark.portable` marker and the license files, and its exe (version 0.0.0-test.1) started and made its `data` folder. Then `gh release delete`, the remote and local tag and the branch were removed: `git ls-remote --tags origin` and `gh release list` print nothing. The run's log stays in the Actions history.
 - ISC-1569 (2026-12-21, P10-T3): `pnpm test:web tests/installer/hooks.test.ts` (8 tests). Four planted faults each fail it: no cleanup for `.markdown`, the order list left as it was, the notice kept, and the wrong letters kept. The rebuilt installer, run on the owner's account with Yes, a file opened and `uninstall.exe /S`, left every association value as exported, and only Tauri's own install-folder key behind. Windows wrote none of its records during that run, so the cleanup itself is shown by the test only.
 - ISC-164, ISC-165, ISC-1559 (2026-12-21, P10-T3): the built installer on the owner's own account, with the association keys exported first and the data folders moved aside. The installer pages were clicked through Win32 messages and the registry read before and after each step. No, `/S` and `/P` changed no association value. Yes showed the question, then set both types and saved `.md` = `md_auto_file` and "`.markdown` had none". A `.markdown` file opened through ShellExecute, as a double-click does, opened in Flitmark. A `.md` file still opened in Sublime Text, which the owner had picked (`UserChoiceLatest`). A second Yes install (Add/Reinstall) asked nothing and changed no value. After `uninstall.exe /S`, every value under `Classes\.md`, `Classes\.markdown` and `Software\Flitmark` matched the export. Windows' own records under `FileExts` and `ApplicationAssociationToasts` still named Flitmark, as did Tauri's `Software\balazsbohonyi` key; they were put back by hand.

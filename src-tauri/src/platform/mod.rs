@@ -188,12 +188,21 @@ pub(crate) trait Platform {
 
     /// Whether the developer tools of this web view are open, however they were opened or closed.
     fn devtools_shown(&self, window: &tauri::WebviewWindow) -> bool {
-        window.is_devtools_open()
+        #[cfg(debug_assertions)]
+        return window.is_devtools_open();
+        #[cfg(not(debug_assertions))]
+        {
+            let _ = window;
+            false
+        }
     }
 
     /// Closes the developer tools of this web view, and no other window.
     fn close_devtools(&self, window: &tauri::WebviewWindow) {
+        #[cfg(debug_assertions)]
         window.close_devtools();
+        #[cfg(not(debug_assertions))]
+        let _ = window;
     }
 }
 

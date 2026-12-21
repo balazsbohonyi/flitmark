@@ -454,7 +454,12 @@ function itemsOf(lines: readonly Line[], platform: Platform): MenuEntry[] {
       if (item !== undefined) out.push(item)
     }
   }
-  return out
+  // A command this build lacks (Developer Tools in production) can leave a line with nothing after it.
+  return out.filter(
+    (entry, at) =>
+      entry.kind !== 'separator' ||
+      (at > 0 && at < out.length - 1 && out[at + 1]?.kind !== 'separator'),
+  )
 }
 
 /** `entries` with a letter on every item and submenu of a command or of the layout. */
