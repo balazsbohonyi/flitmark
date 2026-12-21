@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1555/1560
+progress: 1556/1560
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-20T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -2419,7 +2419,7 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [x] ISC-1558: Anti: opening `hostile.md` adds no network traffic over an empty document, except its `https` images.
 - [x] ISC-1559: Uninstalling after a Yes puts back the `.md` and `.markdown` associations that were there before the first install, also after a second install over the first.
 - [x] ISC-1560: The README and the beta's changelog section describe opening from Explorer, launching with a file or folder, and the limit on network paths.
-- [ ] ISC-1561: The release workflow builds a draft from a throwaway tag, and nothing of that run is left afterwards.
+- [x] ISC-1561: The release workflow builds a draft from a throwaway tag, and nothing of that run is left afterwards.
 - [ ] ISC-1562: At 125% display scale a native drop lands on the tree row and the pane under the pointer.
 - [x] ISC-1563: Anti: the status of an opened repository starts no program that the repository itself names, through a filter, a submodule or `core.fsmonitor`.
 - [x] ISC-1564: Anti: git never fetches an object for Flitmark, so a repository can send it to no host and start no program that way.
@@ -3786,6 +3786,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-20 (Phase 10, `progress` 1545/1557 to 1548/1559, task T3): closed ISC-166, and added and closed ISC-1567 and ISC-1568, the half of ISC-165 and ISC-1559 a test can reach. The association comes from installer hooks of our own, not `bundle.fileAssociations`, which sets it on every install. An upgrade runs the old uninstaller, which gives the types back, so the new installer asks again. ISC-164, ISC-165, ISC-1550, ISC-1555 and ISC-1559 wait for a clean Windows, and ISC-1560 for the owner's review.
 - 2026-12-21 (Phase 10, `progress` 1548/1559 to 1554/1559, task T3): closed ISC-164, ISC-165, ISC-1550, ISC-1555, ISC-1559 and ISC-1560 on the owner's own account, since Windows Sandbox is off and the owner wanted no restart or new user. Phase 10's T3 is done.
 - 2026-12-21 (Phase 10, `progress` 1554/1559 to 1555/1560, task T3): on the owner's request the uninstaller also removes Flitmark from Windows' own records of both types. Added and closed ISC-1569.
+- 2026-12-21 (Phase 10, `progress` 1555/1560 to 1556/1560, task T4): closed ISC-1561. The workflow ran first time with no fix. CI's macOS job got no runner within its 15 minutes once and passed on a rerun. The `1.0.0-beta.1` heading is dated 2026-12-21; it moves if the tag comes on another day.
 
 ## Learning
 
@@ -3794,6 +3795,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1561 (2026-12-21, P10-T4): `v0.0.0-test.1` on a throwaway branch from `feat/phase-10`. Release run 50869969959 passed and made a draft prerelease "Flitmark 0.0.0-test.1" with the changelog section as its notes and three files. Downloaded, `sha256sum -c SHA256SUMS.txt` passed for both; the zip held the exe, the `flitmark.portable` marker and the license files, and its exe (version 0.0.0-test.1) started and made its `data` folder. Then `gh release delete`, the remote and local tag and the branch were removed: `git ls-remote --tags origin` and `gh release list` print nothing. The run's log stays in the Actions history.
 - ISC-1569 (2026-12-21, P10-T3): `pnpm test:web tests/installer/hooks.test.ts` (8 tests). Four planted faults each fail it: no cleanup for `.markdown`, the order list left as it was, the notice kept, and the wrong letters kept. The rebuilt installer, run on the owner's account with Yes, a file opened and `uninstall.exe /S`, left every association value as exported, and only Tauri's own install-folder key behind. Windows wrote none of its records during that run, so the cleanup itself is shown by the test only.
 - ISC-164, ISC-165, ISC-1559 (2026-12-21, P10-T3): the built installer on the owner's own account, with the association keys exported first and the data folders moved aside. The installer pages were clicked through Win32 messages and the registry read before and after each step. No, `/S` and `/P` changed no association value. Yes showed the question, then set both types and saved `.md` = `md_auto_file` and "`.markdown` had none". A `.markdown` file opened through ShellExecute, as a double-click does, opened in Flitmark. A `.md` file still opened in Sublime Text, which the owner had picked (`UserChoiceLatest`). A second Yes install (Add/Reinstall) asked nothing and changed no value. After `uninstall.exe /S`, every value under `Classes\.md`, `Classes\.markdown` and `Software\Flitmark` matched the export. Windows' own records under `FileExts` and `ApplicationAssociationToasts` still named Flitmark, as did Tauri's `Software\balazsbohonyi` key; they were put back by hand.
 - ISC-1555 (2026-12-21, P10-T3): five `.markdown` files opened through ShellExecute at once, as Explorer opens a selection, while the installed app ran and again with it closed. Each time one process stayed, and its saved session held all five. The owner's file manager is Arke, not Explorer, and keys sent to it opened nothing, so the launches came from a script.
