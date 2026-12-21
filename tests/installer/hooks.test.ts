@@ -21,6 +21,8 @@ const available = process.platform === 'win32' && existsSync(MAKENSIS)
 const BASE = `Software\\FlitmarkHookTest\\${randomUUID()}`
 const CLASSES = `${BASE}\\Classes`
 const SAVED = `${BASE}\\Flitmark\\Associations`
+const EXTS = `${BASE}\\FileExts`
+const TOASTS = `${BASE}\\Toasts`
 const PROGID = 'Flitmark.Markdown'
 const COMMAND = '"C:\\Apps\\Flitmark Test\\flitmark.exe" "%1"'
 
@@ -52,6 +54,16 @@ function read(key: string, name = ''): string | number | null {
   // A default value that was never set reads as "(value not set)".
   if (name === '' && /value not set/i.test(out) && value === '') return null
   return type === 'REG_DWORD' ? Number(value) : value
+}
+
+/** Whether `key` holds a value called `name`, of any type. */
+function hasValue(key: string, name: string): boolean {
+  try {
+    reg('query', `HKCU\\${key}`, '/v', name)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function keyExists(key: string): boolean {
@@ -94,6 +106,8 @@ describe.skipIf(!available)('the opt-in association in the installer', () => {
         `/DFM_CLASSES=${CLASSES}`,
         `/DFM_SAVED=${SAVED}`,
         `/DFM_SAVED_PARENT=${BASE}\\Flitmark`,
+        `/DFM_FILEEXTS=${EXTS}`,
+        `/DFM_TOASTS=${TOASTS}`,
         join(ROOT, 'tests', 'installer', 'harness.nsi'),
       ],
       { windowsHide: true },
@@ -186,9 +200,52 @@ describe.skipIf(!available)('the opt-in association in the installer', () => {
     expect(read(`${CLASSES}\\.md`)).toBe('')
   })
 
+  /** What Windows writes itself once files of both types were opened, with Flitmark among others. */
+  function seedWindowsRecords(): void {
+    write(`${EXTS}\\.md\\OpenWithList`, 'a', 'Code.exe')
+    write(`${EXTS}\\.md\\OpenWithList`, 'b', 'Flitmark.exe')
+    write(`${EXTS}\\.md\\OpenWithList`, 'c', 'sublime_text.exe')
+    write(`${EXTS}\\.md\\OpenWithList`, 'MRUList', 'cba')
+    write(`${EXTS}\\.md\\OpenWithProgids`, 'md_auto_file', '')
+    write(`${EXTS}\\.md\\OpenWithProgids`, PROGID, '')
+    write(`${EXTS}\\.markdown\\OpenWithList`, 'a', 'flitmark.exe')
+    write(`${EXTS}\\.markdown\\OpenWithList`, 'MRUList', 'a')
+    write(`${EXTS}\\.markdown\\OpenWithProgids`, PROGID, '')
+    write(TOASTS, `${PROGID}_.md`, '0')
+    write(TOASTS, `${PROGID}_.markdown`, '0')
+    write(TOASTS, 'md_auto_file_.md', '0')
+  }
+
+  it("removes Flitmark from Windows' own records on uninstall, and keeps every other app there", () => {
+    run('install', { answer: 'yes' })
+    seedWindowsRecords()
+    run('uninstall')
+    const mdList = `${EXTS}\\.md\\OpenWithList`
+    expect([
+      read(mdList, 'a'),
+      read(mdList, 'b'),
+      read(mdList, 'c'),
+      read(mdList, 'MRUList'),
+    ]).toEqual(['Code.exe', null, 'sublime_text.exe', 'ca'])
+    expect(hasValue(`${EXTS}\\.md\\OpenWithProgids`, 'md_auto_file')).toBe(true)
+    expect(hasValue(`${EXTS}\\.md\\OpenWithProgids`, PROGID)).toBe(false)
+    expect(read(`${EXTS}\\.markdown\\OpenWithList`, 'a')).toBeNull()
+    expect(read(`${EXTS}\\.markdown\\OpenWithList`, 'MRUList')).toBe('')
+    expect(keyExists(`${EXTS}\\.markdown\\OpenWithProgids`)).toBe(false)
+    expect([hasValue(TOASTS, `${PROGID}_.md`), hasValue(TOASTS, `${PROGID}_.markdown`)]).toEqual([
+      false,
+      false,
+    ])
+    expect(hasValue(TOASTS, 'md_auto_file_.md')).toBe(true)
+  })
+
   it('changes nothing when the uninstall is part of an update', () => {
     run('install', { answer: 'yes' })
+    seedWindowsRecords()
     run('uninstall', { update: '1' })
     expect(state()).toEqual({ md: PROGID, markdown: PROGID, command: COMMAND })
+    expect(read(`${EXTS}\\.md\\OpenWithList`, 'b')).toBe('Flitmark.exe')
+    expect(hasValue(`${EXTS}\\.markdown\\OpenWithProgids`, PROGID)).toBe(true)
+    expect(hasValue(TOASTS, `${PROGID}_.md`)).toBe(true)
   })
 })

@@ -10,7 +10,8 @@
 ; Yes keeps the first record, so Flitmark never remembers itself as what was there before.
 ;
 ; Only values are removed again, and a key only when nothing at all is left in it: another app's
-; values under the same key stay.
+; values under the same key stay. The uninstaller also removes what Windows itself recorded about
+; Flitmark for both types once they were opened, so Open with names no app that is gone.
 ;
 ; The registry places are defines, so tests/installer/hooks.test.ts runs the same macros against a
 ; key of its own (`FM_TEST` swaps the question and the silent check for its own switches).
@@ -23,6 +24,12 @@
 !endif
 !ifndef FM_SAVED_PARENT
   !define FM_SAVED_PARENT "Software\Flitmark"
+!endif
+!ifndef FM_FILEEXTS
+  !define FM_FILEEXTS "Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts"
+!endif
+!ifndef FM_TOASTS
+  !define FM_TOASTS "Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts"
 !endif
 !define FM_PROGID "Flitmark.Markdown"
 
@@ -81,6 +88,49 @@
     ${EndIf}
   ${EndIf}
   !insertmacro FM_DROP_IF_EMPTY "${FM_CLASSES}\${EXT}"
+!macroend
+
+; Removes what Windows itself recorded about Flitmark and EXT: the file type in its copy of Open with,
+; the exe in its list of apps used (and that letter in the list's order), and the note that the user
+; was told about the new app. Entries of other apps stay.
+!macro FM_FORGET EXT
+  DeleteRegValue HKCU "${FM_FILEEXTS}\${EXT}\OpenWithProgids" "${FM_PROGID}"
+  !insertmacro FM_DROP_IF_EMPTY "${FM_FILEEXTS}\${EXT}\OpenWithProgids"
+  DeleteRegValue HKCU "${FM_TOASTS}" "${FM_PROGID}_${EXT}"
+  StrCpy $R3 0
+  ${Do}
+    ClearErrors
+    EnumRegValue $R4 HKCU "${FM_FILEEXTS}\${EXT}\OpenWithList" $R3
+    ${If} ${Errors}
+    ${OrIf} $R4 == ""
+      ${ExitDo}
+    ${EndIf}
+    ReadRegStr $R5 HKCU "${FM_FILEEXTS}\${EXT}\OpenWithList" $R4
+    ${If} $R4 != "MRUList"
+    ${AndIf} $R5 == "${MAINBINARYNAME}.exe"
+      ; Deleting shifts the next value to this index, so the index stays.
+      DeleteRegValue HKCU "${FM_FILEEXTS}\${EXT}\OpenWithList" $R4
+      ClearErrors
+      ReadRegStr $R5 HKCU "${FM_FILEEXTS}\${EXT}\OpenWithList" "MRUList"
+      ${IfNot} ${Errors}
+        StrCpy $R6 ""
+        StrCpy $R7 0
+        ${Do}
+          StrCpy $R8 $R5 1 $R7
+          ${If} $R8 == ""
+            ${ExitDo}
+          ${EndIf}
+          ${If} $R8 S!= $R4
+            StrCpy $R6 "$R6$R8"
+          ${EndIf}
+          IntOp $R7 $R7 + 1
+        ${Loop}
+        WriteRegStr HKCU "${FM_FILEEXTS}\${EXT}\OpenWithList" "MRUList" $R6
+      ${EndIf}
+    ${Else}
+      IntOp $R3 $R3 + 1
+    ${EndIf}
+  ${Loop}
 !macroend
 
 ; Tells Explorer the associations changed (SHCNE_ASSOCCHANGED), so it shows them without a restart.
@@ -144,12 +194,26 @@
     Push $R0
     Push $R1
     Push $R2
+    Push $R3
+    Push $R4
+    Push $R5
+    Push $R6
+    Push $R7
+    Push $R8
     !insertmacro FM_GIVE_BACK ".md"
     !insertmacro FM_GIVE_BACK ".markdown"
+    !insertmacro FM_FORGET ".md"
+    !insertmacro FM_FORGET ".markdown"
     DeleteRegKey HKCU "${FM_CLASSES}\${FM_PROGID}"
     DeleteRegKey HKCU "${FM_SAVED}"
     !insertmacro FM_DROP_IF_EMPTY "${FM_SAVED_PARENT}"
     !insertmacro FM_TELL_EXPLORER
+    Pop $R8
+    Pop $R7
+    Pop $R6
+    Pop $R5
+    Pop $R4
+    Pop $R3
     Pop $R2
     Pop $R1
     Pop $R0

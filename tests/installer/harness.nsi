@@ -1,6 +1,7 @@
 ; Runs the installer hooks of src-tauri/windows/hooks.nsh by themselves, for hooks.test.ts. The test
-; compiles it with /DOUT, /DHOOKS, /DFM_CLASSES, /DFM_SAVED and /DFM_SAVED_PARENT pointing at a key of
-; its own, then runs it with /step=install or /step=uninstall and the switches below.
+; compiles it with /DOUT, /DHOOKS and the FM_ registry places (FM_CLASSES, FM_SAVED, FM_SAVED_PARENT,
+; FM_FILEEXTS, FM_TOASTS) pointing at a key of its own, then runs it with /step=install or
+; /step=uninstall and the switches below.
 Unicode true
 SilentInstall silent
 RequestExecutionLevel user
