@@ -2,6 +2,8 @@
 
 What changed in each version of Flitmark, newest first.
 
+Each change a user can notice gets a line under `Unreleased` when it lands: a new feature, changed behaviour, a fixed bug, even a small one, faster work or a security fix. Tests, CI, refactors and docs for developers stay out; their commits and pull requests record them.
+
 ## Unreleased
 
 No changes yet.
