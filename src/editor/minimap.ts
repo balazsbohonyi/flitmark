@@ -110,7 +110,17 @@ function finder(list: readonly Stretch[]): (from: number, to: number) => Stretch
 /** Says the setting changed. */
 const refresh = StateEffect.define<null>()
 
+/** What a measure reads while the pane is changing size: only where the box goes. */
+interface Resizing {
+  readonly resizing: true
+  readonly right: number
+  readonly bottom: number
+}
+
 interface Measured {
+  readonly resizing?: false
+  /** The size of the pane it was read at, `width x height`. */
+  readonly pane: string
   /** Null when there is no minimap: it is off, or the pane is too narrow. */
   readonly size: MinimapSize | null
   readonly right: number
@@ -186,6 +196,16 @@ function heightsBefore(state: EditorState, key: string): PageHeights | null {
 const SLOW_LENGTH = 1_000_000
 /** How long the width has to have stayed the same then, in ms. */
 const REFLOW_MS = 150
+/**
+ * How long a pane has to have kept its size before the minimap is drawn for it again, in ms. The
+ * first change after a still spell (a maximize, the start of a drag) is drawn at once; while the
+ * size keeps changing, the old drawing stays and only the box follows (issue #21).
+ */
+const RESIZE_MS = 150
+
+/** The size of the pane, which the minimap waits on while it changes. */
+const paneOf = (view: EditorView): string =>
+  `${String(view.dom.clientWidth)}x${String(view.scrollDOM.clientHeight)}`
 
 /** How long picture sizes are gathered before the editor is told of them, in ms. */
 const SIZES_MS = 50
@@ -285,6 +305,15 @@ class Minimap {
   private reflowing: number | undefined
   /** True while the editor has not been told of sizes learned here, or of a new column. */
   private owing = false
+  /** The size of the pane at the last drawing, null before one. */
+  private pane: string | null = null
+  /** The last size of the pane seen, drawn or not, and when it was first seen (`performance.now`). */
+  private seen: string | null = null
+  private seenAt = Number.NEGATIVE_INFINITY
+  /** A size that has held for `RESIZE_MS`, which is drawn whatever asks for the drawing. */
+  private held: string | null = null
+  /** The wait for the pane to keep its size. */
+  private resizing: number | undefined
   /** What the last drawing showed, for what points at the minimap. */
   drawn: Drawn | null = null
   /** The room the minimap takes at the right of the scroller, in CSS pixels; 0 for none. */
@@ -342,7 +371,9 @@ class Minimap {
       update.transactions.some((tr) => tr.effects.some((effect) => effect.is(refresh)))
     this.wrapped = wrapped
     this.follow(update)
-    if (changed) this.measure()
+    // A changed setting is drawn at once, at whatever size.
+    const refreshed = update.transactions.some((tr) => tr.effects.some((e) => e.is(refresh)))
+    if (changed) this.measure(refreshed)
   }
 
   /** Keeps the heights in step with an edit, reading again only the lines around it. */
@@ -430,11 +461,46 @@ class Minimap {
     })
   }
 
-  private measure(): void {
-    this.view.requestMeasure<Measured>({
+  /**
+   * Whether the drawing waits for the pane to keep its size, `pane` being the size now. Only a new
+   * size starts the wait over: a scroll or an edit while it runs does not put the drawing off.
+   */
+  private waitsForSize(pane: string): boolean {
+    if (this.box === null || this.pane === null || pane === this.pane || pane === this.held) {
+      return false
+    }
+    if (pane === this.seen) return true
+    const at = performance.now()
+    const still = at - this.seenAt > RESIZE_MS
+    this.seen = pane
+    this.seenAt = at
+    if (still) return false
+    window.clearTimeout(this.resizing)
+    this.resizing = window.setTimeout(() => {
+      this.resizing = undefined
+      this.held = this.seen
+      if (!this.gone) this.measure()
+    }, RESIZE_MS)
+    return true
+  }
+
+  /**
+   * Reads the page and draws the minimap. While the pane is changing size only the box is placed,
+   * and the drawing waits for the size to hold, unless `now`.
+   */
+  private measure(now = false): void {
+    this.view.requestMeasure<Measured | Resizing>({
       key: this,
       read: (view) => {
         const scroller = view.scrollDOM
+        const pane = paneOf(view)
+        if (!now && this.waitsForSize(pane)) {
+          return {
+            resizing: true,
+            right: scroller.offsetWidth - scroller.clientWidth,
+            bottom: scroller.offsetHeight - scroller.clientHeight,
+          }
+        }
         const above = scroller.scrollTop - view.documentPadding.top
         // Read first: the minimap's width hangs on the page's letters.
         const heights = drawsPreview(view.state) ? this.heightsIn(view) : null
@@ -446,6 +512,7 @@ class Minimap {
             ? readPage(view, (size.columns * size.unit) / ratio, height, heights)
             : null
         return {
+          pane,
           size,
           right: scroller.offsetWidth - scroller.clientWidth,
           bottom: scroller.offsetHeight - height,
@@ -460,7 +527,9 @@ class Minimap {
       },
       write: (measured) => {
         // A measure asked for before the pane's state was swapped still runs after it.
-        if (!this.gone) this.draw(measured)
+        if (this.gone) return
+        if (measured.resizing === true) this.place(measured)
+        else this.draw(measured)
       },
     })
   }
@@ -475,6 +544,12 @@ class Minimap {
     this.unhear = null
     window.clearTimeout(this.telling)
     window.clearTimeout(this.reflowing)
+    window.clearTimeout(this.resizing)
+    this.resizing = undefined
+    this.pane = null
+    this.seen = null
+    this.seenAt = Number.NEGATIVE_INFINITY
+    this.held = null
     this.awaited = null
     this.telling = undefined
     this.box?.remove()
@@ -516,6 +591,13 @@ class Minimap {
     return { box, canvas }
   }
 
+  /** Keeps the box in its corner while the pane changes size, with the drawing it has. */
+  private place(measured: Resizing): void {
+    if (this.box === null) return
+    this.box.style.right = `${String(measured.right)}px`
+    this.box.style.bottom = `${String(measured.bottom)}px`
+  }
+
   private draw(measured: Measured): void {
     const { size, ratio } = measured
     if (size === null || measured.height <= 0) {
@@ -532,6 +614,7 @@ class Minimap {
       return
     }
     const { box, canvas } = this.add()
+    this.pane = measured.pane
     const roomMade = this.width !== size.width
     this.width = size.width
     box.style.width = `${String(size.width)}px`

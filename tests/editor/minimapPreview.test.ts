@@ -1231,3 +1231,64 @@ describe('the minimap is quiet (P9.2-T38, ISC-1149)', () => {
     expect(color('selection').some((block) => block.alpha === 1)).toBe(true)
   })
 })
+
+describe('a pane that keeps changing size (ISC-1573)', () => {
+  /** The pane's width, which the tests change as a window drag would. */
+  let pane = 900
+  beforeEach(() => {
+    pane = 900
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('cm-scroller') ? pane + 140 : pane
+    })
+  })
+  /** A new size, and the scroll the reflow brings with it. */
+  const resize = async (width: number): Promise<void> => {
+    pane = width
+    view().scrollDOM.dispatchEvent(new Event('scroll'))
+    await sleep(40)
+  }
+  const view = (): EditorView => {
+    const shown = views.at(-1)
+    if (shown === undefined) throw new Error('no view')
+    return shown
+  }
+
+  it('paints the first change after a still spell at once, then nothing until the size has held', async () => {
+    await open(['# Title', '', ...filler])
+    const before = frames
+    // A maximize, or the start of a drag: drawn at once, so no part of the minimap is left blank.
+    await resize(920)
+    const first = frames
+    expect(first).toBeGreaterThan(before)
+    // The rest of the drag waits.
+    for (const width of [960, 1000, 1040, 1080]) await resize(width)
+    expect(frames).toBe(first)
+    await sleep(200)
+    await wait()
+    expect(frames).toBeGreaterThan(first)
+    // At a size that holds, an edit and a scroll are painted at once.
+    const settled = frames
+    view().dispatch({ changes: { from: view().state.doc.length, insert: '\nmore' } })
+    await sleep(40)
+    expect(frames).toBeGreaterThan(settled)
+    const edited = frames
+    view().scrollDOM.dispatchEvent(new Event('scroll'))
+    await sleep(40)
+    expect(frames).toBeGreaterThan(edited)
+  })
+
+  it('paints once the size has held, though the page keeps scrolling', async () => {
+    await open(['# Title', '', ...filler])
+    await resize(920)
+    await resize(960)
+    const held = frames
+    // Scrolls at the new size do not put the drawing off: only a new size does.
+    for (let step = 0; step < 10; step++) {
+      view().scrollDOM.dispatchEvent(new Event('scroll'))
+      await sleep(40)
+    }
+    expect(frames).toBeGreaterThan(held)
+  })
+})

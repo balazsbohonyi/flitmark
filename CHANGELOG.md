@@ -6,7 +6,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
-No changes yet.
+- **Less minimap work while resizing.** While you resize the window or drag a split, the minimap keeps its picture and redraws once the size settles, instead of on every step. A single jump, such as maximizing, still redraws it at once.
 
 ## 1.0.0-beta.1 — 2026-12-22
 
