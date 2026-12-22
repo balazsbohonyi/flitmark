@@ -40,7 +40,8 @@ describe('the release workflow', () => {
   it('uses the same action versions as CI', () => {
     const uses = (text: string) => [...text.matchAll(/uses: (\S+)/g)].map((match) => match[1])
     const ci = new Set(uses(read('ci.yml')))
-    expect(uses(release).filter((action) => !ci.has(action))).toEqual([])
-    expect(readdirSync(WORKFLOWS).sort()).toEqual(['ci.yml', 'release.yml'])
+    const others = [...uses(release), ...uses(read('macos.yml'))]
+    expect(others.filter((action) => !ci.has(action))).toEqual([])
+    expect(readdirSync(WORKFLOWS).sort()).toEqual(['ci.yml', 'macos.yml', 'release.yml'])
   })
 })
