@@ -8,7 +8,7 @@ import {
   type StateEffect,
   type Text,
 } from '@codemirror/state'
-import { drawSelection, EditorView, keymap } from '@codemirror/view'
+import { Decoration, drawSelection, EditorView, keymap } from '@codemirror/view'
 import { appKeys, paneEscape, setPaneEscapeHandler, type PaneEscapeHandler } from './appKeys'
 import { findSupport } from './find'
 import { matchTicks, placedHitsField } from './matchTicks'
@@ -69,6 +69,11 @@ const frame = EditorView.theme({
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--caret)' },
   '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-content ::selection':
     { background: 'var(--selection)' },
+  // Selected text keeps its own colors unless the theme sets Selection foreground, which it may leave
+  // out (issue #22); the root has `data-selection-foreground` only while it is set. The preview's
+  // drawn selection is behind the text, so it marks the selected text instead (`selectedTextMarks`).
+  ':root[data-selection-foreground] & .cm-content ::selection, :root[data-selection-foreground] & .cm-md-selected-text, :root[data-selection-foreground] & .cm-md-selected-text *':
+    { color: 'var(--selection-foreground)' },
   '.cm-content': {
     caretColor: 'var(--caret)',
     padding: '1.25rem 0',
@@ -168,10 +173,25 @@ const tabKeys: Extension = [
 ]
 
 /**
+ * A mark on the text of each selected range, for a view that draws its own selection: the drawn
+ * selection lies behind the text, so `::selection` never colors it, and Selection foreground reaches
+ * the text through this mark instead.
+ */
+const selectedTextMark = Decoration.mark({ class: 'cm-md-selected-text' })
+const selectedTextMarks = EditorView.decorations.compute(['selection'], (state) =>
+  Decoration.set(
+    state.selection.ranges
+      .filter((range) => !range.empty)
+      .map((range) => selectedTextMark.range(range.from, range.to)),
+    true,
+  ),
+)
+
+/**
  * CodeMirror's own selection and caret, drawn in layers. Only the theme preview takes it: that view
  * is never focused, so the browser would draw nothing, and it must show a selection and a caret.
  */
-export const drawnSelection: Extension = drawSelection()
+export const drawnSelection: Extension = [drawSelection(), selectedTextMarks]
 
 /** What every document gets, with or without the Markdown parser. */
 const common: Extension = [

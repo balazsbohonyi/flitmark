@@ -92,6 +92,8 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
 
   // Editor
   selection: 'The highlight behind selected text in the editor.',
+  'selection-foreground':
+    'The color of selected text in the editor. Leave it empty and selected text keeps its own colors; set it when a light Selection needs dark text, or the other way round.',
   'find-match':
     'Matches of the Find bar and of a folder search: highlighted in the editor, and in the results list of the Search panel.',
   'find-match-active':

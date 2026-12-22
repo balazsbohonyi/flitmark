@@ -3,7 +3,7 @@ import { tryParseColor } from './color'
 import { parseObject, stripBom, type Checked, type SyntaxSpot } from './settingsFile'
 import { readRoot, type EditResult } from './settingsEdit'
 import { applyEdits, modify } from 'jsonc-parser'
-import { THEME_GROUPS, THEME_TOKENS, THEME_TOKEN_NAMES } from './themeTokens'
+import { OPTIONAL_TOKENS, THEME_GROUPS, THEME_TOKENS, THEME_TOKEN_NAMES } from './themeTokens'
 
 /**
  * A user theme file, `themes/<name>.json`: JSON with comments, read as data and never run.
@@ -187,7 +187,7 @@ export function newThemeText(
 export function editThemeColor(
   text: string,
   token: string,
-  value: string,
+  value: string | null,
   fileName = 'The theme file',
 ): EditResult {
   if (!THEME_TOKEN_NAMES.has(token)) {
@@ -197,15 +197,23 @@ export function editThemeColor(
       spot: { line: null, column: null },
     }
   }
-  const checked = checkThemeColor(value)
-  if (!checked.ok) {
+  // Null takes the color out of the file, which only a color a theme may leave out allows.
+  if (value === null && !OPTIONAL_TOKENS.has(token)) {
+    return {
+      ok: false,
+      message: `${token}: every theme needs a color here.`,
+      spot: { line: null, column: null },
+    }
+  }
+  const checked = value === null ? null : checkThemeColor(value)
+  if (checked !== null && !checked.ok) {
     return { ok: false, message: `${token}: ${checked.why}`, spot: { line: null, column: null } }
   }
   const read = readRoot(text, fileName)
   if (!read.ok) return read
   const body = read.text
   const eol = body.includes('\r\n') ? '\r\n' : '\n'
-  const edits = modify(body, ['colors', token], checked.value, {
+  const edits = modify(body, ['colors', token], checked === null ? undefined : checked.value, {
     formattingOptions: { insertSpaces: true, tabSize: 2, eol },
   })
   return { ok: true, text: applyEdits(body, edits) }

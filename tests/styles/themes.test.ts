@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { contrast, inGamut, luminance, parseColor, toOklchString } from '@/lib/color'
-import { CONTRAST_PAIRS, THEME_TOKEN_NAMES } from '@/lib/themeTokens'
+import { CONTRAST_PAIRS, OPTIONAL_TOKENS, THEME_TOKEN_NAMES } from '@/lib/themeTokens'
 
 const root = resolve(import.meta.dirname, '../..')
 
@@ -69,13 +69,21 @@ describe('theme files', () => {
     ])
   })
 
-  it('define exactly the same tokens in every theme, and exactly the tokens the editor lists', () => {
+  it('define exactly the same tokens in every theme, and exactly the tokens the editor lists, less those a theme may leave out', () => {
     for (const [name, tokens] of parsed) {
       expect([name, [...tokens.keys()].sort()]).toEqual([
         name,
-        [...THEME_TOKEN_NAMES].map((token) => `--${token}`).sort(),
+        [...THEME_TOKEN_NAMES]
+          .filter((token) => !OPTIONAL_TOKENS.has(token))
+          .map((token) => `--${token}`)
+          .sort(),
       ])
     }
+  })
+
+  it('leave out Selection foreground, so selected text keeps its own colors (ISC-1575)', () => {
+    expect(OPTIONAL_TOKENS.has('selection-foreground')).toBe(true)
+    for (const [, tokens] of parsed) expect(tokens.has('--selection-foreground')).toBe(false)
   })
 
   it('give each theme its own color-scheme, and its own data-theme selector', () => {

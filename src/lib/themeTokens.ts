@@ -93,6 +93,7 @@ const NAMES: Readonly<Record<ThemeGroup, readonly string[]>> = {
   ],
   editor: [
     'selection',
+    'selection-foreground',
     'find-match',
     'find-match-active',
     'caret',
@@ -157,6 +158,19 @@ export const THEME_TOKENS: readonly ThemeToken[] = THEME_GROUPS.flatMap((group) 
 
 export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set(
   THEME_TOKENS.map((token) => token.name),
+)
+
+/**
+ * The tokens a theme may leave out: no built-in theme file sets them, and while a theme does not,
+ * what they color keeps its own colors. Selection foreground is one: unset, selected text keeps its
+ * syntax colors (issue #22). The root carries `data-<token>` while one is set, and the rules that
+ * use it are written under that attribute, so an unset token is never read.
+ */
+export const OPTIONAL_TOKENS: ReadonlySet<string> = new Set(['selection-foreground'])
+
+/** The tokens every theme has a color for: all but the optional ones. */
+export const REQUIRED_TOKEN_NAMES: ReadonlySet<string> = new Set(
+  [...THEME_TOKEN_NAMES].filter((name) => !OPTIONAL_TOKENS.has(name)),
 )
 
 /** The tokens of one group. */

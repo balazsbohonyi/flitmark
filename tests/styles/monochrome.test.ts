@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { declarationsOf, resolveToken } from '@/lib/builtinThemes'
 import { contrast, parseColor, toHexString } from '@/lib/color'
-import { THEME_TOKEN_NAMES } from '@/lib/themeTokens'
+import { REQUIRED_TOKEN_NAMES } from '@/lib/themeTokens'
 
 const root = resolve(import.meta.dirname, '../..')
 const read = (relative: string): string =>
@@ -49,7 +49,7 @@ const FAINT = [
 
 describe('Monochrome is gray (ISC-799)', () => {
   it('declares every token', () => {
-    expect([...tokens.keys()].sort()).toEqual([...THEME_TOKEN_NAMES].sort())
+    expect([...tokens.keys()].sort()).toEqual([...REQUIRED_TOKEN_NAMES].sort())
     expect(css).toMatch(/color-scheme:\s*dark/)
   })
 

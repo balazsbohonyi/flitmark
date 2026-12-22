@@ -6,7 +6,7 @@ import {
   type Scheme,
 } from './builtinThemes'
 import { checkThemeColor } from './themeFile'
-import { THEME_TOKEN_NAMES, THEME_TOKENS } from './themeTokens'
+import { OPTIONAL_TOKENS, THEME_TOKEN_NAMES, THEME_TOKENS } from './themeTokens'
 
 /**
  * Which theme is shown and how it gets onto the page. The `theme` setting names one of eight
@@ -186,4 +186,5 @@ export function applyTheme(
   }
   for (const token of before) if (!now.has(token)) root.style.removeProperty(`--${token}`)
   appliedProperties.set(root, now)
+  for (const token of OPTIONAL_TOKENS) root.toggleAttribute(`data-${token}`, now.has(token))
 }

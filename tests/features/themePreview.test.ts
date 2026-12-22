@@ -419,6 +419,23 @@ describe('the note shows a find match, a selection and the two kinds of link (IS
     expect(root.querySelector('.cm-md-find-active')?.textContent?.toLowerCase()).toBe(PREVIEW_FIND)
   })
 
+  it('marks the text of each selected range, for Selection foreground (ISC-1577)', async () => {
+    const root = await mountPreview()
+    const view = editorOf(root)
+    await until(() => root.querySelector('.cm-md-selected-text') !== null)
+    const marked = [...root.querySelectorAll('.cm-md-selected-text')]
+      .map((element) => element.textContent)
+      .join('')
+    const selected = view.state.selection.ranges
+      .map((range) => view.state.sliceDoc(range.from, range.to).replaceAll('\n', ''))
+      .join('')
+    // Drawn syntax hides some characters, so the marks hold the selected text less what is hidden.
+    expect(marked.length).toBeGreaterThan(0)
+    for (const element of root.querySelectorAll('.cm-md-selected-text')) {
+      expect(selected).toContain(element.textContent)
+    }
+  })
+
   it('draws the link to a missing file as broken, and the other as a link', async () => {
     const root = await mountPreview()
     await until(() => root.querySelector('.cm-md-link-broken') !== null)

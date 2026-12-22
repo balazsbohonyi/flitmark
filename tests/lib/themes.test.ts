@@ -216,6 +216,27 @@ describe('putting a theme on the page', () => {
     expect(el.style.getPropertyValue('--background')).toBe('')
   })
 
+  it('marks the root while a theme sets Selection foreground, which no built-in does (ISC-1575, ISC-1576)', () => {
+    const el = root()
+    for (const id of ['dark', 'light', 'sepia', 'onyx', 'monochrome', 'fjord', 'moss']) {
+      const theme = resolveTheme(id, NOTHING, LOADED)
+      expect(effectiveTokens(theme).has('selection-foreground')).toBe(false)
+      applyTheme(theme, el)
+      expect(el.hasAttribute('data-selection-foreground')).toBe(false)
+    }
+    const mine = resolveTheme(
+      'mine',
+      userSlot('mine', 'dark', { 'selection-foreground': '#101010' }),
+      LOADED,
+    )
+    applyTheme(mine, el)
+    expect(el.style.getPropertyValue('--selection-foreground')).toBe('#101010')
+    expect(el.hasAttribute('data-selection-foreground')).toBe(true)
+    applyTheme(resolveTheme('dark', NOTHING, LOADED), el)
+    expect(el.style.getPropertyValue('--selection-foreground')).toBe('')
+    expect(el.hasAttribute('data-selection-foreground')).toBe(false)
+  })
+
   it('refuses a value that is not a color and a token that does not exist, even from a caller', () => {
     const el = root()
     applyTheme(

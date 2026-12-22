@@ -278,3 +278,30 @@ export function rowRuns(text: string, spans: readonly Span[], columns: number): 
   }
   return runs
 }
+
+/**
+ * The runs of a row with the columns `marks` cover drawn in `token` instead, as a theme that
+ * colors selected text has the selected letters drawn.
+ */
+export function inkedRuns(runs: readonly Run[], marks: readonly Columns[], token: string): Run[] {
+  const covered = marks
+    .filter((mark) => mark.length > 0)
+    .map((mark) => ({ from: mark.column, to: mark.column + mark.length }))
+    .sort((a, b) => a.from - b.from)
+  if (covered.length === 0) return [...runs]
+  const out: Run[] = []
+  for (const run of runs) {
+    let at = run.column
+    const end = run.column + run.length
+    for (const mark of covered) {
+      if (mark.to <= at) continue
+      if (mark.from >= end) break
+      if (mark.from > at) out.push({ column: at, length: mark.from - at, token: run.token })
+      const stop = Math.min(end, mark.to)
+      out.push({ column: Math.max(at, mark.from), length: stop - Math.max(at, mark.from), token })
+      at = stop
+    }
+    if (at < end) out.push({ column: at, length: end - at, token: run.token })
+  }
+  return out
+}

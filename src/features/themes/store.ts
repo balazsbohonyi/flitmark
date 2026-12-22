@@ -3,6 +3,7 @@ import { describe } from '@/documents/store'
 import { settings } from '@/lib/settings'
 import { BUILT_IN_THEMES, builtInFor, type BuiltInId } from '@/lib/builtinThemes'
 import { checkThemeColor, parseThemeText } from '@/lib/themeFile'
+import { OPTIONAL_TOKENS } from '@/lib/themeTokens'
 import {
   applyTheme,
   BUILT_IN_CHOICES,
@@ -248,12 +249,17 @@ export function applyCurrentTheme(): void {
 /**
  * Shows a color at once, before it is written: the theme in force gets the value, so a color
  * picker that is still being dragged is seen on the page. The file is written a moment later and
- * says the same. A value that is not a color, or no user theme in force, changes nothing.
+ * says the same. Null takes off a color a theme may leave out. A value that is not a color, or no
+ * user theme in force, changes nothing.
  */
-export function previewThemeColor(token: string, value: string): void {
+export function previewThemeColor(token: string, value: string | null): void {
   const now = currentTheme.value
-  if (now.user === null || !checkThemeColor(value).ok) return
-  const next: ResolvedTheme = { ...now, overrides: new Map(now.overrides).set(token, value) }
+  if (now.user === null) return
+  if (value === null ? !OPTIONAL_TOKENS.has(token) : !checkThemeColor(value).ok) return
+  const overrides = new Map(now.overrides)
+  if (value === null) overrides.delete(token)
+  else overrides.set(token, value)
+  const next: ResolvedTheme = { ...now, overrides }
   currentTheme.value = next
   applyTheme(next)
 }
