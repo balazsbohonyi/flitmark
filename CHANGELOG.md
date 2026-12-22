@@ -6,7 +6,7 @@ What changed in each version of Flitmark, newest first.
 
 No changes yet.
 
-## 1.0.0-beta.1 — 2026-12-21
+## 1.0.0-beta.1 — 2026-12-22
 
 The first version of Flitmark: a fast desktop Markdown editor for Windows that renders where you type.
 
