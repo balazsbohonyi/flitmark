@@ -1,0 +1,22 @@
+name: macOS
+
+# A compile check, which proves the macOS platform stubs stay buildable. It has a workflow of its
+# own because GitHub often has no macOS runner free, and that must not hold up a pull request.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: cargo check --manifest-path src-tauri/Cargo.toml

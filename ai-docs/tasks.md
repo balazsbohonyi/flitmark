@@ -2,6 +2,8 @@
 
 Mark `[x]` only when the task's "Done when" in its phase plan holds. Each task lists the ISA claims it closes; claims live in `ISA.md`.
 
+Since the beta, only big features get a phase here. Bugs, chores and small improvements are [GitHub issues](https://github.com/balazsbohonyi/flitmark/issues), grouped by a milestone for each version (`AGENTS.md`, "Where work is tracked").
+
 ## Phase 0: Spike and scaffold ([plan](phases/phase-00/plan.md))
 
 - [x] P0-T1: Scaffold Tauri, Vue, Tailwind and shadcn-vue (ISC-169 closes in P0-T3, see decisions)

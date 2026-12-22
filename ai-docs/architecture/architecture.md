@@ -348,7 +348,7 @@ One app runs for each data folder, so an installed copy, a portable one and a te
 
 - OS-specific Rust lives behind traits in `src-tauri/src/platform/`, with stubs for macOS and Linux from the start. Two methods serve the git work: `hide_console` (starts a console program with no console window; Windows sets `CREATE_NO_WINDOW`, the default does nothing) and `standard_git_paths` (where git usually lives; empty by default).
 - Keybindings use `Mod`, which maps to Ctrl or Cmd.
-- CI compiles on macOS and Linux on every push.
+- CI compiles on Linux for every pull request and every push to `main`. macOS compiles once a week and on demand, in `.github/workflows/macos.yml`.
 
 ## Releases
 

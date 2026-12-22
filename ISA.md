@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1561/1561
+progress: 1563/1563
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-22T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -77,7 +77,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-7 | bash | keystroke latency on 1 MB fixture | p95 under 16 ms | pnpm perf typing-1mb | derived: fast | critical | |
 | ISC-8 | bash | open fixture above cutoff, assert mode and notice | plain source | pnpm test:web tests/documents/largeFile.test.ts | derived: fast | | |
 | ISC-9 | bash | scan Rust sources | 0 matches | node scripts/check-arch.mjs no-os-cfg-outside-platform | derived: portable | | |
-| ISC-10 | bash | CI job on macos-latest | exit 0 | cargo check --manifest-path src-tauri/Cargo.toml | derived: portable | | deep |
+| ISC-10 | bash | weekly macOS workflow (`macos.yml`) on macos-latest | exit 0 | cargo check --manifest-path src-tauri/Cargo.toml | derived: portable | | deep |
 | ISC-11 | bash | CI job on ubuntu-latest | exit 0 | cargo check --manifest-path src-tauri/Cargo.toml | derived: portable | | deep |
 | ISC-12 | bash | scan TS and Vue sources | 0 matches | node scripts/check-arch.mjs tauri-only-in-platform | derived: portable | | |
 | ISC-13 | bash | scan src/editor imports | 0 matches | node scripts/check-arch.mjs no-vue-in-editor | derived: fast | | |
@@ -507,6 +507,8 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1569 | bash | seed Windows' records of both types with Flitmark among other apps, then uninstall, and again as an uninstall with `/UPDATE` | Flitmark's entries and its letter in the order are gone, every other entry stays; the update keeps them all | pnpm test:web tests/installer/hooks.test.ts | derived: os-integration | | deep |
 | ISC-1568 | bash | run the hooks with Yes twice, give one type to another app, then uninstall | earlier values back where Flitmark still held them, nothing of Flitmark left | pnpm test:web tests/installer/hooks.test.ts | derived: os-integration | | deep |
 | ISC-1570 | bash | build without and with DEV, list commands, menu, settings rows and both templates; in Rust, invoke devtools_open on a release exe with the setting on | release: none of them names the developer tools and devtools_open refuses; dev: all present | pnpm test:web tests/workbench/devtoolsBuild.test.ts | derived: os-integration | | |
+| ISC-1571 | bash | compare the jobs `ci-ok` needs with all jobs of `ci.yml`, and read its condition and its command | every other job is needed; it always runs and any result but success fails it | pnpm test:web tests/scripts/ciWorkflow.test.ts | derived: ci |  |  |
+| ISC-1572 | bash | read the shard list of `ci.yml` | 1/N to N/N, none missing, passed to the web tests | pnpm test:web tests/scripts/ciWorkflow.test.ts | derived: ci |  |  |
 | ISC-171 | screenshot | press the split right shortcut | two columns | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-172 | screenshot | press the split down shortcut | two rows | Interceptor on pnpm dev | derived: sublime-feel | | |
 | ISC-173 | bash | theme loader test with a workspace theme file | file ignored | pnpm test:web tests/features/themes.test.ts | derived: safe-with-untrusted-files | | |
@@ -1644,7 +1646,7 @@ Why: these promises hold everywhere, and any single feature could quietly break 
 - [x] ISC-7: Typing stays under 16 ms per key on the 1 MB fixture.
 - [x] ISC-8: Files above 10 MB open as plain source with a notice.
 - [x] ISC-9: `cfg(windows)` and `target_os` appear only inside `platform/`.
-- [x] ISC-10: `cargo check` passes on macOS in CI.
+- [x] ISC-10: `cargo check` passes on macOS in the weekly CI run.
 - [x] ISC-11: `cargo check` passes on Linux in CI.
 - [x] ISC-12: `@tauri-apps` imports appear only inside `src/platform/`.
 - [x] ISC-13: `src/editor/` imports nothing from Vue.
@@ -2430,6 +2432,8 @@ Why: it only becomes your everyday Markdown app once it opens from a double-clic
 - [x] ISC-1569: Uninstalling also removes Flitmark from what Windows recorded about both types itself (the apps used, its copy of Open with, the new-app notice), and keeps every other app's entry.
 - [x] ISC-1568: After a Yes the hooks save each type's earlier value only once, and the uninstall puts back only the values Flitmark still holds and removes every key of Flitmark's own.
 - [x] ISC-1570: A release build has no developer tools: no command, menu item, palette or Keyboard row, setting or template entry, and Rust refuses to open them; a debug build keeps them and starts WebView2 without `--disable-direct-composition`, so their window draws.
+- [x] ISC-1571: The `ci-ok` check, the only one `main` requires, passes only when every other CI job passed.
+- [x] ISC-1572: The CI shards together run every web test file.
 
 ### F12 · File lifecycle
 Why: an everyday editor starts, keeps and manages files without sending you to Explorer, and files arrive by drag as often as by dialog.
@@ -3791,6 +3795,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-21 (Phase 10, `progress` 1555/1560 to 1556/1560, task T4): closed ISC-1561. The workflow ran first time with no fix. CI's macOS job got no runner within its 15 minutes once and passed on a rerun. The `1.0.0-beta.1` heading is dated 2026-12-21; it moves if the tag comes on another day.
 - 2026-12-21 (Phase 10, `progress` 1556/1560 to 1557/1561, task T4): DevTools showed only its frame. The cause is `--disable-direct-composition` from P9.3-T81, not the new favicon: a build with the favicon and no flag drew DevTools. It likely broke with WebView2 runtime 159, installed 2026-12-20. Switching only the overlays off drew DevTools, but the owner saw the cursor freeze return in F11 and Shift+F11. On the owner's call the developer tools are now a debug-build feature: release keeps the full flag and has no developer tools at all, and debug builds the window in `setup` (`create: false`) without that flag, so the freeze can come back in a debug build. Refined ISC-249; added and closed ISC-1570.
 - 2026-12-22 (Phase 10, `progress` 1557/1561 to 1561/1561, tasks T4 and T5): closed ISC-167, ISC-168, ISC-170 and ISC-1562. CI on `main` failed three times on Windows in flaky editor tests after the merge, and on the owner's call the tag went on it anyway; the fix is PR #17. The beta is published. The speed rerun at the phase end kept every gate. Phase 10 is done; `phase` stays `climbing`, since 1.0.0 comes after more testing. Open after the beta: git reading a config file from a network share, and the snap-layout flyout.
+- 2026-12-22 (issue #19, `progress` 1561/1561 to 1563/1563): how work goes on after the beta, on the owner's decisions. Small work is tracked in GitHub issues with a milestone for each version, and only big features get a phase. The web tests took 10 of CI's 15 minutes, 3 files at a time on a 4-core machine, so they now run on 4 machines; more workers on one machine was turned down, since it gains less and could bring back the flaky tests. CI runs for pull requests and `main`, no longer for every branch and tag. refined: ISC-10 is checked weekly and on demand, because 5 of 55 macOS jobs got no runner and none ever failed on the code. `main` takes pull requests only, with merge commits. Added and closed ISC-1571 and ISC-1572.
 
 ## Learning
 
@@ -3799,6 +3804,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1571 and ISC-1572 (2026-12-22, issue #19): `pnpm test:web tests/scripts/ciWorkflow.test.ts` (3 tests).
 - Phase 10 end (2026-12-22, P10-T5, on `main` at 062118c with only the close-out doc edits): `pnpm perf startup open-1mb tab-switch typing-1mb typing-1mb-trusted reveal crash-restore quick-open-query typing-during-indexing typing-status typing-math-mermaid scroll-stability-math-mermaid first-diagram --runs 5` on a fresh release build with the perf driver, Windows 11 Pro 10.0.26300, AMD Ryzen 7 8840HS, WebView2 159.0.4402.72, on mains, the display at 100% (AppliedDPI 96, read after the runs), CPU 89 to 100% idle before each launch, nothing touched during the runs. Every gate is within its target and none was changed: ISC-4 launch to editable 550.0 ms against 1500 (468.6 to 569.8; not repeatable by the 10% rule, every run far inside); ISC-5 warm open 59.2 ms against 100 (repeatable); ISC-6 tab switch p95 29.3 ms against 50 (repeatable); ISC-7 work per key p95 10.6 ms against 16 (10.3 to 12.1, one run off the rule) and trusted 11.5 ms (repeatable); ISC-58 reveal p95 4.40 ms against 16 (4.10 to 5.80, one run off the rule); ISC-47 and ISC-48 `crash-restore` restored 5 tabs and 3 unsaved buffers in 205.1 ms and "everything came back exactly as it was" (the journal wrote 1437.5 ms after the last edit; runs since ISC-274 read 1334 to 1347 ms, since the write now waits for a second without changes); ISC-291 Ctrl+P ask p95 12.2 ms against 50 (repeatable); ISC-292 typing during indexing p95 9.30 ms against 16 (8.60 to 10.5, one run off the rule); ISC-774 typing with the status bar 12.0 ms against 16 (repeatable); ISC-1008 typing in the math and diagram note 7.90 ms against 16 (repeatable); ISC-1009 scroll drift up 0.5 px and down 0.28 px against 2 px, no failed check, 50 diagrams and 691 formulas drawn, the control drifted 40 px; ISC-1010 first diagram 13.9 ms against 150 (repeatable). Fast probes that are not timings: `pnpm check` and `pnpm check:rust` (see the P10-T5 entry). Not rerun: the `deep` rows (ISC-63, ISC-72, ISC-129, ISC-138, ISC-280, ISC-908, ISC-1135, ISC-1522) and scenarios that belong to fog. Results in `perf-results/*-20261222-*.json`.
 - ISC-168 (2026-12-22, P10-T4): the annotated tag `v1.0.0-beta.1` on `main` (062118c) started release run 50991312862, which passed and made a draft prerelease "Flitmark 1.0.0-beta.1" with the changelog section as its notes and three files: `Flitmark_1.0.0-beta.1_x64-setup.exe` (10,328,920 bytes), `Flitmark_1.0.0-beta.1_x64-portable.zip` (11,753,046 bytes) and `SHA256SUMS.txt`. Downloaded, `sha256sum -c SHA256SUMS.txt` passed for both; the zip held `flitmark.exe`, `README.txt`, `LICENSE`, `THIRD-PARTY-NOTICES.txt`, `fonts-LICENSE.txt`, `file-icons-LICENSE.txt` and the `flitmark.portable` marker. The owner published it: `gh release view v1.0.0-beta.1` gives draft false, prerelease true, the same three files.
 - ISC-167, ISC-170 and ISC-1562 (2026-12-22, P10-T5): the owner's own runs of the published beta, reported the same day. They read the README as a stranger, downloaded the installer from the release page and installed Flitmark with it (ISC-170); extracted the portable zip to a folder of their choice and Flitmark started from there (ISC-167); clicked Help > Release Notes in the installed app and the GitHub releases page opened, the address that did not answer when 9.4 built it; set Windows to 125% and dropped files on a tree row and on a pane, and each drop landed under the pointer (ISC-1562).

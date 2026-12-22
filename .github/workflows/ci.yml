@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  pull_request:
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -13,7 +15,7 @@ concurrency:
 
 jobs:
   # Windows is the shipping platform, so it runs both gates and both test suites.
-  windows:
+  gates:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -31,21 +33,34 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm check:rust
-      - run: pnpm test:web
       - run: pnpm test:rust
 
-  # macOS and Linux only compile, which proves the platform stubs stay buildable.
-  compile:
+  # The web tests are the slow part, so each machine runs a share of the test files.
+  web:
+    name: web (${{ matrix.shard }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+        shard: [1/4, 2/4, 3/4, 4/4]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:web --shard=${{ matrix.shard }}
+
+  # Linux only compiles, which proves its platform stubs stay buildable. macOS does the same once a
+  # week in macos.yml, since its runners are often not available.
+  linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Tauri system packages
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
@@ -53,3 +68,16 @@ jobs:
         with:
           workspaces: src-tauri
       - run: cargo check --manifest-path src-tauri/Cargo.toml
+
+  # The one check `main` requires. It always runs, because GitHub counts a skipped job as passed.
+  ci-ok:
+    if: always()
+    needs: [gates, web, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

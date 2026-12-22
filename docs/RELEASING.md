@@ -12,7 +12,7 @@ The first version, `1.0.0-beta.1`, is already set in every file and has its chan
 
 ## Steps
 
-The steps are the same for a beta and a stable version. Run them on an up-to-date `main`.
+The steps are the same for a beta and a stable version. Start on a new branch from an up-to-date `main`, since `main` takes changes only through pull requests.
 
 1. **Set the version** in all five files that have it:
 
@@ -20,7 +20,15 @@ The steps are the same for a beta and a stable version. Run them on an up-to-dat
    pnpm release:version 1.0.0-beta.2
    ```
 
-2. **Write the changelog.** In [`CHANGELOG.md`](../CHANGELOG.md), move what is under `Unreleased` to a new section below it, with today's date:
+2. **Look for forgotten changelog lines.** Compare the pull requests merged since the last tag with what is under `Unreleased`. Each change a user can notice needs a line:
+
+   ```powershell
+   git log v1.0.0-beta.1..main --merges --format="%s: %b"
+   ```
+
+   Also check that the version's [milestone](https://github.com/balazsbohonyi/flitmark/milestones), if it has one, holds no open issue.
+
+3. **Write the changelog.** In [`CHANGELOG.md`](../CHANGELOG.md), move what is under `Unreleased` to a new section below it, with today's date:
 
    ```markdown
    ## 1.0.0-beta.2 — 2027-01-15
@@ -32,26 +40,28 @@ The steps are the same for a beta and a stable version. Run them on an up-to-dat
    pnpm release:notes 1.0.0-beta.2
    ```
 
-3. **Check everything:**
+4. **Check everything:**
 
    ```powershell
    pnpm check; pnpm check:rust; pnpm test:web; pnpm test:rust
    ```
 
-4. **Commit, push, and wait for CI** to pass on that commit.
+5. **Commit, open a pull request and merge it** once CI passes. Then wait for CI on `main`. If the macOS check has not run lately, start it with `gh workflow run macos.yml`.
 
-5. **Tag and push the tag:**
+6. **Tag `main` and push the tag:**
 
    ```powershell
+   git switch main
+   git pull
    git tag v1.0.0-beta.2
    git push origin v1.0.0-beta.2
    ```
 
-6. **Wait for the Release workflow.** It stops at once if the tag and the version files differ or the notes are not ready.
+7. **Wait for the Release workflow.** It stops at once if the tag and the version files differ or the notes are not ready.
 
-7. **Check the draft**, as below.
+8. **Check the draft**, as below.
 
-8. **Publish it** with the button on the release page.
+9. **Publish it** with the button on the release page.
 
 ### Beta and stable
 
