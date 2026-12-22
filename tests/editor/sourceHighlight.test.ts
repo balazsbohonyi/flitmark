@@ -6,7 +6,7 @@
  * DOM span classes and the resolved CSS cascade (`getComputedStyle`) across all core constructs,
  * delimiters, nesting, and zero bleed outside `.cm-source-mode`.
  */
-import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
+import { forceParsing, syntaxTree } from '@codemirror/language'
 import { EditorSelection } from '@codemirror/state'
 import { highlightTree, tags as t } from '@lezer/highlight'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -94,6 +94,16 @@ function openDoc(text: string, options: { parser?: boolean } = {}): Document {
   return new Document(opened, () => undefined, options)
 }
 
+/**
+ * The document's follower, parsed far enough to be shown. On a busy machine the first parse can miss
+ * the pane's short budget, and the pane would then rightly leave itself empty (CI flake, 2026-12-22).
+ */
+function readyFollower(doc: Document): ReturnType<Document['followerFor']> {
+  const follower = doc.followerFor('main')
+  for (let i = 0; i < 100 && !follower.prepare(1000); i++);
+  return follower
+}
+
 function openPane(
   text: string,
   tabView: 'live' | 'source' | 'reading' = 'source',
@@ -104,10 +114,10 @@ function openPane(
   document.body.append(parent)
   const editor = new PaneEditor(parent)
   panes.push(editor)
-  editor.show(openDoc(text, options).followerFor('main'), false, false, tabView)
+  editor.show(readyFollower(openDoc(text, options)), false, false, tabView)
   const view = editor.view
   if (view === undefined) throw new Error('pane view did not mount')
-  ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+  forceParsing(view, view.state.doc.length, 5000)
   return view
 }
 
@@ -189,7 +199,7 @@ describe('ISC-1404: Source-only scoping with zero bleed into Live Preview, Readi
     document.body.append(parent)
     const editor = new PaneEditor(parent)
     panes.push(editor)
-    editor.show(openDoc(SAMPLE).followerFor('main'), false, false, 'live')
+    editor.show(readyFollower(openDoc(SAMPLE)), false, false, 'live')
     const view = editor.view
     if (view === undefined) throw new Error('missing view')
 
@@ -201,6 +211,7 @@ describe('ISC-1404: Source-only scoping with zero bleed into Live Preview, Readi
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
 
     editor.setView('source')
+    forceParsing(view, view.state.doc.length, 5000)
     expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(true)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
 
@@ -600,10 +611,10 @@ describe('ISC-1409: Math in Source view', () => {
     document.body.append(parent)
     const editor = new PaneEditor(parent)
     panes.push(editor)
-    editor.show(openDoc(MATH_DOC).followerFor('main'), false, false, 'live')
+    editor.show(readyFollower(openDoc(MATH_DOC)), false, false, 'live')
     const view = editor.view
     if (view === undefined) throw new Error('missing view')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
 
     expect(view.dom.classList.contains(SOURCE_MODE_CLASS)).toBe(false)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
@@ -700,10 +711,10 @@ describe('ISC-1410: Inline HTML tags, block HTML and comments in Source view', (
     document.body.append(parent)
     const editor = new PaneEditor(parent)
     panes.push(editor)
-    editor.show(openDoc(HTML_DOC).followerFor('main'), false, false, 'live')
+    editor.show(readyFollower(openDoc(HTML_DOC)), false, false, 'live')
     const view = editor.view
     if (view === undefined) throw new Error('missing view')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
 
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
     editor.setView('reading')
@@ -774,7 +785,7 @@ describe('ISC-1411: YAML frontmatter in Source view', () => {
     // Insert a closing --- on line 3.
     const insertAt = '---\ntitle: Unclosed\n'.length
     view.dispatch({ changes: { from: insertAt, insert: '---' } })
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
 
     expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(3)
     const titleDuring = styleOf(view, 'title: Unclosed')
@@ -783,7 +794,7 @@ describe('ISC-1411: YAML frontmatter in Source view', () => {
 
     // Delete the closing --- again.
     view.dispatch({ changes: { from: insertAt, to: insertAt + 3 } })
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(view.contentDOM.querySelectorAll('.cm-src-frontmatter')).toHaveLength(0)
   })
 
@@ -820,7 +831,7 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     editor.show(follower, false, false, 'source')
     const view = editor.view
     if (view === undefined) throw new Error('pane view did not mount')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
 
     // Make an edit and establish a non-empty selection so undo history & selection are tested.
     const headingEnd = view.state.doc.toString().indexOf('# Heading') + '# Heading'.length
@@ -828,7 +839,7 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     const selStart = view.state.doc.toString().indexOf('strong')
     const selEnd = selStart + 'strong'.length
     view.dispatch({ selection: EditorSelection.single(selStart, selEnd) })
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(doc.canUndo()).toBe(true)
 
     // Initially colored.
@@ -889,21 +900,21 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     document.body.append(parent)
     const editor = new PaneEditor(parent)
     panes.push(editor)
-    editor.show(openDoc(TOGGLE_DOC).followerFor('main'), false, false, 'live')
+    editor.show(readyFollower(openDoc(TOGGLE_DOC)), false, false, 'live')
     const view = editor.view
     if (view === undefined) throw new Error('pane view did not mount')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
 
     applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
     editor.setView('source')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
     expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--foreground'])
 
     editor.setView('live')
     applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
     editor.setView('source')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
     expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
   })
@@ -920,14 +931,14 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     editor.show(followerA, false, false, 'source')
     const view = editor.view
     if (view === undefined) throw new Error('pane view did not mount')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
 
     // Park tab A while tab B is shown, toggle off, then switch back to tab A.
     editor.show(followerB, false, false, 'source')
     applySettingsText('{"editor": {"coloredMarkdownSource": false}}')
     editor.show(followerA, false, false, 'source')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
     expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--foreground'])
 
@@ -935,7 +946,7 @@ describe('ISC-1413: live editor.coloredMarkdownSource toggle in Source view', ()
     editor.show(followerB, false, false, 'source')
     applySettingsText('{"editor": {"coloredMarkdownSource": true}}')
     editor.show(followerA, false, false, 'source')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
     expect(styleOf(view, ' Heading').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
   })
@@ -972,7 +983,7 @@ describe('ISC-1414: large files above the size cutoff (parser: false)', () => {
     follower.reconfigure(doc.parsing(true))
     const toSource = previewEffect(follower.state, false)
     if (toSource !== null) follower.reconfigure(toSource)
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
 
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]').length).toBeGreaterThan(10)
     expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--source-heading'])
@@ -1003,7 +1014,7 @@ describe('ISC-1414: large files above the size cutoff (parser: false)', () => {
     follower.reconfigure(doc.parsing(true))
     const toSource = previewEffect(follower.state, false)
     if (toSource !== null) follower.reconfigure(toSource)
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
 
     expect(view.contentDOM.querySelectorAll('[class*="cm-src-"]')).toHaveLength(0)
     expect(styleOf(view, ' Heading One').color).toBe(TOKEN_CSS_VALUES['--foreground'])
@@ -1045,7 +1056,7 @@ describe('ISC-1421: uncolored Source suppresses fenced code, HTML and task marke
     // Wait for the TypeScript code block parser to finish loading so any syntax color would appear if mounted.
     await vi.waitFor(
       () => {
-        ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+        forceParsing(view, view.state.doc.length, 5000)
         expect(syntaxTree(view.state).resolveInner(CODE_DOC.indexOf('const') + 1, 1).name).toBe(
           'const',
         )
@@ -1089,13 +1100,13 @@ describe('ISC-1421: uncolored Source suppresses fenced code, HTML and task marke
 
     // Switching to Live Preview or Reading view still renders the fenced TS block with --syntax-* colors.
     editor.setView('live')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(styleOf(view, 'const').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
     expect(styleOf(view, '42').color).toBe(TOKEN_CSS_VALUES['--syntax-number'])
     expect(styleOf(view, '"hi"').color).toBe(TOKEN_CSS_VALUES['--syntax-string'])
 
     editor.setView('reading')
-    ensureSyntaxTree(view.state, view.state.doc.length, 5000)
+    forceParsing(view, view.state.doc.length, 5000)
     expect(styleOf(view, 'const').color).toBe(TOKEN_CSS_VALUES['--syntax-keyword'])
 
     // Back to Source view with the setting off -> uncolored again; toggling on restores full colors.
