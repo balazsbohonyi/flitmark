@@ -40,7 +40,7 @@ import {
   sigmaRects,
 } from './minimapGlyphs'
 import type { PageHeights } from './minimapHeights'
-import { minimapStrokeHeight, minimapUnit, rowRuns } from './minimapModel'
+import { inkedRuns, minimapStrokeHeight, minimapUnit, rowRuns } from './minimapModel'
 import {
   fitted,
   flowLine,
@@ -270,6 +270,11 @@ export interface Brush {
 export interface Marking {
   readonly token: string
   readonly within: (from: number, to: number) => readonly Stretch[]
+  /**
+   * For marks under the text: the token the letters over them are drawn in, when the theme colors
+   * them. Such marks are drawn where their letters are, and tint a row only when none is in sight.
+   */
+  readonly ink?: string
 }
 
 export interface PageCanvas {
@@ -784,18 +789,25 @@ export function paintPage(
 
     // A mark past the end of the line has its break, where the stretch read reaches it.
     const lineEnd = text.to === text.end ? text.end : Infinity
-    const rowMarks = (mark: Marking): ReturnType<typeof marksIn> => {
+    /**
+     * The marks of `mark` among the rows. A row is tinted across for them, or, with `seen`, only
+     * when none of its marks is a word in sight: the selection is drawn where it is, as the editor
+     * draws it, and not past the end of the text.
+     */
+    const rowMarks = (mark: Marking, seen = false): ReturnType<typeof marksIn> => {
       const found = mark
         .within(text.from, text.to + 1)
         .filter((m) => m.to > text.from && m.from <= text.to)
         .flatMap((m) => marksIn(flow, Math.max(m.from, text.from), m.to, lineEnd))
       for (const at of new Set(found.map((m) => m.row))) {
+        if (seen && found.some((m) => m.row === at && m.length > 0)) continue
         const [start, height] = row(at)
         brush.tint(mark.token, start, across, height)
       }
       return found
     }
-    for (const mark of rowMarks(under)) {
+    const selected = rowMarks(under, true)
+    for (const mark of selected) {
       if (mark.length === 0) continue
       const [start, height] = row(mark.row)
       const [left, width] = span(mark.column, mark.length)
@@ -808,7 +820,12 @@ export function paintPage(
       const [start, height] = row(at)
       if (start > down || start + height < 0) return
       const middle = start + Math.max(0, Math.floor((height - stroke) / 2))
-      for (const run of runsOf(flow, at)) {
+      const runs = runsOf(flow, at)
+      const ink = under.ink
+      const here = ink === undefined ? [] : selected.filter((m) => m.row === at)
+      for (const run of ink === undefined || here.length === 0
+        ? runs
+        : inkedRuns(runs, here, ink)) {
         const [left, width] = span(run.column, run.length)
         brush.fill(run.token ?? 'foreground', left, middle, width, stroke)
       }

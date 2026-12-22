@@ -6,6 +6,7 @@ import { settings } from '@/lib/settings'
 import type { Checked } from '@/lib/settingsFile'
 import { editThemeColor, editThemeField, newThemeText } from '@/lib/themeFile'
 import { checkThemeColor } from '@/lib/themeFile'
+import { OPTIONAL_TOKENS } from '@/lib/themeTokens'
 import { checkThemeLabel, copyLabel, themeStem } from '@/lib/themeNames'
 import { effectiveTokens, slotKey, SYSTEM_THEME } from '@/lib/themes'
 import { getHost } from '@/platform'
@@ -249,11 +250,18 @@ export function setDraftFrom(from: StartFrom): void {
   updateThemeDraft({ from, palette: start.palette, colors: new Map(start.colors) })
 }
 
-/** A color changed in the draft: it is on the page at once and written nowhere. False for a value that is not a color. */
-export function changeDraftColor(token: string, value: string): boolean {
+/**
+ * A color changed in the draft: it is on the page at once and written nowhere. Null takes off a color
+ * a theme may leave out. False for a value that is not a color.
+ */
+export function changeDraftColor(token: string, value: string | null): boolean {
   const draft = themeDraft.value
-  if (draft === null || !checkThemeColor(value).ok) return false
-  updateThemeDraft({ colors: new Map(draft.colors).set(token, value) })
+  if (draft === null) return false
+  if (value === null ? !OPTIONAL_TOKENS.has(token) : !checkThemeColor(value).ok) return false
+  const colors = new Map(draft.colors)
+  if (value === null) colors.delete(token)
+  else colors.set(token, value)
+  updateThemeDraft({ colors })
   return true
 }
 
@@ -384,11 +392,12 @@ export function baseColorOf(base: BuiltInId, token: string): string | undefined 
 /**
  * Changes colors of one user theme's file: the file is read fresh, only those tokens change (every
  * comment, unknown key and the layout stay), and it is written once. A file that is not valid JSON
- * is refused with a notice and left alone. Resolves to whether the file now holds the colors.
+ * is refused with a notice and left alone. A null takes a color a theme may leave out out of the
+ * file. Resolves to whether the file now holds the colors.
  */
 export function writeThemeColors(
   id: string,
-  changes: ReadonlyMap<string, string>,
+  changes: ReadonlyMap<string, string | null>,
 ): Promise<boolean> {
   return enqueueThemeJob(async () => {
     try {
@@ -423,7 +432,7 @@ export function writeThemeColors(
 /** How long a color picker must rest before what it holds is written. A drag fires many events. */
 export const COLOR_QUIET_MS = 150
 
-let pending: { id: string; colors: Map<string, string> } | null = null
+let pending: { id: string; colors: Map<string, string | null> } | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 
 /**
@@ -448,9 +457,14 @@ export function flushThemeColors(): Promise<boolean> {
 /**
  * A color changed in the editor. It shows on the page at once; the write waits for the pointer or
  * the keys to rest (`COLOR_QUIET_MS`), so a drag of the picker is a few writes and the last value
- * is what the file holds. `now` writes straight away, for a value typed and accepted.
+ * is what the file holds. `now` writes straight away, for a value typed and accepted. Null takes off
+ * a color a theme may leave out.
  */
-export function changeThemeColor(token: string, value: string, now = false): Promise<boolean> {
+export function changeThemeColor(
+  token: string,
+  value: string | null,
+  now = false,
+): Promise<boolean> {
   const user = currentTheme.value.user
   if (user === null) return Promise.resolve(false)
   previewThemeColor(token, value)

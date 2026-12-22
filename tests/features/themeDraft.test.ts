@@ -33,7 +33,7 @@ import {
   watchThemesFolder,
 } from '@/features/themes/store'
 import { resetSettings, settings } from '@/lib/settings'
-import { THEME_TOKENS } from '@/lib/themeTokens'
+import { REQUIRED_TOKEN_NAMES, THEME_TOKENS } from '@/lib/themeTokens'
 import { setHost } from '@/platform'
 import {
   createMockHost,
@@ -569,7 +569,7 @@ describe('ISC-1233: Create theme', () => {
     }
     expect(written.name).toBe('Fresh')
     expect(written.base).toBe('light')
-    expect(Object.keys(written.colors ?? {})).toHaveLength(THEME_TOKENS.length)
+    expect(Object.keys(written.colors ?? {})).toHaveLength(REQUIRED_TOKEN_NAMES.size)
     expect(written.colors?.background).toBe('#123456')
     expect(settings.theme).toBe('Fresh')
     expect(themeDraft.value).toBeNull()

@@ -95,6 +95,36 @@ describe('the selection and the caret, in the theme colors (ISC-500, ISC-501, IS
     // The preview's drawn selection keeps its color too.
     expect(sets('.cm-selectionBackground', 'background:var(--selection)')).toBe(true)
   })
+
+  it('colors selected text from --selection-foreground only while a theme sets it (ISC-1575, ISC-1576, ISC-1577)', () => {
+    open(createState(DOC, [], { preview: true }))
+    const coloring = rules().filter(
+      (rule) =>
+        (rule.selector.includes('::selection') || rule.selector.includes('cm-md-selected-text')) &&
+        /(^|;)color:/.test(rule.body),
+    )
+    // The lines and widgets (the browser's selection) and the preview's marks, both under the root's attribute.
+    expect(
+      coloring.some(
+        (rule) =>
+          rule.selector.includes(':root[data-selection-foreground]') &&
+          rule.selector.includes('.cm-content ::selection') &&
+          rule.body.includes('color:var(--selection-foreground)'),
+      ),
+    ).toBe(true)
+    expect(
+      coloring.some(
+        (rule) =>
+          rule.selector.includes(':root[data-selection-foreground]') &&
+          rule.selector.includes('.cm-md-selected-text') &&
+          rule.body.includes('color:var(--selection-foreground)'),
+      ),
+    ).toBe(true)
+    // Nothing colors selected text without it, so the text keeps its own colors.
+    expect(
+      coloring.filter((rule) => !rule.selector.includes(':root[data-selection-foreground]')),
+    ).toEqual([])
+  })
 })
 
 describe('a selected image: its outline and its resize handle are --handle-active (ISC-509)', () => {

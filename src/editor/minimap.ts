@@ -18,6 +18,7 @@ import { MatchFollow } from './matchFollow'
 import { searchHitsOf } from './matchTicks'
 import {
   layoutMinimap,
+  inkedRuns,
   markRuns,
   minimapSize,
   minimapStrokeHeight,
@@ -93,6 +94,17 @@ function shapeOf(path: string): Path2D {
 /** The theme tokens of the marks: the editor's own for a selection and for a match. */
 const SELECTION = 'selection'
 const FOUND = 'find-match-active'
+
+/**
+ * The token selected letters are drawn in, when the theme sets it: the root then carries the
+ * attribute, as the editor's own rule for selected text reads it.
+ */
+const SELECTED_TEXT = 'selection-foreground'
+const selectedTextOf = (view: EditorView): string | undefined =>
+  view.dom.ownerDocument.documentElement.hasAttribute(`data-${SELECTED_TEXT}`)
+    ? SELECTED_TEXT
+    : undefined
+const inkOver = (ink: string | undefined): { ink?: string } => (ink === undefined ? {} : { ink })
 
 /** Is this token the page's own, so it is drawn quietly, and not a mark that has to stand out. */
 const isPage = (token: string): boolean => token !== SELECTION && token !== FOUND
@@ -341,7 +353,7 @@ class Minimap {
     })
     this.themes.observe(view.dom.ownerDocument.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'class', 'style'],
+      attributeFilter: ['data-theme', 'class', 'style', `data-${SELECTED_TEXT}`],
     })
     fontsOf(view)?.addEventListener('loadingdone', this.onFonts)
     views.add(view)
@@ -697,6 +709,7 @@ class Minimap {
     const spans = spansUnder(tree, layout.rows, mode, fmEnd)
     let next = 0
     const selected = finder(state.selection.ranges.filter((range) => !range.empty))
+    const selectedText = selectedTextOf(this.view)
     const hits = finder(searchHitsOf(state))
     /** The matched columns, painted when the text is, to lie over it. */
     const found: { x: number; y: number; width: number }[] = []
@@ -715,8 +728,19 @@ class Minimap {
         context.globalAlpha = 1
         return here.map((m) => ({ from: m.from - row.from, to: Math.min(m.to, past) - row.from }))
       }
-      const selection = tinted(SELECTION, selected(row.from, past))
-      for (const run of markRuns(text, selection, size.columns)) {
+      // The selection is drawn where its letters are, as the editor draws it; the row is tinted only
+      // when none of them is in sight, as past the width with wrapping off.
+      const selection = selected(row.from, past).map((m) => ({
+        from: m.from - row.from,
+        to: Math.min(m.to, past) - row.from,
+      }))
+      const selectedRuns = markRuns(text, selection, size.columns)
+      if (selection.length > 0 && selectedRuns.length === 0) {
+        context.globalAlpha = BAND
+        paint(SELECTION, 0, y, across, rowHeight)
+        context.globalAlpha = 1
+      }
+      for (const run of selectedRuns) {
         paint(SELECTION, run.column * size.unit, y, run.length * size.unit, rowHeight)
       }
       const matched = tinted(FOUND, [
@@ -734,7 +758,9 @@ class Minimap {
         if (span === undefined) break
         within.push({ from: span.from - row.from, to: span.to - row.from, token: span.token })
       }
-      for (const run of rowRuns(text, within, size.columns)) {
+      const runs = rowRuns(text, within, size.columns)
+      const inked = selectedText === undefined ? runs : inkedRuns(runs, selectedRuns, selectedText)
+      for (const run of inked) {
         paint(run.token ?? 'foreground', run.column * size.unit, y, run.length * size.unit, block)
       }
     })
@@ -844,7 +870,7 @@ class Minimap {
         ratio,
         wrap: this.view.lineWrapping,
         highlighter,
-        under: { token: SELECTION, within: selected },
+        under: { token: SELECTION, within: selected, ...inkOver(selectedTextOf(this.view)) },
         over: {
           token: FOUND,
           within: (from, to) => [...(this.matches?.within(from, to) ?? []), ...hits(from, to)],

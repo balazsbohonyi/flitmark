@@ -12,7 +12,7 @@ import {
   type UserThemeData,
 } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
-import { THEME_TOKEN_NAMES, THEME_TOKENS } from '@/lib/themeTokens'
+import { REQUIRED_TOKEN_NAMES } from '@/lib/themeTokens'
 import { parseJsonc } from '../helpers/jsonc'
 
 describe('ISC-449: only a hex, rgb(), hsl() or oklch() color with plain numbers is a theme color', () => {
@@ -269,8 +269,8 @@ describe('a new theme file', () => {
     expect(parsed.theme.name).toBe('Dark copy')
     expect(parsed.theme.base).toBe('dark')
     expect(parsed.theme.problems).toEqual([])
-    expect([...parsed.theme.colors.keys()].sort()).toEqual([...THEME_TOKEN_NAMES].sort())
-    expect(parsed.theme.colors.size).toBe(THEME_TOKENS.length)
+    expect([...parsed.theme.colors.keys()].sort()).toEqual([...REQUIRED_TOKEN_NAMES].sort())
+    expect(parsed.theme.colors.size).toBe(REQUIRED_TOKEN_NAMES.size)
   })
 
   it('writes literal colors only, never a reference to another token', () => {
@@ -300,7 +300,7 @@ describe('a new theme file', () => {
 
   it('resolves every built-in token to a color the file check accepts', () => {
     for (const theme of Object.values(BUILT_IN_THEMES)) {
-      expect(theme.tokens.size).toBe(THEME_TOKENS.length)
+      expect(theme.tokens.size).toBe(REQUIRED_TOKEN_NAMES.size)
       for (const [token, value] of effectiveTokens({ palette: theme.id, overrides: new Map() })) {
         expect(checkThemeColor(value).ok, `${theme.id} ${token}: ${value}`).toBe(true)
       }

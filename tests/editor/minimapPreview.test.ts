@@ -889,6 +889,54 @@ describe('marks in the preview minimap (ISC-954)', () => {
       ),
     )
   })
+
+  it('tints no row across for a selection whose words are drawn (ISC-1583)', async () => {
+    const view = await open(['first', '', 'one two', '', ...filler])
+    view.dispatch({ selection: { anchor: 0, head: view.state.doc.line(3).to } })
+    await wait()
+    expect(color('selection').filter((block) => block.alpha === 1).length).toBeGreaterThan(0)
+    expect(color('selection').filter((block) => block.alpha < 1)).toEqual([])
+  })
+
+  describe('with Selection foreground set (ISC-1584)', () => {
+    afterEach(() => document.documentElement.removeAttribute('data-selection-foreground'))
+
+    async function selectTwo(): Promise<void> {
+      const view = await open(['first', '', 'one two three', '', ...filler])
+      const from = view.state.doc.line(3).from
+      view.dispatch({ selection: { anchor: from + 4, head: from + 7 } })
+      await wait()
+    }
+
+    it('draws the selected words in it, over their mark', async () => {
+      document.documentElement.setAttribute('data-selection-foreground', '')
+      await selectTwo()
+      const [mark] = color('selection')
+      const inked = color('selection-foreground')
+      expect(mark).toBeDefined()
+      expect(inked.length).toBeGreaterThan(0)
+      for (const block of inked) {
+        expect(block.x).toBeGreaterThanOrEqual(mark!.x)
+        expect(block.x + block.width).toBeLessThanOrEqual(mark!.x + mark!.width)
+        expect(block.y).toBeGreaterThanOrEqual(mark!.y)
+      }
+      // "one" and "three" keep the text color.
+      const row = painted.filter(
+        (block) =>
+          block.color === 'var(--foreground)' &&
+          block.y >= mark!.y &&
+          block.y < mark!.y + mark!.height,
+      )
+      expect(row.some((block) => block.x + block.width <= mark!.x)).toBe(true)
+      expect(row.some((block) => block.x >= mark!.x + mark!.width)).toBe(true)
+    })
+
+    it('leaves the words in their own colors without it', async () => {
+      await selectTwo()
+      expect(color('selection').length).toBeGreaterThan(0)
+      expect(color('selection-foreground')).toEqual([])
+    })
+  })
 })
 
 describe('the shade and the pointer over a preview (ISC-926, ISC-955)', () => {

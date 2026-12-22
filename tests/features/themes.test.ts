@@ -32,7 +32,7 @@ import {
 } from '@/features/settings/store'
 import { resetSettings, settings } from '@/lib/settings'
 import { effectiveTokens } from '@/lib/themes'
-import { THEME_TOKENS } from '@/lib/themeTokens'
+import { REQUIRED_TOKEN_NAMES, THEME_TOKENS } from '@/lib/themeTokens'
 import { parseThemeText } from '@/lib/themeFile'
 import { setHost } from '@/platform'
 import {
@@ -372,7 +372,7 @@ describe('ISC-452: the themes folder is followed while the app runs', () => {
 })
 
 describe('ISC-453: Customize', () => {
-  const NAMES = new Set(THEME_TOKENS.map((token) => token.name))
+  const NAMES = REQUIRED_TOKEN_NAMES
 
   function made(name: string): ReturnType<typeof parseThemeText> {
     return parseThemeText(host.files.read(themeFile(name)) ?? '')
@@ -439,7 +439,7 @@ describe('ISC-453: Customize', () => {
     expect(copy.ok && copy.theme.name).toBe('Mine copy')
     expect(copy.ok && copy.theme.base).toBe('light')
     expect(copy.ok && copy.theme.colors.get('background')).toBe('#abcdef')
-    expect(copy.ok && copy.theme.colors.size).toBe(THEME_TOKENS.length)
+    expect(copy.ok && copy.theme.colors.size).toBe(REQUIRED_TOKEN_NAMES.size)
   })
 
   it('copies System as it looks now: "System copy", on Dark or Light as the OS is', async () => {

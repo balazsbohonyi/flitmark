@@ -28,7 +28,7 @@ import { formatColor, parseColor, toHex, toHexString } from '@/lib/color'
 import { COLOR_FORMATS, resetSettings, settings } from '@/lib/settings'
 import { parseThemeText } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
-import { THEME_TOKENS } from '@/lib/themeTokens'
+import { REQUIRED_TOKEN_NAMES } from '@/lib/themeTokens'
 import { setHost } from '@/platform'
 import {
   createMockHost,
@@ -97,7 +97,7 @@ describe('ISC-474: New theme', () => {
       const file = parsed(`My ${id}`).theme
       expect(file.name).toBe(`My ${id}`)
       expect(file.base).toBe(id)
-      expect(file.colors.size).toBe(THEME_TOKENS.length)
+      expect(file.colors.size).toBe(REQUIRED_TOKEN_NAMES.size)
       const palette = effectiveTokens({ palette: id, overrides: new Map() })
       for (const [token, value] of palette)
         expect(file.colors.get(token), token).toBe(formatColor(value, 'hex'))
@@ -117,7 +117,7 @@ describe('ISC-474: New theme', () => {
     expect(file.base).toBe('light')
     expect(file.colors.get('background')).toBe('#abcdef')
     expect(file.colors.get('primary')).toBe('#112233')
-    expect(file.colors.size).toBe(THEME_TOKENS.length)
+    expect(file.colors.size).toBe(REQUIRED_TOKEN_NAMES.size)
   })
 
   it.each([
@@ -377,7 +377,7 @@ describe('ISC-486: a copy takes the name it is given', () => {
     expect(file.name).toBe('My brighter one')
     expect(file.base).toBe('light')
     expect(file.colors.get('background')).toBe('#abcdef')
-    expect(file.colors.size).toBe(THEME_TOKENS.length)
+    expect(file.colors.size).toBe(REQUIRED_TOKEN_NAMES.size)
     expect(settings.theme).toBe('My brighter one')
     expect(host.files.read(themeFile('Mine'))).toBe(MINE)
   })

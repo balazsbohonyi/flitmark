@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { BUILT_IN_IDS, BUILT_IN_THEMES, builtInFor } from '@/lib/builtinThemes'
 import { SETTING_DEFS } from '@/lib/settingsFile'
 import { checkThemeLabel } from '@/lib/themeNames'
-import { THEME_TOKEN_NAMES } from '@/lib/themeTokens'
+import { REQUIRED_TOKEN_NAMES } from '@/lib/themeTokens'
 
 describe('the built-in themes (ISC-1188)', () => {
   it('list Onyx and Monochrome before Sepia, then Fjord and Moss (ISC-1282)', () => {
@@ -33,11 +33,11 @@ describe('the built-in themes (ISC-1188)', () => {
     expect(builtInFor(' ONYX ')?.id).toBe('onyx')
   })
 
-  it('give every built-in exactly the tokens the editor lists', () => {
+  it('give every built-in exactly the tokens the editor lists, less those a theme may leave out', () => {
     for (const id of BUILT_IN_IDS) {
       expect([id, [...BUILT_IN_THEMES[id].tokens.keys()].sort()]).toEqual([
         id,
-        [...THEME_TOKEN_NAMES].sort(),
+        [...REQUIRED_TOKEN_NAMES].sort(),
       ])
     }
   })

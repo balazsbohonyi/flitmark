@@ -35,7 +35,7 @@ import {
 } from '@/lib/color'
 import { uniformEndings } from '@/lib/endings'
 import { COLOR_FORMATS, resetSettings, settings } from '@/lib/settings'
-import { THEME_GROUPS, THEME_TOKENS, tokensOf } from '@/lib/themeTokens'
+import { OPTIONAL_TOKENS, THEME_GROUPS, THEME_TOKENS, tokensOf } from '@/lib/themeTokens'
 import { THEME_TOKEN_USAGE, usageOf } from '@/lib/themeTokenUsage'
 import { setHost, type OpenedFile } from '@/platform'
 import {
@@ -113,6 +113,13 @@ async function type(token: string, text: string, how: 'change' | 'enter' = 'ente
   else field.dispatchEvent(new Event('change', { bubbles: true }))
   await flush()
 }
+
+/** The color fields of the tokens every theme has. */
+const setFields = (): HTMLInputElement[] =>
+  [...document.querySelectorAll<HTMLElement>('[data-theme-token]')]
+    .filter((row) => !OPTIONAL_TOKENS.has(row.dataset.themeToken ?? ''))
+    .map((row) => row.querySelector<HTMLInputElement>('[data-theme-text]'))
+    .filter((field) => field !== null)
 
 const fileColors = (name: string): Record<string, string> =>
   (parseJsonc(host.files.read(themeFile(name)) ?? '{}') as { colors?: Record<string, string> })
@@ -312,9 +319,8 @@ describe('ISC-467: every color in the chosen format', () => {
     expect(fieldOf('accent').value).toBe('oklch(0.7 0.1 200 / 50%)')
     expect(fieldOf('background').value).toMatch(/^oklch\(/)
     expect(fieldOf('border').value).toMatch(/^oklch\(.* \/ 0\.502\)$/)
-    // Every field holds a color a theme file accepts.
-    for (const field of document.querySelectorAll<HTMLInputElement>('[data-theme-text]'))
-      expect(field.value).toMatch(/^oklch\(|^#/)
+    // Every field holds a color a theme file accepts; one a theme may leave out and does is empty.
+    for (const field of setFields()) expect(field.value).toMatch(/^oklch\(|^#/)
   })
 
   it.each(['rgb', 'hsl'] as const)(
@@ -322,8 +328,7 @@ describe('ISC-467: every color in the chosen format', () => {
     async (format) => {
       await mount(mixed({ colorFormat: format }))
       const start = format === 'rgb' ? /^rgba?\(/ : /^hsla?\(/
-      for (const field of document.querySelectorAll<HTMLInputElement>('[data-theme-text]'))
-        expect(field.value).toMatch(start)
+      for (const field of setFields()) expect(field.value).toMatch(start)
       expect(fieldOf('background').value).toBe(formatColor('#101418', format))
       expect(fieldOf('border').value).toBe(formatColor('#ffffff80', format))
       expect(fieldOf('border').value).toMatch(/^(?:rgba|hsla)\(/)
@@ -505,6 +510,61 @@ describe('ISC-480: Reset a color to its palette', () => {
     await settledThemes()
     await flush()
     expect(resetOf('primary')).toBeNull()
+  })
+})
+
+describe('ISC-1578: Selection foreground, a color a theme may leave out', () => {
+  const clearOf = (): HTMLElement | null =>
+    rowOf('selection-foreground').querySelector<HTMLElement>('[data-theme-clear]')
+  const isSet = (): boolean => document.documentElement.hasAttribute('data-selection-foreground')
+
+  it('reads Not set with no Clear button, takes a typed color, and loses it to an empty field', async () => {
+    await mount(SELECT_MINE)
+    expect(fieldOf('selection-foreground').value).toBe('')
+    expect(fieldOf('selection-foreground').placeholder).toBe('Not set')
+    expect(clearOf()).toBeNull()
+    expect(rowOf('selection-foreground').querySelector('[data-theme-reset]')).toBeNull()
+    expect(isSet()).toBe(false)
+
+    await type('selection-foreground', '#101010')
+    await settledThemes()
+    await flush()
+    expect(fileColors('mine')['selection-foreground']).toBe('#101010')
+    expect(isSet()).toBe(true)
+    expect(clearOf()).not.toBeNull()
+
+    await type('selection-foreground', '')
+    await settledThemes()
+    await flush()
+    expect('selection-foreground' in fileColors('mine')).toBe(false)
+    expect(fileColors('mine').background).toBe('#101418')
+    expect(rowOf('selection-foreground').querySelector('[data-theme-error]')).toBeNull()
+    expect(isSet()).toBe(false)
+    expect(fieldOf('selection-foreground').value).toBe('')
+  })
+
+  it('takes the color out of the file with its Clear button', async () => {
+    await mount({
+      [MOCK_SETTINGS_FILE]: '{ "theme": "mine" }',
+      [themeFile('mine')]: JSON.stringify({
+        base: 'dark',
+        colors: { background: '#101418', 'selection-foreground': '#202020' },
+      }),
+    })
+    expect(isSet()).toBe(true)
+    clearOf()?.click()
+    await flush()
+    await settledThemes()
+    await flush()
+    expect('selection-foreground' in fileColors('mine')).toBe(false)
+    expect(isSet()).toBe(false)
+    expect(clearOf()).toBeNull()
+  })
+
+  it('still refuses an empty field for a color every theme has', async () => {
+    await mount(SELECT_MINE)
+    await type('primary', '')
+    expect(rowOf('primary').querySelector('[data-theme-error]')).not.toBeNull()
   })
 })
 

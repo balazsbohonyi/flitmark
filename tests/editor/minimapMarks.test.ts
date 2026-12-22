@@ -217,8 +217,61 @@ describe('the marks on the minimap', () => {
     view.dispatch({ selection: { anchor: 4, head: 7 } })
     await wait()
     expect(marks('selection')).toEqual([{ row: 0, x: 4, width: 3 }])
-    expect(marks('selection', false)).toEqual([{ row: 0, x: 0, width: across }])
     expect(marks(FOUND)).toEqual([])
+  })
+
+  it('tints no row across for a selection whose letters are drawn (ISC-1583)', async () => {
+    const view = await open('first line\n\nthird\nfourth')
+    view.dispatch({ selection: { anchor: 0, head: view.state.doc.line(3).to } })
+    await wait()
+    expect(marks('selection', false)).toEqual([])
+    // Nothing selected is wider than its row's text and its line break.
+    for (const mark of marks('selection')) {
+      const line = view.state.doc.line(mark.row + 1)
+      expect(mark.x + mark.width, `row ${String(mark.row)}`).toBeLessThanOrEqual(line.length + 1)
+    }
+  })
+
+  it('tints the row of a selection out of sight past the width, with wrap off (ISC-1583)', async () => {
+    settings.editor.wordWrap = false
+    const view = await open(`short\n${'a '.repeat(100)}foo`)
+    const at = view.state.doc.toString().indexOf('foo')
+    view.dispatch({ selection: { anchor: at, head: at + 3 } })
+    await wait()
+    expect(marks('selection')).toEqual([])
+    expect(marks('selection', false)).toEqual([{ row: 1, x: 0, width: across }])
+  })
+
+  describe('with Selection foreground set (ISC-1584)', () => {
+    const letters = (token: string): { row: number; x: number; width: number }[] =>
+      painted
+        .filter((block) => block.color === `var(--${token})` && block.height < 2)
+        .map((block) => ({ row: block.y / 2, x: block.x, width: block.width }))
+        .sort((a, b) => a.row - b.row || a.x - b.x)
+    afterEach(() => document.documentElement.removeAttribute('data-selection-foreground'))
+
+    it('draws the selected letters in it, and the rest in their own colors', async () => {
+      document.documentElement.setAttribute('data-selection-foreground', '')
+      const view = await open(text)
+      view.dispatch({ selection: { anchor: 2, head: 9 } })
+      await wait()
+      // "e foo t" is selected in "one foo two": the letters, not the spaces, take the color.
+      expect(letters('selection-foreground')).toEqual([
+        { row: 0, x: 2, width: 1 },
+        { row: 0, x: 4, width: 3 },
+        { row: 0, x: 8, width: 1 },
+      ])
+      expect(letters('foreground')).toContainEqual({ row: 0, x: 0, width: 2 })
+      expect(letters('foreground')).toContainEqual({ row: 0, x: 9, width: 2 })
+    })
+
+    it('leaves the letters in their own colors without it', async () => {
+      const view = await open(text)
+      view.dispatch({ selection: { anchor: 2, head: 9 } })
+      await wait()
+      expect(letters('selection-foreground')).toEqual([])
+      expect(letters('foreground')).toContainEqual({ row: 0, x: 0, width: 3 })
+    })
   })
 
   it('marks a selection across lines, with the breaks it takes (ISC-936)', async () => {

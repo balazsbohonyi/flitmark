@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RotateCcw } from '@lucide/vue'
+import { RotateCcw, X } from '@lucide/vue'
 import { computed, reactive } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { checkThemeColor } from '@/lib/themeFile'
 import { effectiveTokens } from '@/lib/themes'
 import {
   CONTRAST_PAIRS,
+  OPTIONAL_TOKENS,
   THEME_GROUPS,
   THEME_TOKENS,
   tokensOf,
@@ -48,8 +49,8 @@ const baseName = computed(() =>
   basePalette.value === null ? '' : BUILT_IN_THEMES[basePalette.value].label,
 )
 
-/** A color changed: into the draft, or into the file of the theme in force. */
-function write(token: string, value: string, now = false): void {
+/** A color changed: into the draft, or into the file of the theme in force. Null takes it out. */
+function write(token: string, value: string | null, now = false): void {
   if (draft.value !== null) changeDraftColor(token, value)
   else void changeThemeColor(token, value, now)
 }
@@ -63,6 +64,31 @@ const refused = reactive<Record<string, string>>({})
 
 function valueOf(token: string): string {
   return colors.value.get(token) ?? ''
+}
+
+/** The color the theme itself holds for a token, in the draft or the file; undefined when it holds none. */
+function ownOf(token: string): string | undefined {
+  return draft.value !== null ? draft.value.colors.get(token) : user.value?.colors.get(token)
+}
+
+/**
+ * Whether a token a theme may leave out is set, so it can be cleared. Clearing takes it out of the
+ * theme, and what it colors keeps its own colors again (issue #22).
+ */
+function clearable(token: string): boolean {
+  return OPTIONAL_TOKENS.has(token) && ownOf(token) !== undefined
+}
+
+function clear(token: string): void {
+  delete drafts[token]
+  delete refused[token]
+  write(token, null, true)
+}
+
+/** Where the picker starts: the token's color, or for one not set, the text color. */
+function pickerValue(token: string): string {
+  const own = valueOf(token)
+  return own !== '' || !OPTIONAL_TOKENS.has(token) ? own : valueOf('foreground')
 }
 
 /** The format every color is shown in. Only the display: a changed color is always written as hex (ISC-1275). */
@@ -92,6 +118,12 @@ function onType(token: string, text: string | number): void {
 function accept(token: string): void {
   const text = drafts[token]
   if (text === undefined) return
+  // An empty field clears a color a theme may leave out.
+  if (text.trim() === '' && OPTIONAL_TOKENS.has(token)) {
+    if (clearable(token)) clear(token)
+    else revert(token)
+    return
+  }
   const checked = checkThemeColor(text)
   if (!checked.ok) {
     refused[token] = checked.why
@@ -113,7 +145,7 @@ function sameColor(a: string, b: string): boolean {
 
 /** The palette's color for a token, when the file holds a different one: what Reset goes back to. */
 function resetTarget(token: string): string | null {
-  const own = draft.value !== null ? draft.value.colors.get(token) : user.value?.colors.get(token)
+  const own = ownOf(token)
   const base = basePalette.value === null ? undefined : baseColorOf(basePalette.value, token)
   if (own === undefined || base === undefined || sameColor(own, base)) return null
   return base
@@ -228,6 +260,22 @@ const groups = computed(() =>
               <RotateCcw />
             </Button>
           </HoverHint>
+          <HoverHint
+            v-if="clearable(token.name)"
+            text="Clear, so the text keeps its own colors"
+          >
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              class="-my-0.5"
+              :aria-label="`Clear ${token.label}`"
+              data-theme-clear
+              @click="clear(token.name)"
+            >
+              <X />
+            </Button>
+          </HoverHint>
           <!-- The token's name, flush with the right edge of the line the label is on. -->
           <HoverHint
             :text="usageOf(token.name)"
@@ -241,8 +289,8 @@ const groups = computed(() =>
           </HoverHint>
         </div>
         <ColorPicker
-          v-if="tryParseColor(valueOf(token.name)) !== null"
-          :value="valueOf(token.name)"
+          v-if="tryParseColor(pickerValue(token.name)) !== null"
+          :value="pickerValue(token.name)"
           :label="token.label"
           format="hex"
           :swatch="`var(--${token.name})`"
@@ -260,6 +308,7 @@ const groups = computed(() =>
           :model-value="shownText(token.name)"
           :aria-label="token.label"
           :aria-invalid="refused[token.name] !== undefined ? true : undefined"
+          :placeholder="OPTIONAL_TOKENS.has(token.name) ? 'Not set' : undefined"
           class="font-mono text-xs"
           data-theme-text
           @update:model-value="(text: string | number) => onType(token.name, text)"
