@@ -196,6 +196,9 @@ describe('ISC-842: a tab that is not ready', () => {
     const parent = document.createElement('div')
     document.body.append(parent)
     const pane = new PaneEditor(parent)
+    // Tab a is ready before it is shown: on a busy machine its first parse can miss the pane's
+    // short budget, and the pane would then rightly wait for it (CI flake, 2026-12-22).
+    for (let i = 0; i < 100 && !follower(a).prepare(1000); i++);
     pane.show(follower(a), true)
     expect(parent.textContent).toContain('Heading')
     vi.useFakeTimers()

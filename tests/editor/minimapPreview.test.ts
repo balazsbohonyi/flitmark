@@ -3,6 +3,7 @@
 // no canvas and loads no picture, so the pane is given a size, the canvas keeps what is painted,
 // the editor's own height estimates stand in for heights, and pictures are stood in for. What it
 // looks like is the real window's to show.
+import { forceParsing } from '@codemirror/language'
 import { SearchQuery, setSearchQuery } from '@codemirror/search'
 import { Text } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -56,7 +57,22 @@ let loads = true
 let gate: Promise<void> = Promise.resolve()
 const views: EditorView[] = []
 
-const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 80))
+/** How many times the canvas was cleared, which each paint does first. */
+let frames = 0
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+/**
+ * Waits for the minimap to paint and settle: 80 ms, then until no paint has come for 50 ms, 2 s at
+ * most. A fixed wait raced the paint on busy CI machines (CI flake, 2026-12-22).
+ */
+const wait = async (): Promise<void> => {
+  await sleep(80)
+  const end = performance.now() + 2000
+  for (;;) {
+    const before = frames
+    await sleep(50)
+    if (frames === before || performance.now() > end) return
+  }
+}
 
 class FakeImage {
   naturalWidth = 1200
@@ -125,6 +141,7 @@ beforeEach(() => {
       })
     },
     clearRect: () => {
+      frames++
       painted = []
       pictures = []
       shapes = []
@@ -201,6 +218,9 @@ async function open(lines: readonly string[], parser = true): Promise<EditorView
   })
   const view = createView(parent, state)
   views.push(view)
+  // The whole tree now: on a busy machine the first parse stops part way, and formulas, diagrams and
+  // pictures further down would be painted only after the waits below (CI flake, 2026-12-22).
+  if (parser) forceParsing(view, view.state.doc.length, 5000)
   await wait()
   return view
 }
@@ -1100,8 +1120,7 @@ describe('the pictures of an HTML block in the preview minimap (polish after the
   it('paints the thumbnail of a picture the block holds where the page has it', async () => {
     layout()
     await open(doc)
-    await wait()
-    expect(pictures).toHaveLength(1)
+    await vi.waitFor(() => expect(pictures).toHaveLength(1))
     expect(asked).toContain(disk)
     // 100 px of 900 into the column, at the scale of the minimap.
     expect(pictures[0]?.x).toBe(Math.round(100 * (112 / 900)))
@@ -1111,16 +1130,14 @@ describe('the pictures of an HTML block in the preview minimap (polish after the
   it('keeps the thumbnail of a block that has left the page, so its box does not change', async () => {
     layout()
     const view = await open(doc)
-    await wait()
-    expect(pictures).toHaveLength(1)
+    await vi.waitFor(() => expect(pictures).toHaveLength(1))
     const first = pictures[0]
     // The block is no longer drawn on the page (scrolled far away): its frames cannot be read now.
     laidOut = false
     pictures = []
     view.dispatch({ selection: { anchor: view.state.doc.length } })
     await redraw()
-    await redraw()
-    expect(pictures).toHaveLength(1)
+    await vi.waitFor(() => expect(pictures).toHaveLength(1))
     expect(pictures[0]?.x).toBe(first?.x)
     expect(pictures[0]?.width).toBe(first?.width)
     expect(pictures[0]?.height).toBe(first?.height)
@@ -1190,12 +1207,12 @@ describe('the minimap is quiet (P9.2-T38, ISC-1149)', () => {
 
   it('mutes a picture, and the logo of a diagram, as well', async () => {
     await open(['first', '', '![a](a.png)', '', ...filler])
-    expect(pictures).toHaveLength(1)
+    await vi.waitFor(() => expect(pictures).toHaveLength(1))
     expect(pictures[0]?.alpha).toBeLessThan(1)
     // The canvas is one for all here, and this page would be drawn again as its picture's size is told.
     for (const view of views.splice(0)) view.destroy()
     await open(['first', '', '```mermaid', 'flowchart LR', '  A --> B', '```', '', ...filler])
-    expect(shapes).toHaveLength(1)
+    await vi.waitFor(() => expect(shapes).toHaveLength(1))
     expect(shapes[0]?.alpha).toBeLessThan(1)
   })
 
