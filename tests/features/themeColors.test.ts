@@ -568,6 +568,82 @@ describe('ISC-1578: Selection foreground, a color a theme may leave out', () => 
   })
 })
 
+describe('ISC-1580 and ISC-1581: a copy button in every color field', () => {
+  const copyOf = (token: string): HTMLButtonElement => {
+    const button = rowOf(token).querySelector<HTMLButtonElement>('[data-theme-copy-color]')
+    if (button === null) throw new Error(`no copy button for ${token}`)
+    return button
+  }
+
+  it('sits inside the end of every field, with the copy icon of code blocks, a hint and a label', async () => {
+    await mount(SELECT_MINE)
+    const rows = document.querySelectorAll<HTMLElement>('[data-theme-token]')
+    expect(rows.length).toBe(THEME_TOKENS.length)
+    for (const row of rows) {
+      const field = row.querySelector<HTMLInputElement>('[data-theme-text]')
+      const button = row.querySelector<HTMLButtonElement>('[data-theme-copy-color]')
+      expect(button, row.dataset.themeToken).not.toBeNull()
+      // The field and the button share one box: the button is placed over the field's right end,
+      // and the field keeps room for it so the text stops short of it.
+      expect(button?.parentElement).toBe(field?.parentElement)
+      expect(button?.parentElement?.classList.contains('relative')).toBe(true)
+      expect(button?.className).toMatch(/\babsolute\b/)
+      expect(button?.className).toMatch(/\bright-/)
+      expect(field?.className).toMatch(/\bpr-8\b/)
+    }
+    const button = copyOf('background')
+    expect(button.getAttribute('aria-label')).toBe('Copy Background')
+    // A HoverHint's trigger, never a native title.
+    expect(button.hasAttribute('data-state')).toBe(true)
+    expect(button.hasAttribute('title')).toBe(false)
+    // Lucide's copy icon: the shapes the code block button draws (codeCopy.ts).
+    const svg = button.querySelector('svg')
+    expect(svg?.querySelector('rect[width="14"][height="14"][x="8"][y="8"]')).not.toBeNull()
+    expect(svg?.querySelector('path')?.getAttribute('d')).toBe(
+      'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2',
+    )
+  })
+
+  it('puts the field’s text on the clipboard as shown, and keeps its icon after', async () => {
+    await mount(withThemes({ colorFormat: 'oklch' }))
+    copyOf('background').click()
+    await flush()
+    expect(host.clipboard.at(-1)).toBe(fieldOf('background').value)
+    expect(host.clipboard.at(-1)).toMatch(/^oklch\(/)
+
+    // A color typed and not yet accepted is what the field shows, so it is what is copied.
+    const field = fieldOf('primary')
+    field.value = '#abcdef'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    const before = copyOf('primary').innerHTML
+    copyOf('primary').click()
+    await flush()
+    expect(host.clipboard.at(-1)).toBe('#abcdef')
+    await new Promise((resolve) => setTimeout(resolve, 1600))
+    expect(copyOf('primary').innerHTML).toBe(before)
+    expect(copyOf('primary').hasAttribute('data-copied')).toBe(false)
+    // Copying wrote no theme file.
+    expect(fileColors('mine').primary).toBeUndefined()
+  })
+
+  it('is off for an empty field, so it never empties the clipboard', async () => {
+    await mount(SELECT_MINE)
+    host.clipboardText = 'kept'
+    const field = fieldOf('primary')
+    field.value = ''
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    expect(copyOf('primary').disabled).toBe(true)
+    copyOf('primary').click()
+    await flush()
+    expect(host.clipboard).toEqual([])
+    expect(host.clipboardText).toBe('kept')
+    // A field with text has it on again.
+    expect(copyOf('background').disabled).toBe(false)
+  })
+})
+
 describe('ISC-1270: the Sheet says nothing about the theme it is based on', () => {
   it('shows no "Based on" text for a theme of the user\'s, whatever its base', async () => {
     await mount(SELECT_MINE)

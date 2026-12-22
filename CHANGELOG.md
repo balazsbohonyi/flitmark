@@ -9,6 +9,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 - **Less minimap work while resizing.** While you resize the window or drag a split, the minimap keeps its picture and redraws once the size settles, instead of on every step. A single jump, such as maximizing, still redraws it at once.
 - **Selection foreground color.** Custom themes can set the color of selected text, so a light selection in a dark theme can have dark text. Leave it empty and selected text keeps its own colors, as before.
 - **The minimap's selection lies on the text.** It is drawn over the selected letters, as in the editor, and no longer across the whole width of each row. With a Selection foreground set, the selected text in the minimap takes that color too.
+- **Copy a theme color.** Each color field in the theme color sheet has a copy button at its end, which copies the color as the field shows it.
 
 ## 1.0.0-beta.1 — 2026-12-22
 
