@@ -1,6 +1,6 @@
 # Math and diagrams gallery
 
-A bigger sibling of `math-mermaid.md`: heavier math first, then every example from the Pele gallery (https://pele.run/examples, MIT licensed), in the gallery's order. Open it in the app to see how each diagram type looks in the four themes, and which ones the engine cannot draw yet (those show the small bordered note).
+Heavy math first, then every example from the Pele gallery (https://pele.run/examples, MIT licensed), in the gallery's order. Open it in Flitmark to see each diagram type drawn in your theme, and try another theme to watch the colors follow. A few of the newest types may show a small bordered note instead, where the renderer can't draw them yet.
 
 ## Math, inline
 

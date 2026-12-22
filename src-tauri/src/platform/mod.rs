@@ -20,10 +20,31 @@ use macos::Native;
 #[cfg(target_os = "windows")]
 use windows::Native;
 
+/// Takes the paths of a later launch. False when the app is closing and cannot open them.
+pub(crate) type OnLaunch = Box<dyn Fn(Vec<PathBuf>) -> bool + Send + Sync>;
+
+/// How a claim on a data folder ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Claim {
+    /// This process is the app for that folder, and hears about later launches.
+    First,
+    /// Another process is, and it took the paths. This one has nothing left to do.
+    HandedOver,
+    /// Another process is, but it did not answer in time.
+    NoAnswer,
+}
+
 /// What the app needs from the OS.
 pub(crate) trait Platform {
     /// The OS name.
     fn name(&self) -> &'static str;
+
+    /// Makes this process the one app for the data folder `key` stands for, or hands `paths` to
+    /// the process that already is. Called before any window exists. Where this is not built, every
+    /// launch is a first one.
+    fn claim_instance(&self, _key: &str, _paths: &[PathBuf], _on_launch: OnLaunch) -> Claim {
+        Claim::First
+    }
 
     /// Whether the file system treats `A.md` and `a.md` as one file. Two spellings of a path must
     /// then count as the same document.
@@ -167,12 +188,21 @@ pub(crate) trait Platform {
 
     /// Whether the developer tools of this web view are open, however they were opened or closed.
     fn devtools_shown(&self, window: &tauri::WebviewWindow) -> bool {
-        window.is_devtools_open()
+        #[cfg(debug_assertions)]
+        return window.is_devtools_open();
+        #[cfg(not(debug_assertions))]
+        {
+            let _ = window;
+            false
+        }
     }
 
     /// Closes the developer tools of this web view, and no other window.
     fn close_devtools(&self, window: &tauri::WebviewWindow) {
+        #[cfg(debug_assertions)]
         window.close_devtools();
+        #[cfg(not(debug_assertions))]
+        let _ = window;
     }
 }
 

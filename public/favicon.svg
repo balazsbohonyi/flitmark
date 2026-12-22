@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- The same F for 16 px: no folds, edges on whole pixels, a lighter bar. -->
+  <rect width="16" height="16" rx="3.5" fill="#22262b" />
+  <path fill="#a3b3cb" d="M6.5 7H11L10.550 9H6Z" />
+  <path fill="#27cfee" d="M5 3H13L12.550 5H7.300L5.5 13H2.750Z" />
+</svg>

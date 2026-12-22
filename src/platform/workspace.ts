@@ -205,6 +205,26 @@ export function parseDroppedItems(value: unknown): DroppedItem[] {
   })
 }
 
+/** One path the app was launched with, as Rust hands it over. */
+export type LaunchedItem =
+  /** A file the page may now open, or a folder that is now a workspace root. */
+  | { path: string; kind: 'file' | 'folder' }
+  /** Not opened, and why. */
+  | { path: string; kind: 'refused'; message: string }
+
+/** Checks the answer of `launch_take`. */
+export function parseLaunchedItems(value: unknown): LaunchedItem[] {
+  if (!Array.isArray(value)) throw new Error('a launch is not a list')
+  return (value as unknown[]).map((item) => {
+    const entry = record(item)
+    const kind = textField(entry, 'kind')
+    const path = textField(entry, 'path')
+    if (kind === 'file' || kind === 'folder') return { path, kind }
+    if (kind === 'refused') return { path, kind, message: textField(entry, 'message') }
+    throw new Error(`unknown launch kind ${kind}`)
+  })
+}
+
 /** Checks the answer of `rename_entry` and `move_entry`. */
 export function parseMoved(value: unknown): Moved {
   const moved = record(value)

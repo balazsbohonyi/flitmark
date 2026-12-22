@@ -38,7 +38,7 @@ flitmark/
 │  ├─ documents/      Document store, master state, save, conflict, session
 │  ├─ workbench/      Split tree model, panes, tabs, pointer drag, commands
 │  ├─ shell/          App layout: title bar with menu and caption buttons, vertical activity strip, sidebar frame, status bar
-│  ├─ features/       tree/ (model, store, ops, gitModel, gitStore, FileTree.vue, FileIcon.vue, FolderIcon.vue, fileIcons.ts, NameInput.vue, CopyBanner.vue), drop.ts, palette/ (state, rows, PaletteHost.vue); later search, outline, settings
+│  ├─ features/       tree/ (model, store, ops, gitModel, gitStore, FileTree.vue, FileIcon.vue, FolderIcon.vue, fileIcons.ts, NameInput.vue, CopyBanner.vue), drop.ts, launch.ts, palette/ (state, rows, PaletteHost.vue); later search, outline, settings
 │  ├─ components/ui/  shadcn-vue, added only with `pnpm ui:add` (never edit by hand)
 │  ├─ lib/            shadcn-vue utilities
 │  └─ styles/         tokens.css (fonts, sizes, Tailwind map), themes/dark.css, light.css, sepia.css and monochrome.css (every color)
@@ -48,6 +48,7 @@ flitmark/
 │  ├─ documents.rs    Open documents by id, and the open, save and close operations on them
 │  ├─ fs/             Raw frame, encoding, line endings (eol), atomic write, round-trip guard, kind (what a file opens as, by extension)
 │  ├─ workspace/      tree.rs (one folder per listing), roots.rs (workspace.json), folders.rs (watcher for the open folders), ops.rs (create, rename, move, delete to the Recycle Bin, copy in; none of them takes a workspace folder along); file index later
+│  ├─ launch.rs       Files and folders given at launch: refused or granted here, then taken by the page
 │  ├─ drops.rs        The paths of the last native file drops, which are the only ones the page may ask about
 │  ├─ search/         Streaming folder search
 │  ├─ links/          Link guard (guard.rs), scanner (scan.rs), file walker (walk.rs), rewrite engine (rewrite.rs)
@@ -56,7 +57,7 @@ flitmark/
 │  ├─ settings/       Settings, keybindings, themes (`themes/`), and font presets (`font-presets/`) via shared `JsonFolderStore`
 │  ├─ window_state.rs The window's normal bounds and the fit of a saved window to today's monitors
 │  ├─ paths.rs        Data folder: `FLITMARK_DATA_DIR`, else `<exe dir>/data` beside a `flitmark.portable` file, else the app-data folder
-│  └─ platform/       Traits, bin.rs (delete to the Recycle Bin), windows/, macos/ and linux/ stubs
+│  └─ platform/       Traits, bin.rs (delete to the Recycle Bin), windows/ (instance.rs: one app per data folder), macos/ and linux/ stubs
 ├─ scripts/           check-arch.mjs, check-isa.mjs, fixtures, perf, icons, licenses and notices, releases
 ├─ docs/              Guides for people: DEV-SETUP.md, RELEASING.md
 └─ tests/             Vitest suites and fixtures
@@ -263,6 +264,8 @@ A command may carry a `state()`, which the palette rows and the menu show as On 
 
 The web view's own browser shortcuts (reload, view source, find, zoom) are off: `Platform::disable_browser_keys` runs once from `setup` in `lib.rs`, and on Windows it clears WebView2's `AreBrowserAcceleratorKeysEnabled` (`platform/windows`, through `with_webview`). The app's shortcuts are handled in the page, so they are unaffected, and F12 reaches `open_devtools` through `devtools_open`, not an accelerator. Toggle Developer Tools (the command F12 runs) first asks `devtools_shown`, then calls `devtools_open` or `devtools_close` and moves the `devtools` setting with the window, and `settings_apply` closes the window when the `devtools` setting turns off. WebView2 can neither close that window nor say whether it is open, so on Windows `platform/windows/devtools.rs` looks for it among the top-level windows of our web view's browser process, whose ID `Platform::remember_web_view` reads at start. Other systems use Tauri's own calls.
 
+Developer tools exist in a debug build only. The main window has `create: false` in `tauri.conf.json`, and `create_main_window` in `lib.rs` builds it from that config in `setup`. A debug build drops `--disable-direct-composition` from its browser arguments, because with it the DevTools window draws only its frame; a release build keeps it against the full-screen cursor freeze (P9.3-T81). Release has no `devtools` feature on tauri and `devtools_open` refuses. On the page, `devtoolsAvailable()` (`lib/buildKind.ts`, `import.meta.env.DEV`) leaves out the Toggle Developer Tools command, so its menu item, palette and Keyboard rows and F12 go too, and the `devtools` setting row (`devOnly`) with its template entry.
+
 The Math, Mermaid, HTML and live preview keys are `editor.math`, `editor.mermaid`, `editor.html` and `editor.mermaidLivePreview`, with `editor.centerDiagrams` and `editor.diagramFont` beside them (rows in the Editor group Math, Mermaid & HTML; Toggle Math, Toggle Mermaid, Toggle HTML, Toggle Mermaid Live Preview and Toggle Center Diagrams in the palette). Switching math, diagrams or HTML off turns the drawing off in every open view and leaves the text as plain Markdown and code (a lone `<img>` tag stays a picture whatever `editor.html` says).
 
 The text of the window around the document has its own pair of settings, `ui.fontFamily` (empty is the built-in Inter) and `ui.fontSize` (a whole number from 11 to 16, default 13). `features/settings/uiFont.ts` sets `--font-sans` and `--ui-font-size` on the root on every apply (a font that is not installed falls back to Inter). Every size of the type scale in `styles/tokens.css` is `calc(var(--ui-font-size) * N / 13)`, so the chrome, the portaled menus, popovers, tooltips, dialogs and the palette, and the toasts (`styles/toasts.css` points vue-sonner at `--font-sans` and `--text-chrome`) follow. The document surfaces (`src/editor/`, the minimap, the preset specimen) keep fixed sizes and read only the `--doc-*` variables, and the `ui-text-tokens` rule of `scripts/check-arch.mjs` fails a fixed font size anywhere else.
@@ -287,7 +290,7 @@ A pane can be maximized by a double-click on one of its tabs. The state is part 
 
 - **Finding git** (`locate.rs`): `git.path` when it names a file, else the `PATH`, else the standard install folders (`Platform::standard_git_paths`: under each Program Files and `LocalAppData` on Windows, `/usr/bin` and the like elsewhere). A `git.path` that names no file falls through to the next place. None found, or `git.enabled` off, gives an empty answer and no error.
 - **Finding repositories** (`discover.rs`): up from the root to the folder that holds it, three levels down (the built-in excluded folder names are skipped, links are not followed, at most 5000 folders are looked at), and one level down from each folder the tree has listed. A repository is a folder with a `.git`, a folder or a file (worktrees, submodules). The innermost repository decides about a path.
-- **Running git** (`run.rs`): `git --no-optional-locks -c core.fsmonitor=false -C <repo> status --porcelain=v2 -z --ignored=matching --branch --no-ahead-behind`, no input, no error output, no prompt, no console window (`Platform::hide_console`, which sets `CREATE_NO_WINDOW` on Windows), killed after 20 seconds. At most four runs are alive at once in the whole app (a gate shared by every question). A start that fails, a bad exit and a timeout all leave that repository without an answer, and show nothing.
+- **Running git** (`run.rs`): `git --no-optional-locks -c core.fsmonitor=false -C <repo> status --porcelain=v2 -z --ignored=matching --branch --no-ahead-behind --ignore-submodules=dirty`, after one `git config` that lists the filters (below), no input, no error output, no prompt, no console window (`Platform::hide_console`, which sets `CREATE_NO_WINDOW` on Windows), killed after 20 seconds. At most four runs are alive at once in the whole app (a gate shared by every question). A start that fails, a bad exit and a timeout all leave that repository without an answer, and show nothing.
 - **Reading the output** (`status.rs`): untracked, added, modified, renamed, conflicted and ignored. `-z` means no quoting, so spaces and non-ASCII names arrive whole. An untracked or ignored folder is one entry marked as a folder. A deletion or a type change is a modification, an intent-to-add file and a copy are added. The `# branch.head` header names the branch; for a detached HEAD the first 7 characters of `# branch.oid` stand in.
 - **The command** (`command.rs`): the root must be one the user opened (`Access::is_root`), and listed folders outside it are dropped. The answer is `{repos, branches, entries}`: the repositories as folders, the branch of each (null where its run gave nothing), and each entry with its repository's index, a full path with `/`, its status and whether it is a folder. An outer repository's entry that lies at or inside an inner repository is dropped, so a path is coloured by its innermost repository. A repository above the root reports only what lies under the root. The lock on the open roots is let go before git starts.
 - **The branch of a file** (`command.rs`): the page names a document by id, so it cannot ask about a folder, and the answer grants nothing. Rust walks up from its own record of the file to the first folder with a `.git`, inside a root or not. A repository in `known` (one whose status the page has) is only named, with no process started. Any other is read from HEAD alone (`symbolic-ref`, and `rev-parse` when detached), with the same flags, timeout and gate as a status run, so a huge repository above a lone file costs no walk of its working folder.
@@ -296,7 +299,14 @@ A pane can be maximized by a double-click on one of its tabs. The state is part 
 
 `gitModel.ts` turns a report into an index once, so drawing a row is lookups. Untracked names are red, added ones green, modified and renamed blue, a conflict is orange, ignored is muted; everything inside an untracked or ignored folder takes its status (also a folder entry above the root); a folder that holds any change but an ignored one is blue unless it has a status of its own; a root row only takes a status of its own or an inherited one; and an entry counts for a path only when its repository is the path's innermost one. `FileTree.vue` puts `text-git-untracked`, `text-git-added`, `text-git-modified`, `text-git-conflicted` or `text-git-ignored` (written out whole) on the name. The tokens `git-untracked`, `git-added`, `git-modified`, `git-conflicted` and `git-ignored` sit in the sidebar group of the theme editor, with contrast pairs against the sidebar and its selected row.
 
-The untrusted-content stance holds: `core.fsmonitor` is forced off on the command line, so a repository's own config cannot make `status` start a program through it (a test sets one and proves it is not run). What remains is the filter programs a repository can name (`filter.<name>.clean`), which git runs for a file whose stat data is stale; git has no switch that turns them all off, so opening a repository from an untrusted source with `git.enabled` on carries that risk. Turn `git.enabled` off to close it. Opening a single file also starts git in the repository above it, one never opened as a folder: only `symbolic-ref` and `rev-parse`, so no `status` and no filter runs there, with the same `core.fsmonitor` flag, and not at all with `git.enabled` off.
+A repository is untrusted content, and its own config can name programs for git to start. `run.rs` closes each way in, and a test for each first shows that plain git does start the program:
+
+- **`core.fsmonitor`** is forced off on the command line.
+- **Filters** (`filter.<name>.clean` and `process`) are listed first with `git config --show-scope`. Each one the repository's own config sets goes back to the value in the owner's config, or to nothing, through `GIT_CONFIG_COUNT`. So Git LFS from a normal install still works. When that question fails, no status runs. `--attr-source` is not enough, because `.git/info/attributes` still counts.
+- **Submodules** are not entered (`--ignore-submodules=dirty`), since each has a config with filters of its own. `discover.rs` finds a submodule as a repository, so it still gets its colours.
+- **Missing objects** are never fetched (`GIT_NO_LAZY_FETCH`, and an empty `GIT_ALLOW_PROTOCOL` for older versions of git). A fetch can start a program and reaches the network.
+
+**One risk stays.** A repository can make git read a file on a network share, for example with `include.path` in its config, and Windows then contacts that host. Opening a single file is enough when such a repository lies around it, because the branch in the status bar asks git too. git has no switch for this. Turning `git.enabled` off closes it.
 
 ## Security
 
@@ -313,7 +323,9 @@ Markdown content is untrusted, and people will open files they did not write.
 - UNC and `file://host/` targets are refused for links and images, because reading one makes Windows contact that host over SMB.
 - SVG renders through `<img>`, so its scripts cannot run. That holds for an SVG file and for an `<svg>` written in a document: one that stands alone between blank lines is read as data (`blocks/svgModel.ts`), written back as a file and shown as the `data:` address of one `<img>`, where the browser runs no script, loads no other file and keeps its styles and ids to itself. Nothing cleans it, so its elements must never be put in the page; the sanitizer for diagrams is too open for it (it keeps `<style>`, remote images and `position: fixed`). `img-src` allows `data:` for this alone, and an address written in a document still may not be one.
 - A Mermaid diagram is untrusted input too. Pele draws it, and its SVG goes into the page only through one `sanitize` function: `DOMParser` (`image/svg+xml`), DOMPurify with the `svg` and `svgFilters` profiles, then `importNode`. No `innerHTML` or `v-html` is used, `foreignObject`, scripts, event attributes and `javascript:` links do not survive, and Pele's links and images are off. A label holding a `<script>` is drawn as plain text. KaTeX renders with `trust: false`, so `\href`, `\url` and `\includegraphics` draw their name as text and make no link or request.
-- The CSP allows `https` for images only. The app makes no other network request.
+- The CSP allows `https` for images only, and no form may send anything (`form-action 'none'`). The app makes no other network request. The window starts WebView2 with `--disable-background-networking`, without which it fetches its own settings from Microsoft and sends reports there. The `no-network` rule lists what each directive may name, so `data:` passes in `img-src` alone and `blob:` and `'unsafe-eval'` nowhere.
+- The page is granted single Tauri permissions, the ones `platform/tauri.ts` uses, and no default set (`narrow-capabilities`). Tauri's defaults also cover menus, the tray, images and paths, which the page never uses.
+- `tests/fixtures/hostile.md` holds hostile input for every kind of content the preview draws, and `tests/editor/hostile.test.ts` checks that nothing of it stays live on the page. New kinds of content get their hostile section there.
 - Fonts and other bundled assets ship as files (`build.assetsInlineLimit: 0`), since the CSP refuses `data:` addresses.
 - User theme files load only from `themes/` in the app data folder, are read as data and never run, and set token values: each value must be a hex color, an `rgb()` or `hsl()` or an `oklch()` with plain numbers in range, and is checked again before it reaches a style. The grammar of `rgb()` and `hsl()` is `lib/color.ts`'s, strict (no signs, `var()`, `calc()`, `none` or extra arguments), and `checkThemeColor` asks it, so the allowlist, the contrast code and the picker read one value one way. A theme file in an opened workspace is never read.
 - Custom font presets load only from `font-presets/` in the app data folder via `FontPresetStore`, are validated as JSONC data (plain names, 256 KB / 200-file caps, plain files only), and never read from an opened workspace.
@@ -321,6 +333,16 @@ Markdown content is untrusted, and people will open files they did not write.
 ## Startup
 
 The window starts hidden on a themed background and shows after first paint. Palette, settings, language parsers and search load on first use. Release builds use LTO and one codegen unit, and keep unwinding panics so a background thread crash cannot lose unsaved typing.
+
+## Launches
+
+One app runs for each data folder, so an installed copy, a portable one and a test run live side by side.
+
+- `run()` claims the data folder before any window or web view exists, through `Platform::claim_instance`. On Windows (`platform/windows/instance.rs`) the claim is a named pipe named after a hash of the data folder (`paths::instance_key`). The system removes it with the process, so a crash leaves nothing behind. macOS and Linux have no claim yet: every launch there is a first one.
+- A later launch makes its paths absolute against its own working directory, writes them to the pipe and ends. It also passes on its right to come to the front.
+- An app that is closing refuses paths. The launch then waits for it to be gone and starts by itself. When nobody answers for 15 seconds it says so and ends, because two processes on one session would lose text.
+- `launch.rs` holds the paths until the page takes them with `launch_take`, which has no arguments. A path that names no local drive is refused on its text, since asking the file system about a share contacts its host. A file is granted like a pick in the open dialog, and a folder becomes a workspace root.
+- The page (`features/launch.ts`) takes them once after the session is restored and before the first paint, and again each time Rust says more have come.
 
 ## Portability
 
@@ -336,6 +358,11 @@ A `v*` tag runs `.github/workflows/release.yml`, which builds the two downloads 
 - `scripts/changelog.ts` prints the notes of one version from `CHANGELOG.md`. It fails on a section that is missing, empty or without a date.
 - `scripts/portable-zip.ts` packs `flitmark.exe`, the `flitmark.portable` marker, `scripts/portable/README.txt` and the license files. It reads that last list from `bundle.resources` in `tauri.conf.json`, so the zip and the installer carry the same ones.
 - `scripts/checksums.ts` writes `SHA256SUMS.txt`.
+- The installer is Tauri's NSIS one, per user, with our hooks in `src-tauri/windows/hooks.nsh` (`bundle.windows.nsis.installerHooks`). Not `bundle.fileAssociations`, which sets the association on every install with no question.
+  - After the copy, a Yes/No question (No by default) offers `.md` and `.markdown`. A silent or passive install, and one with `/UPDATE`, skip it and change nothing.
+  - Yes writes the file type `Flitmark.Markdown` under `HKCU\Software\Classes`, makes it the default of both types and adds it to their `OpenWithProgids`. The earlier default is saved once under `HKCU\Software\Flitmark\Associations`, never when it is already ours. `UserChoice`, which Windows protects, is never touched, so an app the user picked stays.
+  - Uninstall, except one with `/UPDATE`, puts the saved values back only where the type still names Flitmark, then removes our keys. It also takes Flitmark out of what Windows recorded about both types itself: the apps used (`FileExts\<ext>\OpenWithList` and its `MRUList` order), its copy of `OpenWithProgids`, and the new-app notice in `ApplicationAssociationToasts`. Explorer is told with `SHChangeNotify` both times.
+  - Running a newer installer runs the old uninstaller without `/UPDATE`, so the association is given back and the new installer asks again. A same-version reinstall that keeps the files skips the uninstall and keeps it. `tests/installer/hooks.test.ts` runs the hooks through makensis on a throwaway key.
 - The job publishes nothing: `gh release create --draft` is its only use of the GitHub token, and no other step can see it.
 
 ## Deleting

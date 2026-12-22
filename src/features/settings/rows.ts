@@ -1,3 +1,4 @@
+import { devtoolsAvailable } from '@/lib/buildKind'
 import type { FontKind } from '@/editor/documentFonts'
 import { BUILT_IN_CHOICES } from '@/lib/themes'
 import type { SettingKey } from '@/lib/settingsFile'
@@ -80,6 +81,8 @@ export interface SettingRowSpec {
    * and note in the `settings.json` template.
    */
   readonly drawnIn?: SettingKey
+  /** The row exists only in a dev build (`devtoolsAvailable`): not on the screen, in a search or in the template otherwise. */
+  readonly devOnly?: boolean
 }
 
 /** The environment variable that sets what a rename does about links for one run. */
@@ -486,6 +489,7 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
   {
     key: 'devtools',
     category: 'advanced',
+    devOnly: true,
     label: 'Developer tools',
     description:
       'Allow the web inspector. Toggle Developer Tools (F12) turns this on and opens it, or closes it and turns this off; turning this off from here closes it too. Off by default.',
@@ -493,16 +497,21 @@ export const SETTING_ROWS: readonly SettingRowSpec[] = [
   },
 ]
 
+/** The rows this build has: without the dev-only ones in a production build. */
+export function buildRows(): readonly SettingRowSpec[] {
+  return devtoolsAvailable() ? SETTING_ROWS : SETTING_ROWS.filter((row) => row.devOnly !== true)
+}
+
 /** The rows of one group, in the order they are shown. */
 export function rowsOf(category: SettingsCategory): readonly SettingRowSpec[] {
-  return SETTING_ROWS.filter((row) => row.category === category && row.drawnIn === undefined)
+  return buildRows().filter((row) => row.category === category && row.drawnIn === undefined)
 }
 
 /** The rows whose label, description or key hold the text, whatever the case, across every group. */
 export function rowsMatching(query: string): readonly SettingRowSpec[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return []
-  return SETTING_ROWS.filter((row) => {
+  return buildRows().filter((row) => {
     if (row.drawnIn !== undefined) return false
     // A key drawn inside this row is searched for here too: its key and its words.
     const inside = SETTING_ROWS.filter((other) => other.drawnIn === row.key)

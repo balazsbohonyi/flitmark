@@ -6,7 +6,7 @@ What changed in each version of Flitmark, newest first.
 
 No changes yet.
 
-## 1.0.0-beta.1 — not released yet
+## 1.0.0-beta.1 — 2026-12-22
 
 The first version of Flitmark: a fast desktop Markdown editor for Windows that renders where you type.
 
@@ -20,6 +20,8 @@ The first version of Flitmark: a fast desktop Markdown editor for Windows that r
 - **Smart paste.** Paste an address over selected text to make a link.
 - **Drag to move.** Drag selected text to another place.
 - **Frontmatter** is one row with a field count, which opens when you need it.
+- **Tables and code blocks inside list items** are drawn at the item's indent. Table rows can be striped.
+- **New documents.** Start untitled and save later, with Save As, Revert and Open Recent.
 
 ### Code, math, diagrams and HTML
 
@@ -27,6 +29,14 @@ The first version of Flitmark: a fast desktop Markdown editor for Windows that r
 - **Math** between `$…$` and `$$…$$` is drawn with KaTeX.
 - **Mermaid diagrams** are drawn in place. Resize, zoom and pan them, and see a floating preview while you edit one.
 - **Safe HTML.** The tags READMEs use are drawn: centered headers, folds, keyboard keys, images and SVG pictures. No script in a document ever runs.
+- **Diagram options.** Diagrams can be centered and drawn in a font of their own, and fit the window when their preview is maximized.
+
+### Other text files
+
+- **Any text file opens,** not only Markdown. Files that aren't text, and files too large to open, are refused with a message.
+- **Code files in color.** JSON (with comments), JavaScript, TypeScript, Vue, HTML, CSS, Sass, Less, YAML, TOML, Rust, XML, SVG, shell, PowerShell and SQL are colored out of the box. Which extensions get colors is a setting.
+- **About a hundred languages** in fenced code blocks, each loaded the first time a block needs it.
+- **Colored Markdown source.** The source view colors the Markdown syntax itself, or stays plain if you prefer.
 
 ### Files and tabs
 
@@ -36,14 +46,19 @@ The first version of Flitmark: a fast desktop Markdown editor for Windows that r
 - **Tabs** can be dragged, pinned and cycled, and show the icon of their file type.
 - **Splits.** Divide the window right or down as often as you like. Double-click a tab to maximize its pane.
 - **Images open in a tab** of their own.
-- **Large files.** Files over 10 MB open as plain source to stay quick, and can be rendered with `Ctrl+E`.
+- **Large files.** Files over 10 MB open as plain source to stay quick, and can be rendered via the dedicated shortcut.
+- **Move a tab** to the neighboring pane or into a new split from the keyboard. Splits keep their proportions as panes open and close.
+- **One find bar** serves every pane, and panes without focus are dimmed so the active one stands out.
 
 ### Folders
 
 - **Sidebar.** Open several folders at once. Create, rename, move and delete files, one or many at a time. Deleted files go to the Recycle Bin.
 - **Links follow your files.** Rename or move a file, and Flitmark can update every link that points to it.
 - **Git colors.** New, changed and ignored files are colored in the tree, and the status bar shows the branch.
-- **Drag and drop** files in from Explorer and out to it.
+- **Drag and drop** files in from the desktop and out to it, or from the sidebar onto any pane. Open several selected files at once.
+- **Permanent delete** for files you don't want in the Recycle Bin. A big delete shows its progress and can be cancelled.
+- **A tidy tree.** File-type icons, names and extensions you choose to hide, and the active file shown in the tree.
+- **Fast in big folders.** An index of your folders keeps Go to File, link updates and search quick.
 
 ### Links and pictures
 
@@ -57,16 +72,26 @@ The first version of Flitmark: a fast desktop Markdown editor for Windows that r
 - **Go to File** (`Ctrl+P`) finds any file or folder by name, and the **command palette** (`Ctrl+Shift+P`) any command.
 - **Find and replace** in a file, and **search** across all open folders, with case, whole word and regular expressions.
 - **Outline** of the headings, **go to line**, sticky headings, and a **minimap** of the page.
+- **Search results on the scrollbar,** and filters for which files a search looks in.
+- **Status bar** with the line and column, the selection, a word count, the line ending, the encoding and the language.
 
 ### Look and settings
 
 - **Seven themes:** Dark, Light, Sepia, Monochrome, Onyx, Fjord and Moss. Copy one and change any color, with warnings when the contrast is low.
+- **Theme editor** with a live preview. Colors can be shown as hex, RGB, HSL or OKLCH.
+- **Interface font and size** of their own, apart from the document's.
 - **Eight font presets**, and your own. Pick fonts, sizes and line heights, or use the fonts on your computer.
 - **Settings screen** with a search, for everything that can be changed. It writes plain files you can edit yourself.
 - **Your own shortcuts,** recorded on the screen or written in `keybindings.json`.
 - **Full screen and distraction free** modes, window zoom, and a menu bar that can stay visible or fold away.
+- **Full menus.** Eight menus hold the commands, each with an underlined letter for keyboard use.
+- **Help menu** with the keyboard shortcuts, the release notes, the open-source licenses, and the folder that holds your settings.
 
 ### Installing
 
 - **Installer or portable zip.** The portable version keeps all its data in a folder beside the app.
+- **Open from Explorer.** The installer offers to open `.md` and `.markdown` files with Flitmark. No is the default, an app you already picked stays, and uninstalling puts back what was there.
+- **Open from the command line.** Give files and folders when you start Flitmark: files open in tabs, folders in the sidebar. A running Flitmark takes them in its own window, and several files opened together from Explorer end up in one window.
+- **Copies side by side.** The installed and the portable copy each run as their own app, with their own files.
+- **Local files only.** Network paths such as `\\server\share` are refused, because reading one makes Windows contact that server.
 - **No account, no telemetry.** Flitmark sends nothing. It goes online only for pictures a document shows from the web, and for pages you open in your browser.

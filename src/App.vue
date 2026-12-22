@@ -5,6 +5,7 @@ import { beginJournal, restoreOnStart } from '@/documents/session'
 import { provideDiagramPanel, watchDisk } from '@/documents/store'
 import { diagramPanelHost } from '@/features/diagramPanel/store'
 import { installFileDrop } from '@/features/drop'
+import { openLaunched, watchLaunches } from '@/features/launch'
 import { loadFontPresets, watchFontPresetsFolder } from '@/features/fontPresets/store'
 import { loadKeybindings, watchKeybindingsFile } from '@/features/keybindings/store'
 import { loadSettings, watchSettingsFile } from '@/features/settings/store'
@@ -41,8 +42,9 @@ onMounted(async () => {
   await loadFontPresets()
   // Also before the first paint: a saved shortcut works from the first key press.
   await loadKeybindings()
-  // Before the first paint, so the window opens with the tabs the last run left.
-  const restored = await restoreOnStart()
+  // Before the first paint, so the window opens with the tabs the last run left, and on the file
+  // the app was launched with.
+  const restored = await restoreOnStart(openLaunched)
   startAutoReveal()
   await afterPaint()
   await host.showWindow()
@@ -63,6 +65,9 @@ onMounted(async () => {
   })
   void installFileDrop().catch((error: unknown) => {
     console.error('Could not listen for dropped files', error)
+  })
+  void watchLaunches().catch((error: unknown) => {
+    console.error('Could not listen for later launches', error)
   })
   void beginJournal(restored)
   // The restored tabs are parsed in idle time, so a switch to one is drawn rendered at once.

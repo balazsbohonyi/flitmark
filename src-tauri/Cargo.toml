@@ -23,7 +23,7 @@ regex = "1"
 rfd = { version = "0.17", default-features = false, features = ["common-controls-v6", "gtk3"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tauri = { version = "2", features = ["protocol-asset", "devtools"] }
+tauri = { version = "2", features = ["protocol-asset"] }
 thiserror = "2"
 xxhash-rust = { version = "0.8.19", features = ["xxh3"] }
 
@@ -32,11 +32,15 @@ xxhash-rust = { version = "0.8.19", features = ["xxh3"] }
 # Starts a native file drag (OLE) out of the window. Its own `windows` is an older one than Tauri's.
 drag = "2"
 webview2-com = "0.39"
-# The delete engine: IFileOperation, its progress sink, and the Recycle Bin settings of a volume.
+# The delete engine (IFileOperation, its progress sink, the Recycle Bin settings of a volume) and
+# the named pipe that keeps one app per data folder.
 windows = { version = "0.62", features = [
     "Win32_Foundation",
+    "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
     "Win32_System_Registry",
     "Win32_UI_Shell",
     "Win32_UI_Shell_Common",

@@ -572,6 +572,12 @@ export async function openRecentFolder(path: string): Promise<void> {
   addRoot(await host.recentOpenFolder(path))
 }
 
+/** Shows a folder the app was launched with. Rust has already made it a workspace root. */
+export function showLaunchedRoot(path: string): void {
+  addRoot(path)
+  showSidebar('folders')
+}
+
 /** Makes a folder from a native drop a workspace root. Rust checks that a drop delivered it. */
 export async function addRootFromDrop(path: string): Promise<void> {
   try {

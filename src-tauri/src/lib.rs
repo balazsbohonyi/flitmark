@@ -7,6 +7,7 @@ mod error;
 mod fs;
 mod git;
 mod images;
+mod launch;
 mod links;
 mod outline;
 mod paths;
@@ -20,16 +21,90 @@ mod window_state;
 mod workspace;
 
 use documents::AppState;
-use platform::Platform as _;
-use std::sync::Arc;
+use platform::{Claim, Platform as _};
+use std::sync::{Arc, OnceLock};
 
 /// How long a close waits for the page to write the session before the app ends anyway.
 const CLOSE_GRACE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Shows the window to the user who launched the app again. One that is still hidden, because the
+/// app is starting, is left to the page, which shows it once it is drawn.
+fn bring_to_front(app: &tauri::AppHandle) {
+    use tauri::Manager as _;
+    if let Some(window) = app.get_webview_window("main")
+        && window.is_visible().unwrap_or(false)
+    {
+        if window.is_minimized().unwrap_or(false) {
+            let _ = window.unminimize();
+        }
+        let _ = window.set_focus();
+    }
+}
+
+/// Builds the window from `tauri.conf.json`, where it has `create: false` so its browser
+/// arguments can differ by build. Release keeps `--disable-direct-composition`, which stops the
+/// cursor freezing in full screen on some GPUs (P9.3-T81). Debug drops it, because with it the
+/// developer tools window draws only its frame (WebView2 159); the freeze can then come back in a
+/// debug build.
+fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
+    let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") else {
+        return Ok(());
+    };
+    let mut config = config.clone();
+    if cfg!(debug_assertions) {
+        config.additional_browser_args = config
+            .additional_browser_args
+            .as_deref()
+            .map(debug_browser_args);
+    }
+    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.build()?;
+    Ok(())
+}
+
+/// The release browser arguments without the one that blanks the developer tools.
+fn debug_browser_args(release: &str) -> String {
+    release
+        .split_whitespace()
+        .filter(|arg| *arg != "--disable-direct-composition")
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
 /// Starts the app and blocks until it exits.
 pub fn run() {
     #[cfg(feature = "perf")]
     commands::perf::mark_started();
+
+    // Before any window or web view, so a launch that only hands its files over ends at once.
+    let paths = launch::paths_from(std::env::args_os());
+    let launches = Arc::new(launch::Launches::new(paths.clone()));
+    let running: Arc<OnceLock<tauri::AppHandle>> = Arc::default();
+    let on_launch = {
+        let (launches, running) = (launches.clone(), running.clone());
+        Box::new(move |paths| {
+            let taken = launches.arrive(paths);
+            if taken && let Some(app) = running.get() {
+                bring_to_front(app);
+            }
+            taken
+        })
+    };
+    let key = paths::instance_key(platform::current().paths_ignore_case());
+    match platform::current().claim_instance(&key, &paths, on_launch) {
+        Claim::First => {}
+        Claim::HandedOver => return,
+        Claim::NoAnswer => {
+            // Starting anyway would have two processes write one session, and lose unsaved text.
+            rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Warning)
+                .set_title("Flitmark")
+                .set_description(
+                    "Flitmark is already running but does not answer. Close it, or end it in Task Manager, and try again.",
+                )
+                .show();
+            return;
+        }
+    }
 
     let state = Arc::new(AppState::new(platform::current().paths_ignore_case()));
     #[cfg(feature = "perf")]
@@ -38,8 +113,10 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .manage(state)
         .manage(Arc::new(session::CloseHook::default()))
-        .setup(|app| {
+        .manage(launches)
+        .setup(move |app| {
             use tauri::Manager as _;
+            let _ = running.set(app.handle().clone());
             let dir = paths::data_dir_from_env(|| app.path().app_data_dir().ok());
             // Before the page asks for its roots, so a cache file is there to answer from.
             app.state::<Arc<AppState>>()
@@ -61,6 +138,7 @@ pub fn run() {
             )));
             app.manage(Arc::new(session::SessionStore::new(dir)));
             app.manage(Arc::new(window_state::WindowMemory::default()));
+            create_main_window(app)?;
             // Reload, view source and the zoom keys belong to a browser, not to this app.
             if let Some(window) = app.get_webview_window("main") {
                 platform::current().disable_browser_keys(&window);
@@ -87,6 +165,12 @@ pub fn run() {
                 .try_state::<Arc<window_state::WindowMemory>>()
             {
                 window_state::current(window, &memory);
+            }
+            // A launch from now on waits for this process to be gone, and then starts by itself.
+            if matches!(event, tauri::WindowEvent::CloseRequested { .. })
+                && let Some(launches) = window.app_handle().try_state::<Arc<launch::Launches>>()
+            {
+                launches.close();
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && let Some(hook) = window.app_handle().try_state::<Arc<session::CloseHook>>()
@@ -134,6 +218,8 @@ pub fn run() {
         commands::session_load,
         commands::session_recover,
         commands::watch_close,
+        commands::launch_take,
+        commands::watch_launches,
         commands::quit_app,
         commands::window_geometry,
         commands::window_restore,
@@ -252,6 +338,8 @@ pub fn run() {
         commands::session_load,
         commands::session_recover,
         commands::watch_close,
+        commands::launch_take,
+        commands::watch_launches,
         commands::quit_app,
         commands::window_geometry,
         commands::window_restore,
@@ -346,4 +434,26 @@ pub fn run() {
                 state.index().flush_cache();
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::debug_browser_args;
+
+    #[test]
+    fn debug_builds_drop_only_the_direct_composition_switch() {
+        let release = "--disable-direct-composition --disable-background-networking --disable-features=msWebOOUI";
+        assert_eq!(
+            debug_browser_args(release),
+            "--disable-background-networking --disable-features=msWebOOUI"
+        );
+        assert_eq!(debug_browser_args("--disable-direct-composition"), "");
+    }
+
+    #[test]
+    fn the_config_still_names_the_switch_debug_builds_drop() {
+        let conf = include_str!("../tauri.conf.json");
+        assert!(conf.contains("\"create\": false"));
+        assert!(conf.contains("--disable-direct-composition "));
+    }
 }

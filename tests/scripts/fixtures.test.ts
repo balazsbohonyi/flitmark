@@ -206,12 +206,26 @@ describe('fixtures.mjs', () => {
       ['a forward-slash UNC image path', '![unc forward slashes](//host.invalid/share/a.png)'],
       ['a file URL with a host', '![file url with host](file://host.invalid/share/a.png)'],
       ['a remote https image', '![remote https image](https://example.invalid/pixel.png)'],
+      ['an HTML block', '\n<div onclick='],
+      ['a script in the HTML block', "<script>document.title = 'block script ran'"],
+      ['a share in the HTML block', '<img src="//host.invalid/share/block.png"'],
+      ['a standalone SVG', '\n<svg width="120"'],
+      ['a script in the SVG', "<script>document.title = 'svg block script ran'"],
+      ['a remote picture in the SVG', '<image href="https://example.invalid/svg-image.png"'],
+      ['a script link in a formula', String.raw`$\href{javascript:`],
+      ['a remote picture in a formula', String.raw`$\includegraphics{https://example.invalid/`],
+      ['a macro that never ends', String.raw`$\def\a{\a\a}\a$`],
+      ['a display formula', '\n$$\n'],
+      ['a Mermaid diagram', '\n```mermaid\n'],
+      ['a script in a diagram label', "<script>document.title = 'diagram script ran'"],
+      ['a script link in a diagram', 'click A "javascript:'],
+      ['a diagram that asks for loose rules', '"securityLevel": "loose"'],
     ])('holds %s', (_label, needle) => {
       expect(hostile()).toContain(needle)
     })
 
     it('names only reserved hosts, so opening it can reach no real machine', () => {
-      const hosts = [...hostile().matchAll(/(?:https?|file):\/\/+([^/\s"')>]*)/g)].map(
+      const hosts = [...hostile().matchAll(/(?:https?|file):\/\/+([^/\s"')}>]*)/g)].map(
         (m) => m[1] ?? '',
       )
       expect(hosts.length).toBeGreaterThan(5)

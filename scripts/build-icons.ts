@@ -2,12 +2,14 @@
 /**
  * Builds the app icons from the two drawings in `scripts/icons/`.
  *
- *   pnpm icons            rewrite every file in src-tauri/icons, and src/assets/icon.png for About
+ *   pnpm icons            rewrite every file in src-tauri/icons, src/assets/icon.png for About, and
+ *                         public/favicon.svg for the page
  *   pnpm icons --check    exit 1 when a file on disk is not what a run would write
  *
  * `icon.svg` is the folded F. `icon-small.svg` is the same letter without the folds, which are only
- * noise at 16 px, and goes into the 16 px layer of `icon.ico`. `tauri icon` draws both. The result is
- * the same on every run: the parts of `icon.icns`, which the CLI writes in a random order, are sorted.
+ * noise at 16 px, and goes into the 16 px layer of `icon.ico` and, as it is, into the favicon.
+ * `tauri icon` draws both. The result is the same on every run: the parts of `icon.icns`, which the
+ * CLI writes in a random order, are sorted.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -99,6 +101,8 @@ export function buildIcons(): { files: Map<string, Buffer>; small: Buffer } {
     files.set(`${ICONS}/icon.ico`, writeIco([...first, ...rest]))
     files.set(`${ICONS}/icon.icns`, sortIcns(drawn('icon.icns')))
     files.set('src/assets/icon.png', drawn('icon.png'))
+    // Without a favicon WebView2 asks for /favicon.ico and logs a 404 in the console.
+    files.set('public/favicon.svg', readFileSync(join(ROOT, 'scripts/icons/icon-small.svg')))
     return { files, small }
   } finally {
     rmSync(temp, { recursive: true, force: true })

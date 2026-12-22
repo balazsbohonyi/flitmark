@@ -28,6 +28,7 @@ import {
   parseDeleteProgress,
   parseDeleteReport,
   parseDroppedItems,
+  parseLaunchedItems,
   parseFileKind,
   parseImageInfo,
   parseMoved,
@@ -265,6 +266,14 @@ export const tauriHost: Host = {
         headers: { 'x-document-id': String(id), 'x-image-stamp': stamp },
       }),
     )
+  },
+  async takeLaunches() {
+    return parseLaunchedItems(await invoke<unknown>('launch_take'))
+  },
+  async watchLaunches(onLaunch) {
+    const channel = new Channel<null>()
+    channel.onmessage = onLaunch
+    await invoke('watch_launches', { onLaunch: channel })
   },
   async addDroppedRoot(path) {
     return invoke<string>('add_dropped_root', { path })
