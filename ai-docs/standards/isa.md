@@ -10,7 +10,8 @@ Read this for any new feature, bug, changed requirement or closed claim.
 |---|---|---|
 | What must be true, its proof, decisions, unknowns | `ISA.md` | The only home of claims |
 | Why, who for, user stories | `ai-docs/project.md` | Stories cite claim IDs and never restate them |
-| Order of work | `ai-docs/tasks.md`, `ai-docs/phases/` | Tasks list the claims they close and never add requirements |
+| Order of work for a big feature | `ai-docs/tasks.md`, `ai-docs/phases/` | Tasks list the claims they close and never add requirements |
+| Small work: bugs, chores, improvements | GitHub issues, with a milestone for each version | Issues link to claim IDs and never restate them |
 | How to work | `AGENTS.md`, `ai-docs/standards/` | Rules for agents, no product requirements |
 | Change history | Git | `git log -- ISA.md`; the ISA keeps no changelog |
 
@@ -30,7 +31,7 @@ Read this for any new feature, bug, changed requirement or closed claim.
 
 | Event | Edit |
 |---|---|
-| New feature | Add its block, `Why:`, claims and Test Strategy rows **before code**. Add tasks citing those IDs |
+| New feature | Add its block, `Why:`, claims and Test Strategy rows **before code**. Add tasks, or an issue, citing those IDs |
 | Later idea taken up | Move it out of `## Out of Scope` with a `## Decisions` row, then treat it as a new feature |
 | Bug found | Reopen the claim that should have caught it (`[x]` to `[ ]`). If none covers it, add one. The probe must fail first |
 | Probe fails | Ask: is the code wrong or the claim wrong? Wrong code gets fixed. A wrong claim gets a `refined:` Decisions row; softening a claim just to pass is never allowed |
@@ -40,7 +41,7 @@ Read this for any new feature, bug, changed requirement or closed claim.
 | Non-obvious choice or dead end | Dated `## Decisions` row. Dead ends get `❌ DEAD END` so nobody retries them |
 | Understanding changed | `## Learning` entry with all four parts: conjectured, refuted by, learned, criterion now |
 | A word caused real confusion | `## Language` entry with an `_Avoid_:` line |
-| Follow-up outside this work | `- [ ]` line in `## Remaining Work` |
+| Follow-up outside this work | A GitHub issue. `## Remaining Work` keeps only what was there before issues |
 | The owner revises the goal | Update `principal_stated_goal` only then, with a `refined:` Decisions row |
 
 **IDs never change.** New claims take the next free number. IDs are never renumbered or reused, including after drops and splits.
