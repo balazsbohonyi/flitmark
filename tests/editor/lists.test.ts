@@ -143,6 +143,169 @@ describe('list editing (ISC-90 to ISC-94)', () => {
   })
 })
 
+describe('list indentation (issue #28)', () => {
+  /** Runs `doc` with the caret at `|` through one command. */
+  function run(marked: string, command: StateCommand): string {
+    const at = marked.indexOf('|')
+    let state = createState(marked.replace('|', '')).update({
+      selection: EditorSelection.cursor(at),
+    }).state
+    ensureSyntaxTree(state, state.doc.length, 5000)
+    command({
+      state,
+      dispatch: (tr) => {
+        state = tr.state
+      },
+    })
+    const head = state.selection.main.head
+    const doc = state.doc.toString()
+    return doc.slice(0, head) + '|' + doc.slice(head)
+  }
+
+  /** Types `first`, then runs each step: a string is typed, a command is pressed. */
+  function typeKeys(first: string, steps: (string | StateCommand)[]): EditorState {
+    let state = createState(first).update({ selection: EditorSelection.cursor(first.length) }).state
+    for (const step of steps) {
+      if (typeof step === 'string') {
+        const at = state.selection.main.head
+        state = state.update({
+          changes: { from: at, insert: step },
+          selection: EditorSelection.cursor(at + step.length),
+        }).state
+      } else {
+        ensureSyntaxTree(state, state.doc.length, 5000)
+        step({
+          state,
+          dispatch: (tr) => {
+            state = tr.state
+          },
+        })
+      }
+    }
+    return state
+  }
+
+  /** The numbers of the lines that start a list item. */
+  function itemLines(state: EditorState): number[] {
+    const lines = new Set<number>()
+    ensureSyntaxTree(state, state.doc.length, 5000)?.iterate({
+      enter: (node) => {
+        if (node.name === 'ListItem') lines.add(state.doc.lineAt(node.from).number)
+      },
+    })
+    return [...lines]
+  }
+
+  const E = continueList
+  const T = indentListItem
+
+  /** The issue's keys: two items, Tab, two, Tab, then seven more with Enter alone. */
+  function ownerKeys(word: (n: number) => string): (string | StateCommand)[] {
+    const keys: (string | StateCommand)[] = [E, word(2), E, T, word(3), E, word(4), E, T, word(5)]
+    for (let n = 6; n <= 11; n++) keys.push(E, word(n))
+    return keys
+  }
+
+  it('Enter keeps the level of the item, in the key sequence of the issue (ISC-1586)', () => {
+    const item = (n: number) => `item ${n}`
+    const bullets = typeKeys('- item 1', ownerKeys(item))
+    expect(bullets.doc.toString().split('\n')).toEqual([
+      '- item 1',
+      '- item 2',
+      '  - item 3',
+      '  - item 4',
+      '    - item 5',
+      ...[6, 7, 8, 9, 10, 11].map((n) => `    - item ${n}`),
+    ])
+    expect(itemLines(bullets)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+
+    const tasks = typeKeys('- [ ] item 1', ownerKeys(item))
+    const taskLeads = tasks.doc
+      .toString()
+      .split('\n')
+      .map((line) => /^[ \t]*/.exec(line)?.[0])
+    expect(taskLeads).toEqual(['', '', '  ', '  ', '    ', ...Array<string>(6).fill('    ')])
+    expect(itemLines(tasks)).toHaveLength(11)
+
+    const numbers = typeKeys('1. item 1', ownerKeys(item))
+    const numberLeads = numbers.doc
+      .toString()
+      .split('\n')
+      .map((line) => /^[ \t]*/.exec(line)?.[0])
+    expect(numberLeads).toEqual([
+      '',
+      '',
+      '   ',
+      '   ',
+      '      ',
+      ...Array<string>(6).fill('      '),
+    ])
+    expect(itemLines(numbers)).toHaveLength(11)
+  })
+
+  it('Enter copies the leading whitespace of the item, tabs included (ISC-1586)', () => {
+    expect(run('- a\n\t- b|', E)).toBe('- a\n\t- b\n\t- |')
+    expect(run('- a\n\t- b\n\t\t- c|', E)).toBe('- a\n\t- b\n\t\t- c\n\t\t- |')
+    expect(run('- a\n  - b\n    - c\n\t- d|', E)).toBe('- a\n  - b\n    - c\n\t- d\n\t- |')
+    expect(run('- a\n  - b\n    - c\n\t- d\n\t - e|', E)).toBe(
+      '- a\n  - b\n    - c\n\t- d\n\t - e\n\t - |',
+    )
+  })
+
+  it('Anti: Enter and Tab never write a tab into a list indented with spaces (ISC-1587)', () => {
+    const state = typeKeys('- a', [E, 'b', E, T, 'c', E, T, 'd', E, T, 'e', E, 'f', E, T, 'g'])
+    expect(state.doc.toString()).not.toContain('\t')
+    expect(itemLines(state)).toHaveLength(7)
+  })
+
+  it('Tab nests with a tab under a tab-indented item, with spaces when one is too short (ISC-1588)', () => {
+    expect(run('- a\n\t- b\n\t- c|', T)).toBe('- a\n\t- b\n\t\t- c|')
+    expect(run('- a\n\t- b\n\t- c|\n\t  - d', T)).toBe('- a\n\t- b\n\t\t- c|\n\t\t  - d')
+    // `100. ` is five columns wide, one more than a tab adds. (A list that starts at 100 cannot
+    // interrupt a paragraph, hence the blank line.)
+    expect(run('- a\n\n\t100. b\n\t101. c|', T)).toBe('- a\n\n\t100. b\n\t     101. c|')
+    for (const doc of ['- a\n\t- b\n\t- c|', '- a\n\t- b\n\t- c|\n\t  - d']) {
+      expect(run(run(doc, T), outdentListItem)).toBe(doc)
+    }
+  })
+
+  it('the list keys count a tab to the next tab stop, so mixed lines move (ISC-1589)', () => {
+    // A space in front of a tab moves nothing on screen; the space goes after it.
+    expect(run('- a\n  - b\n    - c\n\t- d\n\t - e|', T)).toBe(
+      '- a\n  - b\n    - c\n\t- d\n\t  - e|',
+    )
+    expect(run('- a\n  - b\n\t- |', outdentListItem)).toBe('- a\n  - b\n  - |')
+    expect(run('- a\n  - b\n\t- |', E)).toBe('- a\n  - b\n  - |')
+    expect(run('- a\n\t- b\n\t\t- c|', outdentListItem)).toBe('- a\n\t- b\n\t- c|')
+  })
+
+  it('Tab and Shift+Tab leave the whitespace of code inside an item as it is (ISC-1590)', () => {
+    const spaces = '- a\n- b|\n  ```\n  \tcmd\n  ```'
+    expect(run(spaces, T)).toBe('- a\n  - b|\n    ```\n    \tcmd\n    ```')
+    const tabs = '- a\n\t- b\n\t- c|\n\t  ```\n\t  \tcmd\n\t  ```'
+    expect(run(tabs, T)).toBe('- a\n\t- b\n\t\t- c|\n\t\t  ```\n\t\t  \tcmd\n\t\t  ```')
+    for (const doc of [spaces, tabs]) {
+      expect(run(run(doc, T), outdentListItem)).toBe(doc)
+    }
+  })
+
+  it('Tab into a list with items lines the item up with the one above it (ISC-1591)', () => {
+    expect(run('- a\n\t- b\n- c|', T)).toBe('- a\n\t- b\n\t- c|')
+    expect(run('- a\n    - b\n- c|', T)).toBe('- a\n    - b\n    - c|')
+    expect(run('- a\n\t- b\n- c|\n  - d', T)).toBe('- a\n\t- b\n\t- c|\n\t  - d')
+    for (const doc of ['- a\n\t- b\n- c|', '- a\n\t- b\n- c|\n  - d']) {
+      expect(run(run(doc, T), outdentListItem)).toBe(doc)
+    }
+  })
+
+  it('Enter under an item of a tab-indented list keeps its tab (ISC-1586)', () => {
+    expect(run('- a\n\t- b\n\t  text|', E)).toBe('- a\n\t- b\n\t  text\n\t  |')
+    // A loose list gets its blank line, and the new item its sibling's tab.
+    // (CodeMirror's blank line holds a space, as it did before; only the item is checked.)
+    expect(run('- a\n\t- b\n\n\t- c|', E).split('\n').slice(-1)).toEqual(['\t- |'])
+  })
+})
+
 describe('Tab and Shift+Tab in a view', () => {
   /** Presses a key in a follower view of `doc` with the caret at `|`, and returns the result. */
   function press(marked: string, shiftKey = false): { text: string; taken: boolean } {
