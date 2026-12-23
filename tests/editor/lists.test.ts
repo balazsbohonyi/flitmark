@@ -304,6 +304,131 @@ describe('list indentation (issue #28)', () => {
     // (CodeMirror's blank line holds a space, as it did before; only the item is checked.)
     expect(run('- a\n\t- b\n\n\t- c|', E).split('\n').slice(-1)).toEqual(['\t- |'])
   })
+
+  describe('in a quote (issue #29)', () => {
+    /** How many list items each item line of `marked` is nested in, itself included. */
+    function levels(marked: string): number[] {
+      const state = createState(marked.replace('|', ''))
+      const found: number[] = []
+      let depth = 0
+      ensureSyntaxTree(state, state.doc.length, 5000)?.iterate({
+        enter: (node) => {
+          if (node.name === 'ListItem') found.push(++depth)
+        },
+        leave: (node) => {
+          if (node.name === 'ListItem') depth--
+        },
+      })
+      return found
+    }
+
+    /** Tab turns `before` into `after`, and Shift+Tab turns it back. */
+    function expectRoundTrip(before: string, after: string): void {
+      expect(run(before, T)).toBe(after)
+      expect(run(after, outdentListItem)).toBe(before)
+    }
+
+    it('Tab nests a quoted item and Shift+Tab moves it back (ISC-1592, ISC-1593)', () => {
+      const typed = typeKeys('> - a', [E, 'b', E, T, 'c'])
+      expect(typed.doc.toString()).toBe('> - a\n> - b\n>   - c')
+      expect(levels('> - a\n> - b\n>   - c')).toEqual([1, 1, 2])
+      expectRoundTrip('> - a\n> - b|', '> - a\n>   - b|')
+      expectRoundTrip('> 1. a\n> 2. b|', '> 1. a\n>    2. b|')
+      expectRoundTrip('> - [ ] a\n> - [ ] b|', '> - [ ] a\n>   - [ ] b|')
+      expectRoundTrip('> > - a\n> > - b|', '> > - a\n> >   - b|')
+    })
+
+    it('an empty quoted item moves in and straight back out (ISC-1592, ISC-1593)', () => {
+      expectRoundTrip('> - a\n> - b\n> - |', '> - a\n> - b\n>   - |')
+      expectRoundTrip('> 1. a\n> 2. |', '> 1. a\n>    2. |')
+      expectRoundTrip('> - [ ] a\n> - [ ] |', '> - [ ] a\n>   - [ ] |')
+    })
+
+    it('moves everything under a quoted item, and only behind the quote bars (ISC-1594)', () => {
+      expectRoundTrip(
+        '> - a\n> - b|\n>   - c\n>\n>   ```\n>   \tcmd\n>   > x\n>   ```\n> - d',
+        '> - a\n>   - b|\n>     - c\n>\n>     ```\n>     \tcmd\n>     > x\n>     ```\n> - d',
+      )
+      // A line that continues the paragraph without its quote bar stays as it is.
+      expectRoundTrip('> - a\n> - b|\nlazy', '> - a\n>   - b|\nlazy')
+      expectRoundTrip('> > - a\n> > - b|\n> lazy', '> > - a\n> >   - b|\n> lazy')
+    })
+
+    it('moves items of a quote that is itself in a list (ISC-1592, ISC-1593)', () => {
+      expectRoundTrip('- > - a\n  > - b|', '- > - a\n  >   - b|')
+      expectRoundTrip('- x\n\n  > - a\n  > - b|', '- x\n\n  > - a\n  >   - b|')
+      // The outer item's own Tab still moves the quote with it.
+      expectRoundTrip('- x\n- y|\n  > - a', '- x\n  - y|\n    > - a')
+    })
+
+    it('measures tabs from where the quote bar puts them (ISC-1595)', () => {
+      expectRoundTrip('> - a\n> \t- b\n> \t- c|', '> - a\n> \t- b\n> \t\t- c|')
+      expectRoundTrip('> - a\n> \t- b\n> - c|', '> - a\n> \t- b\n> \t- c|')
+      expect(levels('> - a\n> \t- b\n> \t\t- c')).toEqual([1, 2, 3])
+      expectRoundTrip('> - a\n> \t- b\n> - c|\n>   - d', '> - a\n> \t- b\n> \t- c|\n>     - d')
+      expect(levels('> - a\n> \t- b\n> \t- c\n>     - d')).toEqual([1, 2, 2, 3])
+      // The blank after a bar belongs to the bar, a tab too, so this `b` starts out at the margin.
+      expect(levels('> - a\n>\t- b')).toEqual([1, 1])
+      expectRoundTrip('> - a\n>\t- b|', '> - a\n>\t  - b|')
+      expect(levels('> - a\n>\t  - b')).toEqual([1, 2])
+    })
+
+    it('nests behind a quote bar with no space after it (ISC-1592)', () => {
+      // The first space after a bar belongs to the bar.
+      expect(run('>- a\n>- b|', T)).toBe('>- a\n>   - b|')
+      expect(levels('>- a\n>   - b')).toEqual([1, 2])
+      expect(levels(run('>- a\n>   - b|', outdentListItem))).toEqual([1, 1])
+      expect(run('>- a\n>   - b\n>- c|', T)).toBe('>- a\n>   - b\n>   - c|')
+      expect(run('> - a\n> \t- b\n>- c|', T)).toBe('> - a\n> \t- b\n> \t- c|')
+    })
+
+    it('does in a quote what it does outside one, for any list of spaces (ISC-1596)', () => {
+      let seed = 29
+      const pick = (count: number) => {
+        seed = (seed * 48271) % 2147483647
+        return seed % count
+      }
+      let moved = 0
+      for (let round = 0; round < 50; round++) {
+        // A random list: each item at most one level deeper than the one before it.
+        const lines: string[] = []
+        const indents = ['']
+        const items: number[] = []
+        for (let n = 0; n < 6; n++) {
+          const depth = pick(indents.length)
+          const indent = indents[depth] ?? ''
+          const marker = ['- ', '1. ', '- [ ] '][pick(3)] ?? '- '
+          items.push(lines.length)
+          lines.push(`${indent}${marker}item`)
+          const inner = indent + ' '.repeat(marker === '1. ' ? 3 : 2)
+          indents.splice(depth + 1, indents.length, inner)
+          if (pick(4) === 0) lines.push(`${inner}more`)
+          if (pick(6) === 0) lines.push(`${inner}\`\`\``, `${inner}  code`, `${inner}\`\`\``)
+        }
+        const at = items[pick(items.length)] ?? 0
+        const plain = lines.map((line, n) => (n === at ? `${line}|` : line)).join('\n')
+        const bars = pick(2) === 0 ? '> ' : '> > '
+        const quote = (text: string) => text.replace(/^/gm, bars)
+        for (const command of [T, outdentListItem]) {
+          const after = run(plain, command)
+          if (after !== plain) moved++
+          expect(run(quote(plain), command)).toBe(quote(after))
+        }
+      }
+      expect(moved).toBeGreaterThan(25)
+    })
+
+    it('leaves first items alone and declines outside a list', () => {
+      expect(run('> - a|\n> - b', T)).toBe('> - a|\n> - b')
+      expect(run('> - a|', outdentListItem)).toBe('> - a|')
+      for (const doc of ['> text', '> - a\n>   more', '- a\n\n  ```\n  > - x\n  ```']) {
+        const at = doc.startsWith('-') ? doc.indexOf('x') : doc.length
+        const state = createState(doc).update({ selection: EditorSelection.cursor(at) }).state
+        ensureSyntaxTree(state, state.doc.length, 5000)
+        expect(indentListItem({ state, dispatch: () => undefined })).toBe(false)
+      }
+    })
+  })
 })
 
 describe('Tab and Shift+Tab in a view', () => {
@@ -345,5 +470,11 @@ describe('Tab and Shift+Tab in a view', () => {
 
   it('Tab on a list item still nests it rather than inserting a tab', () => {
     expect(press('- a\n- b|')).toEqual({ text: '- a\n  - b|', taken: true })
+  })
+
+  it('Tab and Shift+Tab move a quoted item, and Tab in quoted text inserts a tab', () => {
+    expect(press('> - a\n> - b|')).toEqual({ text: '> - a\n>   - b|', taken: true })
+    expect(press('> - a\n>   - b|', true)).toEqual({ text: '> - a\n> - b|', taken: true })
+    expect(press('> plain|')).toEqual({ text: '> plain\t|', taken: true })
   })
 })
