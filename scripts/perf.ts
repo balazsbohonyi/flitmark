@@ -572,6 +572,19 @@ const SPECS: Record<string, Spec> = {
       }
     },
   },
+  'settings-open': {
+    claim: 'ISC-1619',
+    page: 'settings-open',
+    headlineName: 'first open to first frame',
+    targetMs: 60,
+    metrics({ report }) {
+      return {
+        'first open to first frame': v(report, 'firstMs'),
+        'first open to the theme cards': v(report, 'fullMs'),
+        'opened again to first frame': median(q(report, 'againMs')),
+      }
+    },
+  },
   'typing-1mb-trusted': {
     claim: 'ISC-7',
     page: 'typing-1mb-trusted',

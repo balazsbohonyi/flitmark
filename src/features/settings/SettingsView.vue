@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { Check, ChevronsUpDown, RotateCcw, Search, X } from '@lucide/vue'
-import { computed, nextTick, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import { docMeta } from '@/documents/meta'
 import { languageChoices, type LanguageChoice } from '@/editor/codeLanguages'
 import { familyStack, type FontKind } from '@/editor/documentFonts'
@@ -33,6 +42,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { afterFrame } from '@/lib/afterFrame'
 import { COLOR_FORMATS, type LinksOnRename, settings } from '@/lib/settings'
 import {
   SETTINGS_CATEGORIES,
@@ -115,6 +125,36 @@ const showsCards = computed(() =>
     ? rowsMatching(query.value).some((row) => row.inCards === true)
     : category.value === 'appearance',
 )
+
+/**
+ * Appearance is by far the heaviest page: the font presets with their preview, and the theme cards.
+ * So its first frame holds the rows above the font presets, and the rest follows right after it
+ * (issue #37). Everything from the presets down waits, not only the presets, so that nothing on
+ * screen moves when they arrive. A search draws all it finds at once.
+ */
+const heavyDrawn = ref(false)
+let callOff: (() => void) | undefined
+watch(
+  category,
+  () => {
+    callOff?.()
+    heavyDrawn.value = false
+    callOff = afterFrame(() => {
+      heavyDrawn.value = true
+    })
+  },
+  { immediate: true, flush: 'sync' },
+)
+onBeforeUnmount(() => callOff?.())
+
+/** Appearance keeps room for its scrollbar, which would narrow the first rows when the rest arrives. */
+const showsHeavy = computed(() => !searching.value && category.value === 'appearance')
+const drawsAll = computed(() => searching.value || heavyDrawn.value)
+/** The rows drawn now: all that are shown, or those above the font presets in the first frame. */
+const drawn = computed<readonly SettingRowSpec[]>(() => {
+  const heavyAt = shown.value.findIndex((row) => row.control.kind === 'fontPreset')
+  return drawsAll.value || heavyAt < 0 ? shown.value : shown.value.slice(0, heavyAt)
+})
 const heading = computed(() => (searching.value ? 'Search results' : label.value))
 const showsActions = computed(() => !searching.value && category.value === 'advanced')
 /** The Keyboard category is a list of commands, not of settings, so it has its own panel. */
@@ -724,7 +764,10 @@ function openFile(): void {
       <section
         :aria-label="heading"
         class="min-w-0 flex-1 overflow-y-auto overscroll-none p-6"
-        :class="themeSheetOpen ? '@[66rem]:pr-[29rem]' : undefined"
+        :class="[
+          themeSheetOpen ? '@[66rem]:pr-[29rem]' : undefined,
+          showsHeavy ? '[scrollbar-gutter:stable]' : undefined,
+        ]"
         data-settings-panel
       >
         <div
@@ -780,7 +823,7 @@ function openFile(): void {
               :problem="errorOf('theme')"
             />
             <template
-              v-for="(spec, at) in shown"
+              v-for="(spec, at) in drawn"
               :key="spec.key"
             >
               <SubGroupHeading
@@ -1282,7 +1325,7 @@ function openFile(): void {
                 </Button>
               </div>
             </SettingRow>
-            <template v-if="!searching && showsCards">
+            <template v-if="!searching && showsCards && heavyDrawn">
               <ThemeCards
                 heading
                 :problem="errorOf('theme')"
