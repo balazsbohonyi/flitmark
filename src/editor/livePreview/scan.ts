@@ -16,6 +16,7 @@ import { readTag } from '../htmlTag'
 import { mathEnabled } from '../math'
 import { frontmatterEnd } from './frontmatter'
 import {
+  barBeforeList,
   columnsOf,
   gapLine,
   hasText,
@@ -634,9 +635,12 @@ export function scanPreview(
         if (name === 'QuoteMark') {
           const line = doc.lineAt(node.from)
           if (touched(selection, line.from, line.to)) return
-          const end = skipBlanks(state, node.to, line.to)
+          const text = skipBlanks(state, node.to, line.to)
           // A marker with nothing after it stays, so the line keeps something to land on.
-          if (end < line.to) items.push({ type: 'hide', from: node.from, to: end })
+          if (text >= line.to) return
+          // The blanks that indent a list in the quote stay, as they do outside one (issue #29).
+          const end = barBeforeList(node.node) ? Math.min(text, node.to + 1) : text
+          items.push({ type: 'hide', from: node.from, to: end })
           return
         }
 

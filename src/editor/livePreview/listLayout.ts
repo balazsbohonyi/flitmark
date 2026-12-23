@@ -50,6 +50,19 @@ export function inListsOnly(node: SyntaxNode): boolean {
   return true
 }
 
+/**
+ * Whether the blanks after a quote bar indent a list in that quote: the bar stands between the lines
+ * of a list, or a list starts right after it. Only the first of them then belongs to the bar.
+ */
+export function barBeforeList(mark: SyntaxNode): boolean {
+  const next = mark.nextSibling
+  if (mark.parent?.name === 'Blockquote' && next !== null && LIST_NODES.has(next.name)) return true
+  for (let up = mark.parent; up !== null && up.name !== 'Blockquote'; up = up.parent) {
+    if (LIST_NODES.has(up.name)) return true
+  }
+  return false
+}
+
 /** How many columns `text` takes from the start of a line: a tab goes to the next multiple. */
 export function columnsOf(text: string, tabSize: number): number {
   let columns = 0

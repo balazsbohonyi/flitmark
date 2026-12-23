@@ -7,6 +7,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 ## Unreleased
 
 - **Tab works in quoted lists.** Tab and Shift+Tab now move a list item inside a quote one level in or out, with everything under it, as they do outside a quote. Before, Tab put a tab at the caret.
+- **Quoted lists show their levels.** Nested items of a list in a quote are drawn indented in live preview and reading view. Before, they lost their indentation when the caret left the line.
 - **Nested lists keep their level.** Pressing Enter in a nested list no longer pushes each new item a little further in until it stops being a list item. Lists indented with spaces stay spaces, lists indented with tabs keep their tabs, and Tab and Shift+Tab move items that mix the two.
 - **Less minimap work while resizing.** While you resize the window or drag a split, the minimap keeps its picture and redraws once the size settles, instead of on every step. A single jump, such as maximizing, still redraws it at once.
 - **Selection foreground color.** Custom themes can set the color of selected text, so a light selection in a dark theme can have dark text. Leave it empty and selected text keeps its own colors, as before.
