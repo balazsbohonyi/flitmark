@@ -17,7 +17,8 @@ import { columnsOf } from './livePreview/listLayout'
  * List editing: Enter continues a list (CodeMirror's `insertNewlineContinueMarkup`, which also
  * turns `- [x]` into a fresh `- [ ]`), Enter on an empty item ends the list or steps out one level,
  * and Tab and Shift+Tab move an item, with everything nested under it, one level in or out.
- * Outside a list they fall through to the editor's own Tab keys (`create.ts`).
+ * In a quote they work behind the quote bars. Outside a list they fall through to the editor's own
+ * Tab keys (`create.ts`).
  */
 
 /** A node of the syntax tree, typed without a direct `@lezer/common` dependency (as in scan.ts). */
@@ -33,7 +34,9 @@ function treeAt(state: EditorState, pos: number) {
 /** The list item whose own first line is the line holding `pos`, or null. */
 function itemOnLine(state: EditorState, pos: number): SyntaxNode | null {
   const line = state.doc.lineAt(pos)
-  const indent = /^\s*/.exec(line.text)?.[0].length ?? 0
+  // Past the blanks and quote bars in front. A `>` that is no quote bar, as in code, resolves to a
+  // node outside any item that starts on this line.
+  const indent = /^(?:[ \t]*>)*\s*/.exec(line.text)?.[0].length ?? 0
   for (
     let node: SyntaxNode | null = treeAt(state, line.to).resolveInner(line.from + indent, 1);
     node;
@@ -59,15 +62,73 @@ function leadOf(text: string): string {
   return /^[ \t]*/.exec(text)?.[0] ?? ''
 }
 
-/** Columns of leading whitespace on the line of `pos`, a tab reaching the next tab stop. */
-function indentOf(state: EditorState, pos: number): number {
-  return columnsOf(leadOf(state.doc.lineAt(pos).text), state.tabSize)
+/** One line of a list item, split where the item's own indentation starts. */
+interface ItemLine {
+  /** Where the text after `bars` starts in the document. */
+  readonly from: number
+  /**
+   * The quote bars around the item and what comes before them, with the one blank that belongs to
+   * the last bar. A bar with no blank counts as having its space, which `gap` then holds.
+   */
+  readonly bars: string
+  /** The space to write before any indentation when the last bar has none, or nothing. */
+  readonly gap: string
+  /** The whitespace after the bars. */
+  readonly lead: string
+  /** Everything after the bars, `lead` included. */
+  readonly text: string
+}
+
+/**
+ * Splits line `n` of `item` after the quote bars around the item, or gives null when the line lacks
+ * one of them (a lazy line, which continues a paragraph wherever it stands). The bars come from the
+ * tree, since a `>` can also be text or belong to a quote inside the item.
+ */
+function itemLine(state: EditorState, item: SyntaxNode, n: number): ItemLine | null {
+  const line = state.doc.line(n)
+  let quotes = 0
+  for (let node = item.parent; node; node = node.parent) if (node.name === 'Blockquote') quotes++
+  let end = 0
+  let gap = ''
+  if (quotes > 0) {
+    const marks: number[] = []
+    treeAt(state, line.to).iterate({
+      from: line.from,
+      to: line.to,
+      enter: (node) => {
+        if (node.name === 'QuoteMark' && node.from >= line.from) marks.push(node.to - line.from)
+      },
+    })
+    const last = marks[quotes - 1]
+    if (last === undefined) return null
+    const spaced = /[ \t]/.test(line.text.charAt(last))
+    end = spaced ? last + 1 : last
+    gap = spaced ? '' : ' '
+  }
+  const text = line.text.slice(end)
+  return {
+    from: line.from + end,
+    bars: line.text.slice(0, end) + gap,
+    gap,
+    lead: leadOf(text),
+    text,
+  }
+}
+
+/** The line an item starts on. */
+function firstLine(state: EditorState, item: SyntaxNode): ItemLine | null {
+  return itemLine(state, item, state.doc.lineAt(item.from).number)
+}
+
+/** Columns `text` takes up after `bars`, a tab reaching the next tab stop of the whole line. */
+function columnsAfter(state: EditorState, bars: string, text: string): number {
+  return columnsOf(bars + text, state.tabSize) - columnsOf(bars, state.tabSize)
 }
 
 /** The column where an item's text starts on its first line: after its indent, marker and spaces. */
-function contentColumn(state: EditorState, item: SyntaxNode): number {
-  const text = state.doc.lineAt(item.from).text
-  return columnsOf(/^[ \t]*([-*+]|\d{1,9}[.)])[ \t]*/.exec(text)?.[0] ?? '', state.tabSize)
+function contentColumn(state: EditorState, { bars, text }: ItemLine): number {
+  const marker = /^[ \t]*([-*+]|\d{1,9}[.)])[ \t]*/.exec(text)?.[0] ?? ''
+  return columnsAfter(state, bars, marker)
 }
 
 /**
@@ -77,7 +138,7 @@ function contentColumn(state: EditorState, item: SyntaxNode): number {
  */
 function trimLead(
   state: EditorState,
-  from: number,
+  { from, bars }: ItemLine,
   lead: string,
   columns: number,
 ): ChangeSpec | null {
@@ -86,8 +147,8 @@ function trimLead(
   let rest = ''
   while (left > 0 && start > 0) {
     const width =
-      columnsOf(lead.slice(0, start), state.tabSize) -
-      columnsOf(lead.slice(0, start - 1), state.tabSize)
+      columnsAfter(state, bars, lead.slice(0, start)) -
+      columnsAfter(state, bars, lead.slice(0, start - 1))
     start--
     if (width > left) rest = ' '.repeat(width - left)
     left -= Math.min(width, left)
@@ -100,6 +161,8 @@ function trimLead(
  * Spaces go after a line's own whitespace, where each is one column; a space before a tab would
  * vanish into its tab stop. A tab goes at the start of a line, where it is one full tab stop and
  * the tabs after it keep their width. Out, the columns come off the end of the whitespace.
+ * Behind a quote bar the first tab is narrower, so a line where a tab is not `delta` columns wide
+ * takes spaces instead, and so does a line of spaces, where moving back out would leave the tab.
  */
 function shiftItem(
   state: EditorState,
@@ -112,22 +175,28 @@ function shiftItem(
   const last = state.doc.lineAt(Math.max(item.from, item.to - 1)).number
   const code = codeIndents(state, item)
   for (let n = first; n <= last; n++) {
-    const line = state.doc.line(n)
-    if (line.text.trim() === '') continue
+    const line = itemLine(state, item, n)
+    if (line === null || line.text.trim() === '') continue
+    const { from, bars, gap } = line
     const fence = code.get(n)
     const lead =
-      fence === undefined
-        ? leadOf(line.text)
-        : prefixWithin(leadOf(line.text), fence, state.tabSize)
+      fence === undefined ? line.lead : prefixWithin(bars, line.lead, fence, state.tabSize)
     if (delta > 0) {
-      if (withTab) changes.push({ from: line.from, insert: '\t' })
-      else changes.push({ from: line.from + lead.length, insert: ' '.repeat(delta) })
+      const tabFits =
+        tabWidth(state, bars, lead) === delta && (bars === '' || !lead.startsWith(' '))
+      if (withTab && tabFits) changes.push({ from, insert: gap + '\t' })
+      else changes.push({ from: from + lead.length, insert: gap + ' '.repeat(delta) })
     } else {
-      const change = trimLead(state, line.from, lead, -delta)
+      const change = trimLead(state, line, lead, -delta)
       if (change !== null) changes.push(change)
     }
   }
   return changes
+}
+
+/** How far a tab put right after `bars` moves what follows `lead`. */
+function tabWidth(state: EditorState, bars: string, lead: string): number {
+  return columnsAfter(state, bars, '\t' + lead) - columnsAfter(state, bars, lead)
 }
 
 /**
@@ -143,15 +212,23 @@ function codeIndents(state: EditorState, item: SyntaxNode): Map<number, number> 
       if (node.name !== 'FencedCode') return
       const open = state.doc.lineAt(node.from)
       const close = state.doc.lineAt(Math.max(node.from, node.to - 1))
-      const lead = leadOf(open.text)
-      const column = columnsOf(lead, state.tabSize)
-      const closed = close.number > open.number && /^[ \t]*(`{3,}|~{3,})[ \t]*$/.test(close.text)
+      const opening = itemLine(state, item, open.number)
+      const closing = itemLine(state, item, close.number)?.text ?? ''
+      const column = opening === null ? 0 : columnsAfter(state, opening.bars, opening.lead)
+      const closed = close.number > open.number && /^[ \t]*(`{3,}|~{3,})[ \t]*$/.test(closing)
       const end = closed ? close.number - 1 : close.number
       for (let n = open.number + 1; n <= end; n++) lines.set(n, column)
       return false
     },
   })
   return lines
+}
+
+/** The item before `item` in its list, or null. The quote bars between them are nodes too. */
+function previousItem(item: SyntaxNode): SyntaxNode | null {
+  let node = item.prevSibling
+  while (node?.name === 'QuoteMark') node = node.prevSibling
+  return node?.name === 'ListItem' ? node : null
 }
 
 /** The last item of the list nested in `item`, or null when it has none. */
@@ -167,14 +244,15 @@ function lastChildItem(item: SyntaxNode): SyntaxNode | null {
 
 /** The start of `lead` that spans exactly `columns` columns, or null when none does. */
 function sameColumns(lead: string, columns: number, tabSize: number): string | null {
-  const start = prefixWithin(lead, columns, tabSize)
+  const start = prefixWithin('', lead, columns, tabSize)
   return columns > 0 && columnsOf(start, tabSize) === columns ? start : null
 }
 
-/** The longest start of `lead` that spans at most `columns` columns. */
-function prefixWithin(lead: string, columns: number, tabSize: number): string {
+/** The longest start of `lead`, which follows `bars`, that spans at most `columns` columns. */
+function prefixWithin(bars: string, lead: string, columns: number, tabSize: number): string {
+  const limit = columnsOf(bars, tabSize) + columns
   let end = 0
-  while (end < lead.length && columnsOf(lead.slice(0, end + 1), tabSize) <= columns) end++
+  while (end < lead.length && columnsOf(bars + lead.slice(0, end + 1), tabSize) <= limit) end++
   return lead.slice(0, end)
 }
 
@@ -187,36 +265,41 @@ export const indentListItem: StateCommand = ({ state, dispatch }) => {
   const item = itemOnLine(state, state.selection.main.head)
   if (item === null) return false
   if (state.readOnly) return true
-  const previous = item.prevSibling
+  const previous = previousItem(item)
   // The first item of a list has nothing to nest under; the key is still taken.
-  if (previous?.name !== 'ListItem') return true
+  if (previous === null) return true
   // Joining a list that has items already, the item lines up with the one just above it.
   const sibling = lastChildItem(previous)
-  const own = leadOf(state.doc.lineAt(item.from).text)
-  const column = indentOf(state, item.from)
+  const line = firstLine(state, item)
+  const above = firstLine(state, sibling ?? previous)
+  if (line === null || above === null) return true
+  const own = line.lead
+  const column = columnsAfter(state, line.bars, own)
+  const tab = tabWidth(state, line.bars, own)
+  const tabs = above.lead.includes('\t') && !own.includes(' ')
   let target: number
   let withTab: boolean
-  let lead: string | undefined
   if (sibling === null) {
-    target = contentColumn(state, previous)
-    const reach = column + state.tabSize
-    withTab =
-      leadOf(state.doc.lineAt(previous.from).text).includes('\t') &&
-      !own.includes(' ') &&
-      reach >= target &&
-      reach < target + 4
+    target = contentColumn(state, above)
+    const reach = column + tab
+    withTab = tabs && reach >= target && reach < target + 4
   } else {
-    lead = leadOf(state.doc.lineAt(sibling.from).text)
-    target = columnsOf(lead, state.tabSize)
-    withTab = lead.includes('\t') && !own.includes(' ') && target - column === state.tabSize
+    target = columnsAfter(state, above.bars, above.lead)
+    withTab = tabs && target - column === tab
   }
-  const delta = target - column
-  if (delta <= 0) return true
-  const changes = shiftItem(state, item, delta, withTab)
-  if (lead !== undefined && lead !== own) {
+  if (target <= column) return true
+  const changes = shiftItem(state, item, withTab ? tab : target - column, withTab)
+  if (
+    sibling !== null &&
+    above.lead !== own &&
+    columnsAfter(state, line.bars, above.lead) === target
+  ) {
     // The item's own line takes the sibling's whitespace as written; the lines under it shift.
-    const line = state.doc.lineAt(item.from)
-    changes[0] = { from: line.from, to: line.from + own.length, insert: lead }
+    changes[0] = {
+      from: line.from,
+      to: line.from + own.length,
+      insert: line.gap + above.lead,
+    }
   }
   dispatch(
     state.update({
@@ -235,7 +318,11 @@ export const outdentListItem: StateCommand = ({ state, dispatch }) => {
   if (state.readOnly) return true
   const parent = parentItem(item)
   if (parent === null) return true
-  const delta = indentOf(state, parent.from) - indentOf(state, item.from)
+  const line = firstLine(state, item)
+  const outer = firstLine(state, parent)
+  if (line === null || outer === null) return true
+  const delta =
+    columnsAfter(state, outer.bars, outer.lead) - columnsAfter(state, line.bars, line.lead)
   if (delta >= 0) return true
   dispatch(
     state.update({

@@ -8,6 +8,7 @@ import { cursorCharRight } from '@codemirror/commands'
 import type { EditorView } from '@codemirror/view'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { createState, createView } from '@/editor/create'
+import { readingEffect, readingSlot } from '@/editor/readingView'
 import { mountPreview } from '../helpers/blocks'
 import { valuesOf } from '../helpers/editorRules'
 import { scanAll, stateOf } from '../helpers/preview'
@@ -39,6 +40,19 @@ function shifts(doc: string, caret = doc.length): string[] {
     .flatMap((item) => (item.type === 'indent' ? [item] : []))
     .sort((a, b) => a.from - b.from)
     .map((item) => `${String(state.doc.lineAt(item.from).number)}: ${JSON.stringify(item.text)}`)
+}
+
+/** Each line as it is drawn, in live preview or in the reading view, the caret on the last line. */
+function drawn(doc: string, reading = false): string[] {
+  const text = `${doc}\n\nend`
+  const view = mountPreview(text, text.length, [readingSlot()])
+  views.push(view)
+  if (reading) {
+    const effect = readingEffect(view.state, true)
+    if (effect === null) throw new Error('no reading view')
+    view.dispatch({ effects: effect })
+  }
+  return [...view.contentDOM.querySelectorAll('.cm-line')].map((line) => line.textContent)
 }
 
 const NESTED = [
@@ -87,6 +101,34 @@ describe('the drawn indent of a list (ISC-744)', () => {
     const doc = '> - a\n>   - b\n\nend'
     const items = scanAll(stateOf(doc)).filter((one) => one.type === 'indent')
     expect(items).toEqual([{ type: 'indent', from: doc.indexOf('  - b'), text: '  ' }])
+  })
+
+  it.each([
+    ['nested bullets', '- Apple\n  - Banana\n    more\n  - Green\n    - Testing\n- Last'],
+    ['numbers and tasks', '1. a\n   1. b\n      - [ ] c\n      - [x] d'],
+    ['tabs', '- a\n\t- b\n\t\t- c'],
+    ['a list written indented', '  - a\n    - b'],
+    ['a quote in an item', '- a\n  - b\n    > - c\n    >   - d'],
+  ])('draws a list in a quote as it does outside one: %s (ISC-1597)', (_, list) => {
+    for (const reading of [false, true]) {
+      const plain = drawn(list, reading)
+      expect(plain.some((line) => /^\s/.test(line))).toBe(true)
+      for (const bars of ['> ', '> > ']) {
+        expect(drawn(list.replace(/^/gm, bars), reading)).toEqual(plain)
+      }
+    }
+    // A bar with no blank after it takes none of the item's.
+    expect(drawn('>- a\n>   - b')).toEqual(drawn('- a\n  - b'))
+  })
+
+  it('still hides extra blanks after a quote bar outside a list (ISC-1598)', () => {
+    for (const reading of [false, true]) {
+      expect(drawn('>   text\n>    more\n>   > deep', reading).slice(0, 3)).toEqual([
+        'text',
+        'more',
+        'deep',
+      ])
+    }
   })
 
   it('takes the shift of the line for a marker that follows another one', () => {
