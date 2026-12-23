@@ -3,9 +3,9 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1576/1576
+progress: 1582/1582
 started: 2026-11-07T00:30:52Z
-updated: 2026-12-22T00:00:00Z
+updated: 2026-12-23T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
 principal_stated_goal_source: prompt
 principal_stated_goal_signal: 2
@@ -174,6 +174,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-92 | bash | list command test | marker removed | pnpm test:web tests/editor/lists.test.ts | derived: quick-editing | | |
 | ISC-93 | bash | list command test | indented | pnpm test:web tests/editor/lists.test.ts | derived: quick-editing | | |
 | ISC-94 | bash | list command test | outdented | pnpm test:web tests/editor/lists.test.ts | derived: quick-editing | | |
+| ISC-1586 | bash | type issue #28's keys (Enter and Tab only) in a bullet, a task and a numbered list; press Enter at the end of items indented with tabs, with spaces and with both | every line is a list item at the level typed; each new item has its item's leading whitespace byte for byte | pnpm test:web tests/editor/lists.test.ts | derived: reported-by-owner | critical | |
+| ISC-1587 | bash | build a nested list with spaces using Enter and Tab | no tab anywhere in the text | pnpm test:web tests/editor/lists.test.ts | derived: reported-by-owner | | |
+| ISC-1588 | bash | press Tab on items under an item indented with tabs, one with a child, one under `100. `; then Shift+Tab | one tab at the start of each line moved; spaces after the whitespace under `100. `; Shift+Tab gives the text back | pnpm test:web tests/editor/lists.test.ts | derived: reported-by-owner | | |
+| ISC-1589 | bash | press Tab, Shift+Tab and Enter on an empty item on lines that mix tabs and spaces | each line moves to the level a tab stop puts it at | pnpm test:web tests/editor/lists.test.ts | derived: reported-by-owner | | |
+| ISC-1590 | bash | Tab, then Shift+Tab, on an item holding a fenced block whose code starts with a tab, in a list of spaces and in one of tabs | the code lines keep every byte past the fence's indent, and the round trip gives the text back | pnpm test:web tests/editor/lists.test.ts | derived: reported-by-owner | | |
+| ISC-1591 | bash | press Tab on an item after one whose nested list is indented with a tab, with four spaces, and with a child of its own; then Shift+Tab | the item's whitespace is that of the item above it in that list, its child moves with it, and the round trip gives the text back | pnpm test:web tests/editor/lists.test.ts | derived: reported-by-owner | | |
 | ISC-95 | bash | paste command test | link created | pnpm test:web tests/editor/paste.test.ts | derived: quick-editing | | |
 | ISC-96 | bash | dispatch two ranges | one range kept | pnpm test:web tests/editor/selection.test.ts | derived: link-navigation | | |
 | ISC-177 | bash | drag a selection to another position in a test view | text moved, selection follows | pnpm test:web tests/editor/textDrag.test.ts | derived: quick-editing | | |
@@ -1940,6 +1946,12 @@ Why: formatting should stay in your fingers, so writing never stops for syntax.
 - [x] ISC-92: Enter on an empty item ends the list.
 - [x] ISC-93: Tab indents a list item.
 - [x] ISC-94: Shift+Tab outdents a list item.
+- [x] ISC-1586: Enter in a list gives the new item the exact leading whitespace of the item the caret is in, so a list made with Enter and Tab keeps every item at the level it was typed at, however deep.
+- [x] ISC-1587: Anti: Enter, Tab and Shift+Tab never write a tab into a list indented with spaces.
+- [x] ISC-1588: Under an item indented with tabs, Tab nests an item of tabs alone with one tab, unless one tab falls short of that item's text (as under `100. `); then, and everywhere else, it nests with spaces. (after: ISC-93)
+- [x] ISC-1589: The list keys count a tab as reaching the next tab stop, so Tab, Shift+Tab and Enter on an empty item move lines that mix tabs and spaces. (after: ISC-93, ISC-94)
+- [x] ISC-1590: Anti: Tab and Shift+Tab never change the whitespace of a code line in an item past its fence's indent. (after: ISC-1589)
+- [x] ISC-1591: Tab on an item that joins a nested list with items already in it gives the item the leading whitespace of the item just above it in that list; ISC-1588 decides only for a first child. (after: ISC-1588)
 - [x] ISC-95: Pasting a URL over selected text creates a link.
 - [x] ISC-96: Anti: the editor never holds more than one selection range.
 - [x] ISC-177: Dragging selected text to another position in the editor moves it.
@@ -3823,6 +3835,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-22 (Phase 10, `progress` 1557/1561 to 1561/1561, tasks T4 and T5): closed ISC-167, ISC-168, ISC-170 and ISC-1562. CI on `main` failed three times on Windows in flaky editor tests after the merge, and on the owner's call the tag went on it anyway; the fix is PR #17. The beta is published. The speed rerun at the phase end kept every gate. Phase 10 is done; `phase` stays `climbing`, since 1.0.0 comes after more testing. Open after the beta: git reading a config file from a network share, and the snap-layout flyout.
 - 2026-12-22 (issue #19, `progress` 1561/1561 to 1563/1563): how work goes on after the beta, on the owner's decisions. Small work is tracked in GitHub issues with a milestone for each version, and only big features get a phase. The web tests took 10 of CI's 15 minutes, 3 files at a time on a 4-core machine, so they now run on 4 machines; more workers on one machine was turned down, since it gains less and could bring back the flaky tests. CI runs for pull requests and `main`, no longer for every branch and tag. refined: ISC-10 is checked weekly and on demand, because 5 of 55 macOS jobs got no runner and none ever failed on the code. `main` takes pull requests only, with merge commits. Added and closed ISC-1571 and ISC-1572.
 - 2026-12-23 (issue #22, `progress` 1563/1563 to 1568/1568): Selection foreground is the first color a theme may leave out (`OPTIONAL_TOKENS`). No built-in sets it, so selected text keeps its syntax colors as the owner chose for selections (ISC-500). A value in every theme was turned down, since it would have turned every selection one color. The rule that uses it sits under `:root[data-selection-foreground]`, which `applyTheme` sets only while a theme holds the color, so an unset token is never read as `color: var(--unset)`. The theme preview draws its selection behind the text, so it marks the selected text (`cm-md-selected-text`) instead. Emptying the field or Clear takes the color out of the file, which only an optional token allows. No contrast pair was added for it: the built-in contrast test reads every pair from every theme, and none has the color. Added and closed ISC-1575 to ISC-1579.
+- 2026-12-23 (issue #28, `progress` 1576/1576 to 1573/1582 to 1582/1582): reopened ISC-90, ISC-93 and ISC-94 and added ISC-1586 to ISC-1591. Since the indent unit became a tab (2026-11-09), CodeMirror's Enter turned four leading spaces into a tab and then counted that tab as one column, so a nested list drifted a space on each Enter until items stopped being items; the list keys also counted a tab as one column, so a space went in front of a tab and moved nothing. On the owner's answers: a list indented with spaces stays spaces, Enter copies the item's leading whitespace, Tab adds a tab only under an item indented with tabs, a damaged file is not repaired but its lines move, and the tab unit outside lists stays. Refined in code: an item whose own indent already has spaces moves by spaces even under a tab-indented item, so a mixed line never gets a tab in front of its spaces. Tab in a quoted list (#29) and renumbering on Tab (#30) are issues of their own. The plan leaned towards an Enter of our own; the fix instead runs CodeMirror's continuation with a space indent unit and corrects the new line's whitespace, because an Enter of our own would have to redo what CodeMirror already gets right (quotes, task boxes, renumbering the items after, loose lists). A shift moves only the whitespace before the marker, or within a fence's indent on code lines, so the code's own tabs and spaces stay. Asked with a picture, the owner chose that an item Tab moves into a list that has items copies the whitespace of the item above it (ISC-1591), so `- c` under `- a` beside `\t- b` becomes `\t- c` and not `  - c`.
 
 ## Learning
 
@@ -3831,6 +3844,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-90, ISC-93, ISC-94 and ISC-1586 to ISC-1591 (2026-12-23, issue #28): `pnpm test:web tests/editor/lists.test.ts` ("list indentation (issue #28)", eight tests; the first five fail on the previous `lists.ts`, where the issue's keys give its file apart from the spaces in front of two tabs, which came from extra Tab presses; two caught a first version of this fix that rewrote the whitespace of code in an item and turned a continuation line's tab into spaces). The earlier list tests pass unchanged, and so does the full `pnpm test:web`. The ISC-1591 test fails with the sibling rule taken out.
 - ISC-1585 (2026-12-23, after #25): the owner looked at the minimap's selection in the real window and reported: "The minimap selection too looks good."
 - ISC-1583 and ISC-1584 (2026-12-23, issue #22 follow-up): `pnpm test:web tests/editor/minimapMarks.test.ts tests/editor/minimapPreview.test.ts`; on the previous `minimap.ts` and `minimapPreview.ts` four of the new tests fail (the row band, and no letter in the selection color, in each kind of tab).
 - ISC-1574 (2026-12-23, issue #21): the owner's own run of a release build with these changes, reported the same day: "I tested and everything works", their one finding being in the minimap's selection (ISC-1583, ISC-1584).
