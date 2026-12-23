@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1575/1576
+progress: 1576/1576
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-22T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -2384,7 +2384,7 @@ Why: the look must be yours to change without rebuilding, which is why everythin
 - [x] ISC-1579: In the real window, a custom dark theme with a light Selection and a dark Selection foreground shows dark selected text across a heading, a link, inline code, a table and a code block; clearing Selection foreground brings the text's own colors back. (after: ISC-1576)
 - [x] ISC-1583: The minimap draws a selection where its letters and line breaks are, as the editor does, and tints a row across only when none of the selected letters on it is in sight, as past the width with wrap off or inside a table.
 - [x] ISC-1584: With Selection foreground set, the minimap draws the selected letters in that color, in source and preview tabs; without it, they keep their own colors. (after: ISC-1576)
-- [ ] ISC-1585: The owner finds the minimap's selection right in the real window: on the text only, and with the selected text in Selection foreground. (after: ISC-1584)
+- [x] ISC-1585: The owner finds the minimap's selection right in the real window: on the text only, and with the selected text in Selection foreground. (after: ISC-1584)
 - [x] ISC-1580: Every color field of the color sheet has a copy button inside its right end, with the copy icon of code blocks and a hint, and the field's text stops short of it.
 - [x] ISC-1581: The copy button puts the field's text on the clipboard as the field shows it, in the chosen format or as typed, and shows no check mark after; the button of an empty field is off, so the clipboard keeps what it held. (after: ISC-1580)
 - [x] ISC-1582: In the real window the copy button sits inside the end of each color field, and a click puts that color on the system clipboard. (after: ISC-1581)
@@ -3831,6 +3831,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1585 (2026-12-23, after #25): the owner looked at the minimap's selection in the real window and reported: "The minimap selection too looks good."
 - ISC-1583 and ISC-1584 (2026-12-23, issue #22 follow-up): `pnpm test:web tests/editor/minimapMarks.test.ts tests/editor/minimapPreview.test.ts`; on the previous `minimap.ts` and `minimapPreview.ts` four of the new tests fail (the row band, and no letter in the selection color, in each kind of tab).
 - ISC-1574 (2026-12-23, issue #21): the owner's own run of a release build with these changes, reported the same day: "I tested and everything works", their one finding being in the minimap's selection (ISC-1583, ISC-1584).
 - ISC-1573 (2026-12-23, issue #21): `pnpm test:web tests/editor/minimapPreview.test.ts`; on `main`'s minimap the first new test fails (a paint on every change), and the scroll test passes there: it guards against a first try whose wait restarted on every scroll. Release exe over CDP, window driven by SetWindowPos: a scripted edge drag repainted the minimap 237 times on the `main` build and 4 times during plus 3 after on the new one, with frame-gap p95 16.9 ms in both and no long tasks in either, so the page's script was not the lag on this machine; three maximize and restore rounds repainted 9 times. In the ~40 frames after a maximize both builds show one frame where the box is taller than the canvas (1050 against 609 px, at 583 and 542 ms), so that frame is not new. The CDP screenshots show the page's own drawing, not what Windows put on screen, and the white area was never caught, so ISC-1574 stays with the owner.
