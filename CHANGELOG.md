@@ -6,6 +6,8 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **Numbered lists count right when you nest.** Tab starts a nested list at 1 and Shift+Tab gives the item the next number of the list it goes back to. The items after it are renumbered too, and one undo takes it all back. Lists that use `1.` for every item stay that way.
+- **Nested items stay nested at 10.** When Enter turns a 9 into a 10, what is nested under it moves along and no longer falls out of the item.
 - **Tab works in quoted lists.** Tab and Shift+Tab now move a list item inside a quote one level in or out, with everything under it, as they do outside a quote. Before, Tab put a tab at the caret.
 - **Quoted lists show their levels.** Nested items of a list in a quote are drawn indented in live preview and reading view. Before, they lost their indentation when the caret left the line.
 - **Nested lists keep their level.** Pressing Enter in a nested list no longer pushes each new item a little further in until it stops being a list item. Lists indented with spaces stay spaces, lists indented with tabs keep their tabs, and Tab and Shift+Tab move items that mix the two.
