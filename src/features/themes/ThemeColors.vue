@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RotateCcw, X } from '@lucide/vue'
+import { Copy, RotateCcw, X } from '@lucide/vue'
 import { computed, reactive } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,8 @@ import {
   type ThemeToken,
 } from '@/lib/themeTokens'
 import { usageOf } from '@/lib/themeTokenUsage'
+import { getHost } from '@/platform'
+import { reportError } from '@/shell/toasts'
 import SubGroupHeading from '@/features/settings/SubGroupHeading.vue'
 import { baseColorOf, changeDraftColor, changeThemeColor, flushThemeColors } from './customize'
 import ColorPicker from './ColorPicker.vue'
@@ -157,6 +159,22 @@ function reset(token: string): void {
   delete drafts[token]
   delete refused[token]
   write(token, toHexColor(target), true)
+}
+
+/**
+ * Puts a field's text on the clipboard as the field shows it: the chosen format, or what is typed.
+ * An empty field copies nothing, so the clipboard keeps what it held.
+ */
+async function copy(token: string): Promise<void> {
+  const text = shownText(token)
+  if (text === '') return
+  try {
+    await (await getHost()).writeClipboard(text)
+  } catch (error) {
+    reportError(
+      `Could not copy the color: ${error instanceof Error ? error.message : String(error)}`,
+    )
+  }
 }
 
 function revert(token: string): void {
@@ -304,18 +322,35 @@ const groups = computed(() =>
           aria-hidden="true"
           data-theme-swatch
         />
-        <Input
-          :model-value="shownText(token.name)"
-          :aria-label="token.label"
-          :aria-invalid="refused[token.name] !== undefined ? true : undefined"
-          :placeholder="OPTIONAL_TOKENS.has(token.name) ? 'Not set' : undefined"
-          class="font-mono text-xs"
-          data-theme-text
-          @update:model-value="(text: string | number) => onType(token.name, text)"
-          @change="accept(token.name)"
-          @keydown.enter="accept(token.name)"
-          @keydown.esc="revert(token.name)"
-        />
+        <!-- The copy button sits inside the field's right end; the field keeps room for it. -->
+        <div class="relative min-w-0">
+          <Input
+            :model-value="shownText(token.name)"
+            :aria-label="token.label"
+            :aria-invalid="refused[token.name] !== undefined ? true : undefined"
+            :placeholder="OPTIONAL_TOKENS.has(token.name) ? 'Not set' : undefined"
+            class="pr-8 font-mono text-xs"
+            data-theme-text
+            @update:model-value="(text: string | number) => onType(token.name, text)"
+            @change="accept(token.name)"
+            @keydown.enter="accept(token.name)"
+            @keydown.esc="revert(token.name)"
+          />
+          <HoverHint text="Copy">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              class="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
+              :aria-label="`Copy ${token.label}`"
+              :disabled="shownText(token.name) === ''"
+              data-theme-copy-color
+              @click="copy(token.name)"
+            >
+              <Copy />
+            </Button>
+          </HoverHint>
+        </div>
         <p
           v-if="refused[token.name] !== undefined"
           role="alert"
