@@ -15,7 +15,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     // The heaviest screen tests take 2 to 3 s alone, and over the 5 s default when every file runs at once.
     testTimeout: 20_000,
-    setupFiles: ['tests/helpers/setupToasts.ts'],
+    setupFiles: ['tests/helpers/setupToasts.ts', 'tests/helpers/setupAfterFrame.ts'],
     // The theme stylesheets are read as text (`?raw`); without this vitest hands back an empty string.
     css: { include: [/src\/styles\/themes\/.*\.css/] },
   },

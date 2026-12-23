@@ -27,6 +27,7 @@ import { probePreview } from './previewProbe'
 import { reveal } from './reveal'
 import { scrollStability } from './scrollStability'
 import { firstDiagram } from './firstDiagram'
+import { settingsOpen } from './settingsOpen'
 import { scrollStabilityMath } from './scrollStabilityMath'
 import { typing } from './typing'
 import { typingDuringIndexing } from './typingDuringIndexing'
@@ -72,6 +73,7 @@ const scenarios: Record<string, (ctx: ScenarioContext) => Promise<ScenarioOutput
   'typing-math-mermaid-trusted': (ctx) => typingMathMermaid(ctx, 'trusted'),
   'scroll-stability-math-mermaid': scrollStabilityMath,
   'first-diagram': firstDiagram,
+  'settings-open': settingsOpen,
   'typing-status': (ctx) => typingStatus(ctx, 'dispatch'),
   'typing-status-trusted': (ctx) => typingStatus(ctx, 'trusted'),
   'typing-linked-pair': (ctx) => typingLinkedPair(ctx, 'dispatch'),

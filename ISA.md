@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1608/1609
+progress: 1612/1613
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-23T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1221,6 +1221,10 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1616 | bash | the stack under a fold with a heading in it, closed and open | one row, then two | pnpm test:web tests/editor/htmlFolds.test.ts | derived: reported-by-owner | | |
 | ISC-1617 | bash | an edit in a text with 300 folds; property: 400 random edits against a fresh view | under 1,000 characters read; the same spans | pnpm test:web tests/editor/htmlFolds.test.ts | derived: reported-by-owner | | |
 | ISC-1618 | manual | split folds in the real window: the example of issue #34, a table, a list item, reading view | owner verdict | owner review | derived: reported-by-owner | | |
+| ISC-1619 | bash | the first open of the Settings tab after launch, on Appearance, release build | at most 60 ms to its first frame, median | pnpm perf settings-open | derived: fast | | |
+| ISC-1620 | bash | open Settings on Appearance, and go back to it from another group, with the frame held | the groups and the rows above the font presets only, then the rest | pnpm test:web tests/features/settingsFirstFrame.test.ts | derived: fast | | |
+| ISC-1621 | bash | the rows of the first frame before and after the rest arrives | the same elements, still first | pnpm test:web tests/features/settingsFirstFrame.test.ts | derived: fast | | |
+| ISC-1622 | bash | open each other group, and search for theme, with the frame held | all of it is drawn | pnpm test:web tests/features/settingsFirstFrame.test.ts | derived: fast | | |
 | ISC-1080 | manual | the HTML block in the real window | owner verdict | owner review | literal |  |  |
 | ISC-1073 | manual | the break and the dim comment in the real window | owner verdict | owner review | literal |  |  |
 | ISC-1060 | manual | the HTML row in Settings and the Toggle HTML command in the real window | owner verdict | owner review | literal |  |  |
@@ -3427,6 +3431,14 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - [x] ISC-1547: The README names every feature of the app, grouped by area, with install steps, the SmartScreen note, portable mode, privacy and screenshots.
 - [x] ISC-1548: The repository answers at `github.com/balazsbohonyi/flitmark`, and its earlier address redirects there.
 
+### F32 · Settings that open at once
+Why: the tab opens on its heaviest page, and nothing of it showed until all of it was built.
+
+- [x] ISC-1619: The first open of the Settings tab after launch has its first frame within 60 ms, release build.
+- [x] ISC-1620: The first frame of Appearance holds the groups and the rows above the font presets; the font presets, the rows after them and the theme cards follow right after it.
+- [x] ISC-1621: Anti: nothing drawn in the first frame of Appearance moves when the rest arrives. (after: ISC-1620)
+- [x] ISC-1622: Anti: no other group, and no search, waits for a second frame. (after: ISC-1620)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -3894,6 +3906,7 @@ Why: strangers meet the name, the icon, the README and the download page before 
 - 2026-12-23 (issue #29, `progress` 1587/1587 to 1586/1589 to 1589/1589): reopened ISC-744 and added ISC-1597 and ISC-1598, after the owner tried the Tab fix and saw the nested items flat as soon as the caret left the line. Away from the caret the scan hid the `>` and every blank after it, so a list in a quote lost its own indentation, and the second copy that doubles it sat inside the hidden range. In a list only the bar's own blank is hidden now; elsewhere all of them still are. The test for the second copy read the list of things to draw and not the page, so it passed all along; the new tests read the drawn lines, against the same list outside a quote.
 - 2026-12-23 (issue #30, `progress` 1589/1589 to 1589/1596 to 1596/1596): added ISC-1599 to ISC-1605. refined: phase 5 chose not to renumber after Tab and Shift+Tab. A nested list then never started at 1 and the outer list skipped numbers, since Enter counts on from the number it finds, so the owner asked for it. The move is made on a state that is not shown, the numbers are read from its tree, since the move decides which items belong together, and both go out as one change. Items after the moved one always count on, also where they had a gap before; items before it and lists no key press touches are not repaired. After Shift+Tab the items that followed in the inner list are the moved item's children, as they were before, so they count from 1 or go on after its own; under a marker wider than the old parent's they move in to reach its text, which they did not before. When a number changes width, lines under the item move only if they would fall out of it, or to follow a shorter number in a list that indents right to the text; tabs and four-space lists that still reach stay. A document that cannot be parsed to its end in 100 ms gets the move without the numbers. Enter had the same fault with 9 and 10, since CodeMirror counts the items after a new one but leaves the lines under them, so what was nested fell out; on the owner's word it is fixed here too, with the same rule. The new item can be the wider one, as it takes over the lines that were under the item the caret was in.
 - 2026-12-23 (issue #34, `progress` 1596/1596 to 1608/1609): added ISC-1606 to ISC-1618. refined: ISC-1081 and ISC-1075 kept a fold with a blank line in its body as source, a limit of Phase 9.2 with a follow-up named there. The owner wants folds to work exactly as on GitHub, so its renderer's answers for the same text are the tests. The body stays in the document and is not drawn by a widget, so it is edited in place and needs no second Markdown renderer; the title is a replacement inside a line, so it keeps the place of a list item and the arrow keys reach it (a spike of a block widget skipped it). Three choices differ from a page on purpose, since this is an editor: a fold that is being typed starts open, or the text under an unclosed tag would vanish; a stray closing tag shows as source; and a caret opens the fold it lands in. Left out: a summary with a blank line in it, and folds in a quote, where the parser does not end an HTML block at an empty quoted line and no HTML is drawn anyway.
+- 2026-12-24 (issue #37, `progress` 1608/1609 to 1612/1613): added ISC-1619 to ISC-1622. Opening Settings built all of Appearance before its first frame (886 elements, most of them the font presets and the theme cards). Everything from the font presets down now waits for the first frame, and not only the two heavy parts: a gap kept for the presets would need their height at every width, and with nothing drawn below them nothing can move. The whole page takes about 15 percent longer to finish, since it is laid out twice. ❌ DEAD END: loading the screen's code ahead of time saves about 6 ms and would break ISC-389; `content-visibility` on the heavy parts saves nothing, since the cost is mostly in building them.
 
 ## Learning
 
@@ -3902,6 +3915,8 @@ Why: strangers meet the name, the icon, the README and the download page before 
 
 ## Verification
 
+- ISC-1619 (2026-12-24, issue #37): `pnpm perf settings-open`, release build, 5 runs after 2 warm-ups: 40.1 ms median (39.6 to 44.9), against 112.2 before (110.2 to 121.3). Opened again 10.7 ms against 46.4. The theme cards are in at 128.8 ms against 112.2.
+- ISC-1620 to ISC-1622 (2026-12-24, issue #37): `pnpm test:web tests/features/settingsFirstFrame.test.ts`. The two tests of ISC-1620 fail on the previous `SettingsView.vue`; the tests of ISC-1622 guard what already held. In Edge through the mock host, with the second step held: all 12 parts of the first frame keep their place and size when the rest arrives, at 700, 1100, 1101 and 1920 px wide. At 1920 px they first got narrower by the scrollbar that came with the rest, so Appearance keeps room for it.
 - ISC-1606 to ISC-1617 (2026-12-23, issue #34): `pnpm test:web tests/editor/htmlFolds.test.ts`. Expected results are from `gh api markdown` for the same text. Without the layer 26 of the first 32 tests fail; the others guard what already held. Four more load a fold that the first parse stops in: two failed before the fix, where a caret below the fold opened it and a caret in it stayed hidden. In Chrome through the mock host: real clicks open and close, the arrow keys visit every line of an open fold and only the title of a closed one, line tops are within 0.1 px of the height map, a title in a list item starts where the text of the item does, and a jump from the outline opens the fold in reading view.
 - ISC-93, ISC-94 and ISC-1592 to ISC-1596 (2026-12-23, issue #29): `pnpm test:web tests/editor/lists.test.ts` ("in a quote (issue #29)", and a real Tab and Shift+Tab event in "Tab and Shift+Tab in a view"). On the previous `lists.ts` eight tests fail, at least one for each of ISC-1592 to ISC-1596, and the key event test. The property test of ISC-1596 also passed once over 300 lists.
 - ISC-744, ISC-1597 and ISC-1598 (2026-12-23, issue #29): `pnpm test:web tests/editor/listIndent.test.ts`. The five tests of ISC-1597 fail on the previous `scan.ts`; ISC-1598 guards what already held.
