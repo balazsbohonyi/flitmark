@@ -6,6 +6,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **Indexing status clears when the scan finishes.** The Indexing bar in the status bar no longer stays on screen after indexing finishes when the window finishes loading at the same moment as the scan.
 - **Collapsible sections with Markdown inside.** A `<details>` section with blank lines in it now folds as it does on GitHub, with its lists, tables, pictures and code drawn and edited in place. Before, its tags showed as source. Search, Go to line, the outline and links open a closed section when they land in it.
 - **Numbered lists count right when you nest.** Tab starts a nested list at 1 and Shift+Tab gives the item the next number of the list it goes back to. The items after it are renumbered too, and one undo takes it all back. Lists that use `1.` for every item stay that way.
 - **Nested items stay nested at 10.** When Enter turns a 9 into a 10, what is nested under it moves along and no longer falls out of the item.
