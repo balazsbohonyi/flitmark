@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** ISC-54: list markers render styled, and stay in the text. */
 import { ensureSyntaxTree } from '@codemirror/language'
+import { history, undo } from '@codemirror/commands'
 import { EditorSelection, EditorState, Text, type StateCommand } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { describe, expect, it } from 'vitest'
@@ -90,7 +91,7 @@ describe('list editing (ISC-90 to ISC-94)', () => {
 
   it('Tab nests an item under the one before, with its children (ISC-93)', () => {
     expect(run('- a\n- b|', indentListItem)).toBe('- a\n  - b|')
-    expect(run('1. a\n2. b|', indentListItem)).toBe('1. a\n   2. b|')
+    expect(run('1. a\n2. b|', indentListItem)).toBe('1. a\n   1. b|')
     expect(run('- a\n- b|\n  - c', indentListItem)).toBe('- a\n  - b|\n    - c')
   })
 
@@ -102,7 +103,7 @@ describe('list editing (ISC-90 to ISC-94)', () => {
   it('Shift+Tab moves a nested item out one level, with its children (ISC-94)', () => {
     expect(run('- a\n  - b|', outdentListItem)).toBe('- a\n- b|')
     expect(run('- a\n  - b|\n    - c', outdentListItem)).toBe('- a\n- b|\n  - c')
-    expect(run('1. a\n   1. b|', outdentListItem)).toBe('1. a\n1. b|')
+    expect(run('1. a\n   1. b|', outdentListItem)).toBe('1. a\n2. b|')
     expect(run('- top|', outdentListItem)).toBe('- top|')
     // A top-level item stays put, but the key is still taken so focus does not leave the editor.
     const top = createState('- top').update({ selection: EditorSelection.cursor(5) }).state
@@ -263,7 +264,7 @@ describe('list indentation (issue #28)', () => {
     expect(run('- a\n\t- b\n\t- c|\n\t  - d', T)).toBe('- a\n\t- b\n\t\t- c|\n\t\t  - d')
     // `100. ` is five columns wide, one more than a tab adds. (A list that starts at 100 cannot
     // interrupt a paragraph, hence the blank line.)
-    expect(run('- a\n\n\t100. b\n\t101. c|', T)).toBe('- a\n\n\t100. b\n\t     101. c|')
+    expect(run('- a\n\n\t100. b\n\t101. c|', T)).toBe('- a\n\n\t100. b\n\t     1. c|')
     for (const doc of ['- a\n\t- b\n\t- c|', '- a\n\t- b\n\t- c|\n\t  - d']) {
       expect(run(run(doc, T), outdentListItem)).toBe(doc)
     }
@@ -305,6 +306,192 @@ describe('list indentation (issue #28)', () => {
     expect(run('- a\n\t- b\n\n\t- c|', E).split('\n').slice(-1)).toEqual(['\t- |'])
   })
 
+  describe('numbers of moved items (issue #30)', () => {
+    const S = outdentListItem
+
+    it('a list typed with Enter, Tab and Shift+Tab counts from 1 on every level (ISC-1599)', () => {
+      const keys = [E, 'item 2', E, 'item 3', E, T, 'item 3.1', E, 'item 3.2', E, S, 'item 4', E]
+      keys.push('item 5', E, T, 'item 5.1', E, T, 'item 5.1.1', E, 'item 5.1.2', E, S, 'item 5.2')
+      // The last step out is Enter on the empty item.
+      keys.push(E, E, 'item 6', E, 'item 7')
+      expect(typeKeys('1. item 1', keys).doc.toString().split('\n')).toEqual([
+        '1. item 1',
+        '2. item 2',
+        '3. item 3',
+        '   1. item 3.1',
+        '   2. item 3.2',
+        '4. item 4',
+        '5. item 5',
+        '   1. item 5.1',
+        '      1. item 5.1.1',
+        '      2. item 5.1.2',
+        '   2. item 5.2',
+        '6. item 6',
+        '7. item 7',
+      ])
+    })
+
+    it('the items after the moved one count on, in the list left and the list joined (ISC-1600)', () => {
+      const flat = '1. a\n2. b|\n3. c\n4. d'
+      const nested = '1. a\n   1. b|\n2. c\n3. d'
+      expect(run(flat, T)).toBe(nested)
+      expect(run(nested, S)).toBe(flat)
+      // Joining a list with items goes on from its last one.
+      expect(run('1. a\n   1. x\n2. b|\n3. c', T)).toBe('1. a\n   1. x\n   2. b|\n2. c')
+      // The items after it in the list it leaves become its children, after those it has.
+      expect(run('1. a\n   1. b\n   2. c|\n   3. d\n   4. e\n2. f', S)).toBe(
+        '1. a\n   1. b\n2. c|\n   1. d\n   2. e\n3. f',
+      )
+      expect(run('1. a\n   1. b|\n      1. x\n   2. c', S)).toBe('1. a\n2. b|\n   1. x\n   2. c')
+    })
+
+    it('a list keeps its first number, its brackets and what stands before the item (ISC-1601)', () => {
+      expect(run('5. a\n6. b|\n7. c', T)).toBe('5. a\n   1. b|\n6. c')
+      expect(run('1) a\n2) b|\n3) c', T)).toBe('1) a\n   1) b|\n2) c')
+      expect(run('1) a\n   1) b|\n2) c', S)).toBe('1) a\n2) b|\n3) c')
+      expect(run('3. x\n9. a\n10. b|', T)).toBe('3. x\n9. a\n   1. b|')
+      expect(run('1. [ ] a\n2. [x] b|', T)).toBe('1. [ ] a\n   1. [x] b|')
+    })
+
+    it('a numbered item that moves out from under a bullet starts its own list (ISC-1599)', () => {
+      expect(run('- a\n  1. b\n  2. c|', S)).toBe('- a\n  1. b\n1. c|')
+      expect(run('- a\n\n  3. b|', S)).toBe('- a\n\n1. b|')
+      expect(run('- a\n  1. b|\n  2. c', S)).toBe('- a\n1. b|\n   1. c')
+    })
+
+    it('Anti: a list with one number for every item keeps it (ISC-1602)', () => {
+      expect(run('1. a\n1. b|\n1. c', T)).toBe('1. a\n   1. b|\n1. c')
+      expect(run('1. a\n   1. b|\n1. c', S)).toBe('1. a\n1. b|\n1. c')
+    })
+
+    it('what is nested stays nested when a number gets wider or narrower (ISC-1603)', () => {
+      const nine = Array.from({ length: 8 }, (_, n) => `${String(n + 1)}. x\n`).join('')
+      // 9 becomes 10: its text moves in a column, and so does all under it.
+      expect(run(`${nine}   1. m|\n9. y\n   - c\n\n   \`\`\`\n     k\n   \`\`\``, S)).toBe(
+        `${nine}9. m|\n10. y\n    - c\n\n    \`\`\`\n      k\n    \`\`\``,
+      )
+      // And back, as the list keeps its children right under the text.
+      expect(run(`${nine}9. m|\n10. y\n    - c`, T)).toBe(`${nine}   1. m|\n9. y\n   - c`)
+      // A list that indents by four, or by tabs, reaches the text of both and stays as it is.
+      const four = nine.replace('1. x\n', '1. x\n    - k\n')
+      expect(run(`${four}9. m|\n10. y\n    - c`, T)).toBe(`${four}   1. m|\n9. y\n    - c`)
+      expect(run(`${nine}9. m|\n10. y\n\t- c`, T)).toBe(`${nine}   1. m|\n9. y\n\t- c`)
+      expect(run(`${nine}   1. m|\n9. y\n\t- c`, S)).toBe(`${nine}9. m|\n10. y\n\t- c`)
+      // The items it takes along must reach its own wider number too.
+      expect(run(`${nine}9. x\n   1. m|\n   2. c`, S)).toBe(`${nine}9. x\n10. m|\n    1. c`)
+    })
+
+    it('counts in a quote the same way (ISC-1600)', () => {
+      expect(run('> 1. a\n> 2. b|\n> 3. c', T)).toBe('> 1. a\n>    1. b|\n> 2. c')
+      expect(run('> 1. a\n>    1. b|\n>    2. c\n> 2. d', S)).toBe(
+        '> 1. a\n> 2. b|\n>    1. c\n> 3. d',
+      )
+    })
+
+    it('Enter keeps what is nested under the numbers it makes wider (ISC-1605)', () => {
+      const eight = Array.from({ length: 8 }, (_, n) => `${String(n + 1)}. x\n`).join('')
+      const head = eight.slice(0, -1)
+      // An item further down goes from 9 to 10, and with it all that is under it.
+      expect(run(`${head}|\n9. y\n   - c\n     - d\n10. z\n    - e`, E)).toBe(
+        `${eight}9. |\n10. y\n    - c\n      - d\n11. z\n    - e`,
+      )
+      // The new item is the 10 itself, and takes over what was under the 9.
+      expect(run(`${eight}9. y|\n   - c\n   - d`, E)).toBe(`${eight}9. y\n10. |\n    - c\n    - d`)
+      expect(run(`${eight}9. y\n   more|\n   - c`, E)).toBe(`${eight}9. y\n   more\n   |\n   - c`)
+      // Four spaces and a tab reach the text of a 10 as well.
+      for (const lead of ['    ', '\t']) {
+        expect(run(`${head}|\n9. y\n${lead}- c`, E)).toBe(`${eight}9. |\n10. y\n${lead}- c`)
+      }
+      const quote = (text: string) => text.replace(/^/gm, '> ')
+      expect(run(quote(`${head}|\n9. y\n   - c`), E)).toBe(quote(`${eight}9. |\n10. y\n    - c`))
+      // In a nested list, whose own indent is not part of the text column.
+      const inner = `${head}|\n9. y\n   - c`.replace(/^/gm, '  ')
+      expect(run(`- a\n${inner}`, E)).toBe(
+        `- a\n${`${eight}9. |\n10. y\n    - c`.replace(/^/gm, '  ')}`,
+      )
+    })
+
+    it('one undo takes back the move and the numbers (ISC-1604)', () => {
+      const doc = '1. a\n2. b\n3. c'
+      let state = createState(doc, [history()]).update({
+        selection: EditorSelection.cursor(9),
+      }).state
+      ensureSyntaxTree(state, doc.length, 5000)
+      const target = () => ({
+        state,
+        dispatch: (tr: { state: EditorState }) => {
+          state = tr.state
+        },
+      })
+      T(target())
+      expect(state.doc.toString()).toBe('1. a\n   1. b\n2. c')
+      undo(target())
+      expect(state.doc.toString()).toBe(doc)
+    })
+
+    it('counts right and nests as bullets do, whatever item moves (ISC-1600, ISC-1603)', () => {
+      let seed = 30
+      const pick = (count: number) => {
+        seed = (seed * 48271) % 2147483647
+        return seed % count
+      }
+      /** The level and the number of each item, and the number its place in its list calls for. */
+      function read(text: string): { level: number; number: string; place: string }[] {
+        const state = createState(text.replace('|', ''))
+        const found: { level: number; number: string; place: string }[] = []
+        const counts: number[] = []
+        ensureSyntaxTree(state, state.doc.length, 5000)?.iterate({
+          enter: (node) => {
+            if (node.name === 'OrderedList' || node.name === 'BulletList') counts.push(0)
+            if (node.name !== 'ListMark') return
+            const place = (counts.pop() ?? 0) + 1
+            counts.push(place)
+            found.push({
+              level: counts.length,
+              number: state.doc.sliceString(node.from, node.to),
+              place: `${String(place)}.`,
+            })
+          },
+          leave: (node) => {
+            if (node.name === 'OrderedList' || node.name === 'BulletList') counts.pop()
+          },
+        })
+        return found
+      }
+      let moved = 0
+      for (let round = 0; round < 60; round++) {
+        const numbered: string[] = []
+        const bullets: string[] = []
+        // The text column of the last item on each level above the next one, and its number.
+        const open: { column: number; number: number }[] = []
+        const count = 12 + pick(6)
+        const at = pick(count)
+        for (let n = 0; n < count; n++) {
+          const depth = pick(3) === 0 ? pick(open.length + 1) : 0
+          const number = (open[depth]?.number ?? 0) + 1
+          const column = depth === 0 ? 0 : (open[depth - 1]?.column ?? 0)
+          const caret = n === at ? '|' : ''
+          numbered.push(`${' '.repeat(column)}${String(number)}. x${caret}`)
+          bullets.push(`${'  '.repeat(depth)}- x${caret}`)
+          open.splice(depth, open.length, {
+            column: column + String(number).length + 2,
+            number,
+          })
+        }
+        for (const command of [T, S]) {
+          const before = numbered.join('\n')
+          const after = run(before, command)
+          if (after !== before) moved++
+          const items = read(after)
+          expect(items.map((item) => item.number)).toEqual(items.map((item) => item.place))
+          const like = read(run(bullets.join('\n'), command))
+          expect(items.map((item) => item.level)).toEqual(like.map((item) => item.level))
+        }
+      }
+      expect(moved).toBeGreaterThan(40)
+    })
+  })
+
   describe('in a quote (issue #29)', () => {
     /** How many list items each item line of `marked` is nested in, itself included. */
     function levels(marked: string): number[] {
@@ -333,14 +520,14 @@ describe('list indentation (issue #28)', () => {
       expect(typed.doc.toString()).toBe('> - a\n> - b\n>   - c')
       expect(levels('> - a\n> - b\n>   - c')).toEqual([1, 1, 2])
       expectRoundTrip('> - a\n> - b|', '> - a\n>   - b|')
-      expectRoundTrip('> 1. a\n> 2. b|', '> 1. a\n>    2. b|')
+      expectRoundTrip('> 1. a\n> 2. b|', '> 1. a\n>    1. b|')
       expectRoundTrip('> - [ ] a\n> - [ ] b|', '> - [ ] a\n>   - [ ] b|')
       expectRoundTrip('> > - a\n> > - b|', '> > - a\n> >   - b|')
     })
 
     it('an empty quoted item moves in and straight back out (ISC-1592, ISC-1593)', () => {
       expectRoundTrip('> - a\n> - b\n> - |', '> - a\n> - b\n>   - |')
-      expectRoundTrip('> 1. a\n> 2. |', '> 1. a\n>    2. |')
+      expectRoundTrip('> 1. a\n> 2. |', '> 1. a\n>    1. |')
       expectRoundTrip('> - [ ] a\n> - [ ] |', '> - [ ] a\n>   - [ ] |')
     })
 

@@ -117,7 +117,7 @@ Deviations from the plan and choices it left open. Numbers carry the OS they cam
 **Choices the plan left open:**
 
 - **Tab and Shift+Tab outside a list** kept the browser's meaning (focus moves) at first; changed on your answer, see "Tab outside a list stays in the editor" below.
-- **Numbers are not renumbered** after an indent or outdent; `2.` nested under `1.` stays `2.`, which renders as a list starting at 2.
+- **Numbers are not renumbered** after an indent or outdent; `2.` nested under `1.` stays `2.`, which renders as a list starting at 2. Changed by issue #30: they are renumbered now, see `ISA.md`.
 - **Only the item at the caret** is moved, not every item a selection covers.
 - **Tab-indented lists** are shifted with spaces; a line indented with a tab loses up to the same number of characters on Shift+Tab, which may not line up. Not tried in the real window.
 

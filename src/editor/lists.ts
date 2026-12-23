@@ -4,6 +4,7 @@ import {
   EditorSelection,
   Prec,
   StateEffect,
+  ChangeSet,
   type ChangeSpec,
   type EditorState,
   type Extension,
@@ -11,12 +12,13 @@ import {
   type Transaction,
 } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
-import { columnsOf } from './livePreview/listLayout'
+import { columnsOf, itemOf } from './livePreview/listLayout'
 
 /**
  * List editing: Enter continues a list (CodeMirror's `insertNewlineContinueMarkup`, which also
  * turns `- [x]` into a fresh `- [ ]`), Enter on an empty item ends the list or steps out one level,
- * and Tab and Shift+Tab move an item, with everything nested under it, one level in or out.
+ * and Tab and Shift+Tab move an item, with everything nested under it, one level in or out, and
+ * count the numbered items again from there on.
  * In a quote they work behind the quote bars. Outside a list they fall through to the editor's own
  * Tab keys (`create.ts`).
  */
@@ -163,21 +165,24 @@ function trimLead(
  * the tabs after it keep their width. Out, the columns come off the end of the whitespace.
  * Behind a quote bar the first tab is narrower, so a line where a tab is not `delta` columns wide
  * takes spaces instead, and so does a line of spaces, where moving back out would leave the tab.
+ * With `body`, only the lines after the first move, and of those the ones at that column or further.
  */
 function shiftItem(
   state: EditorState,
   item: SyntaxNode,
   delta: number,
-  withTab = false,
+  { withTab = false, body }: { withTab?: boolean; body?: number } = {},
 ): ChangeSpec[] {
+  if (delta === 0) return []
   const changes: ChangeSpec[] = []
   const first = state.doc.lineAt(item.from).number
   const last = state.doc.lineAt(Math.max(item.from, item.to - 1)).number
   const code = codeIndents(state, item)
-  for (let n = first; n <= last; n++) {
+  for (let n = body === undefined ? first : first + 1; n <= last; n++) {
     const line = itemLine(state, item, n)
     if (line === null || line.text.trim() === '') continue
     const { from, bars, gap } = line
+    if (body !== undefined && columnsAfter(state, bars, line.lead) < body) continue
     const fence = code.get(n)
     const lead =
       fence === undefined ? line.lead : prefixWithin(bars, line.lead, fence, state.tabSize)
@@ -229,6 +234,189 @@ function previousItem(item: SyntaxNode): SyntaxNode | null {
   let node = item.prevSibling
   while (node?.name === 'QuoteMark') node = node.prevSibling
   return node?.name === 'ListItem' ? node : null
+}
+
+/** The item after `item` in its list, or null. */
+function nextItem(item: SyntaxNode): SyntaxNode | null {
+  let node = item.nextSibling
+  while (node?.name === 'QuoteMark') node = node.nextSibling
+  return node?.name === 'ListItem' ? node : null
+}
+
+/** The marker of a numbered item. */
+interface NumberMark {
+  readonly from: number
+  readonly digits: string
+  readonly value: number
+  /** `.` or `)`. Items with another one are another list. */
+  readonly end: string
+}
+
+function numberOf(state: EditorState, item: SyntaxNode): NumberMark | null {
+  const mark = item.getChild('ListMark')
+  if (mark === null) return null
+  const found = /^(\d{1,9})([.)])$/.exec(state.doc.sliceString(mark.from, mark.to))
+  const [, digits, end] = found ?? []
+  if (digits === undefined || end === undefined) return null
+  return { from: mark.from, digits, value: Number(digits), end }
+}
+
+/** Where the text of a numbered item starts, and the first column of the lines under it, if any. */
+interface Body {
+  readonly text: number
+  readonly column: number | null
+  readonly tabs: boolean
+}
+
+/** The `Body` of an item as if its number were written `digits`. */
+function bodyOf(state: EditorState, item: SyntaxNode, mark: NumberMark, digits: string): Body {
+  const start = firstLine(state, item)
+  if (start === null) return { text: 0, column: null, tabs: false }
+  const textAt = (number: string): number => {
+    const before = start.text.slice(0, mark.from - start.from) + number + mark.end
+    const blanks = leadOf(start.text.slice(mark.from + mark.digits.length + 1 - start.from))
+    return columnsAfter(state, start.bars, before + (blanks === '' ? ' ' : blanks))
+  }
+  const own = textAt(mark.digits)
+  let column: number | null = null
+  let tabs = false
+  const last = state.doc.lineAt(Math.max(item.from, item.to - 1)).number
+  for (let n = state.doc.lineAt(item.from).number + 1; n <= last; n++) {
+    const line = itemLine(state, item, n)
+    if (line === null || line.text.trim() === '') continue
+    const at = columnsAfter(state, line.bars, line.lead)
+    // A line short of the text only continues a paragraph, wherever it stands.
+    if (at < own) continue
+    if (line.lead.includes('\t')) tabs = true
+    if (column === null || at < column) column = at
+  }
+  return { text: textAt(digits), column, tabs }
+}
+
+interface NumberedItem {
+  readonly node: SyntaxNode
+  readonly mark: NumberMark
+}
+
+/** The items of the numbered list `item` is in, or none when it has no number. */
+function numberedList(state: EditorState, item: SyntaxNode): NumberedItem[] {
+  const own = numberOf(state, item)
+  if (own === null) return []
+  const read = (node: SyntaxNode | null): NumberedItem | null => {
+    const mark = node === null ? null : numberOf(state, node)
+    return node !== null && mark?.end === own.end ? { node, mark } : null
+  }
+  const all: NumberedItem[] = []
+  let first = item
+  for (let one = read(previousItem(item)); one; one = read(previousItem(one.node))) first = one.node
+  for (let one = read(first); one; one = read(nextItem(one.node))) all.push(one)
+  return all
+}
+
+/** Whether a list puts lines further in than an item's text. Read once, when first asked. */
+function indentsWide(state: EditorState, list: readonly NumberedItem[]): () => boolean {
+  let wide: boolean | undefined
+  return () =>
+    (wide ??= list.some(({ node, mark }) => {
+      const body = bodyOf(state, node, mark, mark.digits)
+      return body.column !== null && body.column > body.text
+    }))
+}
+
+/**
+ * The changes to the lines under `item` when its number is written as `digits`. With more or fewer
+ * of them its text moves, and the lines follow where they must to stay nested. They also follow back
+ * to the text of a shorter number, unless they are indented with tabs or the list indents `wide` of
+ * its text.
+ */
+function followNumber(
+  state: EditorState,
+  item: SyntaxNode,
+  mark: NumberMark,
+  digits: string,
+  wide: () => boolean,
+): ChangeSpec[] {
+  if (digits.length === mark.digits.length) return []
+  const before = bodyOf(state, item, mark, mark.digits)
+  const { text, column, tabs } = bodyOf(state, item, mark, digits)
+  if (column === null) return []
+  let delta = 0
+  if (column < text) delta = text - column
+  // Four columns past the text would be code.
+  else if (column > text + 3) delta = text + 3 - column
+  if (text < before.text && column === before.text && !tabs && !wide()) delta = text - column
+  return shiftItem(state, item, delta, { body: before.text })
+}
+
+/**
+ * Changes that make the numbers count on from the item before `item`, or from 1 when `item` is the
+ * first of its list, down to the end of the list. A list that has one number for every item keeps
+ * it; `moved` leaves `item` out of that question, as its number comes from another list.
+ */
+function countOn(state: EditorState, item: SyntaxNode, moved: boolean): ChangeSpec[] {
+  const all = numberedList(state, item)
+  const at = all.findIndex(({ node }) => node.from === item.from)
+  const before = all[at - 1]?.mark.value
+  const [one, two] = moved ? all.filter((_, n) => n !== at) : all
+  const same = one !== undefined && one.mark.value === two?.mark.value
+  const wide = indentsWide(state, all)
+  const changes: ChangeSpec[] = []
+  let value = before === undefined ? 1 : same ? before : before + 1
+  for (const { node, mark } of same ? all.slice(at, at + 1) : all.slice(at)) {
+    // A marker has at most nine digits.
+    if (value > 999_999_999) break
+    if (mark.value !== value) {
+      const digits = String(value)
+      changes.push(
+        { from: mark.from, to: mark.from + mark.digits.length, insert: digits },
+        ...followNumber(state, node, mark, digits, wide),
+      )
+    }
+    value++
+  }
+  return changes
+}
+
+/**
+ * The change of a Tab or Shift+Tab with the numbers put right: `move` shifts the item on line `n`,
+ * and then the list it joined counts on from it, and so does the list of the item `others` picks,
+ * which lost or gained items by the move. The numbers are read after the move, since that decides
+ * which items belong together. When the document is too long to parse in time, only `move` is made.
+ */
+function moveAndCount(
+  state: EditorState,
+  item: SyntaxNode,
+  move: ChangeSpec[],
+  others: (after: EditorState, moved: SyntaxNode) => SyntaxNode | null,
+): ChangeSet {
+  const moved = state.changes(move)
+  const mark = numberOf(state, item)
+  if (mark === null) return moved
+  let changes = moved
+  let after = state.update({ changes: moved }).state
+  const n = state.doc.lineAt(item.from).number
+  const apply = (specs: ChangeSpec[]): void => {
+    const next = after.changes(specs)
+    changes = changes.compose(next)
+    after = after.update({ changes: next }).state
+  }
+  const found = (): SyntaxNode | null =>
+    ensureSyntaxTree(after, after.doc.length, 100) === null
+      ? null
+      : itemOnLine(after, after.doc.line(n).from)
+  let node = found()
+  if (node === null) {
+    // Right under a paragraph only a list that starts at 1 is a list.
+    const from = moved.mapPos(mark.from, 1)
+    apply([{ from, to: from + mark.digits.length, insert: '1' }])
+    node = found()
+    if (node === null) return moved
+  }
+  apply(countOn(after, node, true))
+  node = found()
+  const other = node === null ? null : others(after, node)
+  if (other !== null) apply(countOn(after, other, false))
+  return changes
 }
 
 /** The last item of the list nested in `item`, or null when it has none. */
@@ -288,7 +476,7 @@ export const indentListItem: StateCommand = ({ state, dispatch }) => {
     withTab = tabs && target - column === tab
   }
   if (target <= column) return true
-  const changes = shiftItem(state, item, withTab ? tab : target - column, withTab)
+  const changes = shiftItem(state, item, withTab ? tab : target - column, { withTab })
   if (
     sibling !== null &&
     above.lead !== own &&
@@ -303,7 +491,14 @@ export const indentListItem: StateCommand = ({ state, dispatch }) => {
   }
   dispatch(
     state.update({
-      changes,
+      // The items after it in the list it leaves now follow its new parent.
+      changes: moveAndCount(state, item, changes, (after, moved) => {
+        const parent = parentItem(moved)
+        const next = parent === null ? null : nextItem(parent)
+        if (parent === null || next === null) return null
+        const sameEnd = numberOf(after, parent)?.end === numberOf(after, next)?.end
+        return sameEnd ? next : null
+      }),
       scrollIntoView: true,
       userEvent: 'input.indent',
     }),
@@ -311,7 +506,10 @@ export const indentListItem: StateCommand = ({ state, dispatch }) => {
   return true
 }
 
-/** Shift+Tab: moves a nested item out to the level of the item it is nested in. */
+/**
+ * Shift+Tab: moves a nested item out to the level of the item it is nested in. The items after it
+ * stay where they are, which makes them its children.
+ */
 export const outdentListItem: StateCommand = ({ state, dispatch }) => {
   const item = itemOnLine(state, state.selection.main.head)
   if (item === null) return false
@@ -324,9 +522,22 @@ export const outdentListItem: StateCommand = ({ state, dispatch }) => {
   const delta =
     columnsAfter(state, outer.bars, outer.lead) - columnsAfter(state, line.bars, line.lead)
   if (delta >= 0) return true
+  const changes = shiftItem(state, item, delta)
+  const adopted = nextItem(item)
+  // Under a marker wider than the one they were under, they have to move in to reach its text.
+  const short = contentColumn(state, line) + delta - columnsAfter(state, line.bars, line.lead)
+  if (short > 0) {
+    for (let node = adopted; node !== null; node = nextItem(node)) {
+      changes.push(...shiftItem(state, node, short))
+    }
+  }
   dispatch(
     state.update({
-      changes: shiftItem(state, item, delta),
+      changes: moveAndCount(state, item, changes, (after) =>
+        adopted === null
+          ? null
+          : itemOnLine(after, after.doc.line(state.doc.lineAt(adopted.from).number).from),
+      ),
       scrollIntoView: true,
       userEvent: 'delete.dedent',
     }),
@@ -372,7 +583,8 @@ export const continueList: StateCommand = (target) => {
  * spaces into tabs under the editor's tab indent unit, and it counts a tab as one column when it
  * builds the next line's indent, so a nested list drifts a space on every Enter (issue #28). It runs
  * here with a space indent unit instead, and a new item then gets the exact leading whitespace of
- * the item the caret was in, of which it is the next sibling.
+ * the item the caret was in, of which it is the next sibling. The lines under an item whose number
+ * gets wider, as from 9 to 10, move along to stay nested.
  */
 const continueMarkup: StateCommand = ({ state, dispatch }) => {
   const spaced = state.update({
@@ -403,13 +615,44 @@ const continueMarkup: StateCommand = ({ state, dispatch }) => {
   if (lead !== null && lead !== written) {
     changes.push({ from: line.from, to: line.from + written.length, insert: lead })
   }
+  const under = state.changes(underNewNumbers(state, tr, line.text))
+  const fixed = ChangeSet.of(changes, tr.newDoc.length)
   dispatch(
     state.update(
       { changes: tr.changes, selection: tr.newSelection, scrollIntoView: true, userEvent: 'input' },
-      { changes, sequential: true },
+      { changes: fixed, sequential: true },
+      { changes: under.map(tr.changes.compose(fixed)), sequential: true },
     ),
   )
   return true
+}
+
+/**
+ * The changes that keep lines nested under the numbers a new item brings, in positions of `state`:
+ * `made` wrote the line `added` and counted on the items after it. The lines after the caret go
+ * from the item it was in to the new one.
+ */
+function underNewNumbers(state: EditorState, made: Transaction, added: string): ChangeSpec[] {
+  const head = state.selection.main.head
+  const item = itemOf(treeAt(state, head).resolveInner(head, -1))
+  if (item === null) return []
+  const list = numberedList(state, item)
+  const wide = indentsWide(state, list)
+  const changes: ChangeSpec[] = []
+  for (const { node, mark } of list) {
+    if (node.from < item.from) continue
+    if (node.from > item.from) {
+      const at = made.changes.mapPos(mark.from, -1)
+      const digits = /^\d{1,9}(?=[.)])/.exec(made.newDoc.sliceString(at, at + 10))?.[0]
+      if (digits !== undefined) changes.push(...followNumber(state, node, mark, digits, wide))
+      continue
+    }
+    const digits = /^(?:[ \t]*>)*[ \t]*(\d{1,9})[.)](?:[ \t]|$)/.exec(added)?.[1]
+    if (digits === undefined) continue
+    const under = followNumber(state, node, mark, digits, wide)
+    changes.push(...under.filter((change) => 'from' in change && change.from > head))
+  }
+  return changes
 }
 
 /**
