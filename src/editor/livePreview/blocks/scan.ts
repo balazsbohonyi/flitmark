@@ -640,7 +640,7 @@ function leadingImgTags(state: EditorState, from: number, to: number): ImageItem
 }
 
 /** What the webview may load for an image address as written in the document, or null when refused. */
-function loadableAddress(state: EditorState, address: string): string | null {
+export function loadableAddress(state: EditorState, address: string): string | null {
   const context = state.facet(imageContext)
   const image = resolveImageAddress(address, context?.folder() ?? null, context?.boundary() ?? null)
   if (image.kind === 'local') return context?.url(image.path) ?? null

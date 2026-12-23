@@ -11,12 +11,14 @@ import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { HEADING_SCAN_DELAY_MS } from '@/lib/headingScan'
 import { settings } from '@/lib/settings'
 import { BUILT_IN_CODE_FAMILY } from './documentFonts'
+import { closedFolds } from './livePreview/folds/field'
 import { isReading } from './readingView'
 import {
   buildOutline,
   depthAt,
   EMPTY_OUTLINE,
   mapOutline,
+  shownOutline,
   stackAt,
   type Outline,
 } from './stickyOutline'
@@ -193,9 +195,10 @@ class StickyStack {
     const outline = view.state.field(outlineField, false)
     // The top of what is visible, as a height in the document.
     const top = view.scrollDOM.getBoundingClientRect().top - view.documentTop
+    const shown = shownOutline(outline ?? EMPTY_OUTLINE, closedFolds(view.state))
     const stack =
       outline !== undefined && asked(view)
-        ? stackAt(outline, top, rowHeight, (pos) => view.lineBlockAt(pos))
+        ? stackAt(shown, top, rowHeight, (pos) => view.lineBlockAt(pos))
         : []
     const editor = view.dom.getBoundingClientRect()
     const content = view.contentDOM.getBoundingClientRect()
@@ -203,7 +206,7 @@ class StickyStack {
     const padding = line === null ? 0 : Number.parseFloat(getComputedStyle(line).paddingLeft) || 0
     return {
       rows: stack.map((index) => {
-        const at = view.state.doc.lineAt(outline?.positions[index] ?? 0)
+        const at = view.state.doc.lineAt(shown.positions[index] ?? 0)
         return { pos: at.from, text: at.text }
       }),
       rowHeight,

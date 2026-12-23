@@ -21,6 +21,7 @@ type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>['resolve']>
 import {
   EditorSelection,
   EditorState,
+  Facet,
   StateEffect,
   StateField,
   Transaction,
@@ -49,7 +50,7 @@ import {
   type BlockWidget,
 } from './widgets'
 
-interface Span {
+export interface Span {
   from: number
   to: number
 }
@@ -142,7 +143,7 @@ function merge(spans: Span[]): Span[] {
  * the lines beside it, so an edit next to one has to look at it too. A scan returns a table whole
  * whenever it touches the span, so the span itself need not reach the table's far end.
  */
-function widen(state: EditorState, from: number, to: number, pad: number): Span {
+export function widen(state: EditorState, from: number, to: number, pad: number): Span {
   const doc = state.doc
   const first = Math.max(1, doc.lineAt(from).number - pad)
   const last = Math.min(doc.lines, doc.lineAt(to).number + pad)
@@ -167,7 +168,7 @@ function blockAt(state: EditorState, pos: number, side: -1 | 1): Span | null {
  * not at the start of its paragraph reads differently, so a change can reach blocks further than
  * the next line.
  */
-function enclose(state: EditorState, span: Span): Span {
+export function enclose(state: EditorState, span: Span): Span {
   const doc = state.doc
   let { from, to } = span
   syntaxTree(state).iterate({
@@ -411,6 +412,9 @@ function update(value: BlockValue, tr: Transaction): BlockValue {
   return { set: result.set, parsedTo, hidden: result.hidden, column, scanned: result.scanned }
 }
 
+/** The replaced lines that a step of the caret enters (`stepIntoBlock`), from each layer that has some. */
+export const steppedInto = Facet.define<(state: EditorState) => DecorationSet>()
+
 export const blockField = StateField.define<BlockValue>({
   create(state) {
     const treeTo = syntaxTree(state).length
@@ -426,7 +430,10 @@ export const blockField = StateField.define<BlockValue>({
     return { set: result.set, parsedTo: treeTo, hidden, column: 0, scanned }
   },
   update,
-  provide: (field) => EditorView.decorations.from(field, (value) => value.set),
+  provide: (field) => [
+    EditorView.decorations.from(field, (value) => value.set),
+    steppedInto.of((state) => state.field(field, false)?.set ?? Decoration.none),
+  ],
 })
 
 /**
@@ -448,8 +455,8 @@ const stepIntoBlock = EditorState.transactionFilter.of(
     const before = tr.startState.selection
     if (before.ranges.length !== 1 || !before.main.empty) return tr
     if (tr.selection.ranges.length !== 1 || !tr.selection.main.empty) return tr
-    const blocks = tr.startState.field(blockField, false)
-    if (blocks === undefined) return tr
+    const layers = tr.startState.facet(steppedInto)
+    if (layers.length === 0) return tr
     const doc = tr.startState.doc
     const from = before.main.head
     const to = tr.selection.main.head
@@ -458,10 +465,12 @@ const stepIntoBlock = EditorState.transactionFilter.of(
     const probe = down ? doc.lineAt(from).to + 1 : doc.lineAt(from).from - 1
     if (probe < 0 || probe > doc.length) return tr
     let block: { from: number; to: number } | undefined
-    blocks.set.between(probe, probe, (start, end) => {
-      if (down ? start === probe : end === probe) block = { from: start, to: end }
-      return false
-    })
+    for (const layer of layers) {
+      layer(tr.startState).between(probe, probe, (start, end) => {
+        if (down ? start === probe : end === probe) block = { from: start, to: end }
+        return false
+      })
+    }
     if (block === undefined) return tr
     const past = down ? doc.lineAt(block.to).number + 1 : doc.lineAt(block.from).number - 1
     const atStart =

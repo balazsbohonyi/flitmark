@@ -52,7 +52,7 @@ describe('the HTML gallery fixture (ISC-1083)', () => {
     expect(found.some(({ dom }) => dom.classList.contains('cm-md-table-indented'))).toBe(true)
   })
 
-  it('leaves the split div, the table block and the split fold as source', () => {
+  it('leaves the split div and the table block as source, and the split fold to the fold layer', () => {
     const sources = pages().map(({ source }) => source)
     for (const stays of ['Some Markdown', '<table>', 'Split fold'])
       expect(

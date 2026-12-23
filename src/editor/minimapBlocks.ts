@@ -7,6 +7,7 @@ import type { EditorState } from '@codemirror/state'
 import { frontmatterEnd } from './livePreview/frontmatter'
 import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
+import { closedFolds } from './livePreview/folds/field'
 import { SvgBlockWidget } from './livePreview/blocks/svgBlock'
 import { FrontmatterWidget, ImageWidget, type BlockWidget } from './livePreview/blocks/widgets'
 import type { BlockHeight } from './minimapHeights'
@@ -36,6 +37,19 @@ export function blocksIn(
     found.push({ first: doc.lineAt(start).number, last: doc.lineAt(end).number, height })
   })
   return found
+}
+
+/**
+ * The lines of each closed fold, as tall as its title: from the line of the title to the last hidden
+ * one. Where the title is source, at the caret, only the lines under it are gone.
+ */
+export function foldHeights(state: EditorState): BlockHeight[] {
+  const { doc } = state
+  return closedFolds(state).flatMap(({ at, from, to, title }): BlockHeight[] => {
+    const last = doc.lineAt(to).number
+    const first = title === null ? doc.lineAt(from).number + 1 : doc.lineAt(at).number
+    return first > last ? [] : [{ first, last, height: title?.estimatedHeight ?? 0 }]
+  })
 }
 
 /** The frontmatter as it stands: a row, its lines under a row, or nothing at all. */

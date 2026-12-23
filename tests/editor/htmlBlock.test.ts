@@ -427,7 +427,7 @@ describe('a fold draws as a native details element (ISC-1081)', () => {
     expect(folds[0]?.querySelector('summary')?.textContent).toBe('Title')
   })
 
-  it('leaves a fold with its body after a blank line as source', () => {
+  it('leaves a fold with its body after a blank line to the fold layer (htmlFolds.test.ts)', () => {
     const doc = '<details>\n<summary>Split</summary>\n\nBody.\n\n</details>\n\nend'
     expect(items(doc).filter((item) => item.kind === 'html')).toEqual([])
   })

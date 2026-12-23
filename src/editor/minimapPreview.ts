@@ -14,6 +14,7 @@ import { Facet, type EditorState } from '@codemirror/state'
 import type { BlockInfo as EditorBlock, EditorView } from '@codemirror/view'
 import { highlightTree, type Highlighter } from '@lezer/highlight'
 import type { Stretch } from './findScan'
+import { closedFolds, foldTitles } from './livePreview/folds/field'
 import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { imageSizeOf } from './livePreview/blocks/image'
@@ -316,6 +317,8 @@ function widgetsIn(
       if (from >= block.from && to <= block.to) inline.push({ from, to, widget })
     } else if (from === block.from && to === block.to) whole = widget
   })
+  // A title row is drawn like an HTML block, whatever a closed fold hides after it.
+  whole ??= foldTitles(state).find(({ from }) => from >= block.from && from <= block.to)?.widget
   return { whole, inline }
 }
 
@@ -681,7 +684,9 @@ export function paintPage(
     }
     if (inline.length > 0) pictures.set(block.from, inline)
     let from = block.from
-    let to = block.to
+    // A closed fold whose tags show as source: what it hides is on the same line of the page.
+    const shut = closedFolds(state).find((fold) => fold.from >= from && fold.from <= block.to)
+    let to = shut?.from ?? block.to
     let top = block.top
     let height = block.height
     // The row above an open frontmatter is part of its first line's block.
@@ -704,7 +709,7 @@ export function paintPage(
       top = block.top + first * row
       height = (last - first) * row
     }
-    texts.push({ block, from, to, end: block.to, top, height })
+    texts.push({ block, from, to, end: shut?.from ?? block.to, top, height })
   }
 
   const ranges: { from: number; to: number }[] = []

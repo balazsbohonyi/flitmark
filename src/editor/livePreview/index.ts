@@ -22,6 +22,7 @@ import { livePreviewChanged } from '../mermaid'
 import { blockLayer } from './blocks'
 import { boxTheme } from './box'
 import { BreakWidget } from './htmlBreak'
+import { foldLayer } from './folds/field'
 import { BulletWidget } from './bullet'
 import { CheckboxWidget } from './checkbox'
 import { PreviewWidget, RenderedWidget } from './blocks/diagramPanel'
@@ -208,7 +209,7 @@ export function livePreview(options: { atomic?: boolean } = {}): Extension {
     textSample,
   ]
   const inline = options.atomic === false ? base : [...base, atomic]
-  return [inline, blockLayer()]
+  return [inline, blockLayer(), foldLayer()]
 }
 
 export { scanPreview, type PreviewItem } from './scan'
