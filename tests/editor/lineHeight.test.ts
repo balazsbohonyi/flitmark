@@ -127,6 +127,7 @@ describe('ISC-626: the body, lists, quotes, tables and every heading take the bo
         '.cm-lineNumbersOn .cm-gutters',
         '.cm-lineNumbersOn.cm-source-mode .cm-gutters',
         '.cm-md-box-code',
+        '.cm-content .cm-line.cm-md-fold-line',
         '.cm-line.cm-md-html-source-line',
         '.cm-md-box-first[data-box-label]::after',
         '.cm-md-box-only[data-box-label]::after',

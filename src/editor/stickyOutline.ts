@@ -53,6 +53,39 @@ export function mapOutline(outline: Outline, changes: ChangeDesc): Outline {
   return { ...outline, positions: outline.positions.map((pos) => changes.mapPos(pos, 1)) }
 }
 
+/**
+ * The outline without the headings in `hidden` (closed folds), which are nowhere on the page to pass.
+ * A heading under a hidden one goes under the nearest shown one above it, and a section that ends at
+ * a hidden heading runs on until the next shown one that ends it.
+ */
+export function shownOutline(
+  outline: Outline,
+  hidden: readonly { readonly from: number; readonly to: number }[],
+): Outline {
+  if (hidden.length === 0) return outline
+  let span = 0
+  const shown = outline.positions.map((pos) => {
+    while (span < hidden.length && (hidden[span]?.to ?? 0) < pos) span++
+    return pos <= (hidden[span]?.from ?? Infinity)
+  })
+  if (shown.every(Boolean)) return outline
+  const next = new Map<number, number>()
+  shown.forEach((is, index) => {
+    if (is) next.set(index, next.size)
+  })
+  const nearest = (index: number, along: readonly number[]): number => {
+    let at = along[index] ?? -1
+    while (at >= 0 && !next.has(at)) at = along[at] ?? -1
+    return next.get(at) ?? -1
+  }
+  const kept = [...next.keys()]
+  return {
+    positions: kept.map((index) => outline.positions[index] ?? 0),
+    parents: kept.map((index) => nearest(index, outline.parents)),
+    ends: kept.map((index) => nearest(index, outline.ends)),
+  }
+}
+
 /** The last heading that passes `before`, which holds for a leading run of them only; or -1. */
 function lastWhere(outline: Outline, before: (pos: number) => boolean): number {
   let low = 0

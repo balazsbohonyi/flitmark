@@ -29,7 +29,8 @@ import {
   type Span,
 } from './minimapModel'
 import { pictureColumn, picturesNeedColumn } from './livePreview/blocks/field'
-import { blocksIn, blocksKnownTo, frontmatterIn } from './minimapBlocks'
+import { closedFolds } from './livePreview/folds/field'
+import { blocksIn, blocksKnownTo, foldHeights, frontmatterIn } from './minimapBlocks'
 import { PageHeights } from './minimapHeights'
 import { forgetPageStyles, letterWidth, pageMetrics } from './minimapMetrics'
 import { draggedPlace, pinOf, pressedPlace, shadeOf } from './minimapPage'
@@ -388,6 +389,13 @@ class Minimap {
     if (changed) this.measure(refreshed)
   }
 
+  /** What `shownHeights` gave last, and what it made that of. */
+  private shown: {
+    of: PageHeights
+    folds: ReturnType<typeof closedFolds>
+    heights: PageHeights
+  } | null = null
+
   /** Keeps the heights in step with an edit, reading again only the lines around it. */
   private follow(update: ViewUpdate): void {
     const { state } = update
@@ -444,6 +452,18 @@ class Minimap {
       .withBlocks(frontmatterIn(state, metrics.line))
     shownBefore.set(state.doc, this.heights)
     return this.heights
+  }
+
+  /**
+   * The heights with the lines of closed folds gone. They lie over the others and are not kept in
+   * them, so a fold that opens has the heights of its lines at once.
+   */
+  private shownHeights(view: EditorView): PageHeights {
+    const of = this.heightsIn(view)
+    const folds = closedFolds(view.state)
+    if (this.shown?.of !== of || this.shown.folds !== folds)
+      this.shown = { of, folds, heights: of.withBlocks(foldHeights(view.state)) }
+    return this.shown.heights
   }
 
   /** Works the heights out anew once the page has kept the metrics `key` for a moment. */
@@ -515,7 +535,7 @@ class Minimap {
         }
         const above = scroller.scrollTop - view.documentPadding.top
         // Read first: the minimap's width hangs on the page's letters.
-        const heights = drawsPreview(view.state) ? this.heightsIn(view) : null
+        const heights = drawsPreview(view.state) ? this.shownHeights(view) : null
         const size = sizeIn(view)
         const ratio = pixelRatio()
         const height = scroller.clientHeight
@@ -832,7 +852,7 @@ class Minimap {
     const { screen, scale, top } = page
     const down = canvas.height / ratio
     // A height on the minimap is not the one on the page, so places go by their lines.
-    const place = (height: number): number => this.heights?.placeOf(height) ?? 0
+    const place = (height: number): number => this.shown?.heights.placeOf(height) ?? 0
     this.show({
       shade: shadeOf(screen, scale, top),
       press: (at) => ({ place: place(pressedPlace(screen, scale, top, at)) }),

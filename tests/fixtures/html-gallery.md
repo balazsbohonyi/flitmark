@@ -36,6 +36,28 @@ The body of the fold, with <b>bold</b> text.
 This one starts open.
 </details>
 
+A fold with blank lines in it holds Markdown. The line right under its title does not:
+
+<details>
+<summary>Split fold</summary>
+- this line is HTML text, so its dash shows
+
+- a list
+	- with **bold** text
+
+| A | B |
+| --- | --- |
+| 1 | 2 |
+
+<details>
+<summary>A fold in a fold</summary>
+
+Its body.
+
+</details>
+
+</details>
+
 ## What stays source
 
 A div split by a blank line (the parser ends the block at the blank line, so nothing is drawn):
@@ -51,15 +73,6 @@ A block with an HTML table in it (not drawn in this version):
 <div>
 <table><tr><td>cell</td></tr></table>
 </div>
-
-A fold with its body after a blank line stays source:
-
-<details>
-<summary>Split fold</summary>
-
-Body after a blank line.
-
-</details>
 
 ## In a list
 

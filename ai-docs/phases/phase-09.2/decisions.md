@@ -307,7 +307,7 @@ Against Pele: its layout is its own, so diagrams differ from GitHub's. Its mindm
 - **Unsupported tags and attributes:** stripped, the text kept, as GitHub does; `script style iframe object embed noscript template textarea title xmp noembed noframes plaintext` go with their content. A block that ends up empty stays source.
 - **`style`, `class`, `id`, `target`, event handlers:** never allowed, on any tag (GitHub parity). A safe `style` subset can come later.
 - **Links:** an `<a href>` opens as a Markdown link does; other schemes are removed.
-- **`<details>`:** drawn only when the whole element has no blank line inside. The usual split form (summary, a blank line, a Markdown body) stays source until a follow-up task folds the body.
+- **`<details>`:** drawn only when the whole element has no blank line inside. The usual split form (summary, a blank line, a Markdown body) stays source until a follow-up task folds the body. (Done in issue #34: ISC-1606 on.)
 - **Comments:** dimmed, not hidden; invisible text in an editor is easy to lose.
 - **`<br>`:** a real line break if a spike shows the caret and the line heights stay right, else a dimmed marker.
 - **Mechanism:** the browser's inert `DOMParser`, then fresh elements built from the allowlist with only validated attributes copied; never `innerHTML`, and no DOMPurify (it would have to load lazily because of the `math-mermaid-lazy` rule, and the block would show source first).
