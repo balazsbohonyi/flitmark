@@ -209,6 +209,31 @@ export function enclose(state: EditorState, span: Span): Span {
   return { from, to }
 }
 
+/**
+ * How far an edit that reads `to` characters again changes what the text is: up to the first block
+ * both trees have at the same place. A code fence that an edit opens or closes turns the text far
+ * below it into code or back.
+ */
+export function agreeFrom(tr: Transaction, to: number, known: number): number {
+  const { startState, state, changes } = tr
+  const back = changes.invertedDesc
+  const before = syntaxTree(startState).topNode
+  const after = syntaxTree(state).topNode
+  let end = to
+  while (end < known) {
+    const next = after.childAfter(end)
+    // Only blanks are left.
+    if (next === null) return known
+    const old = before.childAfter(back.mapPos(next.from, 1))
+    const oldTo = old === null ? end : changes.mapPos(old.to, -1)
+    if (old !== null && next.name === old.name && next.to === oldTo) {
+      if (next.from === changes.mapPos(old.from, 1)) break
+    }
+    end = Math.max(end + 1, next.to, oldTo)
+  }
+  return end
+}
+
 /** Whether two spans share more than an edge. */
 function overlaps(a: Span, b: Span): boolean {
   return a.from < b.to && b.from < a.to
@@ -364,8 +389,15 @@ function update(value: BlockValue, tr: Transaction): BlockValue {
       to: tr.changes.mapPos(span.to, 1),
     }))
     parsedTo = tr.changes.mapPos(parsedTo, -1)
-    tr.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
-      dirty.push(enclose(tr.state, widen(tr.state, fromB, toB, 1)))
+    const known = Math.min(parsedTo, treeTo)
+    tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+      const after = enclose(tr.state, widen(tr.state, fromB, toB, 1))
+      dirty.push(after)
+      // What the old text around the edit was one block of can be many now, and an opened or
+      // closed fence can change what blocks follow far below the edit.
+      const before = enclose(tr.startState, widen(tr.startState, fromA, toA, 1))
+      const to = Math.max(after.to, tr.changes.mapPos(before.to, 1))
+      dirty.push({ from: tr.changes.mapPos(before.from, -1), to: agreeFrom(tr, to, known) })
     })
   }
   if (selectionMoved) {

@@ -24,7 +24,7 @@ import {
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { htmlEnabled } from '../../html'
 import { isReading, revealRanges } from '../../readingView'
-import { enclose, imagesMoved, steppedInto, widen, type Span } from '../blocks/field'
+import { agreeFrom, enclose, imagesMoved, steppedInto, widen, type Span } from '../blocks/field'
 import { buildHtmlModel, type HtmlNode } from '../blocks/htmlModel'
 import { loadableAddress, touchesRange } from '../blocks/scan'
 import {
@@ -341,31 +341,6 @@ function wholeBlocks(state: EditorState, from: number, to: number): Span {
     span.to = Math.max(span.to, node.to)
   }
   return span
-}
-
-/**
- * How far an edit that reads `to` characters again changes what the text is: up to the first block
- * both trees have at the same place. A code fence that an edit opens or closes turns the text far
- * below it into code or back.
- */
-function agreeFrom(tr: Transaction, to: number, known: number): number {
-  const { startState, state, changes } = tr
-  const back = changes.invertedDesc
-  const before = syntaxTree(startState).topNode
-  const after = syntaxTree(state).topNode
-  let end = to
-  while (end < known) {
-    const next = after.childAfter(end)
-    // Only blanks are left.
-    if (next === null) return known
-    const old = before.childAfter(back.mapPos(next.from, 1))
-    const oldTo = old === null ? end : changes.mapPos(old.to, -1)
-    if (old !== null && next.name === old.name && next.to === oldTo) {
-      if (next.from === changes.mapPos(old.from, 1)) break
-    }
-    end = Math.max(end + 1, next.to, oldTo)
-  }
-  return end
 }
 
 /** Sorts spans and joins the ones that touch. */
