@@ -358,4 +358,163 @@ describe('what an edit leaves drawn is what a fresh scan draws', () => {
     }
     // 1,600 rounds take about 3 s alone; the default 5 s is too close when the suite runs in parallel.
   }, 30_000)
+
+  it('draws a table further down when a closing code fence is typed (issue #35)', () => {
+    const doc = '```js\ncode\n\n\ntext\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\nend'
+    let state = blockStateOf(doc, 0)
+    expect(drawn(state)).toEqual([])
+    const at = doc.indexOf('code\n') + 'code\n'.length
+    // Type the closing fence character by character, as in live preview.
+    for (let i = 0; i < 3; i++) {
+      state = state.update({
+        changes: { from: at + i, insert: '`' },
+        selection: { anchor: at + i + 1 },
+      }).state
+      ensureSyntaxTree(state, state.doc.length, 5000)
+      state = state.update({}).state
+    }
+    const fresh = blockStateOf(state.doc.toString(), state.selection.main.head)
+    expect(drawn(state)).toEqual(drawn(fresh))
+    expect(drawn(state)).toHaveLength(1)
+    expect(drawn(state)[0]).toMatch(/^table /)
+  })
+
+  it('draws every kind of block further down once a code fence closes, and clears it when one opens', () => {
+    const cases = [
+      ['table', '| a | b |\n| - | - |\n| 1 | 2 |'],
+      ['image', '![](a.png)'],
+      ['image', '<img src="a.png">'],
+      ['math', '$$\nx + 1\n$$'],
+      ['mermaid', '```mermaid\ngraph TD\nA-->B\n```'],
+      ['html', '<div align="center">hi</div>'],
+      ['svg', '<svg width="10" height="10"></svg>'],
+    ] as const
+    for (const [kind, block] of cases) {
+      const openDoc = `\`\`\`js\ncode\n\n\ntext\n\n${block}\n\nend`
+      const closeAt = openDoc.indexOf('code\n') + 'code\n'.length
+      let state = blockStateOf(openDoc, 0)
+      expect(drawn(state), `${kind} inside unclosed fence`).toEqual([])
+      state = state.update({
+        changes: { from: closeAt, insert: '```' },
+        selection: { anchor: closeAt + 3 },
+      }).state
+      ensureSyntaxTree(state, state.doc.length, 5000)
+      state = state.update({}).state
+      const freshClosed = blockStateOf(state.doc.toString(), state.selection.main.head)
+      expect(drawn(state), `${kind} after closing fence`).toEqual(drawn(freshClosed))
+      expect(drawn(state), `${kind} drawn`).toHaveLength(1)
+      expect(drawn(state)[0]).toMatch(new RegExp(`^${kind} `))
+
+      // Removing the closing fence turns the block back into code and clears its widget.
+      state = state.update({
+        changes: { from: closeAt, to: closeAt + 3 },
+        selection: { anchor: closeAt },
+      }).state
+      ensureSyntaxTree(state, state.doc.length, 5000)
+      state = state.update({}).state
+      const freshOpen = blockStateOf(state.doc.toString(), state.selection.main.head)
+      expect(drawn(state), `${kind} after reopening fence`).toEqual(drawn(freshOpen))
+      expect(drawn(state), `${kind} cleared`).toEqual([])
+    }
+  })
+
+  it('updates blocks across a fence parity flip and across an HTML comment', () => {
+    const flipDoc = [
+      '```js',
+      'code',
+      '',
+      'text',
+      '',
+      '| a | b |',
+      '| - | - |',
+      '| 1 | 2 |',
+      '',
+      '```',
+      'more',
+      '',
+      '| x | y |',
+      '| - | - |',
+      '| 3 | 4 |',
+      '',
+      '```',
+      'tail',
+      '',
+      '![](a.png)',
+    ].join('\n')
+    let state = blockStateOf(flipDoc, 0)
+    const at = flipDoc.indexOf('code\n') + 'code\n'.length
+    state = state.update({
+      changes: { from: at, insert: '```' },
+      selection: { anchor: at + 3 },
+    }).state
+    ensureSyntaxTree(state, state.doc.length, 5000)
+    state = state.update({}).state
+    const fresh = blockStateOf(state.doc.toString(), state.selection.main.head)
+    expect(drawn(state)).toEqual(drawn(fresh))
+
+    const commentDoc = '<!--\nnote\n\n\ntext\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\nend'
+    let commented = blockStateOf(commentDoc, 0)
+    const endAt = commentDoc.indexOf('note\n') + 'note\n'.length
+    commented = commented.update({
+      changes: { from: endAt, insert: '-->' },
+      selection: { anchor: endAt + 3 },
+    }).state
+    ensureSyntaxTree(commented, commented.doc.length, 5000)
+    commented = commented.update({}).state
+    const freshComment = blockStateOf(commented.doc.toString(), commented.selection.main.head)
+    expect(drawn(commented)).toEqual(drawn(freshComment))
+    expect(drawn(commented)).toHaveLength(1)
+  })
+
+  it('holds for random edits with code fences and blocks', () => {
+    const base = [
+      'top',
+      '',
+      '```js',
+      'code',
+      '```',
+      '',
+      'mid',
+      '',
+      '| a | b |',
+      '| - | - |',
+      '| 1 | 2 |',
+      '',
+      '![](a.png)',
+      '',
+      '$$',
+      'x + 1',
+      '$$',
+      '',
+      '<div align="center">hi</div>',
+      '',
+      'end',
+    ].join('\n')
+    const pieces = ['```\n', '~~~\n', '<!--\n', '-->\n', '\n\n', 'x\n', '| 3 | 4 |\n']
+    const next = rng(35)
+    let state = blockStateOf(base, 0)
+    for (let step = 0; step < 300; step++) {
+      const length = state.doc.length
+      const from = Math.floor(next() * (length + 1))
+      const to = next() < 0.35 ? Math.min(length, from + Math.floor(next() * 20)) : from
+      const insert = next() < 0.7 ? (pieces[Math.floor(next() * pieces.length)] ?? '') : ''
+      const size = length - (to - from) + insert.length
+      const caret = Math.floor(next() * (size + 1))
+      state = state.update({
+        changes: { from, to, insert },
+        selection: { anchor: Math.min(caret, size) },
+      }).state
+      ensureSyntaxTree(state, state.doc.length, 5000)
+      state = state.update({}).state
+      const fresh = blockStateOf(state.doc.toString(), state.selection.main.head)
+      expect(drawn(state), `step ${String(step)}: ${JSON.stringify(state.doc.toString())}`).toEqual(
+        drawn(fresh),
+      )
+      if (state.doc.length > 1500) {
+        state = state.update({ changes: { from: 0, to: state.doc.length - 300 } }).state
+        ensureSyntaxTree(state, state.doc.length, 5000)
+        state = state.update({}).state
+      }
+    }
+  })
 })
