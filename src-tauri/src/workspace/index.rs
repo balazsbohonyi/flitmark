@@ -438,6 +438,11 @@ struct Progress {
     total: usize,
     done: usize,
     fraction: f32,
+}
+
+#[derive(Default)]
+struct Delivery {
+    sink: Option<StatusSink>,
     sent: Option<(Status, Instant)>,
 }
 
@@ -452,7 +457,9 @@ struct Shared {
     cache_io: Mutex<()>,
     save_at: Mutex<Option<Instant>>,
     progress: Mutex<Progress>,
-    sink: Mutex<Option<StatusSink>>,
+    /// Held while computing a status to send, updating what was last sent, and calling the sink,
+    /// so setting a sink and emitting statuses are serialized and never reorder or drop a finish.
+    delivery: Mutex<Delivery>,
     queue: Mutex<Option<Sender<Job>>>,
     watching: Mutex<Option<watch::Watching>>,
     /// False in tests that must not start a real watcher.
@@ -527,21 +534,22 @@ impl Shared {
 
     /// Tells the page, unless nothing changed or it heard a moment ago and only the percent moved.
     fn emit(&self, force: bool) {
-        let status = self.status();
-        {
-            let mut progress = lock(&self.progress);
-            if let Some((last, at)) = &progress.sent {
-                if *last == status {
-                    return;
-                }
-                let steady = last.indexing == status.indexing && last.cut == status.cut;
-                if !force && steady && at.elapsed() < STATUS_EVERY {
-                    return;
-                }
-            }
-            progress.sent = Some((status.clone(), Instant::now()));
+        let mut delivery = lock(&self.delivery);
+        if delivery.sink.is_none() {
+            return;
         }
-        if let Some(sink) = lock(&self.sink).as_ref() {
+        let status = self.status();
+        if let Some((last, at)) = &delivery.sent {
+            if *last == status {
+                return;
+            }
+            let steady = last.indexing == status.indexing && last.cut == status.cut;
+            if !force && steady && at.elapsed() < STATUS_EVERY {
+                return;
+            }
+        }
+        delivery.sent = Some((status.clone(), Instant::now()));
+        if let Some(sink) = delivery.sink.as_ref() {
             sink(status);
         }
     }
@@ -1368,7 +1376,7 @@ impl WorkspaceIndex {
                 cache_io: Mutex::new(()),
                 save_at: Mutex::new(None),
                 progress: Mutex::new(Progress::default()),
-                sink: Mutex::new(None),
+                delivery: Mutex::new(Delivery::default()),
                 queue: Mutex::new(None),
                 watching: Mutex::new(None),
                 watch_enabled: AtomicBool::new(true),
@@ -1436,8 +1444,11 @@ impl WorkspaceIndex {
 
     /// Replaces who hears the status, and tells the new listener where things stand.
     pub(crate) fn set_status_sink(&self, sink: StatusSink) {
-        sink(self.shared.status());
-        *lock(&self.shared.sink) = Some(sink);
+        let mut delivery = lock(&self.shared.delivery);
+        let status = self.shared.status();
+        sink(status.clone());
+        delivery.sent = Some((status, Instant::now()));
+        delivery.sink = Some(sink);
     }
 
     #[cfg(any(test, feature = "perf"))]

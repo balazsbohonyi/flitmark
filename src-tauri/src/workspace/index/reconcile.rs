@@ -213,3 +213,107 @@ fn the_status_percent_is_whole_and_under_100_while_indexing() {
     }
     assert_eq!(shared.status().percent, 12, "a quarter of one of two jobs");
 }
+
+#[test]
+fn a_scan_ending_while_a_status_sink_is_set_still_reaches_it() {
+    let index = index();
+    let shared = index.shared().clone();
+    shared.job_queued();
+    shared.set_fraction(0.9);
+
+    let (started_tx, started_rx) = mpsc::channel();
+    let (ended_tx, ended_rx) = mpsc::channel();
+    let ended_rx = Mutex::new(ended_rx);
+    let finisher = {
+        let shared = shared.clone();
+        std::thread::spawn(move || {
+            started_rx.recv().expect("sink ran");
+            shared.job_ended();
+            let _ = ended_tx.send(());
+        })
+    };
+
+    let seen = Arc::new(Mutex::new(Vec::<Status>::new()));
+    let sink = seen.clone();
+    let triggered = AtomicBool::new(false);
+    index.set_status_sink(Box::new(move |status| {
+        lock(&sink).push(status.clone());
+        if status.indexing && !triggered.swap(true, Atomic::Relaxed) {
+            let _ = started_tx.send(());
+            // Give a concurrent job_ended() a chance to run while set_status_sink is still in
+            // progress. With proper locking it waits until the sink is stored, so this times out
+            // cleanly instead of deadlocking.
+            let _ = lock(&ended_rx).recv_timeout(Duration::from_millis(50));
+        }
+    }));
+
+    finisher.join().expect("finisher finished");
+    let seen = lock(&seen).clone();
+    assert_eq!(
+        seen.last(),
+        Some(&Status::default()),
+        "the idle status after job_ended must reach the sink: {seen:?}"
+    );
+}
+
+#[test]
+fn concurrent_emit_cannot_deliver_stale_indexing_after_idle() {
+    let index = index();
+    let shared = index.shared().clone();
+    let seen = Arc::new(Mutex::new(Vec::<Status>::new()));
+    let after_idle = Arc::new(AtomicUsize::new(usize::MAX));
+
+    let (start_other_tx, start_other_rx) = mpsc::channel();
+    let (start_end_tx, start_end_rx) = mpsc::channel();
+
+    let other = {
+        let shared = shared.clone();
+        std::thread::spawn(move || {
+            start_other_rx.recv().expect("triggered");
+            shared.set_fraction(0.9);
+            shared.emit(true);
+        })
+    };
+    let finisher = {
+        let shared = shared.clone();
+        std::thread::spawn(move || {
+            start_end_rx.recv().expect("triggered");
+            shared.job_ended();
+        })
+    };
+
+    let sink_seen = seen.clone();
+    let sink_shared = shared.clone();
+    let sink_after_idle = after_idle.clone();
+    let triggered = AtomicBool::new(false);
+    index.set_status_sink(Box::new(move |status| {
+        lock(&sink_seen).push(status.clone());
+        if status.indexing && !triggered.swap(true, Atomic::Relaxed) {
+            let _ = start_other_tx.send(());
+            // Wait for `other` to update the fraction and enter `emit`.
+            while sink_shared.status().percent != 90 {
+                std::thread::yield_now();
+            }
+            std::thread::sleep(Duration::from_millis(15));
+            let _ = start_end_tx.send(());
+            // Wait until `job_ended` has marked progress idle before releasing the sink.
+            while sink_shared.status().indexing {
+                std::thread::yield_now();
+            }
+            sink_after_idle.store(lock(&sink_seen).len(), Atomic::Relaxed);
+        }
+    }));
+
+    shared.job_queued();
+    other.join().expect("emitter finished");
+    finisher.join().expect("finisher finished");
+
+    let seen = lock(&seen).clone();
+    let cut = after_idle.load(Atomic::Relaxed);
+    assert!(cut < seen.len(), "idle must be delivered: {seen:?}");
+    assert_eq!(seen.last(), Some(&Status::default()));
+    assert!(
+        seen[cut..].iter().all(|status| !status.indexing),
+        "no stale indexing status after progress became idle: {seen:?}"
+    );
+}
