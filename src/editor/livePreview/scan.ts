@@ -188,6 +188,8 @@ export const classes = {
   calloutLast: 'cm-md-callout-last',
   /** The source of a callout's marker line. */
   calloutMarker: 'cm-md-callout-marker',
+  /** A line of a footnote's definition, one that has a number. */
+  footnoteLine: 'cm-md-footnote-line',
   rule: 'cm-md-hr',
   /** A rule's line while the selection touches it: the source shows alone, in the room the rule's border takes. */
   ruleSource: 'cm-md-hr-source',
@@ -612,6 +614,15 @@ export function scanPreview(
           if (open === undefined || close === undefined || close.from <= open.to) return
           hideLines(state, items, open.from, open.to)
           hideLines(state, items, close.from, node.to)
+          return
+        }
+
+        if (name === 'FootnoteDefinition') {
+          const label = node.node.getChild('FootnoteLabel')
+          if (label === null || footnoteAt(state, label) === null) return
+          const last = doc.lineAt(Math.min(node.to, to)).number
+          for (let n = doc.lineAt(Math.max(node.from, from)).number; n <= last; n++)
+            items.push({ type: 'line', from: doc.line(n).from, class: classes.footnoteLine })
           return
         }
 

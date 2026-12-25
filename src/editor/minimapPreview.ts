@@ -32,6 +32,7 @@ import {
   type BlockWidget,
 } from './livePreview/blocks/widgets'
 import { CALLOUT_TITLES, CALLOUT_TYPES, type CalloutType } from './livePreview/callout'
+import { footnoteMark } from './livePreview/footnote'
 import { classes, scanPreview, type PreviewItem } from './livePreview/scan'
 import {
   HTML5_PATH,
@@ -424,7 +425,7 @@ function partsOf(
       added.set(item.from, {
         from: item.from,
         to: item.to,
-        text: String(item.number),
+        text: footnoteMark(item.number, item.use),
         token: 'syntax-link',
       })
     } else if (item.type === 'checkbox') {
@@ -482,7 +483,7 @@ const plain = (runs: readonly Inline[]): string =>
     .map((run) => {
       if ('text' in run) return run.text
       if (run.type === 'math') return run.tex
-      if (run.type === 'footnote') return `[${String(run.number)}]`
+      if (run.type === 'footnote') return footnoteMark(run.number, true)
       if (run.type === 'break') return '\n'
       return run.type === 'image' ? run.picture.alt : plain(run.children)
     })

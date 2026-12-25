@@ -16,7 +16,7 @@
 import type { ChangeSet, Text } from '@codemirror/state'
 import { FRONTMATTER_MAX_LINES, frontmatterEnd } from './livePreview/frontmatter'
 import { guessDiagramHeight } from './livePreview/blocks/diagramGuess'
-import { guessMathHeight, guessTableHeight } from './livePreview/blocks/guesses'
+import { FOOTNOTE_SCALE, guessMathHeight, guessTableHeight } from './livePreview/blocks/guesses'
 
 /** A font as the page has it: its size, and how wide a letter is at a size of 1. */
 export interface Face {
@@ -77,6 +77,8 @@ const START = 1
 const OPEN = 2
 
 const FENCE = /^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}|~{3,})[ \t]*([^\s`]*)([^`]*)$/
+/** The start of a footnote's definition, whose text is smaller. Its later lines count as body text. */
+const FOOTNOTE = /^ {0,3}\[\^[^[\]\s]+\]:/
 const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+|$)/
 const HEADING_END = /[ \t]+#+[ \t]*$/
 const UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/
@@ -335,6 +337,7 @@ function readUnit(read: Reader, at: number, metrics: PageMetrics, out: number[])
     }
   }
 
+  const scale = FOOTNOTE.test(text) ? FOOTNOTE_SCALE : 1
   let rows = 1
   if (wrap) {
     const { body } = metrics
@@ -350,11 +353,11 @@ function readUnit(read: Reader, at: number, metrics: PageMetrics, out: number[])
       from += item[0].length
     }
     const part = text.length > LONG ? text.slice(0, LONG) : text
-    rows = rowsOfText(part, from, body, metrics, Math.max(body.size, room - bar), start)
+    rows = rowsOfText(part, from, body, metrics, Math.max(body.size, (room - bar) / scale), start)
     rows = Math.ceil((rows * text.length) / Math.max(1, part.length))
   }
   const gap = list && next !== undefined && AFTER_LIST.test(next) ? line : 0
-  out.push(rows * line + gap)
+  out.push(rows * line * scale + gap)
   return START
 }
 

@@ -1,7 +1,7 @@
 /**
  * Keeps code lines from setting the editor's text size (P9.1-T68). CodeMirror works out every
  * height it has not measured from one line in view: it takes the first of at most 20 characters,
- * all printable ASCII. A code line has smaller text than the body, so when it was that line the
+ * all printable ASCII. A line of code or of a footnote has smaller text than the body, so when it was that line the
  * whole document's height was estimated again, in a large file by about 13%, and a scroll in
  * progress landed somewhere else. An empty element at its end takes such a line out of the running.
  */
@@ -43,7 +43,7 @@ function build(view: EditorView): DecorationSet {
       from,
       to,
       enter(node) {
-        if (node.name !== 'FencedCode') return undefined
+        if (node.name !== 'FencedCode' && node.name !== 'FootnoteDefinition') return undefined
         const last = doc.lineAt(Math.min(node.to, to)).number
         for (let n = doc.lineAt(Math.max(node.from, from)).number; n <= last; n++) {
           const line = doc.line(n)
