@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1634/1638
+progress: 1635/1639
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-25T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1706,6 +1706,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1645 | manual | the README-like table in Live Preview and Reading view | owner verdict | owner review | literal | |  |
 | ISC-1678 | bash | blank lines at three depths and in code, with the caret on one and off | blank, and only the caret's line shows its marks | pnpm test:web tests/editor/blockquotes.test.ts | derived: reported-by-owner | |  |
 | ISC-1679 | bash | the classes of the first and last line; contrast of title, text and link with the tint in each theme | on the ends only; at least 4.5 | pnpm test:web tests/editor/callouts.test.ts tests/styles/themes.test.ts | derived: reported-by-owner | |  |
+| ISC-1680 | bash | forms of `<br>` in a cell, in bold, in code, closing, with HTML off; the guessed heights | a line break, or the text; a row of text more for each | pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts | derived: reported-by-owner | |  |
 
 ## Features
 
@@ -3505,6 +3506,11 @@ Why: the owner saw a `>` on every blank line of a quote, and wants callouts to l
 - [x] ISC-1678: A line of a quote or callout that holds only `>` marks is drawn as a blank line, in Live Preview and in reading view, at any depth, and the lines of a code block in a quote show no marks either; the caret on a line shows its marks. (after: ISC-55)
 - [x] ISC-1679: A callout is one box in a faint tint of its color, from its first line to its last, a formula at its end included, and its title, text and links read at 4.5:1 or more on it in all seven themes. (after: ISC-1626)
 
+### Line breaks in table cells after the owner's review (issue #44)
+Why: a cell cannot hold a line break of its own, so documents write `<br>`, which GitHub draws and we showed as text
+
+- [x] ISC-1680: `<br>` in a cell of a Markdown table starts a new line in the drawn table, in Live Preview and in reading view, and shows as text with HTML off or in a code span; the minimap counts and paints the line. (after: ISC-1069)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -3978,6 +3984,7 @@ Why: the owner saw a `>` on every blank line of a quote, and wants callouts to l
 - 2026-12-25 (issue #43, `progress` 1622/1624 to 1622/1630): added ISC-1634 to ISC-1639. The first bar stays the border of the line and the deeper ones are a background, so the depth is one custom property (`--quotes`) and has no limit. The step between bars is measured from the body size and not from the line's own, or a heading in a quote would break the bars. The minimap drew no bar for any quote; it now draws them for all, since the levels could not be told apart there either.
 - 2026-12-25 (issue #44, `progress` 1627/1630 to 1627/1636): added ISC-1640 to ISC-1645. refined: ISC-239, which said a link in a table cell gives no pointer, since Ctrl+click did not follow it. A cell's link holds its place in the table and not its address, so a click asks `linkAt` like one in body text and a reference link needs no copy of its definition. The broken mark is put on the drawn table by the link check, since a decoration cannot reach into a widget.
 - 2026-12-25 (issue #42, owner review): added ISC-1678 and ISC-1679 and reworded ISC-1626 and ISC-1631. The `>` of a blank quote line used to stay so the caret had something to land on; a rule's line shows a line with nothing in it works, so it is hidden like any mark. The callout's bar became a box in a tint of its color, as in Obsidian: 12 percent of the color in a dark theme and 8 in a light one, since more than that takes the links in Sepia and the Warning title in Light under 4.5:1. No new token, so custom themes need no change.
+- 2026-12-25 (issue #44, owner review): added ISC-1680. Other tags in a cell stay text as before; `<br>` is the one tag with no Markdown for it there.
 
 ## Learning
 
@@ -5076,6 +5083,7 @@ Why: the owner saw a `>` on every blank line of a quote, and wants callouts to l
 - ISC-1634 to ISC-1638 (2026-12-25, issue #43): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/minimapPreview.test.ts`. GitHub nests a lazy line like we do (`> > nested` then `> more`, asked through `gh api markdown`). In the real app over the DevTools port, in Dark, Light and Monochrome: the 13, 29, 45 and 61 px of the four depths are the same on text, headings, list lines and a formula; a real click into the third level shows its marks and leaves its bars where they were; a quote in a warning has the warning's bar, then one in `--syntax-quote`. ISC-1639 waits for the owner.
 - ISC-1640 to ISC-1644 (2026-12-25, issue #44): `pnpm test:web tests/editor/tableLinks.test.ts` (six kinds of link in both views, a moved table, a table in a list, the missing-file mark on and off, linked pictures, 14 refused addresses in three forms each). In the real app over the DevTools port: real Ctrl+clicks on an inline, a reference and a bold link and on a badge, in a cell and in text, opened the target's tab, as plain clicks did in reading view; the pointer shows over each and not over a missing link; a plain click selected the badge with its handle, and on a cell link showed the source. Two pictures 2400 px wide share a table with 666 px of room, 318 and 293 px wide, and nothing scrolls. ISC-1645 waits for the owner.
 - ISC-1678, ISC-1679 (2026-12-25, issue #42, owner review): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/callouts.test.ts tests/editor/minimapPreview.test.ts tests/styles/themes.test.ts`. The tests of blank lines and of code in a quote fail on the previous `scan.ts`. What the real app shows is with ISC-1687.
+- ISC-1680 (2026-12-25, issue #44, owner review): `pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts`. What the real app shows is with ISC-1687.
 
 ## Remaining Work
 

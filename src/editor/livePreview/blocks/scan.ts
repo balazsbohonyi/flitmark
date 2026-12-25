@@ -7,6 +7,7 @@
 import { syntaxTree } from '@codemirror/language'
 import type { EditorState, Text } from '@codemirror/state'
 import { htmlEnabled } from '../../html'
+import { isBreak } from '../../htmlTag'
 import { mathEnabled } from '../../math'
 import { mermaidEnabled } from '../../mermaid'
 import { isReading } from '../../readingView'
@@ -51,6 +52,8 @@ export type Inline =
       readonly href: string | null
     }
   | { readonly type: 'image'; readonly picture: CellPicture }
+  /** `<br>`, which is how a cell gets a second line: a row of a table is one line of the text. */
+  | { readonly type: 'break' }
 
 /** A picture in a table cell: what an image of the body text is drawn from. */
 export type CellPicture = Pick<ImageItem, 'alt' | 'title' | 'src' | 'width' | 'height'>
@@ -67,6 +70,8 @@ export interface TableModel {
   readonly rows: readonly (readonly Cell[])[]
   /** Every picture in it, with its row (0 is the head). */
   readonly pictures: readonly { readonly row: number; readonly picture: CellPicture }[]
+  /** How many breaks the cells with any have, with their rows. */
+  readonly breaks: readonly { readonly row: number; readonly count: number }[]
 }
 
 /** A GFM table drawn as a read-only widget. `from` and `to` are the start and end of its lines. */
@@ -282,7 +287,10 @@ interface CellRead {
   readonly base: number
   readonly math: boolean
   readonly pictures: { row: number; picture: CellPicture }[]
+  readonly breaks: { row: number; count: number }[]
   row: number
+  /** The breaks in the cell that is read. */
+  count: number
 }
 
 /** The pieces of `[from, to)` inside `parent`, with the inline nodes it holds turned into runs. */
@@ -337,8 +345,11 @@ function inlineRuns(read: CellRead, parent: SyntaxNode, from: number, to: number
       }
       case 'HTMLTag': {
         const item = imgTagItem(state, child.from, child.to)
-        if (item === null) text(child.from, child.to)
-        else picture(item)
+        if (item !== null) picture(item)
+        else if (htmlEnabled(state) && isBreak(doc.sliceString(child.from, child.to))) {
+          read.count++
+          runs.push({ type: 'break' })
+        } else text(child.from, child.to)
         break
       }
       case 'InlineMath':
@@ -423,10 +434,12 @@ function cellsOf(read: CellRead, row: SyntaxNode): Cell[] {
   let slotStart = row.from
   for (let child = row.firstChild; child; child = child.nextSibling) {
     if (child.name === 'TableCell') {
+      read.count = 0
       cells.push({
         runs: inlineRuns(read, child, child.from, child.to),
         offset: child.from - base,
       })
+      if (read.count > 0) read.breaks.push({ row: read.row, count: read.count })
       filled = true
     } else if (child.name === 'TableDelimiter') {
       // A pipe before any cell is the leading pipe, not the end of an empty cell.
@@ -459,7 +472,15 @@ function tableItem(state: EditorState, node: SyntaxNode, nested = false): TableI
   const to = doc.lineAt(node.to).to
   const indent = nested ? doc.sliceString(from, node.from) : ''
   if (indent.trim() !== '') return null
-  const read: CellRead = { state, base: from, math: mathEnabled(state), pictures: [], row: 0 }
+  const read: CellRead = {
+    state,
+    base: from,
+    math: mathEnabled(state),
+    pictures: [],
+    breaks: [],
+    row: 0,
+    count: 0,
+  }
   let head: Cell[] = []
   let align: Align[] = []
   const body: Cell[][] = []
@@ -485,6 +506,7 @@ function tableItem(state: EditorState, node: SyntaxNode, nested = false): TableI
       head: fit(head, width),
       rows: body.map((row) => fit(row, width)),
       pictures: read.pictures,
+      breaks: read.breaks,
     },
     source: doc.sliceString(from, to),
     indent,
