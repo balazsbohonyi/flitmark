@@ -6,6 +6,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **GitHub callouts.** A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` is drawn as on GitHub, with a colored bar, an icon and a title. The marker shows while the caret is on its line. Each theme has its own five colors, and a custom theme can change them.
 - **Blocks draw again after closing a code fence.** Typing the closing fence of a code block (or closing an HTML comment) now draws tables, images, math, diagrams, HTML and SVGs further down right away, and opening a fence clears them.
 - **Indexing status clears when the scan finishes.** The Indexing bar in the status bar no longer stays on screen after indexing finishes when the window finishes loading at the same moment as the scan.
 - **Collapsible sections with Markdown inside.** A `<details>` section with blank lines in it now folds as it does on GitHub, with its lists, tables, pictures and code drawn and edited in place. Before, its tags showed as source. Search, Go to line, the outline and links open a closed section when they land in it.

@@ -11,6 +11,7 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState, SelectionRange } from '@codemirror/state'
 import { languageName } from '../codeLanguages'
 import { boxLines } from './box'
+import { calloutAtMarker, calloutOf, type CalloutType } from './callout'
 import { htmlEnabled } from '../html'
 import { readTag } from '../htmlTag'
 import { mathEnabled } from '../math'
@@ -43,6 +44,14 @@ export interface HideItem {
   readonly type: 'hide'
   readonly from: number
   readonly to: number
+}
+
+/** The marker of a callout (`[!NOTE]`) drawn as its icon and title. Shown only while no selection touches its line. */
+export interface CalloutItem {
+  readonly type: 'callout'
+  readonly from: number
+  readonly to: number
+  readonly callout: CalloutType
 }
 
 /** Styles a stretch of text. */
@@ -131,6 +140,7 @@ export interface BreakItem {
 
 export type PreviewItem =
   | HideItem
+  | CalloutItem
   | BreakItem
   | MarkItem
   | LineItem
@@ -156,6 +166,10 @@ export const classes = {
   link: 'cm-md-link',
   listMark: 'cm-md-list-mark',
   quote: 'cm-md-quote',
+  /** A line of a callout, beside the quote's own class. */
+  callout: (type: CalloutType): string => `cm-md-callout cm-md-callout-${type}`,
+  /** The source of a callout's marker line. */
+  calloutMarker: 'cm-md-callout-marker',
   rule: 'cm-md-hr',
   /** A rule's line while the selection touches it: the source shows alone, in the room the rule's border takes. */
   ruleSource: 'cm-md-hr-source',
@@ -544,6 +558,8 @@ export function scanPreview(
         }
 
         if (name === 'Link') {
+          // The marker of a callout is drawn with its quote, below.
+          if (calloutAtMarker(state, node.node) !== null) return false
           // `[text](target)`, `[text][label]` and `[text]`: the text stays, the rest hides.
           items.push({ type: 'mark', from: node.from, to: node.to, class: classes.link })
           if (touched(selection, node.from, node.to)) return
@@ -621,12 +637,28 @@ export function scanPreview(
 
         if (name === 'Blockquote') {
           const last = doc.lineAt(node.to).number
+          const callout = calloutOf(state, node.node)
+          const look =
+            callout === null ? classes.quote : `${classes.quote} ${classes.callout(callout.type)}`
+          if (callout !== null) {
+            const line = doc.lineAt(callout.from)
+            items.push(
+              touched(selection, line.from, line.to)
+                ? { type: 'mark', from: line.from, to: line.to, class: classes.calloutMarker }
+                : {
+                    type: 'callout',
+                    from: callout.from,
+                    to: callout.to,
+                    callout: callout.type,
+                  },
+            )
+          }
           for (let n = doc.lineAt(node.from).number; n <= last; n++) {
             const from = doc.line(n).from
             // A nested quote covers lines its parent already styled.
             if (!quoted.has(from)) {
               quoted.add(from)
-              items.push({ type: 'line', from, class: classes.quote })
+              items.push({ type: 'line', from, class: look })
             }
           }
           return

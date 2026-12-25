@@ -27,6 +27,7 @@ import { isReading, revealRanges } from '../../readingView'
 import { agreeFrom, enclose, imagesMoved, steppedInto, widen, type Span } from '../blocks/field'
 import { buildHtmlModel, type HtmlNode } from '../blocks/htmlModel'
 import { loadableAddress, touchesRange } from '../blocks/scan'
+import { foldSource } from './around'
 import {
   mapFoldSites,
   pairFolds,
@@ -446,7 +447,7 @@ const foldField = StateField.define<FoldValue>({
 
 /** The layer that draws folds with blank lines in their bodies, and its theme. */
 export function foldLayer(): Extension {
-  return [foldTheme, foldField]
+  return [foldTheme, foldField, foldSource.of(foldsOf)]
 }
 
 /** The folds of the document, in the order of their opening tags. */

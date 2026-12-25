@@ -152,6 +152,18 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
   'syntax-punctuation': 'Brackets, commas and operators in code blocks.',
   'syntax-invalid': 'Code that does not parse in a code block, such as a broken string.',
 
+  // Callouts
+  'callout-note':
+    'The bar, the icon and the title of a Note callout, a quote that starts with [!NOTE].',
+  'callout-tip':
+    'The bar, the icon and the title of a Tip callout, a quote that starts with [!TIP].',
+  'callout-important':
+    'The bar, the icon and the title of a Important callout, a quote that starts with [!IMPORTANT].',
+  'callout-warning':
+    'The bar, the icon and the title of a Warning callout, a quote that starts with [!WARNING].',
+  'callout-caution':
+    'The bar, the icon and the title of a Caution callout, a quote that starts with [!CAUTION].',
+
   // Markdown source
   'source-heading': 'Markdown headings in Source view.',
   'source-strong': 'Bold text in Source view.',

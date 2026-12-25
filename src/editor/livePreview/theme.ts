@@ -257,6 +257,33 @@ export const previewTheme = EditorView.baseTheme({
     borderLeft: '3px solid var(--syntax-quote)',
     paddingLeft: '0.75em',
   },
+  // A callout (callout.ts): the bar and the title in the color of its type, the body as normal text.
+  // The highlighter colors the text of a quote with --syntax-quote and, in a theme with no color,
+  // slants it, so both say "normal text" in here.
+  '.cm-md-callout': {
+    '--syntax-quote': 'var(--foreground)',
+    '--kind-quote-style': 'normal',
+    color: 'var(--foreground)',
+    borderLeftColor: 'var(--callout)',
+  },
+  '.cm-md-callout-note': { '--callout': 'var(--callout-note)' },
+  '.cm-md-callout-tip': { '--callout': 'var(--callout-tip)' },
+  '.cm-md-callout-important': { '--callout': 'var(--callout-important)' },
+  '.cm-md-callout-warning': { '--callout': 'var(--callout-warning)' },
+  '.cm-md-callout-caution': { '--callout': 'var(--callout-caution)' },
+  '.cm-md-callout-title': { color: 'var(--callout)', fontWeight: '600' },
+  // In em, so the icon follows the text size, and low enough in the line not to make it taller.
+  '.cm-md-callout-title svg': {
+    display: 'inline-block',
+    width: '1em',
+    height: '1em',
+    marginRight: '0.4em',
+    verticalAlign: '-0.125em',
+  },
+  '.cm-md-callout-marker, .cm-md-callout-marker span': {
+    color: 'var(--callout)',
+    textDecoration: 'none',
+  },
   // A formula (mathWidget.ts). KaTeX's own stylesheet loads with the first one; its colour is the
   // text's own (currentColor), so it follows the theme and a block quote.
   '.cm-md-math': { cursor: 'text' },

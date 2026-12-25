@@ -31,6 +31,7 @@ import {
   TableWidget,
   type BlockWidget,
 } from './livePreview/blocks/widgets'
+import { CALLOUT_TITLES, CALLOUT_TYPES, type CalloutType } from './livePreview/callout'
 import { classes, scanPreview, type PreviewItem } from './livePreview/scan'
 import {
   HTML5_PATH,
@@ -375,7 +376,7 @@ function partsOf(
   read: Read,
   items: readonly PreviewItem[],
   spans: readonly Span[],
-  lineTokens: { heading: boolean; quote: boolean },
+  lineTokens: { heading: boolean; quote: boolean; callout: CalloutType | null },
   boxes: ReadonlyMap<number, Part>,
 ): Part[] {
   const { from, to } = read
@@ -385,23 +386,41 @@ function partsOf(
   const paint = (start: number, end: number, token: string): void => {
     tokens.fill(token, Math.max(0, start - from), Math.max(0, Math.min(length, end - from)))
   }
-  for (const span of spans) paint(span.from, span.to, span.token)
+  const { callout } = lineTokens
+  for (const span of spans)
+    // The body of a callout is normal text, which the highlighter still takes for a quote's.
+    paint(
+      span.from,
+      span.to,
+      callout !== null && span.token === 'syntax-quote' ? 'foreground' : span.token,
+    )
   /** Text the page puts in the line, and pieces that stand for stretches of it. */
   const added = new Map<number, Part>(boxes)
   for (const item of items) {
     if (item.type === 'mark') {
-      const token = MARK_TOKENS[item.class]
+      const token =
+        item.class === classes.calloutMarker && callout !== null
+          ? `callout-${callout}`
+          : MARK_TOKENS[item.class]
       if (token !== undefined) paint(item.from, item.to, token)
     } else if (item.type === 'hide') {
       hidden.fill(1, Math.max(0, item.from - from), Math.max(0, Math.min(length, item.to - from)))
     } else if (item.type === 'bullet') {
       added.set(item.from, { from: item.from, to: item.to, text: '-', token: 'syntax-marker' })
+    } else if (item.type === 'callout') {
+      // Two letters stand for the icon.
+      added.set(item.from, {
+        from: item.from,
+        to: item.to,
+        text: `xx ${CALLOUT_TITLES[item.callout]}`,
+        token: `callout-${item.callout}`,
+      })
     } else if (item.type === 'checkbox') {
       added.set(item.from, { from: item.from, to: item.to, text: 'xx', token: 'syntax-marker' })
     }
   }
   if (lineTokens.heading) tokens.fill('syntax-heading')
-  else if (lineTokens.quote) {
+  else if (lineTokens.quote && callout === null) {
     for (let at = 0; at < length; at++) tokens[at] ??= 'syntax-quote'
   }
   const indents = new Map(
@@ -774,7 +793,11 @@ export function paintPage(
       text,
       here,
       spansAt[index] ?? [],
-      { heading, quote: has(classes.quote) },
+      {
+        heading,
+        quote: has(classes.quote),
+        callout: CALLOUT_TYPES.find((type) => has(`cm-md-callout-${type}`)) ?? null,
+      },
       boxes,
     )
     const flow = flowLine(parts, columns, wrap)

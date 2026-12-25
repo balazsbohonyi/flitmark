@@ -94,6 +94,7 @@ export const blockTheme = EditorView.baseTheme({
     borderLeft: '3px solid var(--syntax-quote)',
     paddingLeft: '0.75em',
   },
+  '.cm-md-math-quoted.cm-md-callout': { borderLeftColor: 'var(--callout)' },
   // A Mermaid diagram: drawn like an image, with no box, in a row with the item's invisible indent, the
   // room around it padding (no margin). Pele colours itself from the --pele-* variables, which come from
   // the theme's tokens, so a theme change re-skins a drawn diagram with no redraw.

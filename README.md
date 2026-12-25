@@ -64,6 +64,7 @@ Flitmark doesn't open network paths such as `\\server\share\notes.md`, because r
 ### Editing
 
 - **Live preview.** Headings, emphasis, links, lists, quotes, tables, code and images draw in place. The syntax appears only where your caret is.
+- **GitHub callouts.** Note, Tip, Important, Warning and Caution, with their icons and colors.
 - **Three views for each tab.** Live preview, a reading view that can't be edited (<kbd>Ctrl</kbd>+<kbd>R</kbd>), and the raw source with its own colors (<kbd>Ctrl</kbd>+<kbd>E</kbd>).
 - **Linked views.** <kbd>Ctrl</kbd>+click a view button to open the same file in that view, beside the first. The two scroll together.
 - **Formatting shortcuts** for bold, italic, inline code, strikethrough, links and heading levels.

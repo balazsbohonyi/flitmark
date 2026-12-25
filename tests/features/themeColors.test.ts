@@ -1277,7 +1277,7 @@ describe('ISC-1417: Markdown source token group and live Source view + minimap u
     expect(description?.textContent).toContain('Live Preview')
     expect(description?.textContent).toContain('Reading view')
 
-    for (const id of ['core', 'sidebar', 'chrome', 'editor', 'syntax']) {
+    for (const id of ['core', 'sidebar', 'chrome', 'editor', 'syntax', 'callouts']) {
       expect(
         document.querySelector(`[data-theme-group="${id}"] [data-theme-group-description]`),
         id,

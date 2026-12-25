@@ -280,6 +280,23 @@ describe('the frontmatter row (ISC-1510)', () => {
   })
 })
 
+describe('a callout in the preview minimap (ISC-1632)', () => {
+  it('has its title in its color and its body in the text color, as the page does', async () => {
+    const view = await open(['first', '', '> [!TIP]', '> body text', '', '> plain', ...filler])
+    const [, title, body, plain] = rows()
+    const colors = (row: readonly Block[] | undefined): string[] => [
+      ...new Set(row?.map((block) => block.color)),
+    ]
+    expect(colors(title)).toEqual(['var(--callout-tip)'])
+    expect(colors(body)).toEqual(['var(--foreground)'])
+    expect(colors(plain)).toEqual(['var(--syntax-quote)'])
+    // The source of the marker line, `> [!TIP]`, keeps the color.
+    view.dispatch({ selection: { anchor: view.state.doc.line(3).to } })
+    await wait()
+    expect(colors(rows()[1])).toEqual(['var(--callout-tip)'])
+  })
+})
+
 describe('what the preview minimap paints (ISC-946 to ISC-949, ISC-953)', () => {
   it('is scaled to the column in view with word wrap off, however long a line is', async () => {
     const view = await open(['first', '', ...filler])

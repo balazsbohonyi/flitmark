@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language'
 import { Facet, type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin } from '@codemirror/view'
+import { calloutAtMarker } from './livePreview/callout'
 import { htmlLinkAt } from './livePreview/htmlInline'
 import { isReading } from './readingView'
 
@@ -90,6 +91,8 @@ export function linkAt(state: EditorState, pos: number): LinkHit | null {
         node.name === 'Autolink' ||
         (node.name === 'URL' && (node.parent === null || !ADDRESSED.has(node.parent.name)))
       if (!isLink) continue
+      // `[!NOTE]` reads as a link to the parser, and is the marker of a callout.
+      if (node.name === 'Link' && calloutAtMarker(state, node) !== null) return null
       const href = targetOf(state, node)
       if (href === null) return null
       return { from: node.from, to: node.to, href }
