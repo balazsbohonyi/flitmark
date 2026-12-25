@@ -470,7 +470,11 @@ function partsOf(
 /** The letters of a table cell, for the length of its blocks. */
 const plain = (runs: readonly Inline[]): string =>
   runs
-    .map((run) => ('text' in run ? run.text : run.type === 'math' ? run.tex : plain(run.children)))
+    .map((run) => {
+      if ('text' in run) return run.text
+      if (run.type === 'math') return run.tex
+      return run.type === 'image' ? run.picture.alt : plain(run.children)
+    })
     .join('')
 
 interface Cells {

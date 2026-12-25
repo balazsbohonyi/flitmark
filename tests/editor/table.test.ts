@@ -33,7 +33,9 @@ function flat(runs: readonly Inline[]): string {
     .map((run) =>
       run.type === 'text'
         ? run.text
-        : `${run.type}(${run.type === 'code' ? run.text : run.type === 'math' ? run.tex : flat(run.children)})`,
+        : run.type === 'image'
+          ? `image(${run.picture.alt})`
+          : `${run.type}(${run.type === 'code' ? run.text : run.type === 'math' ? run.tex : flat(run.children)})`,
     )
     .join('')
 }
@@ -93,9 +95,9 @@ describe('the table model', () => {
     ])
   })
 
-  it('renders emphasis, strikethrough and links in a cell, and an image as its alt text', () => {
+  it('renders emphasis, strikethrough, links and images in a cell', () => {
     const table = tableOf('| h |\n|---|\n| *a* ~~b~~ [c](d) ![e](f.png) |\n')
-    expect(flat(table.model.rows[0]?.[0]?.runs ?? [])).toBe('em(a) del(b) link(c) e')
+    expect(flat(table.model.rows[0]?.[0]?.runs ?? [])).toBe('em(a) del(b) link(c) image(e)')
   })
 
   it('records where each cell starts, relative to the table', () => {

@@ -13,8 +13,11 @@ import { guessMathHeight } from './guesses'
 import { frontmatterFields, landingAfterFrontmatter } from '../frontmatter'
 import { createMath } from '../mathWidget'
 import { createSwatch, hexColor } from '../swatch'
+import { linkStatus, showBroken } from '../../brokenLinks'
+import { followPress } from '../../links'
 import type {
   BlockItem,
+  CellPicture,
   ImageItem,
   Inline,
   ItemMarker,
@@ -72,6 +75,8 @@ export const FIRST_ROWS = 50
 const filling = new WeakMap<HTMLElement, () => void>()
 /** The table wrapper inside an indented table's outer element, which is what CodeMirror holds. */
 const wrapOf = new WeakMap<HTMLElement, HTMLElement>()
+/** What a body row has above and below its text, in px, its border included. */
+const CELL_PADDING = 17
 /** The padding above and below a table, in px. */
 const TABLE_PADDING = 16
 /**
@@ -87,8 +92,106 @@ export const HEADER_EXTRA = 2.6
  */
 export const LIST_GAP_EXTRA = 20
 
-/** Builds `runs` into `parent` as DOM nodes: text nodes and elements only, never markup strings. */
-function appendRuns(parent: HTMLElement, runs: readonly Inline[], view: EditorView): void {
+/** The box of a picture that is still loading or has no known size, in px. */
+const PLACEHOLDER = 96
+
+/**
+ * A picture in a block that is drawn as a whole (an HTML block, a table cell): a frame that holds its
+ * box from the first draw, so a late load does not move the text. `shell` is what the editor holds.
+ * In a cell of a table (`cell`) a picture that fails gives its box up, or it would make the row tall.
+ */
+export function pictureFrame(
+  picture: CellPicture,
+  view: EditorView,
+  shell: HTMLElement,
+  cell = false,
+): HTMLElement {
+  const frame = document.createElement('span')
+  frame.className = 'cm-md-image-frame'
+  const known = picture.src === null ? undefined : imageSizeOf(picture.src)
+  const reserve = (natural: { width: number; height: number }): void => {
+    const size = shownSize(natural, picture.width, picture.height)
+    frame.classList.add('cm-md-image-sized')
+    frame.style.minWidth = ''
+    frame.style.minHeight = ''
+    frame.style.width = `${String(size.width)}px`
+    frame.style.aspectRatio = `${String(size.width)} / ${String(size.height)}`
+  }
+  if (known === undefined) {
+    frame.style.minWidth = `${String(picture.width ?? PLACEHOLDER)}px`
+    frame.style.minHeight = `${String(picture.height ?? PLACEHOLDER)}px`
+  } else reserve(known)
+
+  const fail = (reason: string): void => {
+    frame.classList.add('cm-md-image-failed')
+    if (cell) {
+      frame.style.minWidth = ''
+      frame.style.minHeight = ''
+    }
+    frame.replaceChildren()
+    const label = document.createElement('span')
+    label.className = 'cm-md-image-label'
+    label.textContent = picture.alt === '' ? 'image' : picture.alt
+    frame.append(label)
+    frame.dataset.hint = reason
+    view.requestMeasure()
+  }
+
+  const src = picture.src
+  if (src === null) {
+    fail(
+      'Not loaded: only a path inside the document folder or its workspace folder, or an https address, can load.',
+    )
+    return frame
+  }
+  const img = document.createElement('img')
+  img.alt = picture.alt
+  if (picture.title !== null) frame.dataset.hint = picture.title
+  img.decoding = 'async'
+  img.draggable = false
+  if (picture.width !== null && picture.height !== null) img.style.objectFit = 'fill'
+  // The address of the document is nobody else's business.
+  img.referrerPolicy = 'no-referrer'
+  img.addEventListener('load', () => {
+    if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+      fail('This image has no size the editor can use.')
+      return
+    }
+    const size = { width: img.naturalWidth, height: img.naturalHeight }
+    rememberImageSize(src, size.width, size.height)
+    rememberLoadedPicture(img.getAttribute('src') ?? src, img)
+    const apply = (): void => {
+      reserve(size)
+      frame.classList.add('cm-md-image-loaded')
+    }
+    // Applied in the view's own measure cycle, where the scroll position is known, like an image.
+    view.requestMeasure({
+      read: () => (shell.isConnected ? lineItWouldMove(view, shell) : undefined),
+      write: (line: HTMLElement | undefined) => {
+        if (line !== undefined) keepLine(view, line, apply)
+        else apply()
+        view.requestMeasure({ read: () => null })
+      },
+    })
+  })
+  img.addEventListener('error', () => {
+    fail('This image could not be loaded.')
+  })
+  frame.append(img)
+  img.src = freshImageSrc(src)
+  return frame
+}
+
+/**
+ * Builds `runs` into `parent` as DOM nodes: text nodes and elements only, never markup strings.
+ * `shell` is what the editor holds. An address is data on its element, never an `href`.
+ */
+function appendRuns(
+  parent: HTMLElement,
+  runs: readonly Inline[],
+  view: EditorView,
+  shell: HTMLElement,
+): void {
   for (const run of runs) {
     if (run.type === 'text') {
       parent.append(document.createTextNode(run.text))
@@ -108,6 +211,8 @@ function appendRuns(parent: HTMLElement, runs: readonly Inline[], view: EditorVi
       const code = document.createElement('code')
       code.textContent = run.text
       parent.append(code)
+    } else if (run.type === 'image') {
+      parent.append(pictureFrame(run.picture, view, shell, true))
     } else {
       const element = document.createElement(
         run.type === 'strong'
@@ -118,8 +223,15 @@ function appendRuns(parent: HTMLElement, runs: readonly Inline[], view: EditorVi
               ? 'del'
               : 'span',
       )
-      if (run.type === 'link') element.className = 'cm-md-link'
-      appendRuns(element, run.children, view)
+      if (run.type === 'link') {
+        element.className = 'cm-md-link'
+        element.dataset.link = String(run.at)
+        if (run.href !== null) {
+          element.dataset.href = run.href
+          if (view.state.facet(linkStatus)?.isMissing(run.href) === true) showBroken(element, true)
+        }
+      }
+      appendRuns(element, run.children, view, shell)
       parent.append(element)
     }
   }
@@ -143,10 +255,13 @@ export class TableWidget extends BlockWidget {
   readonly #gap: { shift: string; typed: string; marker: ItemMarker | null }
   /** True when a list ends with this table and other content follows directly. */
   readonly listEnd: boolean
+  /** Where its pictures load from. The text can stay the same while these change (the folder moved). */
+  readonly #pictures: string
 
   constructor(item: TableItem) {
     super()
     this.model = item.model
+    this.#pictures = item.model.pictures.map(({ picture }) => picture.src ?? '').join('\n')
     this.source = item.source
     this.indent = item.shift + item.indent
     this.#gap = { shift: item.shift, typed: item.indent, marker: item.marker }
@@ -159,6 +274,7 @@ export class TableWidget extends BlockWidget {
       other instanceof TableWidget &&
       other.source === this.source &&
       other.indent === this.indent &&
+      other.#pictures === this.#pictures &&
       JSON.stringify(other.#gap.marker) === JSON.stringify(this.#gap.marker) &&
       other.listEnd === this.listEnd
     )
@@ -166,7 +282,19 @@ export class TableWidget extends BlockWidget {
 
   override get estimatedHeight(): number {
     const gap = this.listEnd ? LIST_GAP_EXTRA : 0
-    return (this.model.rows.length + 1) * ROW_HEIGHT + HEADER_EXTRA + TABLE_PADDING + gap
+    // A row is as tall as its tallest picture, where that is more than a line of text.
+    const taller = new Map<number, number>()
+    for (const { row, picture } of this.model.pictures) {
+      if (picture.src === null) continue
+      const known = imageSizeOf(picture.src)
+      const height =
+        known === undefined
+          ? (picture.height ?? PLACEHOLDER)
+          : shownSize(known, picture.width, picture.height).height
+      taller.set(row, Math.max(taller.get(row) ?? 0, height + CELL_PADDING - ROW_HEIGHT))
+    }
+    const extra = [...taller.values()].reduce((sum, more) => sum + more, 0)
+    return (this.model.rows.length + 1) * ROW_HEIGHT + HEADER_EXTRA + TABLE_PADDING + gap + extra
   }
 
   override toDOM(view: EditorView): HTMLElement {
@@ -174,6 +302,10 @@ export class TableWidget extends BlockWidget {
     wrap.className = 'cm-md-table-wrap'
     const table = document.createElement('table')
     table.className = 'cm-md-table'
+    // `shell` is what the editor holds and what CodeMirror asks about; it is `wrap` itself unless the
+    // table is indented, when it is a row of an invisible stand-in for the typed whitespace (so the
+    // gap is as wide as the text it replaces, in the editor's own font) and the scrolling table.
+    const shell = this.indent === '' ? wrap : document.createElement('div')
 
     const row = (cells: TableModel['head'], tag: 'th' | 'td'): HTMLElement => {
       const tr = document.createElement('tr')
@@ -182,7 +314,7 @@ export class TableWidget extends BlockWidget {
         const align = this.model.align[column]
         if (align) element.style.textAlign = align
         element.dataset.offset = String(cell.offset)
-        appendRuns(element, cell.runs, view)
+        appendRuns(element, cell.runs, view, shell)
         tr.append(element)
       })
       return tr
@@ -194,12 +326,7 @@ export class TableWidget extends BlockWidget {
     for (const cells of rows.slice(0, FIRST_ROWS)) body.append(row(cells, 'td'))
     table.append(head, body)
     wrap.append(table)
-    // `shell` is what the editor holds and what CodeMirror asks about; it is `wrap` itself unless the
-    // table is indented, when it is a row of an invisible stand-in for the typed whitespace (so the
-    // gap is as wide as the text it replaces, in the editor's own font) and the scrolling table.
-    let shell: HTMLElement = wrap
-    if (this.indent !== '') {
-      shell = document.createElement('div')
+    if (shell !== wrap) {
       shell.className = 'cm-md-table-indented'
       const gap = document.createElement('span')
       gap.className = 'cm-md-table-indent'
@@ -255,6 +382,12 @@ export class TableWidget extends BlockWidget {
     wrap.addEventListener('mousedown', (event) => {
       if (event.button !== 0) return
       const target = event.target instanceof Element ? event.target : null
+      const link = target?.closest<HTMLElement>('[data-link]')
+      if (
+        link != null &&
+        followPress(view, event, view.posAtDOM(shell) + Number(link.dataset.link))
+      )
+        return
       let offset: number
       if (spacer !== undefined && target?.closest('.cm-md-table-rest')) {
         // Rows not drawn yet: the row under the pointer, by how far down the spacer it landed.
@@ -675,9 +808,11 @@ export class ImageWidget extends BlockWidget {
 
     wrap.addEventListener('mousedown', (event) => {
       if (event.button !== 0) return
+      const start = view.posAtDOM(wrap)
+      // A picture in a link, such as a badge, follows it with the gestures text does.
+      if (followPress(view, event, start)) return
       event.preventDefault()
       // The caret stays where it was; the click selects the image (outline, handle, keys).
-      const start = view.posAtDOM(wrap)
       view.dispatch({ effects: selectImage.of({ from: start, to: start + this.source.length }) })
       view.focus()
     })

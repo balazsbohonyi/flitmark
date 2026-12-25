@@ -6,6 +6,9 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **Links work in tables.** <kbd>Ctrl</kbd>+click follows a link in a drawn Markdown table, and so does a click in reading view. A link to a missing file is marked there too.
+- **Linked pictures follow their link.** <kbd>Ctrl</kbd>+click a badge or another picture inside a link to follow it, or click it in reading view. A plain click in live preview still selects the picture.
+- **Pictures in tables.** A picture in a cell of a Markdown table is drawn. Before, the cell showed only its description.
 - **A bar for every quote level.** A quote inside a quote shows one bar per level, however deep, and a quote in a callout keeps its own bar next to the colored one. The minimap shows the bars too.
 - **GitHub callouts.** A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` is drawn as on GitHub, with a colored bar, an icon and a title. The marker shows while the caret is on its line. Each theme has its own five colors, and a custom theme can change them.
 - **Blocks draw again after closing a code fence.** Typing the closing fence of a code block (or closing an HTML comment) now draws tables, images, math, diagrams, HTML and SVGs further down right away, and opening a fence clears them.
