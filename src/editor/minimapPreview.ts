@@ -34,7 +34,7 @@ import {
 } from './livePreview/blocks/widgets'
 import { CALLOUT_TITLES, CALLOUT_TYPES, type CalloutType } from './livePreview/callout'
 import { footnoteMark } from './livePreview/footnote'
-import { footnoteListLines, footnotesHidden } from './livePreview/footnoteList'
+import { footnoteListLines, footnotesHidden, hasFootnoteList } from './livePreview/footnoteList'
 import { classes, scanPreview, type PreviewItem } from './livePreview/scan'
 import {
   HTML5_PATH,
@@ -88,6 +88,8 @@ const MARK_TOKEN = 'syntax-marker'
 const TABLE_PADDING = 8
 /** The room above the text of the list of footnotes, with the line in the middle of it, as in its theme. */
 const FOOTNOTES_ABOVE = 45
+/** The letters between two texts under which their colors are looked up together. */
+const HIGHLIGHT_GAP = 2000
 /** What stands for a picture inside text whose size is not known, in the page's pixels. */
 const INLINE_BOX = 20
 
@@ -718,7 +720,7 @@ export function paintPage(
   const shownFrom = read.blocks[0]?.from ?? 0
   const shownTo = read.blocks.at(-1)?.to ?? 0
   const listed = footnotesHidden(state).filter(({ from, to }) => to >= shownFrom && from <= shownTo)
-  const hasList = footnoteListLines(state).length > 0
+  const hasList = hasFootnoteList(state)
   for (let block of read.blocks) {
     // The last lines have the list of footnotes under them, or are nothing but that.
     if (hasList && block.to === doc.length) {
@@ -829,7 +831,15 @@ export function paintPage(
   const items = scanPreview(state, ranges)
   const spans: Span[] = []
   const tree = syntaxTree(state)
-  for (const range of ranges) {
+  // Each call goes through the document from its start, so what is close together is one call. What
+  // is found between the ranges belongs to no text.
+  const stretches: { from: number; to: number }[] = []
+  for (const { from, to } of ranges) {
+    const last = stretches.at(-1)
+    if (last !== undefined && from - last.to < HIGHLIGHT_GAP) last.to = to
+    else stretches.push({ from, to })
+  }
+  for (const range of stretches) {
     highlightTree(
       tree,
       canvas.highlighter,
