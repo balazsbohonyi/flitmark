@@ -33,9 +33,11 @@ function flat(runs: readonly Inline[]): string {
     .map((run) =>
       run.type === 'text'
         ? run.text
-        : run.type === 'image'
-          ? `image(${run.picture.alt})`
-          : `${run.type}(${run.type === 'code' ? run.text : run.type === 'math' ? run.tex : flat(run.children)})`,
+        : run.type === 'break'
+          ? '\n'
+          : run.type === 'image'
+            ? `image(${run.picture.alt})`
+            : `${run.type}(${run.type === 'code' ? run.text : run.type === 'math' ? run.tex : flat(run.children)})`,
     )
     .join('')
 }

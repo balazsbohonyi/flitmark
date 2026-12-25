@@ -67,6 +67,8 @@ export const minimapOfText = Facet.define<boolean, boolean>({
 export const drawsPreview = (state: EditorState): boolean =>
   state.field(blockField, false) !== undefined && !state.facet(minimapOfText)
 
+/** How strongly the box of a callout is drawn, as on the page. */
+export const CALLOUT_BAND = 0.12
 /** A line longer than this is read only where the canvas shows it. */
 const LONG = 4000
 /** The padding above and below a block picture, as in its theme. */
@@ -264,8 +266,8 @@ const QUOTE_COLUMNS = 2
 /** What paints on the canvas, in its own pixels. */
 export interface Brush {
   fill(token: string, x: number, y: number, width: number, height: number): void
-  /** A faint fill, under what marks a whole row. */
-  tint(token: string, y: number, width: number, height: number): void
+  /** A faint fill, under what marks a whole row. `strength` makes it another than that of such a mark. */
+  tint(token: string, y: number, width: number, height: number, strength?: number): void
   picture(image: ImageBitmap, x: number, y: number, width: number, height: number): void
   /** A filled shape: the SVG path `path`, drawn on a square of `view` units, scaled to `size` pixels at (`x`, `y`). */
   shape(token: string, path: string, view: number, x: number, y: number, size: number): void
@@ -467,12 +469,13 @@ function partsOf(
   return parts
 }
 
-/** The letters of a table cell, for the length of its blocks. */
+/** The letters of a table cell, for the length of its blocks, with a line break for each `<br>`. */
 const plain = (runs: readonly Inline[]): string =>
   runs
     .map((run) => {
       if ('text' in run) return run.text
       if (run.type === 'math') return run.tex
+      if (run.type === 'break') return '\n'
       return run.type === 'image' ? run.picture.alt : plain(run.children)
     })
     .join('')
@@ -480,7 +483,7 @@ const plain = (runs: readonly Inline[]): string =>
 interface Cells {
   /** The text of each cell, row by row, the head first. */
   readonly rows: readonly (readonly string[])[]
-  /** The longest text of each column. */
+  /** The longest line of text of each column. */
   readonly longest: readonly number[]
 }
 
@@ -491,12 +494,29 @@ function cellsOf(model: TableModel): Cells {
   if (held === undefined) {
     const rows = [model.head, ...model.rows].map((row) => row.map((cell) => plain(cell.runs)))
     const longest = model.head.map((_, column) =>
-      rows.reduce((most, row) => Math.max(most, row[column]?.length ?? 0), 1),
+      rows.reduce(
+        (most, row) =>
+          (row[column] ?? '')
+            .split('\n')
+            .reduce((longer, part) => Math.max(longer, part.length), most),
+        1,
+      ),
     )
     held = { rows, longest }
     tables.set(model, held)
   }
   return held
+}
+
+/** `text` in rows of `room` letters, each of its lines from the start of a row. */
+function rowsOf(text: string, room: number): string[] {
+  const rows: string[] = []
+  for (const line of text.split('\n')) {
+    let at = 0
+    do rows.push(line.slice(at, (at += room)))
+    while (at < line.length)
+  }
+  return rows
 }
 
 export function paintPage(
@@ -520,13 +540,19 @@ export function paintPage(
     Math.max(1, x(from + length) - x(from)),
   ]
   const end = read.top + down / scale
-  /** The bars of a stretch `quotes` deep, the first in the color of its callout. */
-  const bars = (quotes: number, callout: CalloutType | null, top: number, bottom: number): void => {
+
+  /** What stands left of and behind a stretch `quotes` deep: its bars, with the box of a callout for the first. */
+  const quoteLook = (
+    quotes: number,
+    callout: CalloutType | null,
+    top: number,
+    bottom: number,
+  ): void => {
     const width = Math.max(1, Math.round(ratio))
-    for (let at = 0; at < quotes; at++) {
-      const token = at === 0 && callout !== null ? `callout-${callout}` : 'syntax-quote'
-      brush.fill(token, x(at * QUOTE_COLUMNS), y(top), width, Math.max(1, y(bottom) - y(top)))
-    }
+    const height = Math.max(1, y(bottom) - y(top))
+    if (callout !== null) brush.tint(`callout-${callout}`, y(top), across, height, CALLOUT_BAND)
+    for (let at = callout === null ? 0 : 1; at < quotes; at++)
+      brush.fill('syntax-quote', x(at * QUOTE_COLUMNS), y(top), width, height)
   }
 
   /** The mark `draw` paints, in the top right corner of the box at (`left`, `top`), unless the box is too small for it. */
@@ -610,8 +636,7 @@ export function paintPage(
     const shares = tableShares(cells.longest, Math.max(1, columns - indent))
     const lines = cells.rows.map((row) =>
       row.reduce(
-        (most, text, at) =>
-          Math.max(most, Math.ceil(text.length / Math.max(1, (shares[at] ?? 1) - 2))),
+        (most, text, at) => Math.max(most, rowsOf(text, Math.max(1, (shares[at] ?? 1) - 2)).length),
         1,
       ),
     )
@@ -631,11 +656,8 @@ export function paintPage(
       shares.forEach((share, cell) => {
         brush.fill('border', x(left), y(from), 1, y(top) - y(from))
         const inner = Math.max(1, share - 2)
-        const text = row[cell] ?? ''
-        const wrapped = lines[at] ?? 1
         const stroke = at === 0 ? glyph + 1 : glyph
-        for (let n = 0; n < wrapped; n++) {
-          const piece = text.slice(n * inner, (n + 1) * inner)
+        for (const [n, piece] of rowsOf(row[cell] ?? '', inner).entries()) {
           const middle = y(from + line * (n + 0.5)) - Math.floor(stroke / 2)
           for (const run of rowRuns(piece, [], inner)) {
             const [start, length] = span(left + 1 + run.column, run.length)
@@ -676,7 +698,7 @@ export function paintPage(
         const padding = Math.min(MATH_PADDING, block.height / 4)
         const { quotes, callout } =
           whole instanceof MathBlockWidget ? whole.item : { quotes: 0, callout: null }
-        bars(quotes, callout, block.top, block.bottom)
+        quoteLook(quotes, callout, block.top, block.bottom)
         const boxLeft = x((whole.item.shift + whole.item.indent).length + quotes * QUOTE_COLUMNS)
         const width = Math.max(1, across - boxLeft)
         const top = y(block.top + padding)
@@ -793,7 +815,7 @@ export function paintPage(
     )
     /** Where the text starts, after the bars. */
     const inset = quotes * QUOTE_COLUMNS
-    bars(quotes, callout, text.top, text.top + text.height)
+    quoteLook(quotes, callout, text.top, text.top + text.height)
     if (has('cm-md-box')) {
       const top = y(text.top)
       brush.fill('syntax-code-background', 0, top, across, y(text.top + text.height) - top)
