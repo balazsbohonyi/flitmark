@@ -2,6 +2,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import type { Extension } from '@codemirror/state'
 import { styleTags } from '@lezer/highlight'
 import { codeLanguage } from './codeLanguages'
+import { footnoteMarkdown } from './footnoteParser'
 import { mathMarkdown, trackOpenMath } from './mathParser'
 import { noteParsed } from './parsed'
 import { sourceTags } from './sourceTags'
@@ -23,7 +24,7 @@ export function markdownSupport(): Extension {
     base: markdownLanguage,
     codeLanguages: codeLanguage,
     pasteURLAsLink: false,
-    extensions: [reportProgress, mathMarkdown, sourceTagging],
+    extensions: [reportProgress, mathMarkdown, footnoteMarkdown, sourceTagging],
   })
   // A `$$` line with no closing line is not math, and the lines below it decide that: an old tree
   // may not lend blocks from the first such line on (mathParser.ts).
@@ -49,6 +50,8 @@ const sourceTagging: MarkdownExtension = {
       HorizontalRule: sourceTags.rule,
       'InlineMath MathBlock': sourceTags.math,
       'InlineMathMark MathMark MathInfo': sourceTags.mathMark,
+      'FootnoteReference FootnoteLabel': sourceTags.footnote,
+      FootnoteMark: sourceTags.footnoteMark,
     }),
   ],
 }

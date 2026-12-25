@@ -418,6 +418,13 @@ function partsOf(
         text: `xx ${CALLOUT_TITLES[item.callout]}`,
         token: `callout-${item.callout}`,
       })
+    } else if (item.type === 'footnote') {
+      added.set(item.from, {
+        from: item.from,
+        to: item.to,
+        text: String(item.number),
+        token: 'syntax-link',
+      })
     } else if (item.type === 'checkbox') {
       added.set(item.from, { from: item.from, to: item.to, text: 'xx', token: 'syntax-marker' })
     }
@@ -473,6 +480,7 @@ const plain = (runs: readonly Inline[]): string =>
     .map((run) => {
       if ('text' in run) return run.text
       if (run.type === 'math') return run.tex
+      if (run.type === 'footnote') return String(run.number)
       return run.type === 'image' ? run.picture.alt : plain(run.children)
     })
     .join('')

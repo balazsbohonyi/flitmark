@@ -12,6 +12,7 @@ import type { EditorState, SelectionRange } from '@codemirror/state'
 import { languageName } from '../codeLanguages'
 import { boxLines } from './box'
 import { calloutAtMarker, calloutOf, type CalloutType } from './callout'
+import { footnoteAt } from '../footnotes'
 import { htmlEnabled } from '../html'
 import { readTag } from '../htmlTag'
 import { mathEnabled } from '../math'
@@ -52,6 +53,17 @@ export interface CalloutItem {
   readonly from: number
   readonly to: number
   readonly callout: CalloutType
+}
+
+/** The label of a footnote drawn as its number. Shown only while no selection touches it. */
+export interface FootnoteItem {
+  readonly type: 'footnote'
+  readonly from: number
+  readonly to: number
+  readonly number: number
+  readonly label: string
+  /** True for a reference, false for the start of the definition. */
+  readonly use: boolean
 }
 
 /** Styles a stretch of text. */
@@ -143,6 +155,7 @@ export interface BreakItem {
 export type PreviewItem =
   | HideItem
   | CalloutItem
+  | FootnoteItem
   | BreakItem
   | MarkItem
   | LineItem
@@ -576,6 +589,18 @@ export function scanPreview(
           hideLines(state, items, open.from, open.to)
           hideLines(state, items, close.from, node.to)
           return
+        }
+
+        if (name === 'FootnoteReference' || name === 'FootnoteLabel') {
+          const footnote = footnoteAt(state, node.node)
+          if (footnote === null) return false
+          const { number, label, use } = footnote
+          items.push(
+            touched(selection, node.from, node.to)
+              ? { type: 'mark', from: node.from, to: node.to, class: classes.link }
+              : { type: 'footnote', from: node.from, to: node.to, number, label, use },
+          )
+          return false
         }
 
         if (name === 'Autolink') {

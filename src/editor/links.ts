@@ -2,6 +2,7 @@ import { syntaxTree } from '@codemirror/language'
 import { Facet, type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin } from '@codemirror/view'
 import { definitionOf, referenceLabel } from './definitions'
+import { footnoteAt } from './footnotes'
 import { calloutAtMarker } from './livePreview/callout'
 import { htmlLinkAt } from './livePreview/htmlInline'
 import { isReading } from './readingView'
@@ -14,6 +15,8 @@ export interface LinkHit {
   readonly from: number
   readonly to: number
   readonly href: string
+  /** Where in the same document it leads, for a footnote, which has no address. */
+  readonly place?: number
 }
 
 /** Nodes that carry their own address, so a URL inside them is not a bare URL. */
@@ -52,11 +55,14 @@ function targetOf(state: EditorState, node: SyntaxNode): string | null {
   }
 }
 
-/** The link at `pos`, if any: an inline or reference link, an autolink, a bare URL, or an HTML `<a href>`. */
+/** The link at `pos`, if any: an inline or reference link, an autolink, a bare URL, a footnote or an HTML `<a href>`. */
 export function linkAt(state: EditorState, pos: number): LinkHit | null {
   const tree = syntaxTree(state)
   for (const side of [1, -1] as const) {
     for (let node: SyntaxNode | null = tree.resolveInner(pos, side); node; node = node.parent) {
+      const footnote = footnoteAt(state, node)
+      if (footnote !== null)
+        return { from: node.from, to: node.to, href: '', place: footnote.leadsTo }
       const isLink =
         node.name === 'Link' ||
         node.name === 'Autolink' ||
@@ -158,7 +164,7 @@ function followCursor(): Extension {
   return [
     EditorView.baseTheme({
       // Reading view follows a link on a plain click, so the pointer says so with no key held.
-      '&.cm-reading .cm-md-link:not(.cm-md-link-broken), &.cm-reading .cm-md-html-block [data-href]':
+      '&.cm-reading .cm-md-link:not(.cm-md-link-broken), &.cm-reading .cm-md-footnote, &.cm-reading .cm-md-html-block [data-href]':
         {
           cursor: 'pointer',
         },

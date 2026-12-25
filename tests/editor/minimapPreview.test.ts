@@ -298,6 +298,16 @@ describe('a callout in the preview minimap (ISC-1632)', () => {
   })
 })
 
+describe('a footnote in the preview minimap (ISC-1666)', () => {
+  it('is as wide as its number, however long its label is', async () => {
+    const label = 'a-label-of-thirty-letters-or-so'
+    await open(['first', '', `x[^${label}]`, '', `[^${label}]: y`, '', ...filler])
+    const numbers = color('syntax-link')
+    expect(numbers).toHaveLength(2)
+    expect(numbers.every((block) => block.width <= 2)).toBe(true)
+  })
+})
+
 describe('the bars of quotes in the preview minimap (ISC-1638)', () => {
   /** The blocks that stand at the left of the text rows: a letter wide or less, and as tall as the row. */
   const barsOf = (): Block[] =>

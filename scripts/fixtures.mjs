@@ -402,6 +402,30 @@ function referencesDocument({ seed, bytes }) {
   return `${[...out, ...last].join('\n')}\n`
 }
 
+/**
+ * The note behind ISC-1672: paragraphs with two footnotes each and a small table with one after every
+ * tenth, and a definition for every one, half right after its paragraph and half at the end of the file.
+ */
+function footnotesDocument({ seed, bytes }) {
+  const rng = makeRng(seed)
+  const out = ['# Footnotes at scale', '']
+  const last = []
+  let size = 0
+  for (let n = 1; size < bytes; n++) {
+    const [a, b] = [`a${String(n)}`, `b${String(n)}`]
+    const text = `${sentence(rng, [])}[^${a}] ${sentence(rng, [])}[^${b}] ${sentence(rng, [])}`
+    const notes = [`[^${a}]: ${sentence(rng, [])}`, `[^${b}]: ${sentence(rng, [])}`]
+    if (n % 20 === 1) out.push(heading(rng, 2), '')
+    out.push(text, '')
+    if (n % 10 === 0)
+      out.push('| a | b |', '|---|---|', `| ${rng.pick(WORDS)}[^${a}] | [^${b}] |`, '')
+    if (n % 2 === 0) out.push(...notes, '')
+    else last.push(...notes)
+    size += text.length + notes.join('').length + 5
+  }
+  return `${[...out, ...last].join('\n')}\n`
+}
+
 function mixedEndings(text, seed) {
   const rng = makeRng(seed)
   let crlf = false
@@ -618,6 +642,10 @@ export function generate(out) {
   files.set(
     'generated/references-1mb.md',
     Buffer.from(referencesDocument({ seed: 47, bytes: MIB }), 'utf8'),
+  )
+  files.set(
+    'generated/footnotes-1mb.md',
+    Buffer.from(footnotesDocument({ seed: 48, bytes: MIB }), 'utf8'),
   )
   files.set(
     'generated/code-heavy-1mb.md',

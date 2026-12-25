@@ -35,6 +35,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import { changedDefinitions, definitionField } from '../../definitions'
+import { footnoteField, footnoteUse, renumberedFootnotes } from '../../footnotes'
 import { htmlChanged, htmlSetting } from '../../html'
 import { mathChanged, mathSetting } from '../../math'
 import { livePreviewSetting, mermaidChanged, mermaidSetting } from '../../mermaid'
@@ -66,7 +67,10 @@ interface BlockValue {
    * remember how far a hidden table reached once an edit changed it.
    */
   readonly hidden: readonly Span[]
-  /** The images that refer to a definition, drawn or not: a change to it is an edit somewhere else. */
+  /**
+   * The images that refer to a definition and the tables with a footnote, drawn or not: a change to
+   * what they show is an edit somewhere else.
+   */
   readonly uses: readonly ReferenceUse[]
   /** The labels whose definition is being typed in, whose images wait for a pause. */
   readonly typed: ReadonlySet<string>
@@ -377,6 +381,9 @@ function update(value: BlockValue, tr: Transaction): BlockValue {
     // `[!note]: address` makes callouts of that type plain quotes, and a formula in one has its bar.
     if ([...redefined].some((label) => label.startsWith('!'))) dirty.push({ from: 0, to: treeTo })
   }
+  const renumbered = new Set([...renumberedFootnotes(tr.state)].map(footnoteUse))
+  if (renumbered.size > 0)
+    for (const { from, to, label } of uses) if (renumbered.has(label)) dirty.push({ from, to })
   if (treeTo > parsedTo) dirty.push({ from: parsedTo, to: treeTo })
   parsedTo = Math.min(treeTo, tr.newDoc.length)
   let { column } = value
@@ -511,6 +518,7 @@ export function blockLayer(): Extension {
     diagramEscape(),
     imageRefresh(),
     definitionField,
+    footnoteField,
     blockField,
     definitionPause,
     frontmatterRow,

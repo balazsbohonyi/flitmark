@@ -26,6 +26,7 @@ import { foldLayer } from './folds/field'
 import { BulletWidget } from './bullet'
 import { CalloutWidget } from './callout'
 import { CheckboxWidget } from './checkbox'
+import { FootnoteWidget } from './footnote'
 import { PreviewWidget, RenderedWidget } from './blocks/diagramPanel'
 import { CopyWidget } from './codeCopy'
 import { IndentWidget } from './indent'
@@ -73,6 +74,12 @@ export function decorationsFor(items: readonly PreviewItem[]): DecorationSet {
     } else if (item.type === 'callout') {
       ranges.push(
         Decoration.replace({ widget: new CalloutWidget(item.callout) }).range(item.from, item.to),
+      )
+    } else if (item.type === 'footnote') {
+      ranges.push(
+        Decoration.replace({
+          widget: new FootnoteWidget(item.number, item.label, item.use),
+        }).range(item.from, item.to),
       )
     } else if (item.type === 'break') {
       ranges.push(lineBreak.range(item.from, item.to))
@@ -136,13 +143,14 @@ export function decorationsFor(items: readonly PreviewItem[]): DecorationSet {
 export function hiddenFor(items: readonly PreviewItem[]): DecorationSet {
   const ranges: Range<Decoration>[] = []
   for (const item of items) {
-    // A bullet is one character the caret steps over, like hidden syntax; so are a drawn break and
-    // the title of a callout.
+    // A bullet is one character the caret steps over, like hidden syntax; so are a drawn break, the
+    // title of a callout and the number of a footnote.
     if (
       item.type === 'hide' ||
       item.type === 'bullet' ||
       item.type === 'break' ||
-      item.type === 'callout'
+      item.type === 'callout' ||
+      item.type === 'footnote'
     )
       ranges.push(hide.range(item.from, item.to))
   }

@@ -15,6 +15,7 @@ import { createMath } from '../mathWidget'
 import { createSwatch, hexColor } from '../swatch'
 import { linkStatus, showBroken } from '../../brokenLinks'
 import { followPress } from '../../links'
+import { footnoteNumberElement } from '../footnote'
 import type {
   BlockItem,
   CellPicture,
@@ -217,6 +218,11 @@ function appendRuns(
       parent.append(code)
     } else if (run.type === 'image') {
       parent.append(pictureFrame(run.picture, view, shell, true))
+    } else if (run.type === 'footnote') {
+      const number = footnoteNumberElement(view, run.number, run.label, true)
+      // The table takes the press, as for a link.
+      number.dataset.link = String(run.at)
+      parent.append(number)
     } else {
       const element = document.createElement(
         run.type === 'strong'
@@ -264,6 +270,7 @@ export class TableWidget extends BlockWidget {
    * folder moved, or a definition elsewhere was edited.
    */
   readonly #pictures: string
+  readonly #footnotes: string
 
   constructor(item: TableItem) {
     super()
@@ -271,6 +278,7 @@ export class TableWidget extends BlockWidget {
     this.#pictures = JSON.stringify(
       item.model.pictures.map(({ picture }) => [picture.src, picture.title]),
     )
+    this.#footnotes = item.model.footnotes.join()
     this.source = item.source
     this.indent = item.shift + item.indent
     this.#gap = { shift: item.shift, typed: item.indent, marker: item.marker }
@@ -282,6 +290,7 @@ export class TableWidget extends BlockWidget {
     return (
       other instanceof TableWidget &&
       other.source === this.source &&
+      other.#footnotes === this.#footnotes &&
       other.indent === this.indent &&
       other.#pictures === this.#pictures &&
       JSON.stringify(other.#gap.marker) === JSON.stringify(this.#gap.marker) &&

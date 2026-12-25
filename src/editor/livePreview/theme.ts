@@ -102,13 +102,15 @@ export const previewTheme = EditorView.baseTheme({
   },
   // Raised and lowered text must not make its line taller, so it is moved, not aligned: the box
   // stays on the baseline, and a smaller font in the same line height cannot grow the line.
-  '.cm-md-html-sub, .cm-md-html-sup': {
+  '.cm-md-html-sub, .cm-md-html-sup, .cm-md-footnote': {
     fontSize: '0.75em',
     position: 'relative',
     verticalAlign: 'baseline',
   },
   '.cm-md-html-sub': { top: '0.35em' },
-  '.cm-md-html-sup': { top: '-0.45em' },
+  '.cm-md-html-sup, .cm-md-footnote': { top: '-0.45em' },
+  // Side by side they would read as one number.
+  '.cm-md-footnote': { color: 'var(--syntax-link)', padding: '0 0.15em' },
   // A comment stays in the text, dim, so it cannot be lost. HTML is code, so its source has the code
   // family; in a line of text it is the size of inline code, and on lines of its own the code block's.
   '.cm-md-html-comment, .cm-md-html-comment span': {

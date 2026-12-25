@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1648/1655
+progress: 1656/1664
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-25T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1723,6 +1723,15 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1662 | bash | the refused addresses of ISC-180 in definitions | none reaches the page | pnpm test:web tests/editor/referenceImages.test.ts | derived: safe-with-untrusted-files | critical |  |
 | ISC-1663 | bash | count lines read after an edit in a long document, and open one with no reference; type in a dense 1 MB document | a few lines, and none; p95 | pnpm test:web tests/editor/definitions.test.ts; release build | derived: fast | critical |  |
 | ISC-1664 | manual | the sample note in live preview and reading view | owner verdict | owner review | literal | |  |
+| ISC-1665 | bash | the texts asked of GitHub on 2026-12-25; 300 random edits against a fresh parse | the same references and definitions as GitHub; the same tree | pnpm test:web tests/editor/footnoteParse.test.ts | literal | |  |
+| ISC-1666 | bash | first use against order of definition, one label twice, a use in another footnote, a use in a table, a first use added above a table | GitHub's numbers, in the table too | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1667 | bash | `[^zz]` in text and in a cell, a definition with no use, two of one label | the text as typed, with no look of a link | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1668 | bash | the caret at each edge of a reference and of a label; the height of a line with and without a number | the source; the same height | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1669 | bash | a definition with formatting and two paragraphs, a long one, one edited after the number was drawn | the hint's text | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1670 | bash | a press on each half of two numbers side by side, in a cell, on a definition; then Back | the caret at the place of that footnote and no other; the place left | pnpm test:web tests/editor/footnotes.test.ts tests/links/footnoteJump.test.ts; real window, real clicks | literal | |  |
+| ISC-1671 | bash | `[^1]: old.md` in the rename plan and in the reference scan | no hit | cargo test --lib links | literal | |  |
+| ISC-1672 | bash | type above every use and in a definition of a dense 1 MB document | p95 | pnpm perf typing-footnotes typing-in-footnote; release build | derived: fast | critical |  |
+| ISC-1673 | manual | the sample note in live preview and reading view | owner verdict | owner review | literal | |  |
 
 ## Features
 
@@ -3547,6 +3556,19 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - [x] ISC-1663: Definitions are read once and then only where an edit reaches, and a document with no reference never has them read; a 1 MB document full of references and definitions types within 16 ms p95. (after: ISC-1660)
 - [ ] ISC-1664: The owner finds reference images right in the real window. (after: ISC-1658, ISC-1660)
 
+### F39: Footnotes
+Why: A footnote looked like a link that leads nowhere, and its definition like ordinary text.
+
+- [x] ISC-1665: The parser reads `[^label]` as a footnote reference and `[^label]:` at the start of a block as a definition, wherever GitHub's renderer does; the blocks indented by four after a definition belong to it, and pictures, tables and formulas in it are drawn as before. (after: ISC-1658)
+- [x] ISC-1666: A reference is drawn as a raised number, counted by first use from the start of the document, and the definition that counts starts with the same number, in live preview, reading view and table cells. (after: ISC-1665)
+- [x] ISC-1667: A reference with no definition is plain text in live preview and reading view, and a definition nothing uses, or a second one of a label, stays as typed. (after: ISC-1666)
+- [x] ISC-1668: The caret on a number shows the label as typed, and the text of the line keeps its height. (after: ISC-1666)
+- [x] ISC-1669: Hovering a reference shows the text of its definition as it is now, without Markdown, cut at 300 letters. (after: ISC-1666)
+- [x] ISC-1670: Following a number goes from a reference to its definition and from a definition to its first use, with Ctrl+click in live preview and a plain click in reading view, in table cells too, and Back returns. (after: ISC-1666, ISC-1643)
+- [x] ISC-1671: Anti: renaming a file never changes a footnote, and Find File References does not list one as a link definition. (after: ISC-1665)
+- [x] ISC-1672: Footnotes are read once and then only where an edit reaches, a document with none never pays, and a 1 MB document full of them types within 16 ms p95. (after: ISC-1666, ISC-1663)
+- [ ] ISC-1673: The owner finds footnotes right in the real window. (after: ISC-1666, ISC-1670)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4022,6 +4044,7 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - 2026-12-25 (issue #45, `progress` 1632/1636 to 1632/1642): added ISC-1646 to ISC-1651. refined: ISC-1058 and ISC-1075, which kept tables out of what HTML draws. A table goes through the same allowlist and the same tree of plain data as the rest of an HTML block. A header cell with no `align` is left-aligned, as in a drawn Markdown table; a browser centers it. `<col>` is dropped, as on GitHub, so a column's width comes from its cells.
 - 2026-12-25 (issue #46, `progress` 1637/1642 to 1637/1648): added ISC-1652 to ISC-1657. refined: ISC-587, which said a picture in a list item is not drawn. A picture alone on its line keeps the item's indent as a table there does. One after the marker is drawn in the line, since a block would lose the marker. A resize there ends the tag with a blank line when text follows on the next line, as it does at the top level, or that text would turn into raw HTML.
 - 2026-12-25 (issue #47, `progress` 1642/1648 to 1642/1655): added ISC-1658 to ISC-1664. Definitions are found in the text and confirmed by the syntax tree where the parser has been, since it stops about 100 KB past the screen and definitions stand at the end of a file. In the part it has not read, a line with the form of a definition counts as one, as a click on a reference link already took it. The index also answers for a callout whose marker is defined as a link (`[!note]: address`), which GitHub draws as a plain quote.
+- 2026-12-25 (issue #48, `progress` 1648/1655 to 1648/1664): added ISC-1665 to ISC-1673. The parser gets a rule of its own for footnotes, since it took `[^1]` for a link and `[^1]: word` for the definition of one; whether a label is defined is not its business, so an undefined one is a node too and the preview leaves it alone. GitHub's renderer was asked for each odd case. It hides a definition nothing uses; here it stays as typed, since nothing in a file may vanish. Numbers use the index of ISC-1663, made general in `siteIndex.ts`.
 
 ## Learning
 
@@ -5122,6 +5145,7 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - ISC-1646 to ISC-1650 (2026-12-25, issue #45): `pnpm test:web tests/editor/htmlTable.test.ts tests/editor/hostile.test.ts` (merged cells and the outer edge, a rowspan past the end, a foot written first, a caption, closing tags left out, alignment from cell, row and block, widths, a table in a cell, a list and a fold, links and linked pictures in both views, five tables that stay source, the switch, the README's table). In the real app over the DevTools port, in Dark, Light and Monochrome: the same table in Markdown and in HTML has cells of the same place, size, lines, corners and colors; two wide pictures are 306 px each in 666 px with no scroll; a table in a list item starts under its text; the six pictures of `README.md` loaded, and the minimap shows them; `hostile.md` drew its table 394 by 79 px, ran nothing and asked for none of its addresses. ISC-1651 waits for the owner.
 - ISC-1652 to ISC-1656 (2026-12-25, issue #46): `pnpm test:web tests/editor/imageInList.test.ts tests/editor/minimapPreview.test.ts` (five places for a picture on its own line and five in text, each as `![]()` and `<img>`, six resizes with the lines around them, a delete, an undo, quotes and mixed HTML). In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: a picture under an item, a nested item and a wide one start within 0.02 px of the item's text and end inside the column. Real drags of the handle made two pictures 260 px wide, still drawn and selected, one of them after a marker with a line of Markdown below that stayed Markdown; Delete left the item and undo brought the picture back. ISC-1657 waits for the owner.
 - ISC-1658 to ISC-1663 (2026-12-25, issue #47): `pnpm test:web tests/editor/referenceImages.test.ts tests/editor/definitions.test.ts` (the three forms, lists and cells, four places that are no definition, edits of the definition alone with undo, typing in it with a pause, ten refused addresses, an index kept through 400 random edits). In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: all six pictures of the sample loaded; a definition changed with real keys at the end of the file changed the pictures at its start, and undo put them back; a selected one had no handle; Delete, Ctrl+click on a linked one, and a callout turned into a quote by `[!note]: target.md`. Release build, Windows, 5 runs, work per key p95: in a 1 MB note with 7,362 definitions 13.4 ms in a paragraph and 14.5 ms in the definition of a picture on screen, which was 16.5 ms before the pictures waited for a pause; `open-1mb` 67.2 ms, `typing-1mb` 12.4 ms, trusted 12.5 ms. ISC-1664 waits for the owner.
+- ISC-1665 to ISC-1672 (2026-12-25, issue #48): `pnpm test:web tests/editor/footnoteParse.test.ts tests/editor/footnotes.test.ts tests/links/footnoteJump.test.ts` (GitHub's answer for 23 texts, 300 random edits against a fresh parse, numbers, undefined and unused ones, the caret, hints, jumps) and `cargo test --lib links`. In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: the numbers of the sample, a press on each half of two numbers side by side, a table cell, the way from a definition to its first use, Back, hints at the pointer, lines of the same height with and without a number, and a first use typed at the top that renumbered the text and the table, with undo. Release build, Windows, 5 runs, work per key p95 in a 1 MB note with 5,344 footnotes: 11.7 ms in a paragraph, 11.6 ms with trusted keys, 10.9 ms in a definition. The first version took 17.6 to 18.0 ms, since each number drawn searched the whole list; it is a lookup now. `open-1mb` 65.3 ms, `typing-1mb` 11.2 ms, trusted 11.3 ms. ISC-1673 waits for the owner.
 
 ## Remaining Work
 

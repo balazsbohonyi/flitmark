@@ -438,6 +438,10 @@ fn reference_definition(text: &str, start: usize, end: usize) -> Option<Link> {
     if i >= end || bytes[label..i].iter().all(|b| is_space(*b)) || bytes.get(i + 1) != Some(&b':') {
         return None;
     }
+    // `[^1]: word` is a footnote, whose text is no address. With a blank the label is a link's.
+    if bytes[label] == b'^' && i > label + 1 && !bytes[label..i].iter().any(|b| is_space(*b)) {
+        return None;
+    }
     i += 2;
     while i < end && matches!(bytes[i], b' ' | b'\t') {
         i += 1;
@@ -668,6 +672,8 @@ mod tests {
             "    [g]: old.md\n",
             "[h]: \n",
             "[a]: old.md trailing words\n",
+            "[^1]: old.md\n",
+            "> [^note]: old.md \"T\"\n",
             "[a]: <old.md\n",
             "[]: old.md\n",
             "[a] old.md\n",
