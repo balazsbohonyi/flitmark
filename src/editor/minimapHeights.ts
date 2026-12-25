@@ -362,7 +362,7 @@ function readUnit(read: Reader, at: number, metrics: PageMetrics, out: number[])
 }
 
 /** `<br>` in a cell, which starts a line there. */
-const BREAK = /<br\s*\/?>/i
+const BREAK = /<br(?:\s[^>]*)?\/?>/i
 
 const cellsOf = (row: string): string[] =>
   row
