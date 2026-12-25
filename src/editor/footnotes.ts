@@ -137,6 +137,12 @@ export function footnoteAt(state: EditorState, node: SyntaxNode): Footnote | nul
   return { number, label, use: false, leadsTo: sites[found.use]?.from ?? from }
 }
 
+/**
+ * What the numbers of the footnotes are, the same object for as long as no footnote or use comes, goes or
+ * changes, wherever the text moves them.
+ */
+export const footnoteNumbering = (state: EditorState): object => index.facts(state)
+
 /** The definitions that have a number, in the order of the numbers, with where they start. */
 export function* numberedDefinitions(
   state: EditorState,

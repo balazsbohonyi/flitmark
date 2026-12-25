@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 /** The footnotes of reading view, in a list at the end of the page (issue #48: ISC-1682 to ISC-1686). */
+import { forceParsing } from '@codemirror/language'
 import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it } from 'vitest'
 import { EMPTY_FIND, findEffect, findSupport } from '@/editor/find'
+import { refreshHtml } from '@/editor/html'
 import { linkNavigation, type LinkHit } from '@/editor/links'
 import { imageContext } from '@/editor/livePreview/blocks'
-import { footnotesHidden } from '@/editor/livePreview/footnoteList'
+import { footnotesHidden, listField } from '@/editor/livePreview/footnoteList'
 import { readingEffect, readingSlot } from '@/editor/readingView'
 import { syncAnnotation } from '@/editor/sync'
+import { resetSettings, settings } from '@/lib/settings'
 import { mountPreview } from '../helpers/blocks'
 
 const views: EditorView[] = []
@@ -16,6 +19,7 @@ afterEach(() => {
   for (const view of views.splice(0)) view.destroy()
   document.body.replaceChildren()
   hits = []
+  resetSettings()
 })
 
 function mount(doc: string, reading = true): EditorView {
@@ -174,6 +178,39 @@ describe('the list follows the document (ISC-1684)', () => {
     expect(picture()).toBe('asset://localhost/docs/two.png')
     edit(view, 'x[^a]', 'x[^b][^a]')
     expect(listed(view)).toEqual(['1. Bb', '2. Aa[1] '])
+  })
+
+  it('only moves with a key typed in a paragraph, also while the parser is not at the end', () => {
+    const note = (n: number): string => `Text[^${String(n)}] goes on.\n\n[^${String(n)}]: Note\n\n`
+    const text = Array.from({ length: 4000 }, (_, n) => note(n)).join('')
+    const view = mount(text)
+    forceParsing(view, text.length / 2, 5000)
+    expect(view.state.field(listField).whole).toBe(false)
+    const { widget, entries } = view.state.field(listField)
+    edit(view, 'Text[^1000] goes', 'Text[^1000] still goes')
+    const now = view.state.field(listField)
+    expect(now.widget).toBe(widget)
+    expect(now.entries).toHaveLength(entries.length)
+    expect(now.entries[1000]?.from).toBe((entries[1000]?.from ?? 0) + 6)
+  })
+
+  it('draws HTML as the page does, with the setting off, on and off again', async () => {
+    const text = 'x[^a]\n\n[^a]: A <kbd>K</kbd>\n\n    | t |\n    |---|\n    | b<br>c |\n'
+    const drawn = (view: EditorView): boolean[] => {
+      const { contentDOM } = listOf(view)
+      return [contentDOM.textContent.includes('<kbd>'), contentDOM.querySelector('td br') === null]
+    }
+    settings.editor.html = false
+    const view = mount(text)
+    expect(drawn(view)).toEqual([true, true])
+    settings.editor.html = true
+    refreshHtml()
+    await Promise.resolve()
+    expect(drawn(view)).toEqual([false, false])
+    settings.editor.html = false
+    refreshHtml()
+    await Promise.resolve()
+    expect(drawn(view)).toEqual([true, true])
   })
 
   it('is after random edits what it is when made anew', () => {

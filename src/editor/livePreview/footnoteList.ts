@@ -30,7 +30,12 @@ import {
 import { brokenLinks, linkStatus } from '../brokenLinks'
 import { changedDefinitions } from '../definitions'
 import { findMarks, sameQuery } from '../find'
-import { definitionNode, numberedDefinitions, renumberedFootnotes } from '../footnotes'
+import {
+  definitionNode,
+  footnoteNumbering,
+  numberedDefinitions,
+  renumberedFootnotes,
+} from '../footnotes'
 import { tokenHighlight } from '../highlight'
 import { htmlChanged, htmlEnabled } from '../html'
 import { linkFollower, linkNavigation } from '../links'
@@ -64,18 +69,42 @@ interface Listed {
   readonly widget: ListWidget | null
   /** False while a definition waits for the parser. */
   readonly whole: boolean
+  /** How far the parser was when the definitions were last looked up. */
+  readonly parsedTo: number
 }
 
-const OFF: Listed = { entries: [], hidden: [], set: Decoration.none, widget: null, whole: true }
+const OFF: Listed = {
+  entries: [],
+  hidden: [],
+  set: Decoration.none,
+  widget: null,
+  whole: true,
+  parsedTo: 0,
+}
 const gone = Decoration.replace({ block: true })
+
+/** The definition that starts at `from`, or null while the parser has not come to its end. */
+function entryAt(
+  state: EditorState,
+  { label, from }: { readonly label: string; readonly from: number },
+): Entry | null {
+  const node = definitionNode(state, from)
+  const treeTo = syntaxTree(state).length
+  // One the parser is in the middle of can go on.
+  if (node === null || (node.to >= treeTo && treeTo < state.doc.length)) return null
+  let quotes = 0
+  for (let up = node.parent; up !== null; up = up.parent) if (up.name === 'Blockquote') quotes++
+  return { label, from, to: node.to, quotes }
+}
+
+const sameEntry = (a: Entry, b: Entry | null): boolean =>
+  b !== null && a.from === b.from && a.to === b.to && a.quotes === b.quotes
 
 /** The definitions to list, and whether that is all of them. Those `known` are not looked up again. */
 function entriesOf(
   state: EditorState,
   known: ReadonlyMap<number, Entry>,
 ): Pick<Listed, 'entries' | 'whole'> {
-  const { doc } = state
-  const treeTo = syntaxTree(state).length
   const found: Entry[] = []
   let whole = true
   for (const { label, from } of numberedDefinitions(state)) {
@@ -84,15 +113,9 @@ function entriesOf(
       found.push(before)
       continue
     }
-    const node = definitionNode(state, from)
-    // One the parser is in the middle of can go on.
-    if (node === null || (node.to >= treeTo && treeTo < doc.length)) {
-      whole = false
-      continue
-    }
-    let quotes = 0
-    for (let up = node.parent; up !== null; up = up.parent) if (up.name === 'Blockquote') quotes++
-    found.push({ label, from, to: node.to, quotes })
+    const entry = entryAt(state, { label, from })
+    if (entry === null) whole = false
+    else found.push(entry)
   }
   // One inside another is drawn there.
   const places = [...found].sort((a, b) => a.from - b.from)
@@ -137,14 +160,22 @@ function draw(
   { entries, whole }: Pick<Listed, 'entries' | 'whole'>,
   widget: ListWidget | null,
 ): Listed {
-  if (entries.length === 0) return { ...OFF, whole }
+  const parsedTo = syntaxTree(state).length
+  if (entries.length === 0) return { ...OFF, whole, parsedTo }
   const hidden = linesOf(state, entries)
   const list = widget ?? new ListWidget(guessHeight(state, entries))
   const end = Decoration.widget({ widget: list, block: true, side: 1 }).range(state.doc.length)
   const ranges = hidden
     .filter(({ from, to }) => to > from)
     .map(({ from, to }) => gone.range(from, to))
-  return { entries, whole, hidden, widget: list, set: Decoration.set([...ranges, end], true) }
+  return {
+    entries,
+    whole,
+    parsedTo,
+    hidden,
+    widget: list,
+    set: Decoration.set([...ranges, end], true),
+  }
 }
 
 /** The lines around a change whose blocks can belong to a footnote, over the blank ones. */
@@ -157,6 +188,23 @@ function around(state: EditorState, from: number, to: number): Span {
   return { from: doc.line(Math.max(1, first)).from, to: doc.line(Math.min(doc.lines, last)).to }
 }
 
+/** Whether `tr` changes nothing but the inside of lines of the page that have text before and after it. */
+function insideText(tr: Transaction, hidden: readonly Span[]): boolean {
+  const { startState, state } = tr
+  const within = ({ doc }: EditorState, from: number, to: number): boolean => {
+    const line = doc.lineAt(from)
+    return line.to >= to && line.text.trim() !== ''
+  }
+  let inside = true
+  tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+    inside &&=
+      within(startState, fromA, toA) &&
+      within(state, fromB, toB) &&
+      !hidden.some(({ from, to }) => fromA <= to && toA >= from)
+  })
+  return inside
+}
+
 function update(value: Listed, tr: Transaction): Listed {
   const { state, changes } = tr
   if (!isReading(state) || state.facet(pageOf) !== null) return OFF
@@ -166,18 +214,37 @@ function update(value: Listed, tr: Transaction): Listed {
     const known = new Map(value.entries.map((entry) => [entry.from, entry]))
     const next = entriesOf(state, known)
     return next.entries.length === value.entries.length
-      ? { ...value, whole: next.whole }
+      ? { ...value, whole: next.whole, parsedTo: syntaxTree(state).length }
       : draw(state, next, null)
   }
   const near: Span[] = []
   changes.iterChangedRanges((_fromA, _toA, fromB, toB) => near.push(around(state, fromB, toB)))
-  const known = new Map<number, Entry>()
-  for (const entry of value.entries) {
-    const from = changes.mapPos(entry.from, 1)
-    const to = changes.mapPos(entry.to, -1)
-    if (!near.some((span) => from <= span.to && to >= span.from))
-      known.set(from, { ...entry, from, to })
+  const move = <T extends Span>(span: T): T => {
+    const from = changes.mapPos(span.from, 1)
+    const to = changes.mapPos(span.to, -1)
+    return from === span.from && to === span.to ? span : { ...span, from, to }
   }
+  const moved = value.entries.map(move)
+  const parsedTo = changes.mapPos(value.parsedTo, 1)
+  const isNear = ({ from, to }: Entry): boolean =>
+    near.some((span) => from <= span.to && to >= span.from)
+  const far = moved.filter((entry) => !isNear(entry))
+  // Most keys are typed in a paragraph and change no footnote and no number: the list only moves then.
+  if (
+    (value.whole || syntaxTree(state).length <= parsedTo) &&
+    footnoteNumbering(state) === footnoteNumbering(tr.startState) &&
+    (far.length === moved.length ||
+      (insideText(tr, value.hidden) &&
+        moved.every((entry) => !isNear(entry) || sameEntry(entry, entryAt(state, entry)))))
+  )
+    return {
+      ...value,
+      parsedTo,
+      entries: moved,
+      hidden: value.hidden.map(move),
+      set: value.set.map(changes),
+    }
+  const known = new Map(far.map((entry) => [entry.from, entry]))
   const next = entriesOf(state, known)
   const same =
     next.entries.length === value.entries.length &&

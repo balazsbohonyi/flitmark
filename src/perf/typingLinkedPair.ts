@@ -28,14 +28,17 @@ const isReadingView = (view: EditorView): boolean => view.dom.classList.contains
  * with no partner; `pair=2` keeps the partner and ends the link at once, and `pair=3` puts the
  * partner on the editing page's line first and then ends the link: with those two, what the second
  * page costs and what the link itself costs can be told apart.
+ *
+ * `file` is another document: with one full of footnotes, the partner has them all in its list.
  */
 export async function typingLinkedPair(
   ctx: ScenarioContext,
   mode: TypingMode,
+  file = 'realistic-1mb.md',
 ): Promise<ScenarioOutput> {
   const perf = ctx.host.perf
   if (perf === undefined) throw new Error('this scenario needs the perf bridge')
-  const fixture = ctx.fixture('realistic-1mb.md')
+  const fixture = ctx.fixture(file)
   await perf.grantRoot(fixture.replace(/[/\\][^/\\]*$/, ''))
 
   // Loaded now, not at the top: the pair is for this scenario only.
@@ -86,7 +89,7 @@ export async function typingLinkedPair(
   }
   const lengthBefore = editing.state.doc.length
   const statsBefore = { ...linked.linkStats }
-  const out = await typing(ctx, mode, 'realistic-1mb.md', undefined, { view: editing })
+  const out = await typing(ctx, mode, file, undefined, { view: editing })
 
   const typed = editing.state.doc.length - lengthBefore
   if (typed <= 0) throw new Error('no key reached the document; nothing was measured')

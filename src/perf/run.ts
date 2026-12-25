@@ -86,6 +86,7 @@ const scenarios: Record<string, (ctx: ScenarioContext) => Promise<ScenarioOutput
   'typing-status-trusted': (ctx) => typingStatus(ctx, 'trusted'),
   'typing-linked-pair': (ctx) => typingLinkedPair(ctx, 'dispatch'),
   'typing-linked-pair-trusted': (ctx) => typingLinkedPair(ctx, 'trusted'),
+  'typing-linked-footnotes': (ctx) => typingLinkedPair(ctx, 'dispatch', 'footnotes-1mb.md'),
   'typing-outline-open': (ctx) => typingOutlineOpen(ctx, 'dispatch'),
   'typing-outline-open-trusted': (ctx) => typingOutlineOpen(ctx, 'trusted'),
   ...sizedScenarios(),
