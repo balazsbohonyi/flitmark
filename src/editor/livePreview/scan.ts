@@ -71,6 +71,8 @@ export interface LineItem {
   readonly class: string
   /** Attributes the line carries, such as the label of a container. */
   readonly attributes?: Readonly<Record<string, string>>
+  /** How many quotes the line is in, for a line of a quote. */
+  readonly quotes?: number
 }
 
 /** A task marker (`[ ]`, `[x]`) drawn as a checkbox. Shown only while no selection touches it. */
@@ -498,8 +500,8 @@ export function scanPreview(
   // While a selection touches it the block is open and the YAML shows as plain text. The tree still
   // says "heading" over it, and the highlighter would style it as one, so each line says otherwise.
   const plain = frontmatter !== null && touched(selection, 0, frontmatter)
-  /** Starts of the lines a block quote already styled, so a nested quote adds nothing twice. */
-  const quoted = new Set<number>()
+  /** The class and the depth of each line in a quote, by the start of the line. */
+  const quoted = new Map<number, { class: string; quotes: number }>()
   /** The list shift of each line that has one, by the start of the line. */
   const shifts = new Map<number, ItemShift>()
   /** Starts of the lines that carry the gap below a list. */
@@ -636,7 +638,10 @@ export function scanPreview(
         }
 
         if (name === 'Blockquote') {
-          const last = doc.lineAt(node.to).number
+          const last = doc.lineAt(Math.min(node.to, to)).number
+          let quotes = 1
+          for (let up = node.node.parent; up !== null; up = up.parent)
+            if (up.name === 'Blockquote') quotes++
           const callout = calloutOf(state, node.node)
           const look =
             callout === null ? classes.quote : `${classes.quote} ${classes.callout(callout.type)}`
@@ -653,13 +658,14 @@ export function scanPreview(
                   },
             )
           }
-          for (let n = doc.lineAt(node.from).number; n <= last; n++) {
-            const from = doc.line(n).from
-            // A nested quote covers lines its parent already styled.
-            if (!quoted.has(from)) {
-              quoted.add(from)
-              items.push({ type: 'line', from, class: look })
-            }
+          for (let n = doc.lineAt(Math.max(node.from, from)).number; n <= last; n++) {
+            const start = doc.line(n).from
+            // The outermost quote comes first and says whether it is a callout.
+            const known = quoted.get(start)
+            quoted.set(start, {
+              class: known?.class ?? look,
+              quotes: Math.max(known?.quotes ?? 0, quotes),
+            })
           }
           return
         }
@@ -808,5 +814,6 @@ export function scanPreview(
     items.push({ type: 'indent', from: at + quotePrefix(text, shift.quotes), text: shift.text })
   }
   for (const at of gaps) items.push({ type: 'line', from: at, class: classes.listEnd })
+  for (const [at, line] of quoted) items.push({ type: 'line', from: at, ...line })
   return items
 }

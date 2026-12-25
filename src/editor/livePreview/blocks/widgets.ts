@@ -287,7 +287,7 @@ export class TableWidget extends BlockWidget {
 /**
  * A display formula: a centred block that gives way to its source when a selection touches it. In
  * a list item it is drawn after the item's own indentation, as a table is, and in a block quote
- * with the quote's bar and colour, since the lines that held them are replaced.
+ * with the quote's bars and colour, since the lines that held them are replaced.
  */
 export class MathBlockWidget extends BlockWidget {
   readonly kind = 'math'
@@ -319,7 +319,10 @@ export class MathBlockWidget extends BlockWidget {
   override toDOM(view: EditorView): HTMLElement {
     const shell = document.createElement('div')
     shell.className = 'cm-md-math-block'
-    if (this.item.quotes > 0) shell.classList.add('cm-md-math-quoted')
+    if (this.item.quotes > 0) {
+      shell.classList.add('cm-md-math-quoted')
+      shell.style.setProperty('--quotes', String(this.item.quotes))
+    }
     if (this.item.callout !== null)
       shell.classList.add('cm-md-callout', `cm-md-callout-${this.item.callout}`)
     if (this.item.listEnd) shell.classList.add('cm-md-list-end')

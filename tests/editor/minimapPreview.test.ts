@@ -284,8 +284,9 @@ describe('a callout in the preview minimap (ISC-1632)', () => {
   it('has its title in its color and its body in the text color, as the page does', async () => {
     const view = await open(['first', '', '> [!TIP]', '> body text', '', '> plain', ...filler])
     const [, title, body, plain] = rows()
+    // The bar of the quote stands at the left edge.
     const colors = (row: readonly Block[] | undefined): string[] => [
-      ...new Set(row?.map((block) => block.color)),
+      ...new Set(row?.filter((block) => block.x > 0).map((block) => block.color)),
     ]
     expect(colors(title)).toEqual(['var(--callout-tip)'])
     expect(colors(body)).toEqual(['var(--foreground)'])
@@ -294,6 +295,36 @@ describe('a callout in the preview minimap (ISC-1632)', () => {
     view.dispatch({ selection: { anchor: view.state.doc.line(3).to } })
     await wait()
     expect(colors(rows()[1])).toEqual(['var(--callout-tip)'])
+  })
+})
+
+describe('the bars of quotes in the preview minimap (ISC-1638)', () => {
+  /** The blocks that stand at the left of the text rows: a letter wide or less, and as tall as the row. */
+  const barsOf = (): Block[] =>
+    painted.filter((block) => block.width === 1 && block.height > 1 && block.x < 10)
+
+  it('draws one for each level, with the text to the right of them', async () => {
+    await open(['first', '', '> [!TIP]', '> body', '', 'x', '', '> > deep', '', ...filler])
+    const bars = barsOf()
+    const lefts = [...new Set(bars.map((bar) => bar.x))].sort((a, b) => a - b)
+    expect(lefts).toHaveLength(2)
+    expect(lefts[0]).toBe(0)
+    expect(bars.map((bar) => [bar.color, lefts.indexOf(bar.x)])).toEqual([
+      ['var(--callout-tip)', 0],
+      ['var(--callout-tip)', 0],
+      ['var(--syntax-quote)', 0],
+      ['var(--syntax-quote)', 1],
+    ])
+    const deep = bars.at(-1)
+    const text = color('syntax-quote').filter((block) => !bars.includes(block))
+    expect(Math.min(...text.map((block) => block.x))).toBeGreaterThan(deep?.x ?? Infinity)
+  })
+
+  it('draws them beside a formula', async () => {
+    await open(['first', '', '> > $$', '> > x', '> > $$', '', ...filler])
+    expect(barsOf().map((bar) => bar.color)).toEqual(['var(--syntax-quote)', 'var(--syntax-quote)'])
+    const box = color('muted').find((block) => block.width > 50)
+    expect(box?.x).toBeGreaterThan(barsOf()[1]?.x ?? Infinity)
   })
 })
 

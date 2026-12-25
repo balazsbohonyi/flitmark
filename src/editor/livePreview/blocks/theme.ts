@@ -1,6 +1,7 @@
 import { EditorView } from '@codemirror/view'
 import { BUILT_IN_CODE_FAMILY } from '../../documentFonts'
 import { LIST_GAP } from '../listLayout'
+import { quoteBars } from '../theme'
 
 /**
  * How the block widgets look. Colors come from the theme tokens. Spacing is padding, never margin:
@@ -88,12 +89,8 @@ export const blockTheme = EditorView.baseTheme({
     whiteSpace: 'pre-wrap',
   },
   '.cm-md-math-block.cm-md-list-end': { paddingBottom: LIST_GAP },
-  // A block quote's bar and colour, which the lines this block replaces carried (theme.ts).
-  '.cm-md-math-quoted': {
-    color: 'var(--syntax-quote)',
-    borderLeft: '3px solid var(--syntax-quote)',
-    paddingLeft: '0.75em',
-  },
+  // A block quote's bars and colour, which the lines this block replaces carried (theme.ts).
+  '.cm-md-math-quoted': quoteBars,
   '.cm-md-math-quoted.cm-md-callout': { borderLeftColor: 'var(--callout)' },
   // A Mermaid diagram: drawn like an image, with no box, in a row with the item's invisible indent, the
   // room around it padding (no margin). Pele colours itself from the --pele-* variables, which come from

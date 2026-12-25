@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1622/1624
+progress: 1627/1630
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-25T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1692,6 +1692,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1631 | bash | a formula lines below the marker; the type changed from NOTE to TIP | the bar changes with it | pnpm test:web tests/editor/callouts.test.ts | derived: looks the same throughout | |  |
 | ISC-1632 | bash | the tokens painted for a callout and for a plain quote | the type's token, then foreground; the quote as before | pnpm test:web tests/editor/minimapPreview.test.ts | derived: the minimap shows the page | |  |
 | ISC-1633 | manual | the five types in Live Preview and Reading view | owner verdict | owner review | literal | |  |
+| ISC-1634 | bash | quotes one to seven deep, a lazy line, a quote in a list in a quote | the depth of each line | pnpm test:web tests/editor/blockquotes.test.ts | literal | |  |
+| ISC-1635 | bash | the lines of a nested quote with the caret on each in turn; the bars in the real window | the same bars | pnpm test:web tests/editor/blockquotes.test.ts; real window, screenshots | literal | |  |
+| ISC-1636 | bash | the computed colors of a quote in each of the callouts | the callout's token, then --syntax-quote | real window, computed styles over the DevTools port | literal | |  |
+| ISC-1637 | bash | the left edge of the text and the place of the bars on a heading, a body line and a formula of one quote | equal | real window, positions over the DevTools port | derived: no broken bar | |  |
+| ISC-1638 | bash | the blocks painted for quotes one and two deep and for a formula in one | one and two bars, text to the right of them | pnpm test:web tests/editor/minimapPreview.test.ts | derived: the minimap shows the page | |  |
+| ISC-1639 | manual | nested quotes in Live Preview and Reading view | owner verdict | owner review | literal | |  |
 
 ## Features
 
@@ -3465,6 +3471,16 @@ Why: project docs lean on `> [!NOTE]` and its kin, and a reader should see here 
 - [x] ISC-1632: The minimap paints a callout's title in the callout's color and its body as normal text. (after: ISC-1625)
 - [ ] ISC-1633: The owner finds callouts right in the real window, in every theme. (after: ISC-1628)
 
+### F34 · Nested quote bars
+Why: a reply to a quote has to be told apart from the quote, as on GitHub.
+
+- [x] ISC-1634: Each line of a quote shows one bar for every quote it is in, at any depth, a lazy line with no mark included. (after: ISC-55)
+- [x] ISC-1635: Anti: the bars of a line never move or vanish when the caret shows its `>` marks. (after: ISC-1634)
+- [x] ISC-1636: A quote in a callout shows the callout's bar in its color, then its own in the quote color. (after: ISC-1634, ISC-1626)
+- [x] ISC-1637: The bars of one quote stand in one straight line down its text, headings, code and formulas. (after: ISC-1634)
+- [x] ISC-1638: The minimap draws the bars of a quote and starts its text after them. (after: ISC-1634)
+- [ ] ISC-1639: The owner finds nested quotes right in the real window. (after: ISC-1637)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -3935,6 +3951,7 @@ Why: project docs lean on `> [!NOTE]` and its kin, and a reader should see here 
 - 2026-12-24 (issue #37, `progress` 1608/1609 to 1612/1613): added ISC-1619 to ISC-1622. Opening Settings built all of Appearance before its first frame (886 elements, most of them the font presets and the theme cards). Everything from the font presets down now waits for the first frame, and not only the two heavy parts: a gap kept for the presets would need their height at every width, and with nothing drawn below them nothing can move. The whole page takes about 15 percent longer to finish, since it is laid out twice. ❌ DEAD END: loading the screen's code ahead of time saves about 6 ms and would break ISC-389; `content-visibility` on the heavy parts saves nothing, since the cost is mostly in building them.
 - 2026-12-24 (issue #35, `progress` 1612/1613 to 1613/1614): added ISC-1623. `blockField` rescanned only `enclose(state, widen(...))` around the edit, so closing or flipping a code fence left blocks further down undrawn or stale. It now also rescans the old enclosed range and walks on with `agreeFrom` (shared with `folds/field.ts`) until the old and new syntax trees agree on a top-level block.
 - 2026-12-25 (issue #42, `progress` 1613/1614 to 1613/1624): added ISC-1624 to ISC-1633. The rules are what GitHub's renderer answered for 25 texts, not what its docs say: the marker takes any letter case and may follow an empty `>` line, and a callout inside `<details>` is a plain quote there, so it is one here. On the owner's answers the icons are Lucide's, and tables, pictures and diagrams in a callout stay source as in any quote. Known limit: GitHub also draws a plain quote when the document defines `[!note]: address`; finding that reads the whole text, so it waits for the lookup of issue #47.
+- 2026-12-25 (issue #43, `progress` 1622/1624 to 1622/1630): added ISC-1634 to ISC-1639. The first bar stays the border of the line and the deeper ones are a background, so the depth is one custom property (`--quotes`) and has no limit. The step between bars is measured from the body size and not from the line's own, or a heading in a quote would break the bars. The minimap drew no bar for any quote; it now draws them for all, since the levels could not be told apart there either.
 
 ## Learning
 
@@ -5030,6 +5047,7 @@ Why: project docs lean on `> [!NOTE]` and its kin, and a reader should see here 
 - P9.1-T2 (2026-11-20): ISC-555 and ISC-556 closed. The owner found that Ctrl+R reloaded the whole app. The web view's own accelerator keys are now off for the main window: `Platform::disable_browser_keys` (default no-op) is called from `setup` in `src-tauri/src/lib.rs`, and the Windows implementation in `src-tauri/src/platform/windows/mod.rs` sets `ICoreWebView2Settings3::SetAreBrowserAcceleratorKeysEnabled(false)` through `WebviewWindow::with_webview`. Tauri 2.12 does not expose that setting on its window builder, though wry does, hence the two Windows-only dependencies `webview2-com` 0.39 and `windows-core` 0.62 (the versions Tauri already builds). Real window, own rig: `pnpm tauri dev` with `--remote-debugging-port=9222`, a marker and a key logger set on the page over CDP, then keys sent with SendKeys. Result: Ctrl+R, F5, Ctrl+Shift+R, Ctrl+U, F7, Ctrl+plus (twice), Ctrl+minus and Ctrl+0 all reached the page as key events, the marker stayed, `performance.timeOrigin` did not change and `devicePixelRatio` stayed 1.5 (Windows display scale), so nothing reloaded or zoomed; Ctrl+P then opened the quick-open palette. Not checked: the same keys with the setting off (no control run on the old build; the owner reported the Ctrl+R reload), F12 with the `devtools` setting on (the page asks for it through `devtools_open`, which calls `open_devtools` and is not an accelerator), and Mod+F and copy and paste. `pnpm check:rust` passes.
 - P9.1-T1 (2026-11-17): ISC-554 closed. The owner found it in the app: an empty table cell shifted the cells after it left. The parser emits no `TableCell` for an empty cell, so `cellsOf` in `src/editor/livePreview/blocks/scan.ts` now also reads the pipes. Tests: two new in `tests/editor/table.test.ts` (an empty cell first, in the middle, last and as two pipes in a row; an empty cell in a header and in rows with no outer pipes). Deliberate break: the original `scan.ts` put back in the working tree, both new tests failed (the header came back as `a`, `c` with the empty cell gone) and the other 20 passed; the fix restored from the index, tree and index unchanged after. Gates: `pnpm check` exit 0 (553 leaf claims before this one) and `pnpm test:web` 159 files, 3248 tests passed on the second run; the first run reported one error and exit 1 that I did not capture, and the rerun was clean. Not checked: the table on screen in the real window or `pnpm dev`, Light and Sepia, and the caret entering an empty cell.
 - ISC-1624 to ISC-1632 (2026-12-25, issue #42): `pnpm test:web tests/editor/callouts.test.ts tests/editor/minimapPreview.test.ts tests/styles/themes.test.ts tests/features/themeColors.test.ts`. The expected answers are GitHub's renderer's for 25 texts. In the release app over the DevTools port, in all seven themes: the bar, icon and title of the five types have the computed color of their token and the body that of `--foreground`; a real click on each title shows the source, and the marker line is 27.1875 px high before and after; a callout typed by hand is drawn as soon as its body has text; in reading view a click shows no source. ISC-1633 waits for the owner. Speed on Windows, release build, 5 runs, before and after: opening 1 MB 68.5 and 67.1 ms (ISC-5), typing p95 11.0 and 11.4 ms (ISC-7).
+- ISC-1634 to ISC-1638 (2026-12-25, issue #43): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/minimapPreview.test.ts`. GitHub nests a lazy line like we do (`> > nested` then `> more`, asked through `gh api markdown`). In the real app over the DevTools port, in Dark, Light and Monochrome: the 13, 29, 45 and 61 px of the four depths are the same on text, headings, list lines and a formula; a real click into the third level shows its marks and leaves its bars where they were; a quote in a warning has the warning's bar, then one in `--syntax-quote`. ISC-1639 waits for the owner.
 
 ## Remaining Work
 
