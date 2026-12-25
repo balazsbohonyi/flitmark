@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language'
 import { Facet, type EditorState, type Extension } from '@codemirror/state'
 import { EditorView, ViewPlugin } from '@codemirror/view'
+import { definitionOf, referenceLabel } from './definitions'
 import { calloutAtMarker } from './livePreview/callout'
 import { htmlLinkAt } from './livePreview/htmlInline'
 import { isReading } from './readingView'
@@ -18,28 +19,6 @@ export interface LinkHit {
 /** Nodes that carry their own address, so a URL inside them is not a bare URL. */
 const ADDRESSED = new Set(['Link', 'Image', 'Autolink', 'LinkReference'])
 
-/** Collapses whitespace and case the way CommonMark matches a reference label. */
-function normalizeLabel(label: string): string {
-  return label.trim().replace(/\s+/g, ' ').toLowerCase()
-}
-
-/**
- * The target of `[label]: target` anywhere in the document. Read from the text, not the tree,
- * since the parser may not have reached a definition at the end of a long file.
- */
-function referenceTarget(state: EditorState, label: string): string | null {
-  const wanted = normalizeLabel(label)
-  if (wanted === '') return null
-  const doc = state.doc
-  for (let n = 1; n <= doc.lines; n++) {
-    const text = doc.line(n).text
-    const match = /^ {0,3}\[((?:[^\]\\]|\\.)+)\]:[ \t]*(<[^>\n]*>|\S+)/.exec(text)
-    if (match?.[1] !== undefined && match[2] !== undefined && normalizeLabel(match[1]) === wanted)
-      return match[2]
-  }
-  return null
-}
-
 function childText(state: EditorState, node: SyntaxNode, name: string): string | null {
   for (let child = node.firstChild; child; child = child.nextSibling) {
     if (child.name === name) return state.sliceDoc(child.from, child.to)
@@ -53,15 +32,7 @@ function targetOf(state: EditorState, node: SyntaxNode): string | null {
     case 'Link': {
       const url = childText(state, node, 'URL')
       if (url !== null) return url
-      // `[text][label]`, or `[text]` where the text is the label.
-      const label = childText(state, node, 'LinkLabel')
-      const text = state.sliceDoc(node.from, node.to)
-      const close = text.indexOf(']')
-      const name =
-        label !== null && label.length > 2
-          ? label.slice(1, -1)
-          : text.slice(1, close === -1 ? undefined : close)
-      return referenceTarget(state, name)
+      return definitionOf(state, referenceLabel(state, node))?.target ?? null
     }
     case 'Autolink': {
       const url = childText(state, node, 'URL')
@@ -104,8 +75,7 @@ export function linkAt(state: EditorState, pos: number): LinkHit | null {
 
 /**
  * The inline links `[text](target)` that overlap `from` to `to`, with their targets as written.
- * Reference links are left out: finding their definition reads the whole text, which is too much
- * to do for every link on screen on every update.
+ * Reference links are left out: only what is written in the link itself is checked for a missing file.
  */
 export function inlineLinksIn(state: EditorState, from: number, to: number): LinkHit[] {
   const hits: LinkHit[] = []

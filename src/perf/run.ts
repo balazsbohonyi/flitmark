@@ -38,6 +38,7 @@ import { typingFindOpen } from './typingFindOpen'
 import { typingLinkedPair } from './typingLinkedPair'
 import { typingOutlineOpen } from './typingOutlineOpen'
 import { typingMathMermaid } from './typingMathMermaid'
+import { typingReferences } from './typingReferences'
 import { typingStatus } from './typingStatus'
 
 /** The size-cutoff scenarios: open and type in a generated document of each size, in MB. */
@@ -71,6 +72,9 @@ const scenarios: Record<string, (ctx: ScenarioContext) => Promise<ScenarioOutput
   'find-count': findCount,
   'typing-math-mermaid': (ctx) => typingMathMermaid(ctx, 'dispatch'),
   'typing-math-mermaid-trusted': (ctx) => typingMathMermaid(ctx, 'trusted'),
+  'typing-references': (ctx) => typingReferences(ctx, 'dispatch', false),
+  'typing-references-trusted': (ctx) => typingReferences(ctx, 'trusted', false),
+  'typing-in-definition': (ctx) => typingReferences(ctx, 'dispatch', true),
   'scroll-stability-math-mermaid': scrollStabilityMath,
   'first-diagram': firstDiagram,
   'settings-open': settingsOpen,

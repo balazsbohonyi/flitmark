@@ -24,8 +24,9 @@ import {
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { htmlEnabled } from '../../html'
 import { isReading, revealRanges } from '../../readingView'
-import { agreeFrom, enclose, imagesMoved, steppedInto, widen, type Span } from '../blocks/field'
+import { imagesMoved, steppedInto } from '../blocks/field'
 import { buildHtmlModel, type HtmlNode } from '../blocks/htmlModel'
+import { agreeFrom, enclose, widen, type Span } from '../blocks/reach'
 import { loadableAddress, touchesRange } from '../blocks/scan'
 import { foldSource } from './around'
 import {

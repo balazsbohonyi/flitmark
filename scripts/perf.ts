@@ -546,6 +546,28 @@ const SPECS: Record<string, Spec> = {
     trusted: true,
     metrics: mathTypingMetrics,
   },
+  'typing-references': {
+    claim: 'ISC-1663',
+    page: 'typing-references',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    metrics: typingMetrics,
+  },
+  'typing-references-trusted': {
+    claim: 'ISC-1663',
+    page: 'typing-references-trusted',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    trusted: true,
+    metrics: typingMetrics,
+  },
+  'typing-in-definition': {
+    claim: 'ISC-1663',
+    page: 'typing-in-definition',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    metrics: typingMetrics,
+  },
   'scroll-stability-math-mermaid': {
     claim: 'ISC-1009',
     page: 'scroll-stability-math-mermaid',
@@ -1175,7 +1197,8 @@ async function main(): Promise<void> {
   const generated = join(ROOT, 'tests', 'fixtures', 'generated')
   if (
     !existsSync(join(generated, 'realistic-1mb.md')) ||
-    !existsSync(join(generated, 'math-mermaid-perf.md'))
+    !existsSync(join(generated, 'math-mermaid-perf.md')) ||
+    !existsSync(join(generated, 'references-1mb.md'))
   ) {
     console.log('perf: generating fixtures...')
     spawnSync(process.execPath, [join(ROOT, 'scripts', 'fixtures.mjs')], { stdio: 'inherit' })

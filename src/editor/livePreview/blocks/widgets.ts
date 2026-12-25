@@ -259,13 +259,18 @@ export class TableWidget extends BlockWidget {
   readonly #gap: { shift: string; typed: string; marker: ItemMarker | null }
   /** True when a list ends with this table and other content follows directly. */
   readonly listEnd: boolean
-  /** Where its pictures load from. The text can stay the same while these change (the folder moved). */
+  /**
+   * Where its pictures load from, and their titles. The text can stay the same while these change: the
+   * folder moved, or a definition elsewhere was edited.
+   */
   readonly #pictures: string
 
   constructor(item: TableItem) {
     super()
     this.model = item.model
-    this.#pictures = item.model.pictures.map(({ picture }) => picture.src ?? '').join('\n')
+    this.#pictures = JSON.stringify(
+      item.model.pictures.map(({ picture }) => [picture.src, picture.title]),
+    )
     this.source = item.source
     this.indent = item.shift + item.indent
     this.#gap = { shift: item.shift, typed: item.indent, marker: item.marker }
@@ -701,10 +706,10 @@ export class ImageWidget extends BlockWidget {
   /** All that its element is drawn from. */
   #drawing(): string {
     const { src, alt, title, block, width, height, source, selected } = this
-    const { shift, marker, listEnd } = this.#item
+    const { shift, marker, listEnd, reference } = this.#item
     return JSON.stringify([
       [src, alt, title, block, width, height, source, selected],
-      [shift, marker, listEnd],
+      [shift, marker, listEnd, reference],
     ])
   }
 
@@ -805,8 +810,13 @@ export class ImageWidget extends BlockWidget {
         const apply = (): void => {
           reserve(frame, shownSize(size, this.width, this.height), this.block)
           frame.classList.add('cm-md-image-loaded')
-          // Only a picture that has loaded can be resized.
-          if (this.selected && frame.querySelector('.cm-md-image-handle') === null) {
+          // Only a picture that has loaded can be resized, and not one drawn from a definition: a
+          // resize writes an `<img>` tag, which would drop the reference.
+          if (
+            this.selected &&
+            !this.#item.reference &&
+            frame.querySelector('.cm-md-image-handle') === null
+          ) {
             frame.append(createHandle(view, wrap, frame, this))
           }
         }

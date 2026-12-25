@@ -17,7 +17,6 @@
  * keep a caret out (ISC-183).
  */
 import { syntaxTree } from '@codemirror/language'
-type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>['resolve']>
 import {
   EditorSelection,
   EditorState,
@@ -28,7 +27,14 @@ import {
   type Extension,
   type TransactionSpec,
 } from '@codemirror/state'
-import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
+import {
+  Decoration,
+  EditorView,
+  ViewPlugin,
+  type DecorationSet,
+  type ViewUpdate,
+} from '@codemirror/view'
+import { changedDefinitions, definitionField } from '../../definitions'
 import { htmlChanged, htmlSetting } from '../../html'
 import { mathChanged, mathSetting } from '../../math'
 import { livePreviewSetting, mermaidChanged, mermaidSetting } from '../../mermaid'
@@ -39,7 +45,8 @@ import { diagramEscape } from './diagramSource'
 import { frontmatterRow } from './frontmatterRow'
 import { imageSelection, isSelected, selectedImageOf, type SelectedImage } from './imageSelect'
 import { isReading, revealRanges } from '../../readingView'
-import { scanBlocks, touchesRange, type BlockItem } from './scan'
+import { agreeFrom, enclose, widen, type Span } from './reach'
+import { scanBlocks, touchesRange, type BlockItem, type ReferenceUse } from './scan'
 import { SvgBlockWidget } from './svgBlock'
 import { blockTheme } from './theme'
 import {
@@ -50,11 +57,6 @@ import {
   type BlockWidget,
 } from './widgets'
 
-export interface Span {
-  from: number
-  to: number
-}
-
 interface BlockValue {
   readonly set: DecorationSet
   /** How far into the document the blocks have been scanned. The parser may be ahead of it. */
@@ -64,6 +66,10 @@ interface BlockValue {
    * remember how far a hidden table reached once an edit changed it.
    */
   readonly hidden: readonly Span[]
+  /** The images that refer to a definition, drawn or not: a change to it is an edit somewhere else. */
+  readonly uses: readonly ReferenceUse[]
+  /** The labels whose definition is being typed in, whose images wait for a pause. */
+  readonly typed: ReadonlySet<string>
   /** The stretches the last transaction scanned. Kept so a test can see how little that was. */
   readonly scanned: readonly Span[]
   /** The width of the text column that picture heights are guessed for, or 0 while untold. */
@@ -138,102 +144,6 @@ function merge(spans: Span[]): Span[] {
   return merged
 }
 
-/**
- * `[from, to]` widened to whole lines, `pad` more lines on each side. A table's shape depends on
- * the lines beside it, so an edit next to one has to look at it too. A scan returns a table whole
- * whenever it touches the span, so the span itself need not reach the table's far end.
- */
-export function widen(state: EditorState, from: number, to: number, pad: number): Span {
-  const doc = state.doc
-  const first = Math.max(1, doc.lineAt(from).number - pad)
-  const last = Math.min(doc.lines, doc.lineAt(to).number + pad)
-  return { from: doc.line(first).from, to: doc.line(last).to }
-}
-
-/** The kinds of block that can run on into a block that starts on the next line. */
-const ENCLOSED = new Set(['Paragraph', 'Table', 'HTMLBlock', 'SetextHeading1', 'SetextHeading2'])
-
-/** The top-level block that holds `pos`, or null when it is not one of the kinds in ENCLOSED. */
-function blockAt(state: EditorState, pos: number, side: -1 | 1): Span | null {
-  let node: SyntaxNode | null = syntaxTree(state).resolve(pos, side)
-  while (node?.parent != null && !node.parent.type.isTop) node = node.parent
-  if (node?.parent == null || !ENCLOSED.has(node.name)) return null
-  return { from: node.from, to: node.to }
-}
-
-/**
- * `span` grown to the whole of each top-level block it touches, and to the paragraphs, tables and
- * HTML blocks that follow or precede those on the very next line. Taking out a blank line joins two
- * paragraphs, a list or a quote takes in the lines after it, and a table or an `<img>` line that is
- * not at the start of its paragraph reads differently, so a change can reach blocks further than
- * the next line.
- */
-export function enclose(state: EditorState, span: Span): Span {
-  const doc = state.doc
-  let { from, to } = span
-  syntaxTree(state).iterate({
-    from: span.from,
-    to: span.to,
-    enter(node) {
-      if (node.type.isTop) return true
-      from = Math.min(from, node.from)
-      to = Math.max(to, node.to)
-      return false
-    },
-  })
-  // A block that starts on the line after another ends (no blank line between) belongs with it: a
-  // table can follow a paragraph directly, and a change in one can make or unmake the other.
-  for (let grew = true; grew;) {
-    grew = false
-    const after = doc.lineAt(to)
-    if (after.number < doc.lines) {
-      const next = doc.line(after.number + 1)
-      // A block starts at its first character, not at the margin before it.
-      const indent = next.text.length - next.text.trimStart().length
-      const block = next.text.trim() === '' ? null : blockAt(state, next.from + indent, 1)
-      if (block !== null && block.to > to) {
-        to = block.to
-        grew = true
-      }
-    }
-    const before = doc.lineAt(from)
-    if (before.number > 1) {
-      const prev = doc.line(before.number - 1)
-      const block = prev.text.trim() === '' ? null : blockAt(state, prev.to, -1)
-      if (block !== null && block.from < from) {
-        from = block.from
-        grew = true
-      }
-    }
-  }
-  return { from, to }
-}
-
-/**
- * How far an edit that reads `to` characters again changes what the text is: up to the first block
- * both trees have at the same place. A code fence that an edit opens or closes turns the text far
- * below it into code or back.
- */
-export function agreeFrom(tr: Transaction, to: number, known: number): number {
-  const { startState, state, changes } = tr
-  const back = changes.invertedDesc
-  const before = syntaxTree(startState).topNode
-  const after = syntaxTree(state).topNode
-  let end = to
-  while (end < known) {
-    const next = after.childAfter(end)
-    // Only blanks are left.
-    if (next === null) return known
-    const old = before.childAfter(back.mapPos(next.from, 1))
-    const oldTo = old === null ? end : changes.mapPos(old.to, -1)
-    if (old !== null && next.name === old.name && next.to === oldTo) {
-      if (next.from === changes.mapPos(old.from, 1)) break
-    }
-    end = Math.max(end + 1, next.to, oldTo)
-  }
-  return end
-}
-
 /** Whether two spans share more than an edge. */
 function overlaps(a: Span, b: Span): boolean {
   return a.from < b.to && b.from < a.to
@@ -278,15 +188,16 @@ function clear(set: DecorationSet, from: number, to: number): DecorationSet {
 /** Removes what overlaps each span and draws again what the scan finds there. */
 function rescan(
   state: EditorState,
-  value: { set: DecorationSet; hidden: readonly Span[] },
+  value: Pick<BlockValue, 'set' | 'hidden' | 'uses'>,
   spans: readonly Span[],
   limit: number,
   selected: SelectedImage | null,
   column: number,
-): { set: DecorationSet; hidden: Span[]; scanned: Span[] } {
+): Pick<BlockValue, 'set' | 'hidden' | 'uses' | 'scanned'> {
   const scanned: Span[] = []
   let { set } = value
   let hidden = [...value.hidden]
+  let { uses } = value
   for (const first of spans) {
     const span = grow(first, set, hidden)
     const from = span.from
@@ -296,7 +207,14 @@ function rescan(
     set = clear(set, from, to)
     hidden = hidden.filter((other) => !overlaps(other, { from, to }))
     const ranges = revealRanges(state)
-    const items = scanBlocks(state, [{ from, to }])
+    const used: ReferenceUse[] = []
+    const items = scanBlocks(state, [{ from, to }], used)
+    if (uses.length + used.length > 0) {
+      // The scan also gives what only touches the span, which is kept from before.
+      const again = new Set(used.map((use) => use.from))
+      const kept = uses.filter((use) => !overlaps(use, { from, to }) && !again.has(use.from))
+      uses = [...kept, ...used]
+    }
     // A block can reach past the span (a table that now swallows the lines after it), and what it
     // covers is no longer a block of its own.
     for (const item of items) set = clear(set, item.from, item.to)
@@ -307,7 +225,7 @@ function rescan(
     }
     if (add.length > 0) set = set.update({ add, sort: true })
   }
-  return { set, hidden, scanned }
+  return { set, hidden, uses, scanned }
 }
 
 /**
@@ -376,10 +294,15 @@ function resized(set: DecorationSet, { column, drawn }: PictureColumn): Decorati
   return set.update({ filter: (_from, _to, value) => !stale.has(value), add, sort: true })
 }
 
+/** Says the typing in a definition has paused, so the images that wait for it are drawn again. */
+const definitionsSettled = StateEffect.define<null>()
+
+const NO_LABELS: ReadonlySet<string> = new Set()
+
 function update(value: BlockValue, tr: Transaction): BlockValue {
   const selectionMoved = tr.docChanged || !tr.startState.selection.eq(tr.newSelection)
   const treeTo = syntaxTree(tr.state).length
-  let { set, parsedTo, hidden } = value
+  let { set, parsedTo, hidden, uses } = value
   const dirty: Span[] = []
 
   if (tr.docChanged) {
@@ -387,6 +310,11 @@ function update(value: BlockValue, tr: Transaction): BlockValue {
     hidden = hidden.map((span) => ({
       from: tr.changes.mapPos(span.from, -1),
       to: tr.changes.mapPos(span.to, 1),
+    }))
+    uses = uses.map((use) => ({
+      ...use,
+      from: tr.changes.mapPos(use.from, -1),
+      to: tr.changes.mapPos(use.to, 1),
     }))
     parsedTo = tr.changes.mapPos(parsedTo, -1)
     const known = Math.min(parsedTo, treeTo)
@@ -430,6 +358,25 @@ function update(value: BlockValue, tr: Transaction): BlockValue {
     )
   )
     dirty.push({ from: 0, to: treeTo })
+  let { typed } = value
+  let redefined = changedDefinitions(tr.state)
+  if (redefined.size > 0 || typed.size > 0) {
+    const all = redefined.size === 0 ? typed : new Set([...typed, ...redefined])
+    // Every key in an address makes another one, and none but the last is worth asking a server for.
+    const typing =
+      tr.isUserEvent('input.type') ||
+      tr.isUserEvent('delete.backward') ||
+      tr.isUserEvent('delete.forward')
+    const settled = tr.effects.some((effect) => effect.is(definitionsSettled))
+    const waits = !settled && (typing || redefined.size === 0)
+    typed = waits ? all : NO_LABELS
+    redefined = waits ? NO_LABELS : all
+  }
+  if (redefined.size > 0) {
+    for (const { from, to, label } of uses) if (redefined.has(label)) dirty.push({ from, to })
+    // `[!note]: address` makes callouts of that type plain quotes, and a formula in one has its bar.
+    if ([...redefined].some((label) => label.startsWith('!'))) dirty.push({ from: 0, to: treeTo })
+  }
   if (treeTo > parsedTo) dirty.push({ from: parsedTo, to: treeTo })
   parsedTo = Math.min(treeTo, tr.newDoc.length)
   let { column } = value
@@ -439,10 +386,43 @@ function update(value: BlockValue, tr: Transaction): BlockValue {
     set = resized(set, effect.value)
   }
 
-  if (dirty.length === 0) return { set, parsedTo, hidden, column, scanned: [] }
-  const result = rescan(tr.state, { set, hidden }, merge(dirty), treeTo, selected, column)
-  return { set: result.set, parsedTo, hidden: result.hidden, column, scanned: result.scanned }
+  if (dirty.length === 0) return { set, parsedTo, hidden, uses, typed, column, scanned: [] }
+  const result = rescan(tr.state, { set, hidden, uses }, merge(dirty), treeTo, selected, column)
+  return { ...result, parsedTo, typed, column }
 }
+
+/** How long the typing in a definition pauses before the images that use it are drawn again. */
+export const DEFINITION_PAUSE = 300
+
+const definitionPause = ViewPlugin.fromClass(
+  class {
+    #timer: ReturnType<typeof setTimeout> | undefined
+    #waiting: ReadonlySet<string> = NO_LABELS
+
+    constructor(view: EditorView) {
+      this.#follow(view)
+    }
+
+    update(update: ViewUpdate): void {
+      this.#follow(update.view)
+    }
+
+    destroy(): void {
+      clearTimeout(this.#timer)
+    }
+
+    #follow(view: EditorView): void {
+      const typed = view.state.field(blockField, false)?.typed ?? NO_LABELS
+      if (typed === this.#waiting) return
+      this.#waiting = typed
+      clearTimeout(this.#timer)
+      if (typed.size === 0) return
+      this.#timer = setTimeout(() => {
+        view.dispatch({ effects: definitionsSettled.of(null) })
+      }, DEFINITION_PAUSE)
+    }
+  },
+)
 
 /** The replaced lines that a step of the caret enters (`stepIntoBlock`), from each layer that has some. */
 export const steppedInto = Facet.define<(state: EditorState) => DecorationSet>()
@@ -452,14 +432,13 @@ export const blockField = StateField.define<BlockValue>({
     const treeTo = syntaxTree(state).length
     const result = rescan(
       state,
-      { set: Decoration.none, hidden: [] },
+      { set: Decoration.none, hidden: [], uses: [] },
       [{ from: 0, to: treeTo }],
       treeTo,
       null,
       0,
     )
-    const { hidden, scanned } = result
-    return { set: result.set, parsedTo: treeTo, hidden, column: 0, scanned }
+    return { ...result, parsedTo: treeTo, typed: NO_LABELS, column: 0 }
   },
   update,
   provide: (field) => [
@@ -531,7 +510,9 @@ export function blockLayer(): Extension {
     imageSelection(),
     diagramEscape(),
     imageRefresh(),
+    definitionField,
     blockField,
+    definitionPause,
     frontmatterRow,
     stepIntoBlock,
   ]

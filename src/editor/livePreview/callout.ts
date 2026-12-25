@@ -9,6 +9,7 @@
 import type { syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import { WidgetType } from '@codemirror/view'
+import { definitionOf } from '../definitions'
 import { icon } from './codeCopy'
 import { insideFold } from './folds/around'
 
@@ -90,6 +91,8 @@ export function calloutOf(state: EditorState, quote: SyntaxNode): Callout | null
   if (!body) return null
   // The quote starts on its own line in a split fold, so to the parser nothing is around it.
   if (insideFold(state, quote.from)) return null
+  // With `[!note]: address` somewhere the marker is an ordinary link.
+  if (definitionOf(state, `!${type}`) !== null) return null
   return { type: type as CalloutType, from: first.from, to: line.to }
 }
 

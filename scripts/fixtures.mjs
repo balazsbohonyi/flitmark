@@ -379,6 +379,29 @@ function mathMermaidDocument({ seed }) {
   return out.join('\n')
 }
 
+/**
+ * The note behind ISC-1663: paragraphs with a reference image and two reference links each, and a
+ * definition for every one of them, half right after the paragraph and half at the end of the file.
+ */
+function referencesDocument({ seed, bytes }) {
+  const rng = makeRng(seed)
+  const out = ['# References at scale', '']
+  const last = []
+  let size = 0
+  for (let n = 1; size < bytes; n++) {
+    const id = String(n)
+    const text = `${sentence(rng, [])} See [${rng.pick(WORDS)}][link ${id}] and ![${rng.pick(WORDS)}][image ${id}]. ${sentence(rng, [])} [Again][link ${id}].`
+    const link = `[link ${id}]: notes/${rng.pick(WORDS)}-${id}.md "${rng.pick(WORDS)}"`
+    const image = `[image ${id}]: images/${rng.pick(WORDS)}-${id}.png`
+    if (n % 20 === 1) out.push(heading(rng, 2), '')
+    out.push(text, '')
+    if (n % 2 === 0) out.push(link, image, '')
+    else last.push(link, image)
+    size += text.length + link.length + image.length + 5
+  }
+  return `${[...out, ...last].join('\n')}\n`
+}
+
 function mixedEndings(text, seed) {
   const rng = makeRng(seed)
   let crlf = false
@@ -591,6 +614,10 @@ export function generate(out) {
   files.set(
     'generated/math-mermaid-perf.md',
     Buffer.from(mathMermaidDocument({ seed: 92 }), 'utf8'),
+  )
+  files.set(
+    'generated/references-1mb.md',
+    Buffer.from(referencesDocument({ seed: 47, bytes: MIB }), 'utf8'),
   )
   files.set(
     'generated/code-heavy-1mb.md',
