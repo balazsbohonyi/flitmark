@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1648/1655
+progress: 1651/1658
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-25T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1684,17 +1684,17 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1548 | bash | ask for both addresses | same repository | gh repo view | literal |  |  |
 | ISC-1624 | bash | the answers of GitHub's renderer for 25 texts, read on 2026-12-25 | the same ones are callouts | pnpm test:web tests/editor/callouts.test.ts | literal | |  |
 | ISC-1625 | bash | the drawn line of each type; the caret walked across it | five icons, five titles, no stop inside | pnpm test:web tests/editor/callouts.test.ts | literal | |  |
-| ISC-1626 | bash | the drawn page: line classes, and the color of plain text, a link and code in the body | bar by type, body as in a paragraph | pnpm test:web tests/editor/callouts.test.ts | literal | |  |
+| ISC-1626 | bash | the drawn page: line classes, and the color of plain text, a link and code in the body | box by type, body as in a paragraph | pnpm test:web tests/editor/callouts.test.ts | literal | |  |
 | ISC-1627 | bash | the caret on the marker line, then on a body line | source on that line alone | pnpm test:web tests/editor/callouts.test.ts | literal | |  |
 | ISC-1628 | bash | the line's height with the caret in and out, five types | identical | real window, line heights over the DevTools port | derived: no layout jump | |  |
 | ISC-1629 | bash | the token list against the theme files; contrast with the page | all present, at least 4.5 | pnpm test:web tests/styles/themes.test.ts tests/features/themeColors.test.ts | literal | |  |
 | ISC-1630 | bash | the marks over the marker and the link found there | none | pnpm test:web tests/editor/callouts.test.ts | derived: reads as GitHub | |  |
-| ISC-1631 | bash | a formula lines below the marker; the type changed from NOTE to TIP | the bar changes with it | pnpm test:web tests/editor/callouts.test.ts | derived: looks the same throughout | |  |
+| ISC-1631 | bash | a formula lines below the marker; the type changed from NOTE to TIP | the box changes with it | pnpm test:web tests/editor/callouts.test.ts | derived: looks the same throughout | |  |
 | ISC-1632 | bash | the tokens painted for a callout and for a plain quote | the type's token, then foreground; the quote as before | pnpm test:web tests/editor/minimapPreview.test.ts | derived: the minimap shows the page | |  |
 | ISC-1633 | manual | the five types in Live Preview and Reading view | owner verdict | owner review | literal | |  |
 | ISC-1634 | bash | quotes one to seven deep, a lazy line, a quote in a list in a quote | the depth of each line | pnpm test:web tests/editor/blockquotes.test.ts | literal | |  |
 | ISC-1635 | bash | the lines of a nested quote with the caret on each in turn; the bars in the real window | the same bars | pnpm test:web tests/editor/blockquotes.test.ts; real window, screenshots | literal | |  |
-| ISC-1636 | bash | the computed colors of a quote in each of the callouts | the callout's token, then --syntax-quote | real window, computed styles over the DevTools port | literal | |  |
+| ISC-1636 | bash | the computed colors of a quote in each of the callouts | the box in the callout's token, a bar in --syntax-quote | real window, computed styles over the DevTools port | literal | |  |
 | ISC-1637 | bash | the left edge of the text and the place of the bars on a heading, a body line and a formula of one quote | equal | real window, positions over the DevTools port | derived: no broken bar | |  |
 | ISC-1638 | bash | the blocks painted for quotes one and two deep and for a formula in one | one and two bars, text to the right of them | pnpm test:web tests/editor/minimapPreview.test.ts | derived: the minimap shows the page | |  |
 | ISC-1639 | manual | nested quotes in Live Preview and Reading view | owner verdict | owner review | literal | |  |
@@ -1723,6 +1723,9 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1662 | bash | the refused addresses of ISC-180 in definitions | none reaches the page | pnpm test:web tests/editor/referenceImages.test.ts | derived: safe-with-untrusted-files | critical |  |
 | ISC-1663 | bash | count lines read after an edit in a long document, and open one with no reference; type in a dense 1 MB document | a few lines, and none; p95 | pnpm test:web tests/editor/definitions.test.ts; release build | derived: fast | critical |  |
 | ISC-1664 | manual | the sample note in live preview and reading view | owner verdict | owner review | literal | |  |
+| ISC-1678 | bash | blank lines at three depths and in code, with the caret on one and off | blank, and only the caret's line shows its marks | pnpm test:web tests/editor/blockquotes.test.ts | derived: reported-by-owner | |  |
+| ISC-1679 | bash | the classes of the first and last line; contrast of title, text and link with the tint in each theme | on the ends only; at least 4.5 | pnpm test:web tests/editor/callouts.test.ts tests/styles/themes.test.ts | derived: reported-by-owner | |  |
+| ISC-1680 | bash | forms of `<br>` in a cell, in bold, in code, closing, with HTML off; the guessed heights | a line break, or the text; a row of text more for each | pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts | derived: reported-by-owner | |  |
 
 ## Features
 
@@ -3487,12 +3490,12 @@ Why: project docs lean on `> [!NOTE]` and its kin, and a reader should see here 
 
 - [x] ISC-1624: A quote is a callout exactly where GitHub draws one: Note, Tip, Important, Warning and Caution in any letter case, with the marker alone on its line and something after it to show; text after the marker, an unknown type, a marker with no body, and a callout in a list item, a quote or a fold stay plain quotes.
 - [x] ISC-1625: Away from the caret the marker is drawn as the type's icon and its title in the callout's color, one step for the caret. (after: ISC-1624)
-- [x] ISC-1626: The bar of a callout is in the callout's color and its body is in the normal text color; links and inline code in it keep theirs. (after: ISC-1624)
+- [x] ISC-1626: The box and the title of a callout are in the callout's color and its body is in the normal text color; links and inline code in it keep theirs. (after: ISC-1624)
 - [x] ISC-1627: With the caret on the marker line the line shows its source in the callout's color, and every other line of the callout shows only its own `>` marks. (after: ISC-1625)
 - [x] ISC-1628: Anti: the marker line never changes height when the caret enters or leaves it. (after: ISC-1627)
 - [x] ISC-1629: The five callout colors are theme tokens in a Callouts group of the color editor, set in all seven themes and readable on the page of each.
 - [x] ISC-1630: Anti: the marker of a callout is never styled or followed as a link. (after: ISC-1624)
-- [x] ISC-1631: A display formula in a callout carries the callout's bar and the normal text color, and follows a change of the type above it. (after: ISC-1626)
+- [x] ISC-1631: A display formula in a callout carries on the callout's box and the normal text color, and follows a change of the type above it. (after: ISC-1626)
 - [x] ISC-1632: The minimap paints a callout's title in the callout's color and its body as normal text. (after: ISC-1625)
 - [ ] ISC-1633: The owner finds callouts right in the real window, in every theme. (after: ISC-1628)
 
@@ -3501,7 +3504,7 @@ Why: a reply to a quote has to be told apart from the quote, as on GitHub.
 
 - [x] ISC-1634: Each line of a quote shows one bar for every quote it is in, at any depth, a lazy line with no mark included. (after: ISC-55)
 - [x] ISC-1635: Anti: the bars of a line never move or vanish when the caret shows its `>` marks. (after: ISC-1634)
-- [x] ISC-1636: A quote in a callout shows the callout's bar in its color, then its own in the quote color. (after: ISC-1634, ISC-1626)
+- [x] ISC-1636: A quote in a callout shows its own bar in the quote color, inside the callout's box. (after: ISC-1634, ISC-1626)
 - [x] ISC-1637: The bars of one quote stand in one straight line down its text, headings, code and formulas. (after: ISC-1634)
 - [x] ISC-1638: The minimap draws the bars of a quote and starts its text after them. (after: ISC-1634)
 - [ ] ISC-1639: The owner finds nested quotes right in the real window. (after: ISC-1637)
@@ -3546,6 +3549,17 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - [x] ISC-1662: Anti: a definition never lets an image load an address that `![](…)` may not. (after: ISC-1658, ISC-180)
 - [x] ISC-1663: Definitions are read once and then only where an edit reaches, and a document with no reference never has them read; a 1 MB document full of references and definitions types within 16 ms p95. (after: ISC-1660)
 - [ ] ISC-1664: The owner finds reference images right in the real window. (after: ISC-1658, ISC-1660)
+
+### Callouts and quotes after the owner's review (issue #42)
+Why: the owner saw a `>` on every blank line of a quote, and wants callouts to look like Obsidian's boxes and not like quotes with a colored bar
+
+- [x] ISC-1678: A line of a quote or callout that holds only `>` marks is drawn as a blank line, in Live Preview and in reading view, at any depth, and the lines of a code block in a quote show no marks either; the caret on a line shows its marks. (after: ISC-55)
+- [x] ISC-1679: A callout is one box in a faint tint of its color, from its first line to its last, a formula at its end included, and its title, text and links read at 4.5:1 or more on it in all seven themes. (after: ISC-1626)
+
+### Line breaks in table cells after the owner's review (issue #44)
+Why: a cell cannot hold a line break of its own, so documents write `<br>`, which GitHub draws and we showed as text
+
+- [x] ISC-1680: `<br>` in a cell of a Markdown table starts a new line in the drawn table, in Live Preview and in reading view, and shows as text with HTML off or in a code span; the minimap counts and paints the line. (after: ISC-1069)
 
 ## Decisions
 
@@ -4022,6 +4036,8 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - 2026-12-25 (issue #45, `progress` 1632/1636 to 1632/1642): added ISC-1646 to ISC-1651. refined: ISC-1058 and ISC-1075, which kept tables out of what HTML draws. A table goes through the same allowlist and the same tree of plain data as the rest of an HTML block. A header cell with no `align` is left-aligned, as in a drawn Markdown table; a browser centers it. `<col>` is dropped, as on GitHub, so a column's width comes from its cells.
 - 2026-12-25 (issue #46, `progress` 1637/1642 to 1637/1648): added ISC-1652 to ISC-1657. refined: ISC-587, which said a picture in a list item is not drawn. A picture alone on its line keeps the item's indent as a table there does. One after the marker is drawn in the line, since a block would lose the marker. A resize there ends the tag with a blank line when text follows on the next line, as it does at the top level, or that text would turn into raw HTML.
 - 2026-12-25 (issue #47, `progress` 1642/1648 to 1642/1655): added ISC-1658 to ISC-1664. Definitions are found in the text and confirmed by the syntax tree where the parser has been, since it stops about 100 KB past the screen and definitions stand at the end of a file. In the part it has not read, a line with the form of a definition counts as one, as a click on a reference link already took it. The index also answers for a callout whose marker is defined as a link (`[!note]: address`), which GitHub draws as a plain quote.
+- 2026-12-25 (issue #42, owner review): added ISC-1678 and ISC-1679 and reworded ISC-1626 and ISC-1631. The `>` of a blank quote line used to stay so the caret had something to land on; a rule's line shows a line with nothing in it works, so it is hidden like any mark. The callout's bar became a box in a tint of its color, as in Obsidian: 12 percent of the color in a dark theme and 8 in a light one, since more than that takes the links in Sepia and the Warning title in Light under 4.5:1. No new token, so custom themes need no change.
+- 2026-12-25 (issue #44, owner review): added ISC-1680. Other tags in a cell stay text as before; `<br>` is the one tag with no Markdown for it there.
 
 ## Learning
 
@@ -5122,6 +5138,8 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - ISC-1646 to ISC-1650 (2026-12-25, issue #45): `pnpm test:web tests/editor/htmlTable.test.ts tests/editor/hostile.test.ts` (merged cells and the outer edge, a rowspan past the end, a foot written first, a caption, closing tags left out, alignment from cell, row and block, widths, a table in a cell, a list and a fold, links and linked pictures in both views, five tables that stay source, the switch, the README's table). In the real app over the DevTools port, in Dark, Light and Monochrome: the same table in Markdown and in HTML has cells of the same place, size, lines, corners and colors; two wide pictures are 306 px each in 666 px with no scroll; a table in a list item starts under its text; the six pictures of `README.md` loaded, and the minimap shows them; `hostile.md` drew its table 394 by 79 px, ran nothing and asked for none of its addresses. ISC-1651 waits for the owner.
 - ISC-1652 to ISC-1656 (2026-12-25, issue #46): `pnpm test:web tests/editor/imageInList.test.ts tests/editor/minimapPreview.test.ts` (five places for a picture on its own line and five in text, each as `![]()` and `<img>`, six resizes with the lines around them, a delete, an undo, quotes and mixed HTML). In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: a picture under an item, a nested item and a wide one start within 0.02 px of the item's text and end inside the column. Real drags of the handle made two pictures 260 px wide, still drawn and selected, one of them after a marker with a line of Markdown below that stayed Markdown; Delete left the item and undo brought the picture back. ISC-1657 waits for the owner.
 - ISC-1658 to ISC-1663 (2026-12-25, issue #47): `pnpm test:web tests/editor/referenceImages.test.ts tests/editor/definitions.test.ts` (the three forms, lists and cells, four places that are no definition, edits of the definition alone with undo, typing in it with a pause, ten refused addresses, an index kept through 400 random edits). In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: all six pictures of the sample loaded; a definition changed with real keys at the end of the file changed the pictures at its start, and undo put them back; a selected one had no handle; Delete, Ctrl+click on a linked one, and a callout turned into a quote by `[!note]: target.md`. Release build, Windows, 5 runs, work per key p95: in a 1 MB note with 7,362 definitions 13.4 ms in a paragraph and 14.5 ms in the definition of a picture on screen, which was 16.5 ms before the pictures waited for a pause; `open-1mb` 67.2 ms, `typing-1mb` 12.4 ms, trusted 12.5 ms. ISC-1664 waits for the owner.
+- ISC-1678, ISC-1679 (2026-12-25, issue #42, owner review): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/callouts.test.ts tests/editor/minimapPreview.test.ts tests/styles/themes.test.ts`. The tests of blank lines and of code in a quote fail on the previous `scan.ts`. What the real app shows is with ISC-1687.
+- ISC-1680 (2026-12-25, issue #44, owner review): `pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts`. What the real app shows is with ISC-1687.
 
 ## Remaining Work
 

@@ -215,6 +215,8 @@ function appendRuns(
       const code = document.createElement('code')
       code.textContent = run.text
       parent.append(code)
+    } else if (run.type === 'break') {
+      parent.append(document.createElement('br'))
     } else if (run.type === 'image') {
       parent.append(pictureFrame(run.picture, view, shell, true))
     } else {
@@ -284,6 +286,8 @@ export class TableWidget extends BlockWidget {
       other.source === this.source &&
       other.indent === this.indent &&
       other.#pictures === this.#pictures &&
+      // The same text has none with HTML off.
+      other.model.breaks.length === this.model.breaks.length &&
       JSON.stringify(other.#gap.marker) === JSON.stringify(this.#gap.marker) &&
       other.listEnd === this.listEnd
     )
@@ -291,7 +295,7 @@ export class TableWidget extends BlockWidget {
 
   override get estimatedHeight(): number {
     const gap = this.listEnd ? LIST_GAP_EXTRA : 0
-    // A row is as tall as its tallest picture, where that is more than a line of text.
+    // A row is as tall as its tallest picture or the cell with the most lines, where that is more than one line.
     const taller = new Map<number, number>()
     for (const { row, picture } of this.model.pictures) {
       if (picture.src === null) continue
@@ -302,6 +306,8 @@ export class TableWidget extends BlockWidget {
           : shownSize(known, picture.width, picture.height).height
       taller.set(row, Math.max(taller.get(row) ?? 0, height + CELL_PADDING - ROW_HEIGHT))
     }
+    for (const { row, count } of this.model.breaks)
+      taller.set(row, Math.max(taller.get(row) ?? 0, count * (ROW_HEIGHT - CELL_PADDING)))
     const extra = [...taller.values()].reduce((sum, more) => sum + more, 0)
     return (this.model.rows.length + 1) * ROW_HEIGHT + HEADER_EXTRA + TABLE_PADDING + gap + extra
   }
@@ -449,6 +455,7 @@ export class MathBlockWidget extends BlockWidget {
       JSON.stringify(other.item.marker) === JSON.stringify(this.item.marker) &&
       other.item.quotes === this.item.quotes &&
       other.item.callout === this.item.callout &&
+      other.item.calloutEnd === this.item.calloutEnd &&
       other.item.listEnd === this.item.listEnd
     )
   }
@@ -467,6 +474,7 @@ export class MathBlockWidget extends BlockWidget {
     }
     if (this.item.callout !== null)
       shell.classList.add('cm-md-callout', `cm-md-callout-${this.item.callout}`)
+    if (this.item.calloutEnd) shell.classList.add('cm-md-callout-last')
     if (this.item.listEnd) shell.classList.add('cm-md-list-end')
     const indent = this.item.shift + this.item.indent
     if (indent !== '') {
