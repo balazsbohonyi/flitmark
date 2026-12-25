@@ -65,7 +65,7 @@ describe('how tall the minimap has a line (ISC-1516)', () => {
 
   it('has a table row taller by a row of text for each <br> of its fullest cell (ISC-1680)', () => {
     const one = sum(of('| a | b |', '| - | - |', '| c | d |'))
-    const three = sum(of('| a | b |', '| - | - |', '| c<br>c | d<br>d<br/>d |'))
+    const three = sum(of('| a | b |', '| - | - |', '| c<br>c | d<br class="x">d<br/>d |'))
     expect(three - one).toBeCloseTo(2 * 0.95 * 20)
   })
 
