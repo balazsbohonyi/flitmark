@@ -194,7 +194,12 @@ describe('pictures in table cells (ISC-1643, ISC-1644)', () => {
     const view = mount(`top\n\n${table('![one](a.png "hint")', '<img src="a.png" width="60">')}end`)
     expect(sources(view)).toEqual(['asset://localhost/docs/a.png', 'asset://localhost/docs/a.png'])
     const frames = [...view.contentDOM.querySelectorAll<HTMLElement>('.cm-md-image-frame')]
-    expect(frames.map((frame) => frame.style.width)).toEqual(['300px', '60px'])
+    // On the picture, which a column may shrink, and not on its frame, which it may not.
+    expect(frames.map((frame) => frame.style.width)).toEqual(['', ''])
+    expect(frames.map((frame) => frame.querySelector('img')?.style.width)).toEqual([
+      '300px',
+      '60px',
+    ])
     expect(frames[0]?.dataset.hint).toBe('hint')
   })
 

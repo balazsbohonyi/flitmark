@@ -98,7 +98,10 @@ const PLACEHOLDER = 96
 /**
  * A picture in a block that is drawn as a whole (an HTML block, a table cell): a frame that holds its
  * box from the first draw, so a late load does not move the text. `shell` is what the editor holds.
- * In a cell of a table (`cell`) a picture that fails gives its box up, or it would make the row tall.
+ *
+ * In a cell of a table (`cell`) the size is on the picture and not on the frame: the columns are laid
+ * out by what is in them, and a browser takes only a picture for something it may shrink, so two wide
+ * ones share the row as on GitHub. One that fails gives its box up, or it would make the row tall.
  */
 export function pictureFrame(
   picture: CellPicture,
@@ -108,14 +111,16 @@ export function pictureFrame(
 ): HTMLElement {
   const frame = document.createElement('span')
   frame.className = 'cm-md-image-frame'
+  const img = document.createElement('img')
   const known = picture.src === null ? undefined : imageSizeOf(picture.src)
   const reserve = (natural: { width: number; height: number }): void => {
     const size = shownSize(natural, picture.width, picture.height)
     frame.classList.add('cm-md-image-sized')
     frame.style.minWidth = ''
     frame.style.minHeight = ''
-    frame.style.width = `${String(size.width)}px`
-    frame.style.aspectRatio = `${String(size.width)} / ${String(size.height)}`
+    const sized = cell ? img : frame
+    sized.style.width = `${String(size.width)}px`
+    sized.style.aspectRatio = `${String(size.width)} / ${String(size.height)}`
   }
   if (known === undefined) {
     frame.style.minWidth = `${String(picture.width ?? PLACEHOLDER)}px`
@@ -144,7 +149,6 @@ export function pictureFrame(
     )
     return frame
   }
-  const img = document.createElement('img')
   img.alt = picture.alt
   if (picture.title !== null) frame.dataset.hint = picture.title
   img.decoding = 'async'

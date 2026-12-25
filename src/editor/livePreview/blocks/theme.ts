@@ -12,8 +12,6 @@ export const blockTheme = EditorView.baseTheme({
     padding: '0.45em 0',
     overflowX: 'auto',
     overflowY: 'hidden',
-    // The width a picture in a cell is measured against, below.
-    containerType: 'inline-size',
     // Contain horizontal overscroll at the table edge without blocking vertical scroll chaining.
     overscrollBehaviorX: 'contain',
   },
@@ -56,9 +54,8 @@ export const blockTheme = EditorView.baseTheme({
     textAlign: 'left',
     verticalAlign: 'top',
   },
-  // A percentage of a cell says nothing while the columns are laid out, so a picture is kept to the
-  // room of the whole table, less the cell's own padding and borders.
-  '.cm-md-table .cm-md-image-frame': { maxWidth: 'calc(100cqw - 1.6em - 2px)' },
+  // A percentage here lets the columns shrink a picture while they are laid out (`pictureFrame`).
+  '.cm-md-table .cm-md-image-frame img': { maxWidth: '100%', height: 'auto' },
   // A picture that did not load is a word in its cell, not a box that makes the row tall.
   '.cm-md-table .cm-md-image-frame.cm-md-image-failed': {
     display: 'inline-flex',
