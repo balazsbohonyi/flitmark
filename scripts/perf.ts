@@ -516,6 +516,13 @@ const SPECS: Record<string, Spec> = {
     trusted: true,
     metrics: pairMetrics,
   },
+  'typing-linked-footnotes': {
+    claim: 'ISC-1135',
+    page: 'typing-linked-footnotes',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    metrics: pairMetrics,
+  },
   'typing-outline-open': {
     claim: 'ISC-144',
     page: 'typing-outline-open',
