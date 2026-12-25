@@ -8,6 +8,7 @@ import { frontmatterEnd } from './livePreview/frontmatter'
 import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { closedFolds } from './livePreview/folds/field'
+import { footnotesHidden } from './livePreview/footnoteList'
 import { SvgBlockWidget } from './livePreview/blocks/svgBlock'
 import { FrontmatterWidget, ImageWidget, type BlockWidget } from './livePreview/blocks/widgets'
 import type { BlockHeight } from './minimapHeights'
@@ -50,6 +51,28 @@ export function foldHeights(state: EditorState): BlockHeight[] {
     const first = title === null ? doc.lineAt(from).number + 1 : doc.lineAt(at).number
     return first > last ? [] : [{ first, last, height: title?.estimatedHeight ?? 0 }]
   })
+}
+
+/**
+ * The lines of the footnotes that reading view lists at the end, which are gone, and the list itself,
+ * `height` tall. It belongs to the last lines: those of the footnotes there, or else the last one, as
+ * tall as `lineOf` says.
+ */
+export function footnoteHeights(
+  state: EditorState,
+  height: number,
+  lineOf: (line: number) => number,
+): BlockHeight[] {
+  const hidden = footnotesHidden(state)
+  if (hidden.length === 0) return []
+  const { doc } = state
+  const found = hidden.map(({ from, to }) => ({
+    first: doc.lineAt(from).number,
+    last: doc.lineAt(to).number,
+    height: to === doc.length ? height : 0,
+  }))
+  if (found.at(-1)?.last === doc.lines) return found
+  return [...found, { first: doc.lines, last: doc.lines, height: height + lineOf(doc.lines) }]
 }
 
 /** The frontmatter as it stands: a row, its lines under a row, or nothing at all. */

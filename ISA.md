@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1660/1668
+progress: 1666/1674
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-25T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1736,6 +1736,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1679 | bash | the classes of the first and last line; contrast of title, text and link with the tint in each theme | on the ends only; at least 4.5 | pnpm test:web tests/editor/callouts.test.ts tests/styles/themes.test.ts | derived: reported-by-owner | |  |
 | ISC-1680 | bash | forms of `<br>` in a cell, in bold, in code, closing, with HTML off; the guessed heights | a line break, or the text; a row of text more for each | pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts | derived: reported-by-owner | |  |
 | ISC-1681 | bash | a definition with a lazy line and a second paragraph, beside one that nothing uses | the small text on every line of the first and none of the second | pnpm test:web tests/editor/footnotes.test.ts; real window | derived: reported-by-owner | |  |
+| ISC-1682 | bash | definitions out of order, in a quote, in a list item, inside another, with text between and after them; toggle the views | the list, once each, by number; the page without them | pnpm test:web tests/editor/footnoteList.test.ts tests/editor/minimapPreview.test.ts; real window | derived: reported-by-owner | |   |
+| ISC-1683 | bash | the drawn page of a definition against that of the list | the same HTML | pnpm test:web tests/editor/footnoteList.test.ts; real window | derived: reported-by-owner | |   |
+| ISC-1684 | bash | 100 random edits, each against a list made anew | the same list | pnpm test:web tests/editor/footnoteList.test.ts | derived: reported-by-owner | |   |
+| ISC-1685 | bash | click numbers on the page and in the list; Find a word and go to a line of a listed footnote | the footnote in view; the use in view | pnpm test:web tests/editor/footnoteList.test.ts; real window, real clicks | derived: reported-by-owner | |   |
+| ISC-1686 | bash | search a word that is in two footnotes | two marks, one active | pnpm test:web tests/editor/footnoteList.test.ts; real window | derived: reported-by-owner | |   |
+| ISC-1687 | bash | a sample with only these, driven over the DevTools port, with screenshots | every check passes | real window | derived: reported-by-owner | |   |
 
 ## Features
 
@@ -3589,6 +3595,16 @@ Why: the owner wants footnotes to look as on GitHub: numbers in brackets, small 
 
 - [x] ISC-1681: The text of a footnote with a number is drawn at 85 percent of the body's size in Live Preview and in reading view, on every line of it. (after: ISC-1666)
 
+### The list of footnotes in reading view (issue #48)
+Why: the owner wants the footnotes in reading view in order at the end of the page, below a line, as GitHub shows them
+
+- [x] ISC-1682: In reading view every footnote with a number stands at the end of the page, below a line, in the order of the numbers and in no other place, and what is left of the page keeps its blank lines; one nothing uses, and one inside another, stays where it is; live preview and source view keep them all in place. The minimap shows the same. (after: ISC-1681)
+- [x] ISC-1683: What a footnote holds is drawn in the list as it is in the text: paragraphs, tables, pictures, code, formulas and links. (after: ISC-1682)
+- [x] ISC-1684: The list follows every change of the document: an edit of a footnote, a new order, one that comes or goes, a definition or number it uses. (after: ISC-1682)
+- [x] ISC-1685: Following a number, Find and Go to Line that lead to a footnote scroll the page to it in the list, and its number there leads back to the first use. (after: ISC-1682, ISC-1670)
+- [x] ISC-1686: Find marks its matches in the list, and the one it is on. (after: ISC-1682)
+- [x] ISC-1687: In the real window, in Dark, Light and Monochrome and in both views, the changes the owner asked for after the review show as asked: callout boxes, blank quote lines, `<br>` in cells, `[1]` with no underline, small footnotes and the list. (after: ISC-1678, ISC-1679, ISC-1680, ISC-1681, ISC-1682)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4068,6 +4084,7 @@ Why: the owner wants footnotes to look as on GitHub: numbers in brackets, small 
 - 2026-12-25 (issue #42, owner review): added ISC-1678 and ISC-1679 and reworded ISC-1626 and ISC-1631. The `>` of a blank quote line used to stay so the caret had something to land on; a rule's line shows a line with nothing in it works, so it is hidden like any mark. The callout's bar became a box in a tint of its color, as in Obsidian: 12 percent of the color in a dark theme and 8 in a light one, since more than that takes the links in Sepia and the Warning title in Light under 4.5:1. No new token, so custom themes need no change.
 - 2026-12-25 (issue #44, owner review): added ISC-1680. Other tags in a cell stay text as before; `<br>` is the one tag with no Markdown for it there.
 - 2026-12-25 (issue #48, owner review): added ISC-1681 and reworded ISC-1666. The brackets are part of the look and not of the label, so two numbers side by side need no room between them any more. A definition starts with `1.` and not `[1]`, as GitHub's list does.
+- 2026-12-25 (issue #48, owner review): added ISC-1682 to ISC-1687. The list is one block widget at the end of the page with a read-only editor of its own in it, whose text is the definitions by number. Building its HTML by hand was the other way, and would have been a second renderer for tables, pictures, code and formulas, kept in step by hand; with an editor a footnote is drawn by what draws the page, and only what is in view of a long list is drawn. Unlike GitHub, a footnote nothing uses stays where it is, since hiding text is no job of a viewer.
 
 ## Learning
 
@@ -5172,6 +5189,8 @@ Why: the owner wants footnotes to look as on GitHub: numbers in brackets, small 
 - ISC-1678, ISC-1679 (2026-12-25, issue #42, owner review): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/callouts.test.ts tests/editor/minimapPreview.test.ts tests/styles/themes.test.ts`. The tests of blank lines and of code in a quote fail on the previous `scan.ts`. What the real app shows is with ISC-1687.
 - ISC-1680 (2026-12-25, issue #44, owner review): `pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts`. What the real app shows is with ISC-1687.
 - ISC-1681 (2026-12-25, issue #48, owner review): `pnpm test:web tests/editor/footnotes.test.ts`. What the real app shows is with ISC-1687.
+- ISC-1682 to ISC-1686 (2026-12-25, issue #48, owner review): `pnpm test:web tests/editor/footnoteList.test.ts tests/editor/minimapPreview.test.ts`.
+- ISC-1687 (2026-12-25, issues #42, #43, #44, #48, owner review): in the real app over the DevTools port, in Dark, Light and Monochrome, in Live Preview and reading view: no `>` on blank lines, up and down through nested blank lines row by row with no line changing its height, `<br>` breaking a cell, `[n]` with no underline, footnotes at 14.45 px beside 17 px text, the list in order below its line, and real clicks from a number to the list, on to a footnote used in a footnote, and back. In Dark also: Go to Line and Find into the list, a wide table and a picture in it, a tab switch, a narrower pane, a linked Live Preview beside reading, an edit from the other pane, and a 1 MB file with 5,344 footnotes, whose longest task was 127 ms, on a jump to the end.
 
 ## Remaining Work
 

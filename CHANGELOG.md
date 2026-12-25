@@ -6,7 +6,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
-- **Footnotes.** `[^label]` is drawn as a small raised number in brackets, counted by first use as on GitHub, and its `[^label]: text` starts with the same number, in smaller text. Hover a number to read the footnote. <kbd>Ctrl</kbd>+click it, or click it in reading view, to go to the footnote, and the number there goes back to the first use. Footnotes work in table cells too.
+- **Footnotes.** `[^label]` is drawn as a small raised number in brackets, counted by first use as on GitHub, and its `[^label]: text` starts with the same number, in smaller text. Reading view shows the footnotes in order at the end of the page, below a line. Hover a number to read the footnote. <kbd>Ctrl</kbd>+click it, or click it in reading view, to go to the footnote, and the number there goes back to the first use. Footnotes work in table cells too.
 - **Renaming a file leaves footnotes alone.** A footnote whose text was the name of a renamed file was changed as if it were a link.
 - **Pictures by reference.** `![text][label]`, `![label][]` and `![label]` draw the picture whose address stands elsewhere in the document as `[label]: address`. Changing that line changes every picture that uses it, once you pause typing.
 - **A callout marker that is a link stays a link.** With a line like `[!note]: address` in the document, `[!NOTE]` quotes are plain quotes, as on GitHub.

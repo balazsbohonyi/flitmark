@@ -30,7 +30,14 @@ import {
 } from './minimapModel'
 import { pictureColumn, picturesNeedColumn } from './livePreview/blocks/field'
 import { closedFolds } from './livePreview/folds/field'
-import { blocksIn, blocksKnownTo, foldHeights, frontmatterIn } from './minimapBlocks'
+import { footnoteListHeight, footnotesHidden } from './livePreview/footnoteList'
+import {
+  blocksIn,
+  blocksKnownTo,
+  foldHeights,
+  footnoteHeights,
+  frontmatterIn,
+} from './minimapBlocks'
 import { PageHeights } from './minimapHeights'
 import { forgetPageStyles, letterWidth, pageMetrics } from './minimapMetrics'
 import { draggedPlace, pinOf, pressedPlace, shadeOf } from './minimapPage'
@@ -393,6 +400,9 @@ class Minimap {
   private shown: {
     of: PageHeights
     folds: ReturnType<typeof closedFolds>
+    footnotes: ReturnType<typeof footnotesHidden>
+    /** The height of the list of footnotes. */
+    list: number
     heights: PageHeights
   } | null = null
 
@@ -455,14 +465,27 @@ class Minimap {
   }
 
   /**
-   * The heights with the lines of closed folds gone. They lie over the others and are not kept in
+   * The heights with the lines of closed folds gone, and in reading view those of the footnotes, whose
+   * list stands at the end. They lie over the others and are not kept in
    * them, so a fold that opens has the heights of its lines at once.
    */
   private shownHeights(view: EditorView): PageHeights {
     const of = this.heightsIn(view)
     const folds = closedFolds(view.state)
-    if (this.shown?.of !== of || this.shown.folds !== folds)
-      this.shown = { of, folds, heights: of.withBlocks(foldHeights(view.state)) }
+    const footnotes = footnotesHidden(view.state)
+    const list = footnoteListHeight(view)
+    if (
+      this.shown?.of !== of ||
+      this.shown.folds !== folds ||
+      this.shown.footnotes !== footnotes ||
+      this.shown.list !== list
+    ) {
+      const open = of.withBlocks(foldHeights(view.state))
+      const heights = open.withBlocks(
+        footnoteHeights(view.state, list, (line) => open.topOf(line) - open.topOf(line - 1)),
+      )
+      this.shown = { of, folds, footnotes, list, heights }
+    }
     return this.shown.heights
   }
 

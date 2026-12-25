@@ -310,6 +310,29 @@ describe('a footnote in the preview minimap (ISC-1666)', () => {
     expect(numbers).toHaveLength(2)
     expect(numbers.every((block) => block.width <= 2)).toBe(true)
   })
+
+  it('is in the list below a line at the end in reading view, and gone from its place (ISC-1682)', async () => {
+    const body = [...Array(12).keys()].map(() => 'text')
+    const view = await open(['[^a]: footnote', '', 'x[^a]', '', ...body, 'last'])
+    const at = (): number[] =>
+      [...new Set(color('foreground').map((block) => Math.round(block.y)))].sort((a, b) => a - b)
+    const live = at()
+    const line = (): Block | undefined =>
+      color('border').find((block) => block.width > 50 && block.height === 1)
+    expect(line()).toBeUndefined()
+    const effect = readingEffect(view.state, true)
+    if (effect === null) throw new Error('no reading view')
+    view.dispatch({ effects: effect })
+    await wait()
+    const reading = at()
+    // The place of the footnote is gone, so the text starts where the footnote stood.
+    expect(reading[0]).toBe(live[0])
+    const rule = line()
+    expect(rule).toBeDefined()
+    // One row, the footnote, is below the line, and the text ends above it.
+    expect(reading.filter((y) => y > (rule?.y ?? Infinity))).toHaveLength(1)
+    expect(reading.filter((y) => y < (rule?.y ?? 0)).length).toBe(live.length - 1)
+  })
 })
 
 describe('the bars of quotes in the preview minimap (ISC-1638)', () => {

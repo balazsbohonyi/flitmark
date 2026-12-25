@@ -78,7 +78,9 @@ describe('numbers (ISC-1666)', () => {
     ],
   ])('%s', (_name, doc, expected) => {
     expect(shown(mount(doc + END))).toBe(expected)
-    expect(shown(mount(doc + END, true))).toBe(expected)
+    // Reading view has the definitions in a list at the end (footnoteList.test.ts).
+    const sorted = (text: string): string[] => text.split(' ').sort()
+    expect(sorted(shown(mount(doc + END, true)))).toEqual(sorted(expected))
   })
 
   it('count again when a first use is added above, in a table that no edit touched too', () => {
