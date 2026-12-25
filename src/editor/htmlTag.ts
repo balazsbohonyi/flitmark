@@ -118,3 +118,9 @@ export function readTag(text: string): TagRead | null {
   if (closing && (spans.length > 0 || selfClosing)) return null
   return { name, closing, selfClosing, attributes, spans }
 }
+
+/** True for `<br>`, `<br/>` and `<br />` in any case; a closing `</br>` is not a break. */
+export function isBreak(text: string): boolean {
+  const tag = /^<br[\s/>]/i.test(text) ? readTag(text) : null
+  return tag !== null && tag.name === 'br' && !tag.closing
+}

@@ -63,6 +63,12 @@ describe('how tall the minimap has a line (ISC-1516)', () => {
     expect(sum(wide)).toBeGreaterThan(sum(narrow.slice(0, 3)) + 50)
   })
 
+  it('has a table row taller by a row of text for each <br> of its fullest cell (ISC-1680)', () => {
+    const one = sum(of('| a | b |', '| - | - |', '| c | d |'))
+    const three = sum(of('| a | b |', '| - | - |', '| c<br>c | d<br>d<br/>d |'))
+    expect(three - one).toBeCloseTo(2 * 0.95 * 20)
+  })
+
   it('has a row of room below a list that something follows directly', () => {
     expect(of('- one', '# Next')).toEqual([40, 44])
     expect(of('- one', '', '# Next')).toEqual([20, 20, 44])
