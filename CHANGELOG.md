@@ -6,8 +6,9 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
-- **A bar for every quote level.** A quote inside a quote shows one bar per level, however deep, and a quote in a callout keeps its own bar next to the colored one. The minimap shows the bars too.
-- **GitHub callouts.** A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` is drawn as on GitHub, with a colored bar, an icon and a title. The marker shows while the caret is on its line. Each theme has its own five colors, and a custom theme can change them.
+- **A bar for every quote level.** A quote inside a quote shows one bar per level, however deep, and a quote in a callout has its bars in the box. The minimap shows the bars too.
+- **Blank lines in quotes are blank.** A line with only `>` no longer shows the `>`, in live preview and in reading view, and neither do the lines of a code block in a quote. The marks show while the caret is on their line, as before.
+- **GitHub callouts.** A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` is drawn as a box tinted in its color, with an icon and a title. The marker shows while the caret is on its line. Each theme has its own five colors, and a custom theme can change them.
 - **Blocks draw again after closing a code fence.** Typing the closing fence of a code block (or closing an HTML comment) now draws tables, images, math, diagrams, HTML and SVGs further down right away, and opening a fence clears them.
 - **Indexing status clears when the scan finishes.** The Indexing bar in the status bar no longer stays on screen after indexing finishes when the window finishes loading at the same moment as the scan.
 - **Collapsible sections with Markdown inside.** A `<details>` section with blank lines in it now folds as it does on GitHub, with its lists, tables, pictures and code drawn and edited in place. Before, its tags showed as source. Search, Go to line, the outline and links open a closed section when they land in it.

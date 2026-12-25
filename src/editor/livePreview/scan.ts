@@ -170,6 +170,9 @@ export const classes = {
   quote: 'cm-md-quote',
   /** A line of a callout, beside the quote's own class. */
   callout: (type: CalloutType): string => `cm-md-callout cm-md-callout-${type}`,
+  /** Its first and its last line, which round the corners of its box. */
+  calloutFirst: 'cm-md-callout-first',
+  calloutLast: 'cm-md-callout-last',
   /** The source of a callout's marker line. */
   calloutMarker: 'cm-md-callout-marker',
   rule: 'cm-md-hr',
@@ -372,6 +375,33 @@ function hideLines(state: EditorState, items: PreviewItem[], from: number, to: n
     if (end > at) items.push({ type: 'hide', from: at, to: end })
     at = line.to + 1
   }
+}
+
+/** Hides a `>` and the blank after it unless a selection touches the line. A line of marks alone is then blank. */
+function quoteMark(
+  state: EditorState,
+  items: PreviewItem[],
+  mark: { readonly node: SyntaxNode; readonly from: number; readonly to: number },
+  source = false,
+): void {
+  const line = state.doc.lineAt(mark.from)
+  if (touched(revealRanges(state), line.from, line.to)) return
+  const text = skipBlanks(state, mark.to, line.to)
+  // The blanks that indent a list in the quote stay, as they do outside one (issue #29), and so do
+  // those of a line of code.
+  const keeps = text < line.to && (source || barBeforeList(mark.node))
+  items.push({ type: 'hide', from: mark.from, to: keeps ? Math.min(text, mark.to + 1) : text })
+}
+
+/** The same for the marks inside a block that is drawn as its source, such as code in a quote. */
+function quoteMarksIn(
+  state: EditorState,
+  items: PreviewItem[],
+  block: SyntaxNode,
+  visible: { readonly from: number; readonly to: number },
+): void {
+  for (const mark of block.getChildren('QuoteMark'))
+    if (mark.to >= visible.from && mark.from <= visible.to) quoteMark(state, items, mark, true)
 }
 
 /**
@@ -638,7 +668,8 @@ export function scanPreview(
         }
 
         if (name === 'Blockquote') {
-          const last = doc.lineAt(Math.min(node.to, to)).number
+          const end = doc.lineAt(node.to).number
+          const last = Math.min(end, doc.lineAt(to).number)
           let quotes = 1
           for (let up = node.node.parent; up !== null; up = up.parent)
             if (up.name === 'Blockquote') quotes++
@@ -658,12 +689,18 @@ export function scanPreview(
                   },
             )
           }
+          const first = doc.lineAt(node.from).number
           for (let n = doc.lineAt(Math.max(node.from, from)).number; n <= last; n++) {
             const start = doc.line(n).from
             // The outermost quote comes first and says whether it is a callout.
             const known = quoted.get(start)
+            // The callout's own ends, and not those of the part that is scanned.
+            const ends =
+              callout === null
+                ? ''
+                : `${n === first ? ` ${classes.calloutFirst}` : ''}${n === end ? ` ${classes.calloutLast}` : ''}`
             quoted.set(start, {
-              class: known?.class ?? look,
+              class: known?.class ?? look + ends,
               quotes: Math.max(known?.quotes ?? 0, quotes),
             })
           }
@@ -671,14 +708,7 @@ export function scanPreview(
         }
 
         if (name === 'QuoteMark') {
-          const line = doc.lineAt(node.from)
-          if (touched(selection, line.from, line.to)) return
-          const text = skipBlanks(state, node.to, line.to)
-          // A marker with nothing after it stays, so the line keeps something to land on.
-          if (text >= line.to) return
-          // The blanks that indent a list in the quote stay, as they do outside one (issue #29).
-          const end = barBeforeList(node.node) ? Math.min(text, node.to + 1) : text
-          items.push({ type: 'hide', from: node.from, to: end })
+          quoteMark(state, items, node.node)
           return
         }
 
@@ -699,6 +729,7 @@ export function scanPreview(
               })
               items.push({ type: 'copy', at: node.from })
             }
+            quoteMarksIn(state, items, node.node, { from, to })
             return false
           }
           fencedCode(state, items, node.node, { from, to })
@@ -714,6 +745,7 @@ export function scanPreview(
             n++
           )
             items.push({ type: 'line', from: doc.line(n).from, class: classes.htmlSourceLine })
+          quoteMarksIn(state, items, node.node, { from, to })
           if (name === 'HTMLBlock') return false
         }
 

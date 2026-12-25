@@ -9,6 +9,7 @@ import { Text } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFollowerState, createView } from '@/editor/create'
+import { CALLOUT_BAND } from '@/editor/minimapPreview'
 import { blocksOf, imagesMoved } from '@/editor/livePreview/blocks/field'
 import {
   imageContext,
@@ -237,10 +238,11 @@ const box = (view: EditorView): HTMLElement => {
 }
 const color = (token: string): Block[] =>
   painted.filter((block) => block.color === `var(--${token})`)
-/** The blocks of the text rows, from the top, one list for each height on the canvas. */
+/** The blocks of the text rows, from the top, one list for each height on the canvas. The boxes of callouts are none. */
 const rows = (): Block[][] => {
   const at = new Map<number, Block[]>()
-  for (const block of painted) at.set(block.y, [...(at.get(block.y) ?? []), block])
+  for (const block of painted)
+    if (block.alpha !== CALLOUT_BAND) at.set(block.y, [...(at.get(block.y) ?? []), block])
   return [...at.entries()].sort((a, b) => a[0] - b[0]).map(([, blocks]) => blocks)
 }
 const widthOf = (blocks: readonly Block[]): number =>
@@ -291,6 +293,8 @@ describe('a callout in the preview minimap (ISC-1632)', () => {
     expect(colors(title)).toEqual(['var(--callout-tip)'])
     expect(colors(body)).toEqual(['var(--foreground)'])
     expect(colors(plain)).toEqual(['var(--syntax-quote)'])
+    const boxes = painted.filter((block) => block.alpha === CALLOUT_BAND)
+    expect(boxes.map((block) => block.color)).toEqual(['var(--callout-tip)', 'var(--callout-tip)'])
     // The source of the marker line, `> [!TIP]`, keeps the color.
     view.dispatch({ selection: { anchor: view.state.doc.line(3).to } })
     await wait()
@@ -304,14 +308,14 @@ describe('the bars of quotes in the preview minimap (ISC-1638)', () => {
     painted.filter((block) => block.width === 1 && block.height > 1 && block.x < 10)
 
   it('draws one for each level, with the text to the right of them', async () => {
-    await open(['first', '', '> [!TIP]', '> body', '', 'x', '', '> > deep', '', ...filler])
+    await open(['first', '', '> [!TIP]', '> > body', '', 'x', '', '> > deep', '', ...filler])
     const bars = barsOf()
     const lefts = [...new Set(bars.map((bar) => bar.x))].sort((a, b) => a - b)
     expect(lefts).toHaveLength(2)
     expect(lefts[0]).toBe(0)
     expect(bars.map((bar) => [bar.color, lefts.indexOf(bar.x)])).toEqual([
-      ['var(--callout-tip)', 0],
-      ['var(--callout-tip)', 0],
+      // The box of the callout stands for its first bar.
+      ['var(--syntax-quote)', 1],
       ['var(--syntax-quote)', 0],
       ['var(--syntax-quote)', 1],
     ])

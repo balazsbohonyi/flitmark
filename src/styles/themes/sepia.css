@@ -97,7 +97,7 @@
   --syntax-type: oklch(0.45 0.055 195);
   --syntax-punctuation: #6f5a44;
   --syntax-invalid: #a83232;
-  /* GitHub's callouts: the bar, the icon and the title of each. */
+  /* GitHub's callouts: the icon and the title of each, and the tint of its box. */
   --callout-note: oklch(0.48 0.11 250);
   --callout-tip: oklch(0.48 0.11 150);
   --callout-important: oklch(0.47 0.13 315);

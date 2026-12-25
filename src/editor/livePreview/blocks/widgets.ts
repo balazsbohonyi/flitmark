@@ -307,6 +307,7 @@ export class MathBlockWidget extends BlockWidget {
       JSON.stringify(other.item.marker) === JSON.stringify(this.item.marker) &&
       other.item.quotes === this.item.quotes &&
       other.item.callout === this.item.callout &&
+      other.item.calloutEnd === this.item.calloutEnd &&
       other.item.listEnd === this.item.listEnd
     )
   }
@@ -325,6 +326,7 @@ export class MathBlockWidget extends BlockWidget {
     }
     if (this.item.callout !== null)
       shell.classList.add('cm-md-callout', `cm-md-callout-${this.item.callout}`)
+    if (this.item.calloutEnd) shell.classList.add('cm-md-callout-last')
     if (this.item.listEnd) shell.classList.add('cm-md-list-end')
     const indent = this.item.shift + this.item.indent
     if (indent !== '') {
