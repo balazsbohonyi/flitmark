@@ -1,0 +1,12 @@
+/*
+ * The box of a callout (src/editor/livePreview/callout.ts): a faint tint of the callout's own color,
+ * which its lines carry as --callout. A dark page needs more of it to show, and on a light one more
+ * would make the title and the links hard to read (tests/styles/themes.test.ts). `light-dark()` picks
+ * by the `color-scheme` that every theme sets on the root.
+ */
+.cm-md-callout {
+  --callout-box: light-dark(
+    color-mix(in srgb, var(--callout) 8%, transparent),
+    color-mix(in srgb, var(--callout) 12%, transparent)
+  );
+}

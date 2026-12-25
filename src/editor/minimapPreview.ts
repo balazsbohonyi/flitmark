@@ -67,6 +67,8 @@ export const minimapOfText = Facet.define<boolean, boolean>({
 export const drawsPreview = (state: EditorState): boolean =>
   state.field(blockField, false) !== undefined && !state.facet(minimapOfText)
 
+/** How strongly the box of a callout is drawn, as on the page. */
+export const CALLOUT_BAND = 0.12
 /** A line longer than this is read only where the canvas shows it. */
 const LONG = 4000
 /** The padding above and below a block picture, as in its theme. */
@@ -261,8 +263,8 @@ export function readPage(
 /** What paints on the canvas, in its own pixels. */
 export interface Brush {
   fill(token: string, x: number, y: number, width: number, height: number): void
-  /** A faint fill, under what marks a whole row. */
-  tint(token: string, y: number, width: number, height: number): void
+  /** A faint fill, under what marks a whole row. `strength` makes it another than that of such a mark. */
+  tint(token: string, y: number, width: number, height: number, strength?: number): void
   picture(image: ImageBitmap, x: number, y: number, width: number, height: number): void
   /** A filled shape: the SVG path `path`, drawn on a square of `view` units, scaled to `size` pixels at (`x`, `y`). */
   shape(token: string, path: string, view: number, x: number, y: number, size: number): void
@@ -514,6 +516,13 @@ export function paintPage(
   ]
   const end = read.top + down / scale
 
+  /** The box of a callout behind a stretch of it. */
+  const calloutBox = (callout: CalloutType | null, top: number, bottom: number): void => {
+    if (callout === null) return
+    const height = Math.max(1, y(bottom) - y(top))
+    brush.tint(`callout-${callout}`, y(top), across, height, CALLOUT_BAND)
+  }
+
   /** The mark `draw` paints, in the top right corner of the box at (`left`, `top`), unless the box is too small for it. */
   const mark = (
     draw: (size: number, at: number, from: number) => void,
@@ -657,6 +666,8 @@ export function paintPage(
         // A formula or a diagram is a box across its column, whatever the page does with it: its glyphs
         // and lines are too fine for the picture, and its text is not on the page.
         const padding = Math.min(MATH_PADDING, block.height / 4)
+        if (whole instanceof MathBlockWidget)
+          calloutBox(whole.item.callout, block.top, block.bottom)
         const boxLeft = x((whole.item.shift + whole.item.indent).length)
         const width = Math.max(1, across - boxLeft)
         const top = y(block.top + padding)
@@ -763,6 +774,8 @@ export function paintPage(
       .join(' ')
     const has = (name: string): boolean => lineClass.split(' ').includes(name)
     const heading = has('cm-md-h')
+    const callout = CALLOUT_TYPES.find((type) => has(`cm-md-callout-${type}`)) ?? null
+    calloutBox(callout, text.top, text.top + text.height)
     if (has('cm-md-box')) {
       const top = y(text.top)
       brush.fill('syntax-code-background', 0, top, across, y(text.top + text.height) - top)
@@ -796,7 +809,7 @@ export function paintPage(
       {
         heading,
         quote: has(classes.quote),
-        callout: CALLOUT_TYPES.find((type) => has(`cm-md-callout-${type}`)) ?? null,
+        callout,
       },
       boxes,
     )
