@@ -1,7 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { contrast, inGamut, luminance, parseColor, toOklchString } from '@/lib/color'
+import { CALLOUT_TYPES } from '@/editor/livePreview/callout'
+import {
+  contrast,
+  inGamut,
+  luminance,
+  parseColor,
+  toHex,
+  toOklchString,
+  type Rgb,
+} from '@/lib/color'
 import { CONTRAST_PAIRS, OPTIONAL_TOKENS, THEME_TOKEN_NAMES } from '@/lib/themeTokens'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -32,6 +41,11 @@ const dark = parsed.get('dark') ?? new Map<string, string>()
 /** `light` or `dark`, as the file says in its `color-scheme` line. */
 const schemeOf = (name: string): string =>
   /color-scheme:\s*(light|dark)/.exec(themes.get(name) ?? '')?.[1] ?? ''
+
+/** How much of its color the box of a callout has, in percent. */
+const [lightTint = NaN, darkTint = NaN] = [
+  ...read('src/styles/callouts.css').matchAll(/var\(--callout\) (\d+)%/g),
+].map((match) => Number(match[1]))
 
 const tokensCss = read('src/styles/tokens.css')
 
@@ -143,6 +157,29 @@ describe.each([...parsed])('%s theme colors', (name, theme) => {
       if (!inGamut(parseColor(value))) outside.push(`${token}: ${value}`)
     }
     expect(outside).toEqual([])
+  })
+
+  it('keep the title and the text of a callout readable on its tinted box (ISC-1679)', () => {
+    const mixed = (token: string): Rgb => {
+      // The browser mixes in sRGB, so the channels are mixed as they are written.
+      const [a, b] = [token, '--background'].map((name) =>
+        toHex(parseColor(resolveToken(theme, name))),
+      )
+      const channel = (hex = '', at: number): number => Number.parseInt(hex.slice(at, at + 2), 16)
+      const part = (schemeOf(name) === 'light' ? lightTint : darkTint) / 100
+      return parseColor(
+        `rgb(${[1, 3, 5].map((at) => String(Math.round(channel(a, at) * part + channel(b, at) * (1 - part)))).join(' ')})`,
+      )
+    }
+    for (const type of CALLOUT_TYPES) {
+      const box = mixed(`--callout-${type}`)
+      for (const token of [`--callout-${type}`, '--foreground', '--syntax-link'])
+        expect([type, token, contrast(parseColor(resolveToken(theme, token)), box)]).toEqual([
+          type,
+          token,
+          expect.toSatisfy((ratio: number) => ratio >= 4.5),
+        ])
+    }
   })
 
   it('keep text readable on the surface it sits on', () => {

@@ -1,7 +1,10 @@
 import { EditorView } from '@codemirror/view'
 import { BUILT_IN_CODE_FAMILY, BUILT_IN_HEADING_FAMILY } from '../documentFonts'
 import { YAML_KINDS, YAML_TOKENS } from './frontmatterColors'
+import { FOOTNOTE_SCALE } from './blocks/guesses'
 import { LIST_GAP } from './listLayout'
+
+const FOOTNOTE_LINE = 'cm-md-footnote-line'
 
 /** The room between a quote's bar and what follows it, in body text and not in the line's own size. */
 const QUOTE_ROOM = 'round(0.75 * var(--doc-size, 17px), 1px)'
@@ -38,6 +41,10 @@ const yamlColors = Object.fromEntries(
   }),
 )
 
+/** The room in the box over its first line and under its last, and at its right. In body text, whatever the line is. */
+export const CALLOUT_ROOM = 'calc(0.6 * var(--doc-size, 17px))'
+const CALLOUT_SIDE = 'calc(0.9 * var(--doc-size, 17px))'
+
 /**
  * How rendered Markdown looks. Colors come from the theme tokens. Spacing is padding on `.cm-line`,
  * never margin: CodeMirror cannot measure a vertical margin, and the arrow keys would then skip
@@ -46,6 +53,9 @@ const yamlColors = Object.fromEntries(
 export const previewTheme = EditorView.baseTheme({
   // The default highlight style underlines headings; a rendered heading is not underlined.
   '.cm-md-h, .cm-md-h span': { textDecoration: 'none' },
+  // The text of a footnote is smaller than the body's, as on GitHub. Before the headings, which keep
+  // their size in one. The list of reading view is small as a whole (footnoteList.ts).
+  [`.${FOOTNOTE_LINE}`]: { fontSize: `var(--footnote-size, ${String(FOOTNOTE_SCALE)}em)` },
   // The family and the size multiples come from settings.json (documentFonts.ts); the fallbacks
   // are the default preset values.
   '.cm-md-h': {
@@ -118,15 +128,14 @@ export const previewTheme = EditorView.baseTheme({
   },
   // Raised and lowered text must not make its line taller, so it is moved, not aligned: the box
   // stays on the baseline, and a smaller font in the same line height cannot grow the line.
-  '.cm-md-html-sub, .cm-md-html-sup, .cm-md-footnote': {
+  '.cm-md-html-sub, .cm-md-html-sup, .cm-md-footnote-use': {
     fontSize: '0.75em',
     position: 'relative',
     verticalAlign: 'baseline',
   },
   '.cm-md-html-sub': { top: '0.35em' },
-  '.cm-md-html-sup, .cm-md-footnote': { top: '-0.45em' },
-  // Side by side they would read as one number.
-  '.cm-md-footnote': { color: 'var(--syntax-link)', padding: '0 0.15em' },
+  '.cm-md-html-sup, .cm-md-footnote-use': { top: '-0.45em' },
+  '.cm-md-footnote': { color: 'var(--syntax-link)' },
   // A comment stays in the text, dim, so it cannot be lost. HTML is code, so its source has the code
   // family; in a line of text it is the size of inline code, and on lines of its own the code block's.
   '.cm-md-html-comment, .cm-md-html-comment span': {
@@ -294,14 +303,36 @@ export const previewTheme = EditorView.baseTheme({
   // Read here, since a callout gives --syntax-quote another meaning on its lines.
   '.cm-content': { '--quote-bar': 'var(--syntax-quote)' },
   '.cm-md-quote': quoteBars,
-  // A callout (callout.ts): the bar and the title in the color of its type, the body as normal text.
+  // A callout (callout.ts): a box with a tint of its type's color, the title in that color and the body
+  // as normal text. The box stands for the first bar, which keeps its room, so the text of both starts
+  // in one place. Each line draws its slice of the box behind itself, as a code block's do (box.ts).
   // The highlighter colors the text of a quote with --syntax-quote and, in a theme with no color,
   // slants it, so both say "normal text" in here.
   '.cm-md-callout': {
     '--syntax-quote': 'var(--foreground)',
     '--kind-quote-style': 'normal',
     color: 'var(--foreground)',
-    borderLeftColor: 'var(--callout)',
+    borderLeftColor: 'transparent',
+    position: 'relative',
+    paddingRight: CALLOUT_SIDE,
+  },
+  '.cm-md-callout::before': {
+    content: '""',
+    position: 'absolute',
+    inset: '0 0 0 -3px',
+    zIndex: '-1',
+    pointerEvents: 'none',
+    backgroundColor: 'var(--callout-box)',
+  },
+  '.cm-line.cm-md-callout-first': { paddingTop: CALLOUT_ROOM },
+  '.cm-line.cm-md-callout-last': { paddingBottom: CALLOUT_ROOM },
+  '.cm-md-callout-first::before': {
+    borderTopLeftRadius: 'var(--radius)',
+    borderTopRightRadius: 'var(--radius)',
+  },
+  '.cm-md-callout-last::before': {
+    borderBottomLeftRadius: 'var(--radius)',
+    borderBottomRightRadius: 'var(--radius)',
   },
   '.cm-md-callout-note': { '--callout': 'var(--callout-note)' },
   '.cm-md-callout-tip': { '--callout': 'var(--callout-tip)' },

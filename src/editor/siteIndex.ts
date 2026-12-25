@@ -11,6 +11,7 @@
 import { syntaxTree } from '@codemirror/language'
 import { StateField, type EditorState, type Text, type Transaction } from '@codemirror/state'
 import { agreeFrom, enclose, widen, type Span } from './livePreview/blocks/reach'
+import { pageOf } from './pageOf'
 
 export interface Site extends Span {
   /** The label, normalized. */
@@ -169,7 +170,9 @@ export function siteIndex<S extends Site, As, Facts>(
   const field = StateField.define<Own>({ create: () => new Index(), update })
   const readOnce = new WeakMap<Text, Own>()
 
-  const read = (state: EditorState): Own => {
+  /** The index of the document, for a state that draws a part of it too. */
+  const read = (asked: EditorState): Own => {
+    const state = asked.facet(pageOf)?.state() ?? asked
     let index = state.field(field, false)
     if (index === undefined) {
       index = readOnce.get(state.doc) ?? new Index()

@@ -19,6 +19,7 @@ import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { YAML_KINDS, YAML_TOKENS } from './livePreview/frontmatterColors'
 import { imageSizeOf } from './livePreview/blocks/image'
+import { FOOTNOTE_SCALE } from './livePreview/blocks/guesses'
 import type { Inline, TableModel } from './livePreview/blocks/scan'
 import { MermaidWidget } from './livePreview/blocks/diagramWidget'
 import { HtmlBlockWidget } from './livePreview/blocks/htmlBlock'
@@ -33,6 +34,8 @@ import {
   type BlockWidget,
 } from './livePreview/blocks/widgets'
 import { CALLOUT_TITLES, CALLOUT_TYPES, type CalloutType } from './livePreview/callout'
+import { footnoteMark } from './livePreview/footnote'
+import { footnoteListLines, footnotesHidden } from './livePreview/footnoteList'
 import { classes, scanPreview, type PreviewItem } from './livePreview/scan'
 import {
   HTML5_PATH,
@@ -68,6 +71,8 @@ export const minimapOfText = Facet.define<boolean, boolean>({
 export const drawsPreview = (state: EditorState): boolean =>
   state.field(blockField, false) !== undefined && !state.facet(minimapOfText)
 
+/** How strongly the box of a callout is drawn, as on the page. */
+export const CALLOUT_BAND = 0.12
 /** A line longer than this is read only where the canvas shows it. */
 const LONG = 4000
 /** The padding above and below a block picture, as in its theme. */
@@ -82,6 +87,8 @@ const MARK_ROOM = 2
 const MARK_TOKEN = 'syntax-marker'
 /** The room above and below a table, as in its theme. */
 const TABLE_PADDING = 8
+/** The room above the text of the list of footnotes, with the line in the middle of it, as in its theme. */
+const FOOTNOTES_ABOVE = 45
 /** What stands for a picture inside text whose size is not known, in the page's pixels. */
 const INLINE_BOX = 20
 
@@ -265,8 +272,8 @@ const QUOTE_COLUMNS = 2
 /** What paints on the canvas, in its own pixels. */
 export interface Brush {
   fill(token: string, x: number, y: number, width: number, height: number): void
-  /** A faint fill, under what marks a whole row. */
-  tint(token: string, y: number, width: number, height: number): void
+  /** A faint fill, under what marks a whole row. `strength` makes it another than that of such a mark. */
+  tint(token: string, y: number, width: number, height: number, strength?: number): void
   picture(image: ImageBitmap, x: number, y: number, width: number, height: number): void
   /** A filled shape: the SVG path `path`, drawn on a square of `view` units, scaled to `size` pixels at (`x`, `y`). */
   shape(token: string, path: string, view: number, x: number, y: number, size: number): void
@@ -424,7 +431,7 @@ function partsOf(
       added.set(item.from, {
         from: item.from,
         to: item.to,
-        text: String(item.number),
+        text: footnoteMark(item.number, item.use),
         token: 'syntax-link',
       })
     } else if (item.type === 'checkbox') {
@@ -476,13 +483,14 @@ function partsOf(
   return parts
 }
 
-/** The letters of a table cell, for the length of its blocks. */
+/** The letters of a table cell, for the length of its blocks, with a line break for each `<br>`. */
 const plain = (runs: readonly Inline[]): string =>
   runs
     .map((run) => {
       if ('text' in run) return run.text
       if (run.type === 'math') return run.tex
-      if (run.type === 'footnote') return String(run.number)
+      if (run.type === 'footnote') return footnoteMark(run.number, true)
+      if (run.type === 'break') return '\n'
       return run.type === 'image' ? run.picture.alt : plain(run.children)
     })
     .join('')
@@ -490,7 +498,7 @@ const plain = (runs: readonly Inline[]): string =>
 interface Cells {
   /** The text of each cell, row by row, the head first. */
   readonly rows: readonly (readonly string[])[]
-  /** The longest text of each column. */
+  /** The longest line of text of each column. */
   readonly longest: readonly number[]
 }
 
@@ -501,12 +509,29 @@ function cellsOf(model: TableModel): Cells {
   if (held === undefined) {
     const rows = [model.head, ...model.rows].map((row) => row.map((cell) => plain(cell.runs)))
     const longest = model.head.map((_, column) =>
-      rows.reduce((most, row) => Math.max(most, row[column]?.length ?? 0), 1),
+      rows.reduce(
+        (most, row) =>
+          (row[column] ?? '')
+            .split('\n')
+            .reduce((longer, part) => Math.max(longer, part.length), most),
+        1,
+      ),
     )
     held = { rows, longest }
     tables.set(model, held)
   }
   return held
+}
+
+/** `text` in rows of `room` letters, each of its lines from the start of a row. */
+function rowsOf(text: string, room: number): string[] {
+  const rows: string[] = []
+  for (const line of text.split('\n')) {
+    let at = 0
+    do rows.push(line.slice(at, (at += room)))
+    while (at < line.length)
+  }
+  return rows
 }
 
 export function paintPage(
@@ -530,13 +555,19 @@ export function paintPage(
     Math.max(1, x(from + length) - x(from)),
   ]
   const end = read.top + down / scale
-  /** The bars of a stretch `quotes` deep, the first in the color of its callout. */
-  const bars = (quotes: number, callout: CalloutType | null, top: number, bottom: number): void => {
+
+  /** What stands left of and behind a stretch `quotes` deep: its bars, with the box of a callout for the first. */
+  const quoteLook = (
+    quotes: number,
+    callout: CalloutType | null,
+    top: number,
+    bottom: number,
+  ): void => {
     const width = Math.max(1, Math.round(ratio))
-    for (let at = 0; at < quotes; at++) {
-      const token = at === 0 && callout !== null ? `callout-${callout}` : 'syntax-quote'
-      brush.fill(token, x(at * QUOTE_COLUMNS), y(top), width, Math.max(1, y(bottom) - y(top)))
-    }
+    const height = Math.max(1, y(bottom) - y(top))
+    if (callout !== null) brush.tint(`callout-${callout}`, y(top), across, height, CALLOUT_BAND)
+    for (let at = callout === null ? 0 : 1; at < quotes; at++)
+      brush.fill('syntax-quote', x(at * QUOTE_COLUMNS), y(top), width, height)
   }
 
   /** The mark `draw` paints, in the top right corner of the box at (`left`, `top`), unless the box is too small for it. */
@@ -620,8 +651,7 @@ export function paintPage(
     const shares = tableShares(cells.longest, Math.max(1, columns - indent))
     const lines = cells.rows.map((row) =>
       row.reduce(
-        (most, text, at) =>
-          Math.max(most, Math.ceil(text.length / Math.max(1, (shares[at] ?? 1) - 2))),
+        (most, text, at) => Math.max(most, rowsOf(text, Math.max(1, (shares[at] ?? 1) - 2)).length),
         1,
       ),
     )
@@ -641,11 +671,8 @@ export function paintPage(
       shares.forEach((share, cell) => {
         brush.fill('border', x(left), y(from), 1, y(top) - y(from))
         const inner = Math.max(1, share - 2)
-        const text = row[cell] ?? ''
-        const wrapped = lines[at] ?? 1
         const stroke = at === 0 ? glyph + 1 : glyph
-        for (let n = 0; n < wrapped; n++) {
-          const piece = text.slice(n * inner, (n + 1) * inner)
+        for (const [n, piece] of rowsOf(row[cell] ?? '', inner).entries()) {
           const middle = y(from + line * (n + 0.5)) - Math.floor(stroke / 2)
           for (const run of rowRuns(piece, [], inner)) {
             const [start, length] = span(left + 1 + run.column, run.length)
@@ -658,6 +685,29 @@ export function paintPage(
     })
   }
 
+  /** The list of the footnotes in the last `height` of the page: its line, then its text. */
+  const footnotes = (top: number, height: number): void => {
+    const room = Math.max(1, Math.floor(columns / FOOTNOTE_SCALE))
+    const lines = footnoteListLines(state)
+    const count = lines.reduce((sum, text) => sum + Math.max(1, Math.ceil(text.length / room)), 0)
+    const above = Math.min(FOOTNOTES_ABOVE, height / 2)
+    const row = (height - above) / Math.max(1, count)
+    brush.fill('border', 0, y(top + above / 2), across, 1)
+    let at = top + above
+    for (const text of lines) {
+      for (const piece of rowsOf(text, room)) {
+        const middle = at + row / 2
+        at += row
+        if (middle < read.top || middle > end) continue
+        for (const run of rowRuns(piece, [], room)) {
+          const left = x(run.column * FOOTNOTE_SCALE)
+          const width = Math.max(1, x((run.column + run.length) * FOOTNOTE_SCALE) - left)
+          brush.fill('foreground', left, y(middle), width, glyph)
+        }
+      }
+    }
+  }
+
   const rowShown = frontmatterRowShown(state)
   const frontmatterBar = (row: BlockInfo): void => {
     const height = Math.max(1, Math.round(read.lineHeight * scale))
@@ -667,7 +717,18 @@ export function paintPage(
   // What each line or block is, and how much of a long line is read.
   const texts: Read[] = []
   const pictures = new Map<number, { from: number; to: number; widget: ImageWidget }[]>()
-  for (const block of read.blocks) {
+  const shownFrom = read.blocks[0]?.from ?? 0
+  const shownTo = read.blocks.at(-1)?.to ?? 0
+  const listed = footnotesHidden(state).filter(({ from, to }) => to >= shownFrom && from <= shownTo)
+  const hasList = footnoteListLines(state).length > 0
+  for (let block of read.blocks) {
+    // The last lines have the list of footnotes under them, or are nothing but that.
+    if (hasList && block.to === doc.length) {
+      const own = listed.at(-1)?.to === doc.length ? 0 : read.lineHeight
+      footnotes(block.top + own, block.height - own)
+      block = { ...block, bottom: block.top + own, height: own }
+    }
+    if (listed.some(({ from, to }) => block.from >= from && block.to <= to)) continue
     const { whole, inline } = widgetsIn(state, block)
     if (whole !== undefined) {
       for (const mark of [under, over]) {
@@ -686,7 +747,7 @@ export function paintPage(
         const padding = Math.min(MATH_PADDING, block.height / 4)
         const { quotes, callout } =
           whole instanceof MathBlockWidget ? whole.item : { quotes: 0, callout: null }
-        bars(quotes, callout, block.top, block.bottom)
+        quoteLook(quotes, callout, block.top, block.bottom)
         const boxLeft = x((whole.item.shift + whole.item.indent).length + quotes * QUOTE_COLUMNS)
         const width = Math.max(1, across - boxLeft)
         const top = y(block.top + padding)
@@ -803,7 +864,7 @@ export function paintPage(
     )
     /** Where the text starts, after the bars. */
     const inset = quotes * QUOTE_COLUMNS
-    bars(quotes, callout, text.top, text.top + text.height)
+    quoteLook(quotes, callout, text.top, text.top + text.height)
     if (has('cm-md-box')) {
       const top = y(text.top)
       brush.fill('syntax-code-background', 0, top, across, y(text.top + text.height) - top)

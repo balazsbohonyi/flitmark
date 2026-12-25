@@ -4,7 +4,7 @@ import { styleTags } from '@lezer/highlight'
 import { codeLanguage } from './codeLanguages'
 import { footnoteMarkdown } from './footnoteParser'
 import { mathMarkdown, trackOpenMath } from './mathParser'
-import { noteParsed } from './parsed'
+import { noteParsed } from './parseProgress'
 import { sourceTags } from './sourceTags'
 
 export { sourceTags }

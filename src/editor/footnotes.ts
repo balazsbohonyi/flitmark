@@ -8,6 +8,7 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import { normalizeLabel } from './definitions'
 import { headingText } from './headingSlug'
+import { pageOf } from './pageOf'
 import { siteIndex, type Site } from './siteIndex'
 
 type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>['resolve']>
@@ -125,13 +126,31 @@ export function footnoteAt(state: EditorState, node: SyntaxNode): Footnote | nul
   const sites = index.sites(state)
   const definition = sites[found.definition]
   if (definition === undefined) return null
+  const page = state.facet(pageOf)
   if (kind === 'use') {
-    const line = state.doc.lineAt(definition.to)
+    const line = (page?.state() ?? state).doc.lineAt(definition.to)
     const blanks = /^[ \t]*/.exec(line.text.slice(definition.to - line.from))?.[0].length ?? 0
     return { number, label, use: true, leadsTo: definition.to + blanks }
   }
-  if (definition.from !== node.from) return null
-  return { number, label, use: false, leadsTo: sites[found.use]?.from ?? node.from }
+  const from = page?.place(node.from) ?? node.from
+  if (definition.from !== from) return null
+  return { number, label, use: false, leadsTo: sites[found.use]?.from ?? from }
+}
+
+/** The definitions that have a number, in the order of the numbers, with where they start. */
+export function* numberedDefinitions(
+  state: EditorState,
+): Generator<{ readonly label: string; readonly from: number }> {
+  const sites = index.sites(state)
+  for (const [label, { definition }] of index.facts(state)) {
+    const site = sites[definition]
+    if (site !== undefined) yield { label, from: site.from }
+  }
+}
+
+/** The `FootnoteDefinition` whose label starts at `from`, or null where the parser has not been. */
+export function definitionNode(state: EditorState, from: number): SyntaxNode | null {
+  return syntaxTree(state).length <= from ? null : (nodeAt(state, from)?.parent ?? null)
 }
 
 /** The most of a definition a hint shows, and the most of its source read for that. */
@@ -139,7 +158,8 @@ const HINT_MAX = 300
 const SOURCE_MAX = 2000
 
 /** What the footnote says, as plain text on one line, cut when it is long. */
-export function footnoteText(state: EditorState, label: string): string {
+export function footnoteText(asked: EditorState, label: string): string {
+  const state = asked.facet(pageOf)?.state() ?? asked
   const found = index.facts(state).get(label)
   const site = found && index.sites(state)[found.definition]
   if (site === undefined) return ''

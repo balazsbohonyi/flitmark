@@ -27,6 +27,7 @@ import { BulletWidget } from './bullet'
 import { CalloutWidget } from './callout'
 import { CheckboxWidget } from './checkbox'
 import { FootnoteWidget } from './footnote'
+import { footnoteList } from './footnoteList'
 import { PreviewWidget, RenderedWidget } from './blocks/diagramPanel'
 import { CopyWidget } from './codeCopy'
 import { IndentWidget } from './indent'
@@ -237,7 +238,7 @@ export function livePreview(options: { atomic?: boolean } = {}): Extension {
     textSample,
   ]
   const inline = options.atomic === false ? base : [...base, atomic]
-  return [inline, blockLayer(), foldLayer()]
+  return [inline, blockLayer(), foldLayer(), footnoteList(() => livePreview(options))]
 }
 
 export { scanPreview, type PreviewItem } from './scan'

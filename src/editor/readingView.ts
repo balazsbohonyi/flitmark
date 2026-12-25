@@ -16,19 +16,12 @@ export const READING_CLASS = 'cm-reading'
 const reading = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) })
 const slot = new Compartment()
 
-/**
- * Reading view: the live preview of a document, drawn as a page. Nothing in it can be edited and
- * no syntax shows, wherever the selection is; the selection itself is kept for when the tab is
- * edited again. Each control that changes the text asks `isReading`.
- */
-const on: Extension = [
+/** What makes a page of the text: nothing in it can be edited and no syntax shows. */
+export const readingPage: Extension = [
   reading.of(true),
   // First of its facet wins, so this goes before the document's own read-only setting.
   Prec.highest([EditorState.readOnly.of(true), EditorView.editable.of(false)]),
   EditorView.editorAttributes.of({ class: READING_CLASS }),
-  // Not editable is not focusable, and the keys that scroll a page and the pane's own shortcuts
-  // need the page to take focus.
-  EditorView.contentAttributes.of({ tabindex: '0' }),
   // A drawn diagram's own show-source control goes; zoom, fit, pan and expand stay.
   EditorView.baseTheme({
     [`&.${READING_CLASS} .cm-md-diagram-control[data-control="source"]`]: { display: 'none' },
@@ -51,6 +44,18 @@ const on: Extension = [
       cut: () => true,
     }),
   ),
+]
+
+/**
+ * Reading view: the live preview of a document, drawn as a page, wherever the selection is; the
+ * selection itself is kept for when the tab is edited again. Each control that changes the text asks
+ * `isReading`.
+ */
+const on: Extension = [
+  readingPage,
+  // Not editable is not focusable, and the keys that scroll a page and the pane's own shortcuts
+  // need the page to take focus.
+  EditorView.contentAttributes.of({ tabindex: '0' }),
   // Undo and redo go to the document's history, which reading view does not touch.
   Prec.highest(
     keymap.of([

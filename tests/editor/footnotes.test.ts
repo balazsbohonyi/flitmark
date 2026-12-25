@@ -57,39 +57,45 @@ const END = '\n\nend'
 describe('numbers (ISC-1666)', () => {
   // Each text went through GitHub's renderer on 2026-12-25, which gives the same numbers.
   it.each<[string, string, string]>([
-    ['by first use', `A[^b] B[^a] C[^b]\n\n[^a]: Aa\n[^b]: Bb`, '1 2 1 2 1'],
-    ['whatever the case of the label', `x[^Ab]\n\n[^aB]: Aa`, '1 1'],
+    ['by first use', `A[^b] B[^a] C[^b]\n\n[^a]: Aa\n[^b]: Bb`, '[1] [2] [1] 2. 1.'],
+    ['whatever the case of the label', `x[^Ab]\n\n[^aB]: Aa`, '[1] 1.'],
     [
       'a use in a definition where it stands',
       `[^a]: Aa with[^b]\n\n[^b]: Bb\n\n[^c]: Cc\n\nx[^c] y[^a]`,
-      '3 1 1 2 2 3',
+      '3. [1] 1. 2. [2] [3]',
     ],
-    ['a use in a definition nothing uses', `[^a]: Aa with[^b]\n\n[^b]: Bb`, '1 1'],
-    ['in a table', `| a[^a] |\n|---|\n| b[^b] |\n\n[^b]: Bb\n[^a]: Aa`, '1 2 2 1'],
+    ['a use in a definition nothing uses', `[^a]: Aa with[^b]\n\n[^b]: Bb`, '[1] 1.'],
+    ['in a table', `| a[^a] |\n|---|\n| b[^b] |\n\n[^b]: Bb\n[^a]: Aa`, '[1] [2] 2. 1.'],
     [
       'in lists, quotes and headings',
       `# T[^c]\n\n- i[^a]\n\n> q[^c]\n\n[^a]: A\n[^c]: C`,
-      '1 2 1 2 1',
+      '[1] [2] [1] 2. 1.',
     ],
-    ['a definition in a list and in a quote', `x[^a][^b]\n\n- [^a]: A\n\n> [^b]: B`, '1 2 1 2'],
+    [
+      'a definition in a list and in a quote',
+      `x[^a][^b]\n\n- [^a]: A\n\n> [^b]: B`,
+      '[1] [2] 1. 2.',
+    ],
   ])('%s', (_name, doc, expected) => {
     expect(shown(mount(doc + END))).toBe(expected)
-    expect(shown(mount(doc + END, true))).toBe(expected)
+    // Reading view has the definitions in a list at the end (footnoteList.test.ts).
+    const sorted = (text: string): string[] => text.split(' ').sort()
+    expect(sorted(shown(mount(doc + END, true)))).toEqual(sorted(expected))
   })
 
   it('count again when a first use is added above, in a table that no edit touched too', () => {
     const doc = `top\n\n| a[^a] |\n|---|\n| b[^b] |\n\n[^a]: Aa\n[^b]: Bb\n[^c]: Cc${END}`
     const view = mount(doc)
-    expect(shown(view)).toBe('1 2 1 2')
+    expect(shown(view)).toBe('[1] [2] 1. 2.')
     replace(view, 'top', 'top[^c]')
-    expect(shown(view)).toBe('1 2 3 2 3 1')
+    expect(shown(view)).toBe('[1] [2] [3] 2. 3. 1.')
     undo(view)
-    expect(shown(view)).toBe('1 2 1 2')
+    expect(shown(view)).toBe('[1] [2] 1. 2.')
     replace(view, '[^b]: Bb', 'gone')
-    expect(shown(view)).toBe('1 1')
+    expect(shown(view)).toBe('[1] 1.')
     expect(view.contentDOM.querySelector('.cm-md-table')?.textContent).toContain('b[^b]')
     undo(view)
-    expect(shown(view)).toBe('1 2 1 2')
+    expect(shown(view)).toBe('[1] [2] 1. 2.')
   })
 })
 
@@ -104,7 +110,7 @@ describe('what stays as typed (ISC-1667)', () => {
 
   it('a definition with no use, and the second of a label', () => {
     const view = mount(`x[^a]\n\n[^a]: First\n\n[^a]: Second\n\n[^z]: Zz${END}`)
-    expect(shown(view)).toBe('1 1')
+    expect(shown(view)).toBe('[1] 1.')
     expect(view.contentDOM.textContent).toContain('[^a]: Second')
     expect(view.contentDOM.textContent).toContain('[^z]: Zz')
   })
@@ -113,12 +119,12 @@ describe('what stays as typed (ISC-1667)', () => {
 describe('the caret (ISC-1668)', () => {
   const doc = `x[^a] y\n\n[^a]: Aa${END}`
   it.each([
-    ['before a reference', 1, '1'],
-    ['after a reference', 5, '1'],
-    ['away from it', 6, '1 1'],
-    ['at the start of a definition', 9, '1'],
-    ['after its colon', 14, '1'],
-    ['in its text', 15, '1 1'],
+    ['before a reference', 1, '1.'],
+    ['after a reference', 5, '1.'],
+    ['away from it', 6, '[1] 1.'],
+    ['at the start of a definition', 9, '[1]'],
+    ['after its colon', 14, '[1]'],
+    ['in its text', 15, '[1] 1.'],
   ])('%s', (_name, caret, expected) => {
     expect(shown(mount(doc, false, caret))).toBe(expected)
   })
@@ -202,7 +208,16 @@ describe('blocks in a definition (ISC-1665)', () => {
 
   it('keep the number when they start on its line', () => {
     const view = mount(`x[^a] y[^b]\n\n[^a]: ![p](p.png)\n\n[^b]: $$x$$${END}`)
-    expect(shown(view)).toBe('1 2 1 2')
+    expect(shown(view)).toBe('[1] [2] 1. 2.')
+  })
+
+  it('are in the small text of a footnote on every line, and one without a number is not (ISC-1681)', () => {
+    const doc = `x[^a]\n\n[^a]: One\ntwo\n\n    three\n\n[^z]: unused${END}`
+    const view = mount(doc)
+    const small = [...view.contentDOM.querySelectorAll('.cm-line')].map((line) =>
+      line.classList.contains('cm-md-footnote-line'),
+    )
+    expect(small).toEqual([false, false, true, true, true, true, false, false, false, false])
   })
 })
 

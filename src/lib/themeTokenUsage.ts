@@ -156,15 +156,15 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
 
   // Callouts
   'callout-note':
-    'The bar, the icon and the title of a Note callout, a quote that starts with [!NOTE].',
+    'The icon and the title of a Note callout, a quote that starts with [!NOTE], and the tint of its box.',
   'callout-tip':
-    'The bar, the icon and the title of a Tip callout, a quote that starts with [!TIP].',
+    'The icon and the title of a Tip callout, a quote that starts with [!TIP], and the tint of its box.',
   'callout-important':
-    'The bar, the icon and the title of a Important callout, a quote that starts with [!IMPORTANT].',
+    'The icon and the title of an Important callout, a quote that starts with [!IMPORTANT], and the tint of its box.',
   'callout-warning':
-    'The bar, the icon and the title of a Warning callout, a quote that starts with [!WARNING].',
+    'The icon and the title of a Warning callout, a quote that starts with [!WARNING], and the tint of its box.',
   'callout-caution':
-    'The bar, the icon and the title of a Caution callout, a quote that starts with [!CAUTION].',
+    'The icon and the title of a Caution callout, a quote that starts with [!CAUTION], and the tint of its box.',
 
   // Markdown source
   'source-heading': 'Markdown headings in Source view.',

@@ -1,10 +1,14 @@
 /**
- * The raised number of a footnote (issue #48), in place of `[^label]` in text and of `[^label]:` where
- * it is defined. What the footnotes are is in `footnotes.ts`.
+ * The number of a footnote (issue #48) as on GitHub: a raised `[1]` in place of `[^label]` in text, and
+ * `1.` in place of `[^label]:` where it is defined. What the footnotes are is in `footnotes.ts`.
  */
 import { WidgetType, type EditorView } from '@codemirror/view'
 import { footnoteText } from '../footnotes'
 import { followPress, isFollowGesture } from '../links'
+
+/** What stands for the label on the page: of a `use` in text, or of the definition. */
+export const footnoteMark = (number: number, use: boolean): string =>
+  use ? `[${String(number)}]` : `${String(number)}.`
 
 /**
  * The number as an element. For a `use` its hint is what the footnote says, read as the pointer comes
@@ -17,8 +21,8 @@ export function footnoteNumberElement(
   use: boolean,
 ): HTMLElement {
   const element = document.createElement('span')
-  element.className = 'cm-md-footnote'
-  element.textContent = String(number)
+  element.className = use ? 'cm-md-footnote cm-md-footnote-use' : 'cm-md-footnote'
+  element.textContent = footnoteMark(number, use)
   if (use)
     element.addEventListener('pointerover', () => {
       element.dataset.hint = footnoteText(view.state, label)

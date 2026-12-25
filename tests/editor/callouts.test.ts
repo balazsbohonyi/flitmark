@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { linkAt } from '@/editor/links'
 import { livePreview } from '@/editor/livePreview'
 import { CALLOUT_TITLES, type CalloutType } from '@/editor/livePreview/callout'
+import { scanPreview } from '@/editor/livePreview/scan'
 import { lineClasses, markedText, rendered, scanAll, stateOf } from '../helpers/preview'
 
 const TYPES = Object.keys(CALLOUT_TITLES) as CalloutType[]
@@ -138,10 +139,19 @@ describe('the body (ISC-1626)', () => {
   it('has the callout’s classes on every line, a line with no mark included', () => {
     const state = stateOf('> [!TIP]\n> a\nlazy\n\nend', undefined, [livePreview()])
     expect(lineClasses(state, scanAll(state))).toEqual([
-      '1: cm-md-quote cm-md-callout cm-md-callout-tip',
+      '1: cm-md-quote cm-md-callout cm-md-callout-tip cm-md-callout-first',
       '2: cm-md-quote cm-md-callout cm-md-callout-tip',
-      '3: cm-md-quote cm-md-callout cm-md-callout-tip',
+      '3: cm-md-quote cm-md-callout cm-md-callout-tip cm-md-callout-last',
     ])
+  })
+
+  it('has its first and its last line where the callout starts and ends, not the part that is read (ISC-1679)', () => {
+    const doc = `> [!TIP]\n${'> text\n'.repeat(40)}\nend`
+    const state = stateOf(doc, doc.length, [livePreview()])
+    const { from } = state.doc.line(10)
+    const lines = scanPreview(state, [{ from, to: state.doc.line(12).to }])
+    const ends = lineClasses(state, lines).filter((line) => /-(first|last)$/.test(line))
+    expect(ends.filter((line) => !/^(1|41): /.test(line))).toEqual([])
   })
 
   it('hides its marks as a plain quote does', () => {
@@ -181,7 +191,14 @@ describe('a formula in a callout (ISC-1631)', () => {
   const formula = (view: EditorView): HTMLElement | null =>
     view.contentDOM.querySelector<HTMLElement>('.cm-md-math-block')
 
-  it('carries the bar of the callout', () => {
+  it('ends the box when nothing of the callout follows it (ISC-1679)', () => {
+    const view = shown(doc)
+    expect(formula(view)?.className).toContain('cm-md-callout-last')
+    view.dispatch({ changes: { from: doc.indexOf('\n\nend'), insert: '\n> more' } })
+    expect(formula(view)?.className).not.toContain('cm-md-callout-last')
+  })
+
+  it('carries on the box of the callout', () => {
     const view = shown(doc)
     expect(formula(view)?.className).toContain('cm-md-callout-note')
   })

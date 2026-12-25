@@ -20,3 +20,6 @@ export function guessTableHeight(rows: readonly number[], size: number, line: nu
   const header = 0.1 * text * size + 1
   return rows.reduce((sum, count) => sum + count * text * line + text * size + 1, around + header)
 }
+
+/** The size of a footnote's text, times the body's. */
+export const FOOTNOTE_SCALE = 0.85
