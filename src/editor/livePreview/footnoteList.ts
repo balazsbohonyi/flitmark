@@ -314,6 +314,9 @@ function textOf(state: EditorState): ListText {
   return held
 }
 
+/** Whether the page has a list. */
+export const hasFootnoteList = (state: EditorState): boolean => listed(state).widget !== null
+
 /** The lines of the list with how many letters each has, for the minimap. Empty without a list. */
 export const footnoteListLines = (state: EditorState): readonly string[] =>
   listed(state).widget === null ? [] : textOf(state).text.split('\n')
