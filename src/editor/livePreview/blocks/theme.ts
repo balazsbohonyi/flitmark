@@ -61,8 +61,18 @@ export const blockTheme = EditorView.baseTheme({
     display: 'inline-flex',
     minHeight: '1.6em',
   },
-  '.cm-md-table thead th': { borderTop: '1px solid var(--border)' },
-  '.cm-md-table tr > :first-child': { borderLeft: '1px solid var(--border)' },
+  // The outer top and left lines and the corners. Cells of an HTML table can cover others, so there
+  // the widget says which cells are on the edge (htmlTable.ts).
+  '.cm-md-cell-top': { borderTop: '1px solid var(--border)' },
+  '.cm-md-cell-left': { borderLeft: '1px solid var(--border)' },
+  '.cm-md-cell-tl': { borderTopLeftRadius: 'var(--radius)' },
+  '.cm-md-cell-tr': { borderTopRightRadius: 'var(--radius)' },
+  '.cm-md-cell-bl': { borderBottomLeftRadius: 'var(--radius)' },
+  '.cm-md-cell-br': { borderBottomRightRadius: 'var(--radius)' },
+  '.cm-md-table:not(.cm-md-html-table) thead th': { borderTop: '1px solid var(--border)' },
+  '.cm-md-table:not(.cm-md-html-table) tr > :first-child': {
+    borderLeft: '1px solid var(--border)',
+  },
   '.cm-md-table th': {
     backgroundColor: 'var(--muted)',
     fontWeight: '650',
@@ -73,10 +83,18 @@ export const blockTheme = EditorView.baseTheme({
   '.cm-md-table tbody tr:nth-child(even) td': {
     backgroundColor: 'var(--doc-table-stripe, transparent)',
   },
-  '.cm-md-table thead tr:first-child th:first-child': { borderTopLeftRadius: 'var(--radius)' },
-  '.cm-md-table thead tr:first-child th:last-child': { borderTopRightRadius: 'var(--radius)' },
-  '.cm-md-table tbody tr:last-child td:first-child': { borderBottomLeftRadius: 'var(--radius)' },
-  '.cm-md-table tbody tr:last-child td:last-child': { borderBottomRightRadius: 'var(--radius)' },
+  '.cm-md-table:not(.cm-md-html-table) thead tr:first-child th:first-child': {
+    borderTopLeftRadius: 'var(--radius)',
+  },
+  '.cm-md-table:not(.cm-md-html-table) thead tr:first-child th:last-child': {
+    borderTopRightRadius: 'var(--radius)',
+  },
+  '.cm-md-table:not(.cm-md-html-table) tbody tr:last-child td:first-child': {
+    borderBottomLeftRadius: 'var(--radius)',
+  },
+  '.cm-md-table:not(.cm-md-html-table) tbody tr:last-child td:last-child': {
+    borderBottomRightRadius: 'var(--radius)',
+  },
   // Display math: the formula in the middle, the room around it padding (no margin, see above), and
   // KaTeX's own margin on a display formula taken off for the same reason.
   '.cm-md-math-block': { display: 'flex', alignItems: 'flex-start', padding: '0.5em 0' },
@@ -314,6 +332,15 @@ export const blockTheme = EditorView.baseTheme({
   '.cm-md-html-block summary': { cursor: 'pointer', fontWeight: '600' },
   '.cm-md-list-end > .cm-md-html-block': { paddingBottom: LIST_GAP },
   '.cm-md-table-indented > .cm-md-html-block': { flex: '1 1 auto', minWidth: '0' },
+  // A table in an HTML block: the block has the room above and below, and a table directly in it has
+  // its edge where a drawn Markdown table does, not where text starts.
+  '.cm-md-html-block .cm-md-table-wrap': { padding: '0' },
+  '.cm-md-html-block .cm-md-table-wrap + .cm-md-table-wrap': { paddingTop: '0.9em' },
+  '.cm-md-html-block:not(.cm-md-html-gap + *) > .cm-md-table-wrap': { margin: '0 -2px 0 -6px' },
+  '.cm-md-html-table caption': {
+    paddingBottom: '0.45em',
+    color: 'var(--muted-foreground)',
+  },
   // A picture that did not load keeps the size of a picture, not the width of the page.
   '.cm-md-html-block .cm-md-image-frame.cm-md-image-failed': { display: 'inline-flex' },
   '.cm-md-html-hr': { border: '0', borderTop: '1px solid var(--border)', margin: '0.8em 0' },

@@ -42,9 +42,9 @@ function pages(): { source: string; dom: HTMLElement }[] {
 }
 
 describe('the HTML gallery fixture (ISC-1083)', () => {
-  it('draws the header, the tag block, both folds, the list block and the hostile block', () => {
+  it('draws the header, the tag block, both folds, the list block, the table and the hostile blocks', () => {
     const found = pages()
-    expect(found).toHaveLength(7)
+    expect(found).toHaveLength(8)
     expect(found[0]?.dom.querySelector('h1')?.textContent).toBe('HTML gallery')
     expect(
       found.flatMap(({ dom }) => Array.from(dom.querySelectorAll('details')).map((d) => d.open)),
@@ -52,9 +52,9 @@ describe('the HTML gallery fixture (ISC-1083)', () => {
     expect(found.some(({ dom }) => dom.classList.contains('cm-md-table-indented'))).toBe(true)
   })
 
-  it('leaves the split div and the table block as source, and the split fold to the fold layer', () => {
+  it('leaves the split div and the list block as source, and the split fold to the fold layer', () => {
     const sources = pages().map(({ source }) => source)
-    for (const stays of ['Some Markdown', '<table>', 'Split fold'])
+    for (const stays of ['Some Markdown', '<ul>', 'Split fold'])
       expect(
         sources.some((source) => source.includes(stays)),
         stays,

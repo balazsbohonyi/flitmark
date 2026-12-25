@@ -169,7 +169,7 @@ describe('what stays source (ISC-1075)', () => {
 
   it('leaves a block with a structure this version does not draw', () => {
     for (const html of [
-      '<div><table><tr><td>x</td></tr></table></div>',
+      '<tr><td>x</td></tr>',
       '<div><ul><li>x</li></ul></div>',
       '<div><blockquote>x</blockquote></div>',
       '<div><pre>x</pre></div>',

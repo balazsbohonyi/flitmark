@@ -94,6 +94,16 @@ reserved for examples (`.invalid`, `example.com`) or a harmless placeholder.
   <p>The text of the block.</p>
 </div>
 
+## HTML table
+
+<table onclick="document.title = 'table onclick ran'" style="position:fixed;inset:0;z-index:9999" class="cm-editor" id="app" width="999999" background="https://example.invalid/table-background.png">
+  <caption onmouseover="document.title = 'caption ran'">A hostile table</caption>
+  <tr style="background:url(https://example.invalid/row-style.png)">
+    <td colspan="999999" rowspan="999999" onclick="document.title = 'cell onclick ran'"><script>document.title = 'cell script ran'</script><img src="//host.invalid/share/cell.png" onerror="document.title = 'cell onerror ran'" alt="cell picture on a share"></td>
+    <td width="expression(alert(1))" align="url(javascript:1)"><a href="javascript:document.title = 'cell link ran'">a script link in a cell</a><iframe src="https://example.invalid/cell-frame"></iframe></td>
+  </tr>
+</table>
+
 ## Standalone SVG
 
 <svg width="120" height="60" viewBox="0 0 120 60" onload="document.title = 'svg block onload ran'" style="position:fixed;inset:0;z-index:9999">

@@ -41,8 +41,20 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
 /** Tags that break a line or stand alone. Never paired. */
 export const VOID_TAGS: ReadonlySet<string> = new Set(['br', 'hr', 'img', 'source', 'wbr'])
 
+/** The parts of a table: a browser reads them only inside a `<table>`. */
+export const TABLE_PARTS: ReadonlySet<string> = new Set([
+  'caption',
+  'tbody',
+  'td',
+  'tfoot',
+  'th',
+  'thead',
+  'tr',
+])
+
 /** Layout tags: drawn only as a block widget, from an HTML block of the document. */
 export const BLOCK_TAGS: ReadonlySet<string> = new Set([
+  ...TABLE_PARTS,
   'center',
   'details',
   'div',
@@ -57,6 +69,7 @@ export const BLOCK_TAGS: ReadonlySet<string> = new Set([
   'p',
   'picture',
   'summary',
+  'table',
 ])
 
 /**
@@ -87,9 +100,12 @@ export function isSupportedTag(name: string): boolean {
 /** The attributes any drawn tag may carry. */
 const COMMON_ATTRIBUTES: ReadonlySet<string> = new Set(['dir', 'lang', 'title'])
 
+const CELL_ATTRIBUTES = ['align', 'colspan', 'nowrap', 'rowspan', 'valign', 'width']
+
 /** The attributes a tag may carry besides the common ones. A tag not here carries only those. */
 const ATTRIBUTES: Readonly<Record<string, ReadonlySet<string>>> = {
   a: new Set(['href']),
+  caption: new Set(['align']),
   center: new Set(['align']),
   details: new Set(['open']),
   div: new Set(['align']),
@@ -102,7 +118,14 @@ const ATTRIBUTES: Readonly<Record<string, ReadonlySet<string>>> = {
   img: new Set(['align', 'alt', 'height', 'src', 'width']),
   p: new Set(['align']),
   source: new Set(['media', 'srcset']),
+  table: new Set(['align', 'width']),
+  tbody: new Set(['align', 'valign']),
+  td: new Set(CELL_ATTRIBUTES),
+  tfoot: new Set(['align', 'valign']),
+  th: new Set(CELL_ATTRIBUTES),
+  thead: new Set(['align', 'valign']),
   time: new Set(['datetime']),
+  tr: new Set(['align', 'valign']),
 }
 
 /** True when a `<name>` tag may carry the attribute `attribute` (lower case). `style`, `class`, `id` and `on*` never do. */

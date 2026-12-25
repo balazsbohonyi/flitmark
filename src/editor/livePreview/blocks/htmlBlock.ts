@@ -9,8 +9,16 @@ import type { WidgetType, EditorView } from '@codemirror/view'
 import { isFollowGesture, linkFollower } from '../../links'
 import { isReading } from '../../readingView'
 import type { HtmlNode } from './htmlModel'
+import { edgeClasses, tableParts, tableRows, type HtmlElementNode } from './htmlTable'
 import type { HtmlBlockItem } from './scan'
-import { BlockWidget, fillIndent, LIST_GAP_EXTRA, pictureFrame } from './widgets'
+import {
+  BlockWidget,
+  CELL_PADDING,
+  fillIndent,
+  LIST_GAP_EXTRA,
+  pictureFrame,
+  ROW_HEIGHT,
+} from './widgets'
 
 /** The height one line of text is guessed at, in px, and the height a picture is guessed at. */
 const LINE_GUESS = 26
@@ -67,13 +75,21 @@ function elementFor(tag: string): HTMLElement {
   }
 }
 
-function countPictures(nodes: readonly HtmlNode[]): number {
-  let count = 0
+/** The height the pictures and the tables of `nodes` are guessed at, a closed fold's left out. */
+function guessHeight(nodes: readonly HtmlNode[]): number {
+  let height = 0
   for (const node of nodes) {
-    if (node.type === 'img') count += 1
-    else if (node.type === 'el') count += countPictures(node.children)
+    if (node.type === 'img') height += node.height ?? PICTURE_GUESS
+    else if (node.type !== 'el') continue
+    else if (node.tag === 'table') {
+      for (const row of tableRows(node)) {
+        // A row is as tall as its tallest cell.
+        const cells = row.children.map((cell) => guessHeight([cell]) + CELL_PADDING)
+        height += Math.max(ROW_HEIGHT, ...cells)
+      }
+    } else if (node.tag !== 'details' || node.open) height += guessHeight(node.children)
   }
-  return count
+  return height
 }
 
 /** The address every picture of `nodes` loads from, in order, null for a refused one. */
@@ -123,14 +139,13 @@ export class HtmlBlockWidget extends BlockWidget {
   }
 
   override get estimatedHeight(): number {
-    // A closed fold shows its title line only, so its body is not counted.
-    const shown = this.source.replace(
-      /<details(?![^>]*\bopen\b)[^>]*>[\s\S]*?<\/details>/gi,
-      '<details>\n',
-    )
+    // A closed fold shows its title line only, so its body is not counted. A table is counted by rows.
+    const shown = this.source
+      .replace(/<details(?![^>]*\bopen\b)[^>]*>[\s\S]*?<\/details>/gi, '<details>\n')
+      .replace(/<table\b[\s\S]*<\/table\s*>/gi, '')
     const lines = shown.split('\n').length
     const gap = this.listEnd ? LIST_GAP_EXTRA : 0
-    return lines * LINE_GUESS + countPictures(this.nodes) * PICTURE_GUESS + gap
+    return lines * LINE_GUESS + guessHeight(this.nodes) + gap
   }
 
   override toDOM(view: EditorView): HTMLElement {
@@ -192,11 +207,56 @@ export class HtmlBlockWidget extends BlockWidget {
     return shell
   }
 
+  /** A table as a drawn Markdown table looks. One of its own scrolls sideways, not one in a cell. */
+  #table(
+    node: HtmlElementNode,
+    view: EditorView,
+    shell: HTMLElement,
+    inCell: boolean,
+  ): HTMLElement {
+    const table = document.createElement('table')
+    table.className = 'cm-md-table cm-md-html-table'
+    if (node.look?.width != null) table.style.width = node.look.width
+    if (node.align === 'center' || node.align === 'right') table.style.marginLeft = 'auto'
+    if (node.align === 'center') table.style.marginRight = 'auto'
+    if (node.title !== null) table.dataset.hint = node.title
+    const edges = edgeClasses(node)
+    const build = (parent: HTMLElement, nodes: readonly HtmlNode[]): void => {
+      for (const part of nodes) {
+        if (part.type !== 'el') continue
+        const element = document.createElement(part.tag)
+        if (part.align !== null) element.style.textAlign = part.align
+        if (part.title !== null) element.dataset.hint = part.title
+        if (element instanceof HTMLTableCellElement && part.look !== null) {
+          const { width, valign, nowrap, colSpan, rowSpan } = part.look
+          element.classList.add(...(edges.get(part) ?? []))
+          if (width !== null) element.style.width = width
+          if (valign !== null) element.style.verticalAlign = valign
+          if (nowrap) element.style.whiteSpace = 'nowrap'
+          if (colSpan !== 1) element.colSpan = colSpan
+          if (rowSpan !== 1) element.rowSpan = rowSpan
+        }
+        if (part.look !== null || part.tag === 'caption')
+          this.#build(element, part.children, view, shell, true)
+        else build(element, part.children)
+        parent.append(element)
+      }
+    }
+    build(table, tableParts(node))
+    if (inCell) return table
+    const wrap = document.createElement('div')
+    wrap.className = 'cm-md-table-wrap'
+    wrap.append(table)
+    return wrap
+  }
+
+  /** Builds `nodes` into `parent`; `cell` is true inside a cell of a table. */
   #build(
     parent: HTMLElement,
     nodes: readonly HtmlNode[],
     view: EditorView,
     shell: HTMLElement,
+    cell = false,
   ): void {
     for (const node of nodes) {
       switch (node.type) {
@@ -213,9 +273,13 @@ export class HtmlBlockWidget extends BlockWidget {
           break
         }
         case 'img':
-          parent.append(pictureFrame(node, view, shell))
+          parent.append(pictureFrame(node, view, shell, cell))
           break
         case 'el': {
+          if (node.tag === 'table') {
+            parent.append(this.#table(node, view, shell, cell))
+            break
+          }
           const element = elementFor(node.tag)
           const heading = /^h[1-6]$/.test(node.tag)
           if (heading) element.className = `cm-md-h cm-md-h${node.tag.slice(1)}`
@@ -230,7 +294,7 @@ export class HtmlBlockWidget extends BlockWidget {
           if (node.href !== null) element.dataset.href = node.href
           if (node.title !== null) element.dataset.hint = node.title
           if (node.open && element instanceof HTMLDetailsElement) element.open = true
-          this.#build(element, node.children, view, shell)
+          this.#build(element, node.children, view, shell, cell)
           parent.append(element)
           break
         }

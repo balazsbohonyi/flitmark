@@ -104,7 +104,7 @@ Put the caret in a diagram's source and a floating preview opens beside it, redr
 
 - **Code blocks** with syntax colors, a language label and a copy button. Inline hex colors show a square of their color.
 - **Math** in `$…$` and `$$…$$`, drawn with KaTeX.
-- **The HTML that READMEs use:** centered blocks, folds, keyboard keys, images, and SVG pictures.
+- **The HTML that READMEs use:** centered blocks, tables, folds, keyboard keys, images, and SVG pictures.
 
 ![A Mermaid flowchart and a formula, both drawn inside the note](docs/images/diagram-and-math.png)
 
