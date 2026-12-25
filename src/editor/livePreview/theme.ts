@@ -1,5 +1,6 @@
 import { EditorView } from '@codemirror/view'
 import { BUILT_IN_CODE_FAMILY, BUILT_IN_HEADING_FAMILY } from '../documentFonts'
+import { YAML_KINDS, YAML_TOKENS } from './frontmatterColors'
 import { LIST_GAP } from './listLayout'
 
 /** The room between a quote's bar and what follows it, in body text and not in the line's own size. */
@@ -21,6 +22,21 @@ export const quoteBars = {
   backgroundPosition: `${QUOTE_ROOM} 0`,
   backgroundSize: `calc(${DEEPER} * ${QUOTE_STEP}) 100%`,
 }
+
+/** The colors of an open frontmatter, with what the highlighter puts inside or around them undone. */
+const yamlColors = Object.fromEntries(
+  YAML_KINDS.map((kind) => {
+    const name = `.cm-md-frontmatter-line .cm-md-yaml-${kind}`
+    return [
+      `${name}, ${name} span`,
+      {
+        color: `var(--${YAML_TOKENS[kind]})`,
+        ...(kind === 'key' ? { fontWeight: 'var(--kind-keyword-weight, normal)' } : {}),
+        ...(kind === 'comment' ? { fontStyle: 'italic' } : {}),
+      },
+    ]
+  }),
+)
 
 /**
  * How rendered Markdown looks. Colors come from the theme tokens. Spacing is padding on `.cm-line`,
@@ -145,13 +161,14 @@ export const previewTheme = EditorView.baseTheme({
     textDecoration: 'underline',
     textUnderlineOffset: '2px',
   },
-  // The YAML of an open frontmatter block reads as plain text, whatever the highlighter makes of it.
+  // An open frontmatter block has the colors of its own scan, whatever the highlighter makes of it.
   '.cm-md-frontmatter-line, .cm-md-frontmatter-line span': {
     color: 'var(--syntax-marker)',
     fontWeight: 'normal',
     fontStyle: 'normal',
     textDecoration: 'none',
   },
+  ...yamlColors,
   '.cm-md-list-mark': { color: 'var(--syntax-marker)', fontWeight: '700' },
   // The second copy of an item's indentation (indent.ts): it takes its width and shows nothing.
   '.cm-md-indent': { whiteSpace: 'pre', visibility: 'hidden', userSelect: 'none' },

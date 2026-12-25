@@ -17,6 +17,7 @@ import type { Stretch } from './findScan'
 import { closedFolds, foldTitles } from './livePreview/folds/field'
 import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
+import { YAML_KINDS, YAML_TOKENS } from './livePreview/frontmatterColors'
 import { imageSizeOf } from './livePreview/blocks/image'
 import type { Inline, TableModel } from './livePreview/blocks/scan'
 import { MermaidWidget } from './livePreview/blocks/diagramWidget'
@@ -365,6 +366,7 @@ const MARK_TOKENS: Readonly<Record<string, string>> = {
   [classes.code]: 'syntax-code',
   [classes.codeSelected]: 'foreground',
   [classes.listMark]: 'syntax-marker',
+  ...Object.fromEntries(YAML_KINDS.map((kind) => [classes.yaml(kind), YAML_TOKENS[kind]])),
 }
 
 interface Span {
