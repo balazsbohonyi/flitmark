@@ -117,6 +117,14 @@ export interface ImageItem {
   readonly html: boolean
   /** The address as written (angle brackets of a Markdown image included), before the allowlist. */
   readonly address: string
+  /** The whitespace before an image alone on its line in a list item (as for a table), else empty. */
+  readonly indent: string
+  /** The second copy of its list item's own indentation, drawn before `indent`. */
+  readonly shift: string
+  /** The marker of the list item it stands under, when its width can be matched. */
+  readonly marker: ItemMarker | null
+  /** True when a list ends with this image, alone on its line, and other content follows directly. */
+  readonly listEnd: boolean
 }
 
 /**
@@ -334,7 +342,7 @@ function inlineRuns(read: CellRead, parent: SyntaxNode, from: number, to: number
         break
       }
       case 'HTMLTag': {
-        const item = imgTagItem(state, child.from, child.to)
+        const item = imgTagItem(state, child, child.from, child.to)
         if (item === null) text(child.from, child.to)
         else picture(item)
         break
@@ -649,7 +657,7 @@ function imageItem(state: EditorState, node: SyntaxNode): ImageItem | null {
   // `![alt][ref]` has no address of its own; it stays Markdown.
   if (url === null) return null
   const inner = innerRange(node)
-  return buildImage(state, node.from, node.to, {
+  return buildImage(state, node, node.from, node.to, {
     address: doc.sliceString(url.from, url.to),
     alt: doc.sliceString(inner.from, inner.to),
     title: title === null ? null : titleText(doc.sliceString(title.from, title.to)),
@@ -661,16 +669,22 @@ function imageItem(state: EditorState, node: SyntaxNode): ImageItem | null {
 
 /**
  * An `<img>` tag in `[from, to)`, or null when that text is not exactly one tag with an address
- * (any other HTML stays source). Only the allowed attributes are read (`imageTag.ts`).
+ * (any other HTML stays source). Only the allowed attributes are read (`imageTag.ts`). `node` is the
+ * tag or the HTML block it is in.
  */
-function imgTagItem(state: EditorState, start: number, end: number): ImageItem | null {
+function imgTagItem(
+  state: EditorState,
+  node: SyntaxNode,
+  start: number,
+  end: number,
+): ImageItem | null {
   const text = state.doc.sliceString(start, end)
   const tag = parseImgTag(text)
   if (tag === null) return null
   // An HTML block may carry the spaces after its tag; the image is the tag alone.
   const from = start + (text.length - text.trimStart().length)
   const to = end - (text.length - text.trimEnd().length)
-  return buildImage(state, from, to, {
+  return buildImage(state, node, from, to, {
     address: tag.src,
     alt: tag.alt,
     title: tag.title,
@@ -681,22 +695,35 @@ function imgTagItem(state: EditorState, start: number, end: number): ImageItem |
 }
 
 /**
- * The `<img>` tags drawn from an HTML block `[from, to)`: the whole block when it is one tag, else
+ * The `<img>` tags drawn from the HTML block `node`: the whole block when it is one tag, else
  * each line it opens with that is a tag alone. Lines after those stay as they are, ordinary text
  * under the pictures, which is also what another viewer shows for them.
  */
-function leadingImgTags(state: EditorState, from: number, to: number): ImageItem[] {
-  const whole = imgTagItem(state, from, to)
+function leadingImgTags(state: EditorState, node: SyntaxNode): ImageItem[] {
+  const { from, to } = node
+  const whole = imgTagItem(state, node, from, to)
   if (whole !== null) return [whole]
   const doc = state.doc
   const items: ImageItem[] = []
   for (let n = doc.lineAt(from).number; n <= doc.lineAt(to).number; n++) {
     const line = doc.line(n)
-    const item = imgTagItem(state, Math.max(line.from, from), Math.min(line.to, to))
+    const item = imgTagItem(state, node, Math.max(line.from, from), Math.min(line.to, to))
     if (item === null) break
     items.push(item)
   }
   return items
+}
+
+/**
+ * What an HTML block in a list item is drawn as: pictures when each of its lines is an `<img>` tag,
+ * else one block. The lines it opens with are drawn when it cannot be one, as at the top level.
+ */
+function htmlInItem(state: EditorState, node: SyntaxNode): BlockItem[] {
+  const images = leadingImgTags(state, node)
+  const lines = state.doc.lineAt(node.to).number - state.doc.lineAt(node.from).number + 1
+  if (images.length === lines) return images
+  const block = htmlBlockItem(state, node, true)
+  return block === null ? images : [block]
 }
 
 /** What the webview may load for an image address as written in the document, or null when refused. */
@@ -799,9 +826,10 @@ interface ImageParts {
   readonly html: boolean
 }
 
-/** The item for an image written in `[nodeFrom, nodeTo)`: a Markdown image or an `<img>` tag. */
+/** The item for an image written in `[nodeFrom, nodeTo)` of `node`: a Markdown image or an `<img>` tag. */
 function buildImage(
   state: EditorState,
+  node: SyntaxNode,
   nodeFrom: number,
   nodeTo: number,
   parts: ImageParts,
@@ -825,6 +853,9 @@ function buildImage(
     doc.sliceString(line.from, line.to).trim() === doc.sliceString(nodeFrom, nodeTo)
   const from = alone ? line.from : nodeFrom
   const to = alone ? line.to : nodeTo
+  const item = alone ? itemOf(node) : null
+  const list = alone ? outermostList(node) : null
+  const indent = item === null ? '' : doc.sliceString(from, nodeFrom)
   return {
     kind: 'image',
     from,
@@ -839,6 +870,10 @@ function buildImage(
     height: parts.height,
     html: parts.html,
     address: parts.address,
+    indent,
+    shift: item === null ? '' : itemShift(doc, item).text,
+    marker: item === null ? null : markerOf(doc, item, indent),
+    listEnd: list !== null && gapLine(doc, list) === line.number,
   }
 }
 
@@ -869,7 +904,7 @@ export function scanBlocks(
         reading: isReading(state),
       })
     }
-    // True while inside a top-level paragraph, the only place images are drawn.
+    // True while inside a paragraph images are drawn in: at the top level or in a list item.
     let inParagraph = false
     tree.iterate({
       from,
@@ -885,13 +920,13 @@ export function scanBlocks(
             const item =
               node.name === 'Image'
                 ? imageItem(state, node.node)
-                : imgTagItem(state, node.from, node.to)
+                : imgTagItem(state, node.node, node.from, node.to)
             if (item !== null) items.push(item)
           }
           return false
         }
-        // Blocks are top-level, except a table in a list item, whose only line prefix is the indent
-        // that the widget keeps. Inside a quote the `>` would be lost, so nothing there is drawn.
+        // Blocks are top-level or in a list item, where the only line prefix is the indent that the
+        // widget keeps. Inside a quote the `>` would be lost, so nothing there is drawn.
         if (node.name === 'MathBlock') {
           if (!seen.has(node.from)) {
             seen.add(node.from)
@@ -905,6 +940,11 @@ export function scanBlocks(
         if (node.node.parent?.name !== 'Document') {
           if (!inListsOnly(node.node)) return false
           if (LIST_NODES.has(node.name)) return
+          // The text of an item with a checkbox is a `Task` to the parser.
+          if (node.name === 'Paragraph' || node.name === 'Task') {
+            inParagraph = true
+            return
+          }
           if (node.name === 'Table' && !seen.has(node.from)) {
             seen.add(node.from)
             const item = tableItem(state, node.node, true)
@@ -917,8 +957,7 @@ export function scanBlocks(
           }
           if (node.name === 'HTMLBlock' && !seen.has(node.from)) {
             seen.add(node.from)
-            const item = htmlBlockItem(state, node.node, true)
-            if (item !== null) items.push(item)
+            items.push(...htmlInItem(state, node.node))
           }
           return false
         }
@@ -958,7 +997,7 @@ export function scanBlocks(
         if (node.name === 'HTMLBlock') {
           if (!seen.has(node.from)) {
             seen.add(node.from)
-            const images = leadingImgTags(state, node.from, node.to)
+            const images = leadingImgTags(state, node.node)
             if (images.length > 0) items.push(...images)
             else {
               const item = htmlBlockItem(state, node.node)
@@ -974,7 +1013,7 @@ export function scanBlocks(
         return false
       },
       leave(node) {
-        if (node.name === 'Paragraph' && node.node.parent?.name === 'Document') inParagraph = false
+        if (node.name === 'Paragraph' || node.name === 'Task') inParagraph = false
       },
     })
   }

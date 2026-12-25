@@ -125,7 +125,9 @@ export function createHandle(
       return frame.getBoundingClientRect().width
     },
     min: MIN_IMAGE_WIDTH,
-    limit: () => contentWidth(view),
+    // In a list item the picture has the room beside the item's indent.
+    limit: () =>
+      contentWidth(view) - (frame.getBoundingClientRect().left - wrap.getBoundingClientRect().left),
     growth: 1,
     show: (value) => {
       // A block frame is as wide as its column up to max-width; an inline one has its width.

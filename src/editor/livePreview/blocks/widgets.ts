@@ -565,6 +565,8 @@ const BLOCK_PLACEHOLDER = 160
 const INLINE_PLACEHOLDER = 20
 /** The padding above and below a block image, in px. */
 const IMAGE_PADDING = 14
+/** What the gap below a list adds to an image that ends one, in px: a body line in place of its padding. */
+const IMAGE_LIST_GAP_EXTRA = 13
 
 /**
  * The size an image is shown at: an `<img>` tag's `width` and `height` where it has them, with the
@@ -662,6 +664,8 @@ export class ImageWidget extends BlockWidget {
   readonly local: boolean
   /** The image's own text, which a resize is written against. */
   readonly source: string
+  /** The whitespace an image in a list item starts after: the item's indentation, then what is typed. */
+  readonly indent: string
   /** True while this is the selected image: outlined, with a resize handle once it has loaded. */
   readonly selected: boolean
   readonly #item: ImageItem
@@ -682,6 +686,7 @@ export class ImageWidget extends BlockWidget {
     this.address = item.address
     this.local = item.image.kind === 'local'
     this.source = item.source
+    this.indent = item.shift + item.indent
     this.selected = selected
     this.#item = item
     this.#column = column
@@ -696,7 +701,11 @@ export class ImageWidget extends BlockWidget {
   /** All that its element is drawn from. */
   #drawing(): string {
     const { src, alt, title, block, width, height, source, selected } = this
-    return JSON.stringify([src, alt, title, block, width, height, source, selected])
+    const { shift, marker, listEnd } = this.#item
+    return JSON.stringify([
+      [src, alt, title, block, width, height, source, selected],
+      [shift, marker, listEnd],
+    ])
   }
 
   override eq(other: WidgetType): boolean {
@@ -719,17 +728,27 @@ export class ImageWidget extends BlockWidget {
   override get estimatedHeight(): number {
     if (!this.block) return -1
     const known = this.src === null ? undefined : imageSizeOf(this.src)
-    if (known === undefined) return BLOCK_PLACEHOLDER + IMAGE_PADDING * 2
+    const padding = IMAGE_PADDING * 2 + (this.#item.listEnd ? IMAGE_LIST_GAP_EXTRA : 0)
+    if (known === undefined) return BLOCK_PLACEHOLDER + padding
     const { width, height } = shownSize(known, this.width, this.height)
     const room = this.#column
     const tall = room > 0 && width > room ? (height * room) / width : height
-    return tall + IMAGE_PADDING * 2
+    return tall + padding
   }
 
   override toDOM(view: EditorView): HTMLElement {
     const wrap: HTMLElement = document.createElement(this.block ? 'div' : 'span')
     wrap.className = this.block ? 'cm-md-image cm-md-image-block' : 'cm-md-image'
     if (this.selected) wrap.classList.add('cm-md-image-selected')
+    if (this.#item.listEnd) wrap.classList.add('cm-md-list-end')
+    if (this.indent !== '') {
+      // A row of an invisible stand-in for the typed whitespace and the picture, as for a table.
+      wrap.classList.add('cm-md-image-indented')
+      const gap = document.createElement('span')
+      gap.className = 'cm-md-table-indent'
+      fillIndent(gap, this.#item.shift, this.#item.indent, this.#item.marker)
+      wrap.append(gap)
+    }
     const frame: HTMLElement = document.createElement(this.block ? 'div' : 'span')
     frame.className = 'cm-md-image-frame'
     wrap.append(frame)

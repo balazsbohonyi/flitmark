@@ -237,10 +237,9 @@ describe('where an <img> tag is drawn (ISC-323)', () => {
     expect(images('<picture><img src="a.png"></picture>\n')).toHaveLength(1)
   })
 
-  it('leaves a tag in a table, a code fence, a list, a quote or code text as text', () => {
+  it('leaves a tag in a table, a code fence, a quote or code text as text', () => {
     expect(images('| a |\n|---|\n| <img src="y.png"> |\n')).toHaveLength(0)
     expect(images('```\n<img src="y.png">\n```\n')).toHaveLength(0)
-    expect(images('- <img src="y.png">\n')).toHaveLength(0)
     expect(images('> <img src="y.png">\n')).toHaveLength(0)
     expect(images('`<img src="y.png">`\n')).toHaveLength(0)
   })

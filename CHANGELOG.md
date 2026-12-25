@@ -6,6 +6,8 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **Pictures in lists.** A picture under a list item, or within its text, is drawn, lined up with the item. It can be selected, resized and deleted as elsewhere.
+- **A resized picture stays selected.** Resizing a picture with text on the next line no longer drops its outline and handle.
 - **HTML tables.** A `<table>` in a document is drawn like a Markdown table, with its header, caption, merged cells, widths, links and pictures, so the picture galleries of READMEs show. A table with a blank line inside, or with a list, a quote or a code block in a cell, stays source.
 - **Links work in tables.** <kbd>Ctrl</kbd>+click follows a link in a drawn Markdown table, and so does a click in reading view. A link to a missing file is marked there too.
 - **Linked pictures follow their link.** <kbd>Ctrl</kbd>+click a badge or another picture inside a link to follow it, or click it in reading view. A plain click in live preview still selects the picture.

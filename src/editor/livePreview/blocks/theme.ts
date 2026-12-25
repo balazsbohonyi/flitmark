@@ -315,6 +315,10 @@ export const blockTheme = EditorView.baseTheme({
   '.cm-md-frontmatter-row:hover .cm-md-frontmatter-label': { color: 'inherit' },
   '.cm-md-frontmatter-count': { marginLeft: 'auto', whiteSpace: 'nowrap' },
   '.cm-md-image-block': { padding: '14px 0' },
+  '.cm-md-image-block.cm-md-list-end': { paddingBottom: LIST_GAP },
+  // An image in a list item: a row of the invisible indent and the picture in the room beside it.
+  '.cm-md-image-indented': { display: 'flex', alignItems: 'flex-start' },
+  '.cm-md-image-indented > .cm-md-image-frame': { flex: '0 1 auto', minWidth: '0' },
   // A standalone SVG: a box of the size it states, no wider than the text (svgBlock.ts).
   '.cm-md-svg-block': { padding: '14px 2px 14px 6px' },
   '.cm-md-svg-card img': { display: 'block', width: '100%' },

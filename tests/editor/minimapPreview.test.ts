@@ -1301,6 +1301,17 @@ describe('the minimap is quiet (P9.2-T38, ISC-1149)', () => {
     expect(seen.size).toBe(1)
   })
 
+  it('paints a picture under a list item at the indent of the item (ISC-1656)', async () => {
+    await open(['first', '', '- item', '', '  ![a](a.png)', '', ...filler])
+    await vi.waitFor(() => expect(pictures).toHaveLength(1))
+    expect(pictures[0]?.x).toBeGreaterThan(0)
+    for (const view of views.splice(0)) view.destroy()
+    pictures = []
+    await open(['first', '', '![a](a.png)', '', ...filler])
+    await vi.waitFor(() => expect(pictures).toHaveLength(1))
+    expect(pictures[0]?.x).toBe(0)
+  })
+
   it('mutes a picture, and the logo of a diagram, as well', async () => {
     await open(['first', '', '![a](a.png)', '', ...filler])
     await vi.waitFor(() => expect(pictures).toHaveLength(1))
