@@ -101,7 +101,7 @@
   --syntax-type: oklch(0.8 0.1 195);
   --syntax-punctuation: oklch(0.72 0 0);
   --syntax-invalid: oklch(0.72 0.16 25);
-  /* GitHub's callouts: the bar, the icon and the title of each. */
+  /* GitHub's callouts: the icon and the title of each, and the tint of its box. */
   --callout-note: oklch(0.7 0.16 255);
   --callout-tip: oklch(0.78 0.16 150);
   --callout-important: oklch(0.74 0.16 305);

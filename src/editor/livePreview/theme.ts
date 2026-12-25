@@ -22,6 +22,10 @@ export const quoteBars = {
   backgroundSize: `calc(${DEEPER} * ${QUOTE_STEP}) 100%`,
 }
 
+/** The room in the box over its first line and under its last, and at its right. In body text, whatever the line is. */
+export const CALLOUT_ROOM = 'calc(0.6 * var(--doc-size, 17px))'
+const CALLOUT_SIDE = 'calc(0.9 * var(--doc-size, 17px))'
+
 /**
  * How rendered Markdown looks. Colors come from the theme tokens. Spacing is padding on `.cm-line`,
  * never margin: CodeMirror cannot measure a vertical margin, and the arrow keys would then skip
@@ -277,14 +281,36 @@ export const previewTheme = EditorView.baseTheme({
   // Read here, since a callout gives --syntax-quote another meaning on its lines.
   '.cm-content': { '--quote-bar': 'var(--syntax-quote)' },
   '.cm-md-quote': quoteBars,
-  // A callout (callout.ts): the bar and the title in the color of its type, the body as normal text.
+  // A callout (callout.ts): a box with a tint of its type's color, the title in that color and the body
+  // as normal text. The box stands for the first bar, which keeps its room, so the text of both starts
+  // in one place. Each line draws its slice of the box behind itself, as a code block's do (box.ts).
   // The highlighter colors the text of a quote with --syntax-quote and, in a theme with no color,
   // slants it, so both say "normal text" in here.
   '.cm-md-callout': {
     '--syntax-quote': 'var(--foreground)',
     '--kind-quote-style': 'normal',
     color: 'var(--foreground)',
-    borderLeftColor: 'var(--callout)',
+    borderLeftColor: 'transparent',
+    position: 'relative',
+    paddingRight: CALLOUT_SIDE,
+  },
+  '.cm-md-callout::before': {
+    content: '""',
+    position: 'absolute',
+    inset: '0 0 0 -3px',
+    zIndex: '-1',
+    pointerEvents: 'none',
+    backgroundColor: 'var(--callout-box)',
+  },
+  '.cm-line.cm-md-callout-first': { paddingTop: CALLOUT_ROOM },
+  '.cm-line.cm-md-callout-last': { paddingBottom: CALLOUT_ROOM },
+  '.cm-md-callout-first::before': {
+    borderTopLeftRadius: 'var(--radius)',
+    borderTopRightRadius: 'var(--radius)',
+  },
+  '.cm-md-callout-last::before': {
+    borderBottomLeftRadius: 'var(--radius)',
+    borderBottomRightRadius: 'var(--radius)',
   },
   '.cm-md-callout-note': { '--callout': 'var(--callout-note)' },
   '.cm-md-callout-tip': { '--callout': 'var(--callout-tip)' },

@@ -12,9 +12,12 @@ import {
   imagesMoved,
   rememberImageSize,
   resetImageSizes,
+  scanBlocks,
 } from '@/editor/livePreview/blocks'
 import { selectedImageOf } from '@/editor/livePreview/blocks/imageSelect'
 import { readingEffect, readingSlot } from '@/editor/readingView'
+import { TableWidget } from '@/editor/livePreview/blocks/widgets'
+import { applySettingsText, resetSettingsState } from '@/features/settings/store'
 import { mountPreview } from '../helpers/blocks'
 
 const views: EditorView[] = []
@@ -26,6 +29,7 @@ afterEach(() => {
   hits = []
   folder = '/docs'
   resetImageSizes()
+  resetSettingsState()
 })
 
 function mount(doc: string, reading = false, status?: LinkStatus): EditorView {
@@ -180,6 +184,41 @@ describe('pictures in links (ISC-1642)', () => {
     const view = mount(`top\n\n${table('[![Build](badge.png)](go.md)')}end`)
     press(view, '.cm-md-table .cm-md-image-frame', { ctrlKey: true })
     expect(hits.map((hit) => hit.href)).toEqual(['go.md'])
+  })
+})
+
+describe('line breaks in table cells (ISC-1680)', () => {
+  const cellOf = (view: EditorView): string =>
+    view.contentDOM.querySelector('.cm-md-table tbody td:nth-child(2)')?.innerHTML ?? ''
+
+  it('breaks the line at every form of <br>, in both views, also inside bold', () => {
+    const doc = `top\n\n${table('one<br>two<BR/>**three<br />four**')}end`
+    const drawn = 'one<br>two<br><strong>three<br>four</strong>'
+    expect(cellOf(mount(doc))).toBe(drawn)
+    expect(cellOf(mount(doc, true))).toBe(drawn)
+  })
+
+  it('leaves a closing tag and a tag in code as text', () => {
+    const view = mount(`top\n\n${table('a</br>b `<br>`')}end`)
+    expect(cellOf(view)).toBe('a&lt;/br&gt;b <code>&lt;br&gt;</code>')
+  })
+
+  it('counts the lines in the height it is guessed to have', () => {
+    const height = (cell: string): number => {
+      const { state } = mount(`${table(cell)}end`)
+      const [item] = scanBlocks(state, [{ from: 0, to: state.doc.length }])
+      if (item?.kind !== 'table') throw new Error('no table')
+      return new TableWidget(item).estimatedHeight
+    }
+    expect(height('a<br>b<br>c') - height('a')).toBe(52)
+  })
+
+  it('follows the HTML setting', () => {
+    const view = mount(`top\n\n${table('one<br>two')}end`)
+    applySettingsText('{"editor": {"html": false}}')
+    expect(cellOf(view)).toBe('one&lt;br&gt;two')
+    applySettingsText('{}')
+    expect(cellOf(view)).toBe('one<br>two')
   })
 })
 
