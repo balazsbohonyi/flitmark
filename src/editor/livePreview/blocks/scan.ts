@@ -7,6 +7,7 @@
 import { syntaxTree } from '@codemirror/language'
 import type { EditorState, Text } from '@codemirror/state'
 import { htmlEnabled } from '../../html'
+import { isBreak } from '../../htmlTag'
 import { mathEnabled } from '../../math'
 import { mermaidEnabled } from '../../mermaid'
 import { isReading } from '../../readingView'
@@ -39,9 +40,23 @@ export type Inline =
   /** `$…$` in a cell: the formula without its dollars. */
   | { readonly type: 'math'; readonly tex: string }
   | {
-      readonly type: 'strong' | 'em' | 'del' | 'link'
+      readonly type: 'strong' | 'em' | 'del'
       readonly children: readonly Inline[]
     }
+  | {
+      readonly type: 'link'
+      readonly children: readonly Inline[]
+      /** Where the link starts, relative to the start of the table: a click asks `linkAt` there. */
+      readonly at: number
+      /** The address of `[text](address)` as written, or null for any other link. */
+      readonly href: string | null
+    }
+  | { readonly type: 'image'; readonly picture: CellPicture }
+  /** `<br>`, which is how a cell gets a second line: a row of a table is one line of the text. */
+  | { readonly type: 'break' }
+
+/** A picture in a table cell: what an image of the body text is drawn from. */
+export type CellPicture = Pick<ImageItem, 'alt' | 'title' | 'src' | 'width' | 'height'>
 
 export interface Cell {
   readonly runs: readonly Inline[]
@@ -53,6 +68,10 @@ export interface TableModel {
   readonly align: readonly Align[]
   readonly head: readonly Cell[]
   readonly rows: readonly (readonly Cell[])[]
+  /** Every picture in it, with its row (0 is the head). */
+  readonly pictures: readonly { readonly row: number; readonly picture: CellPicture }[]
+  /** How many breaks the cells with any have, with their rows. */
+  readonly breaks: readonly { readonly row: number; readonly count: number }[]
 }
 
 /** A GFM table drawn as a read-only widget. `from` and `to` are the start and end of its lines. */
@@ -261,15 +280,30 @@ function unescapePipes(text: string): string {
   return text.replaceAll('\\|', '|')
 }
 
+/** What the cells of one table are read with. */
+interface CellRead {
+  readonly state: EditorState
+  /** The start of the table. */
+  readonly base: number
+  readonly math: boolean
+  readonly pictures: { row: number; picture: CellPicture }[]
+  readonly breaks: { row: number; count: number }[]
+  row: number
+  /** The breaks in the cell that is read. */
+  count: number
+}
+
 /** The pieces of `[from, to)` inside `parent`, with the inline nodes it holds turned into runs. */
-function inlineRuns(
-  doc: Text,
-  parent: SyntaxNode,
-  from: number,
-  to: number,
-  math: boolean,
-): Inline[] {
+function inlineRuns(read: CellRead, parent: SyntaxNode, from: number, to: number): Inline[] {
+  const { state, math } = read
+  const doc = state.doc
   const runs: Inline[] = []
+  const picture = (item: ImageItem): void => {
+    const { title, src, width, height } = item
+    const found = { alt: unescapePipes(item.alt), title, src, width, height }
+    read.pictures.push({ row: read.row, picture: found })
+    runs.push({ type: 'image', picture: found })
+  }
   let at = from
   const text = (a: number, b: number): void => {
     if (b > a) pushText(runs, unescapePipes(doc.sliceString(a, b)))
@@ -281,23 +315,41 @@ function inlineRuns(
     const inner = innerRange(child)
     switch (child.name) {
       case 'StrongEmphasis':
-        runs.push({ type: 'strong', children: inlineRuns(doc, child, inner.from, inner.to, math) })
+        runs.push({ type: 'strong', children: inlineRuns(read, child, inner.from, inner.to) })
         break
       case 'Emphasis':
-        runs.push({ type: 'em', children: inlineRuns(doc, child, inner.from, inner.to, math) })
+        runs.push({ type: 'em', children: inlineRuns(read, child, inner.from, inner.to) })
         break
       case 'Strikethrough':
-        runs.push({ type: 'del', children: inlineRuns(doc, child, inner.from, inner.to, math) })
+        runs.push({ type: 'del', children: inlineRuns(read, child, inner.from, inner.to) })
         break
       case 'InlineCode':
         runs.push({ type: 'code', text: unescapePipes(doc.sliceString(inner.from, inner.to)) })
         break
-      case 'Link':
-        runs.push({ type: 'link', children: inlineRuns(doc, child, inner.from, inner.to, math) })
+      case 'Link': {
+        const url = child.getChild('URL')
+        runs.push({
+          type: 'link',
+          children: inlineRuns(read, child, inner.from, inner.to),
+          at: child.from - read.base,
+          href: url === null ? null : doc.sliceString(url.from, url.to),
+        })
         break
+      }
       case 'Image': {
-        // An image in a cell is its alt text; the cell is not the place to load a picture.
-        pushText(runs, unescapePipes(doc.sliceString(inner.from, inner.to)))
+        const item = imageItem(state, child)
+        // An image with no address of its own is its alt text.
+        if (item === null) pushText(runs, unescapePipes(doc.sliceString(inner.from, inner.to)))
+        else picture(item)
+        break
+      }
+      case 'HTMLTag': {
+        const item = imgTagItem(state, child.from, child.to)
+        if (item !== null) picture(item)
+        else if (htmlEnabled(state) && isBreak(doc.sliceString(child.from, child.to))) {
+          read.count++
+          runs.push({ type: 'break' })
+        } else text(child.from, child.to)
         break
       }
       case 'InlineMath':
@@ -314,6 +366,8 @@ function inlineRuns(
         runs.push({
           type: 'link',
           children: [{ type: 'text', text: doc.sliceString(inner.from, inner.to) }],
+          at: child.from - read.base,
+          href: null,
         })
         break
       case 'Escape':
@@ -372,16 +426,20 @@ function alignments(row: string): Align[] {
  * The cells of a header or body row, in order. The parser emits no `TableCell` for an empty cell,
  * only the pipes around it, so a pipe that closes a slot nothing filled stands for an empty cell.
  */
-function cellsOf(doc: Text, row: SyntaxNode, base: number, math: boolean): Cell[] {
+function cellsOf(read: CellRead, row: SyntaxNode): Cell[] {
+  const { base } = read
+  const doc = read.state.doc
   const cells: Cell[] = []
   let filled = false
   let slotStart = row.from
   for (let child = row.firstChild; child; child = child.nextSibling) {
     if (child.name === 'TableCell') {
+      read.count = 0
       cells.push({
-        runs: inlineRuns(doc, child, child.from, child.to, math),
+        runs: inlineRuns(read, child, child.from, child.to),
         offset: child.from - base,
       })
+      if (read.count > 0) read.breaks.push({ row: read.row, count: read.count })
       filled = true
     } else if (child.name === 'TableDelimiter') {
       // A pipe before any cell is the leading pipe, not the end of an empty cell.
@@ -414,15 +472,26 @@ function tableItem(state: EditorState, node: SyntaxNode, nested = false): TableI
   const to = doc.lineAt(node.to).to
   const indent = nested ? doc.sliceString(from, node.from) : ''
   if (indent.trim() !== '') return null
-  const math = mathEnabled(state)
+  const read: CellRead = {
+    state,
+    base: from,
+    math: mathEnabled(state),
+    pictures: [],
+    breaks: [],
+    row: 0,
+    count: 0,
+  }
   let head: Cell[] = []
   let align: Align[] = []
   const body: Cell[][] = []
   for (let child = node.firstChild; child; child = child.nextSibling) {
-    if (child.name === 'TableHeader') head = cellsOf(doc, child, from, math)
+    if (child.name === 'TableHeader') head = cellsOf(read, child)
     else if (child.name === 'TableDelimiter')
       align = alignments(doc.sliceString(child.from, child.to))
-    else if (child.name === 'TableRow') body.push(cellsOf(doc, child, from, math))
+    else if (child.name === 'TableRow') {
+      read.row++
+      body.push(cellsOf(read, child))
+    }
   }
   if (head.length === 0) return null
   const width = head.length
@@ -436,6 +505,8 @@ function tableItem(state: EditorState, node: SyntaxNode, nested = false): TableI
       align: Array.from({ length: width }, (_, i) => align[i] ?? null),
       head: fit(head, width),
       rows: body.map((row) => fit(row, width)),
+      pictures: read.pictures,
+      breaks: read.breaks,
     },
     source: doc.sliceString(from, to),
     indent,

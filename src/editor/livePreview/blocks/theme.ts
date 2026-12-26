@@ -54,6 +54,13 @@ export const blockTheme = EditorView.baseTheme({
     textAlign: 'left',
     verticalAlign: 'top',
   },
+  // A percentage here lets the columns shrink a picture while they are laid out (`pictureFrame`).
+  '.cm-md-table .cm-md-image-frame img': { maxWidth: '100%', height: 'auto' },
+  // A picture that did not load is a word in its cell, not a box that makes the row tall.
+  '.cm-md-table .cm-md-image-frame.cm-md-image-failed': {
+    display: 'inline-flex',
+    minHeight: '1.6em',
+  },
   '.cm-md-table thead th': { borderTop: '1px solid var(--border)' },
   '.cm-md-table tr > :first-child': { borderLeft: '1px solid var(--border)' },
   '.cm-md-table th': {

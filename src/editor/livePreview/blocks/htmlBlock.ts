@@ -8,23 +8,13 @@
 import type { WidgetType, EditorView } from '@codemirror/view'
 import { isFollowGesture, linkFollower } from '../../links'
 import { isReading } from '../../readingView'
-import { freshImageSrc, imageSizeOf, rememberImageSize, rememberLoadedPicture } from './image'
-import type { HtmlNode, HtmlPicture } from './htmlModel'
+import type { HtmlNode } from './htmlModel'
 import type { HtmlBlockItem } from './scan'
-import {
-  BlockWidget,
-  fillIndent,
-  keepLine,
-  LIST_GAP_EXTRA,
-  lineItWouldMove,
-  shownSize,
-} from './widgets'
+import { BlockWidget, fillIndent, LIST_GAP_EXTRA, pictureFrame } from './widgets'
 
 /** The height one line of text is guessed at, in px, and the height a picture is guessed at. */
 const LINE_GUESS = 26
 const PICTURE_GUESS = 120
-/** The box of a picture that is still loading or has no known size, in px. */
-const PLACEHOLDER = 96
 
 /** The classes the inline layer gives each tag, so a pair drawn in a line and in a block look alike. */
 const INLINE_CLASS: Readonly<Record<string, string>> = {
@@ -223,7 +213,7 @@ export class HtmlBlockWidget extends BlockWidget {
           break
         }
         case 'img':
-          parent.append(this.#picture(node, view, shell))
+          parent.append(pictureFrame(node, view, shell))
           break
         case 'el': {
           const element = elementFor(node.tag)
@@ -246,80 +236,5 @@ export class HtmlBlockWidget extends BlockWidget {
         }
       }
     }
-  }
-
-  /** A picture: a frame that holds its box from the first draw, so a late load does not move the text. */
-  #picture(picture: HtmlPicture, view: EditorView, shell: HTMLElement): HTMLElement {
-    const frame = document.createElement('span')
-    frame.className = 'cm-md-image-frame'
-    const known = picture.src === null ? undefined : imageSizeOf(picture.src)
-    const reserve = (natural: { width: number; height: number }): void => {
-      const size = shownSize(natural, picture.width, picture.height)
-      frame.classList.add('cm-md-image-sized')
-      frame.style.minWidth = ''
-      frame.style.minHeight = ''
-      frame.style.width = `${String(size.width)}px`
-      frame.style.maxWidth = '100%'
-      frame.style.aspectRatio = `${String(size.width)} / ${String(size.height)}`
-    }
-    if (known === undefined) {
-      frame.style.minWidth = `${String(picture.width ?? PLACEHOLDER)}px`
-      frame.style.minHeight = `${String(picture.height ?? PLACEHOLDER)}px`
-    } else reserve(known)
-
-    const fail = (reason: string): void => {
-      frame.classList.add('cm-md-image-failed')
-      frame.replaceChildren()
-      const label = document.createElement('span')
-      label.className = 'cm-md-image-label'
-      label.textContent = picture.alt === '' ? 'image' : picture.alt
-      frame.append(label)
-      frame.dataset.hint = reason
-      view.requestMeasure()
-    }
-
-    const src = picture.src
-    if (src === null) {
-      fail(
-        'Not loaded: only a path inside the document folder or its workspace folder, or an https address, can load.',
-      )
-      return frame
-    }
-    const img = document.createElement('img')
-    img.alt = picture.alt
-    if (picture.title !== null) frame.dataset.hint = picture.title
-    img.decoding = 'async'
-    img.draggable = false
-    if (picture.width !== null && picture.height !== null) img.style.objectFit = 'fill'
-    // The address of the document is nobody else's business.
-    img.referrerPolicy = 'no-referrer'
-    img.addEventListener('load', () => {
-      if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
-        fail('This image has no size the editor can use.')
-        return
-      }
-      const size = { width: img.naturalWidth, height: img.naturalHeight }
-      rememberImageSize(src, size.width, size.height)
-      rememberLoadedPicture(img.getAttribute('src') ?? src, img)
-      const apply = (): void => {
-        reserve(size)
-        frame.classList.add('cm-md-image-loaded')
-      }
-      // Applied in the view's own measure cycle, where the scroll position is known, like an image.
-      view.requestMeasure({
-        read: () => (shell.isConnected ? lineItWouldMove(view, shell) : undefined),
-        write: (line: HTMLElement | undefined) => {
-          if (line !== undefined) keepLine(view, line, apply)
-          else apply()
-          view.requestMeasure({ read: () => null })
-        },
-      })
-    })
-    img.addEventListener('error', () => {
-      fail('This image could not be loaded.')
-    })
-    frame.append(img)
-    img.src = freshImageSrc(src)
-    return frame
   }
 }

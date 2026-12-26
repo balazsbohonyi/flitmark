@@ -84,10 +84,28 @@ export function isLocalTarget(href: string): boolean {
   return !/^[a-z][a-z0-9+.-]*:/i.test(target)
 }
 
+const BROKEN_CLASS = 'cm-md-link-broken'
+const BROKEN_HINT = 'Missing file'
 const brokenMark = Decoration.mark({
-  class: 'cm-md-link-broken',
-  attributes: { 'data-hint': 'Missing file' },
+  class: BROKEN_CLASS,
+  attributes: { 'data-hint': BROKEN_HINT },
 })
+
+/** Puts the mark on a link a widget draws, or takes it off. */
+export function showBroken(link: HTMLElement, missing: boolean): void {
+  link.classList.toggle(BROKEN_CLASS, missing)
+  if (missing) link.dataset.hint = BROKEN_HINT
+  else delete link.dataset.hint
+}
+
+/** The links to files in the drawn tables of `view`: a widget is one piece to a decoration. */
+function tableLinks(view: EditorView): { link: HTMLElement; href: string }[] {
+  const links = view.contentDOM.querySelectorAll<HTMLElement>('.cm-md-table [data-href]')
+  return [...links].flatMap((link) => {
+    const href = link.dataset.href ?? ''
+    return isLocalTarget(href) ? [{ link, href }] : []
+  })
+}
 const refreshed = StateEffect.define<null>()
 
 function visibleLinks(view: EditorView): { from: number; to: number; href: string }[] {
@@ -149,12 +167,13 @@ class BrokenLinks {
   async #ask(): Promise<void> {
     const status = this.#view.state.facet(linkStatus)
     if (status === null || this.#destroyed) return
-    const local = visibleLinks(this.#view)
+    const local = [...visibleLinks(this.#view), ...tableLinks(this.#view)]
     const stale = status.stale(local.map((link) => link.href))
     if (stale.length > 0) {
       const changed = await status.refresh(stale)
       if (this.#destroyed) return
       if (changed) this.#view.dispatch({ effects: refreshed.of(null) })
+      for (const { link, href } of tableLinks(this.#view)) showBroken(link, status.isMissing(href))
     }
     // A file can appear or vanish while nobody types or scrolls, so the links on screen are asked
     // about again once their answers go stale. A view with no local links on screen stays quiet.

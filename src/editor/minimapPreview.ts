@@ -469,16 +469,21 @@ function partsOf(
   return parts
 }
 
-/** The letters of a table cell, for the length of its blocks. */
+/** The letters of a table cell, for the length of its blocks, with a line break for each `<br>`. */
 const plain = (runs: readonly Inline[]): string =>
   runs
-    .map((run) => ('text' in run ? run.text : run.type === 'math' ? run.tex : plain(run.children)))
+    .map((run) => {
+      if ('text' in run) return run.text
+      if (run.type === 'math') return run.tex
+      if (run.type === 'break') return '\n'
+      return run.type === 'image' ? run.picture.alt : plain(run.children)
+    })
     .join('')
 
 interface Cells {
   /** The text of each cell, row by row, the head first. */
   readonly rows: readonly (readonly string[])[]
-  /** The longest text of each column. */
+  /** The longest line of text of each column. */
   readonly longest: readonly number[]
 }
 
@@ -489,12 +494,29 @@ function cellsOf(model: TableModel): Cells {
   if (held === undefined) {
     const rows = [model.head, ...model.rows].map((row) => row.map((cell) => plain(cell.runs)))
     const longest = model.head.map((_, column) =>
-      rows.reduce((most, row) => Math.max(most, row[column]?.length ?? 0), 1),
+      rows.reduce(
+        (most, row) =>
+          (row[column] ?? '')
+            .split('\n')
+            .reduce((longer, part) => Math.max(longer, part.length), most),
+        1,
+      ),
     )
     held = { rows, longest }
     tables.set(model, held)
   }
   return held
+}
+
+/** `text` in rows of `room` letters, each of its lines from the start of a row. */
+function rowsOf(text: string, room: number): string[] {
+  const rows: string[] = []
+  for (const line of text.split('\n')) {
+    let at = 0
+    do rows.push(line.slice(at, (at += room)))
+    while (at < line.length)
+  }
+  return rows
 }
 
 export function paintPage(
@@ -614,8 +636,7 @@ export function paintPage(
     const shares = tableShares(cells.longest, Math.max(1, columns - indent))
     const lines = cells.rows.map((row) =>
       row.reduce(
-        (most, text, at) =>
-          Math.max(most, Math.ceil(text.length / Math.max(1, (shares[at] ?? 1) - 2))),
+        (most, text, at) => Math.max(most, rowsOf(text, Math.max(1, (shares[at] ?? 1) - 2)).length),
         1,
       ),
     )
@@ -635,11 +656,8 @@ export function paintPage(
       shares.forEach((share, cell) => {
         brush.fill('border', x(left), y(from), 1, y(top) - y(from))
         const inner = Math.max(1, share - 2)
-        const text = row[cell] ?? ''
-        const wrapped = lines[at] ?? 1
         const stroke = at === 0 ? glyph + 1 : glyph
-        for (let n = 0; n < wrapped; n++) {
-          const piece = text.slice(n * inner, (n + 1) * inner)
+        for (const [n, piece] of rowsOf(row[cell] ?? '', inner).entries()) {
           const middle = y(from + line * (n + 0.5)) - Math.floor(stroke / 2)
           for (const run of rowRuns(piece, [], inner)) {
             const [start, length] = span(left + 1 + run.column, run.length)

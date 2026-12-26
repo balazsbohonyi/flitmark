@@ -358,6 +358,9 @@ function readUnit(read: Reader, at: number, metrics: PageMetrics, out: number[])
   return START
 }
 
+/** `<br>` in a cell, which starts a line there. */
+const BREAK = /<br(?:\s[^>]*)?\/?>/i
+
 const cellsOf = (row: string): string[] =>
   row
     .trim()
@@ -370,7 +373,7 @@ const cellsOf = (row: string): string[] =>
 function tableHeight(rows: readonly string[], metrics: PageMetrics, room: number): number {
   const size = 0.95 * metrics.body.size
   const face: Face = { size, widthOf: metrics.body.widthOf }
-  const cells = rows.map(cellsOf)
+  const cells = rows.map((row) => cellsOf(row).map((cell) => cell.split(BREAK)))
   const columns = cells[0]?.length ?? 1
   const widthOf = (text: string): number => {
     let width = 0
@@ -380,18 +383,27 @@ function tableHeight(rows: readonly string[], metrics: PageMetrics, room: number
   // Each cell has 0.8em at its sides and a line.
   const sides = 1.6 * size + 1
   const wanted = Array.from({ length: columns }, (_, column) =>
-    cells.reduce((most, row) => Math.max(most, widthOf(row[column] ?? '')), size),
+    cells.reduce(
+      (most, row) =>
+        (row[column] ?? []).reduce((longer, part) => Math.max(longer, widthOf(part)), most),
+      size,
+    ),
   )
   const sum = wanted.reduce((total, width) => total + width, 0)
   const share = Math.min(1, Math.max(size, room - columns * sides) / sum)
   const taken = cells.map((row) =>
-    share === 1
-      ? 1
-      : wanted.reduce(
-          (most, width, column) =>
-            Math.max(most, rowsOfText(row[column] ?? '', 0, face, metrics, width * share)),
-          1,
+    wanted.reduce(
+      (most, width, column) =>
+        Math.max(
+          most,
+          (row[column] ?? []).reduce(
+            (sum, part) =>
+              sum + (share === 1 ? 1 : rowsOfText(part, 0, face, metrics, width * share)),
+            0,
+          ),
         ),
+      1,
+    ),
   )
   return guessTableHeight(taken, metrics.body.size, metrics.line)
 }

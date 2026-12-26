@@ -142,23 +142,41 @@ export function followKeysHeld(event: {
   return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
 }
 
+/**
+ * Follows the link at `pos` for a press on a widget, which CodeMirror's own handlers never see: with
+ * Ctrl (Cmd) held, or in reading view with no key. False when the press means something else.
+ */
+export function followPress(view: EditorView, event: MouseEvent, pos: number): boolean {
+  const follow = view.state.facet(linkFollower)
+  if (follow === null) return false
+  if (!isFollowGesture(event) && !(isReading(view.state) && isPlainClick(event))) return false
+  const hit = linkAt(view.state, pos)
+  if (hit === null) return false
+  event.preventDefault()
+  follow(hit)
+  return true
+}
+
 /** The class the editor carries while a Ctrl+click would follow the link under the pointer. */
 export const FOLLOW_CLASS = 'cm-follow-link'
 
 /**
  * Whether the element under the pointer is text a Ctrl+click follows: a character of a line, not a
- * block widget (a table cell shows links of its own that Ctrl+click does not follow), and not a
- * link the check found missing (the click then only says so).
+ * block widget (which answers for its own links, `blockLinkElement`), and not a link the check found
+ * missing (the click then only says so).
  */
 export function followableElement(target: Element | null): boolean {
   if (target === null) return false
   return target.closest('.cm-line') !== null && target.closest('.cm-md-link-broken') === null
 }
 
-/** True for a link drawn inside an HTML block (`data-href`), which Ctrl+click follows through `linkFollower`. */
+/** True for a link drawn inside an HTML block (`data-href`) or a table (`data-link`), which Ctrl+click follows. */
 export function blockLinkElement(target: Element | null): boolean {
-  return target?.closest('.cm-md-html-block [data-href]') != null
+  return target?.closest(`.cm-md-html-block [data-href], ${TABLE_LINK}`) != null
 }
+
+/** A link in a drawn table, unless its file is missing. */
+const TABLE_LINK = '.cm-md-table [data-link]:not(.cm-md-link-broken)'
 
 /**
  * Shows the pointer cursor over a link while Ctrl (Cmd) is held, the way the click will behave: the
@@ -174,7 +192,7 @@ function followCursor(): Extension {
         {
           cursor: 'pointer',
         },
-      [`&.${FOLLOW_CLASS} .cm-content, &.${FOLLOW_CLASS} .cm-line, &.${FOLLOW_CLASS} .cm-md-html-block [data-href]`]:
+      [`&.${FOLLOW_CLASS} .cm-content, &.${FOLLOW_CLASS} .cm-line, &.${FOLLOW_CLASS} .cm-md-html-block [data-href], &.${FOLLOW_CLASS} ${TABLE_LINK}`]:
         { cursor: 'pointer' },
     }),
     ViewPlugin.fromClass(

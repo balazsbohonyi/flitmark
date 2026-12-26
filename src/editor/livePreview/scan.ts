@@ -13,7 +13,7 @@ import { languageName } from '../codeLanguages'
 import { boxLines } from './box'
 import { calloutAtMarker, calloutOf, type CalloutType } from './callout'
 import { htmlEnabled } from '../html'
-import { readTag } from '../htmlTag'
+import { isBreak } from '../htmlTag'
 import { mathEnabled } from '../math'
 import { frontmatterEnd } from './frontmatter'
 import {
@@ -293,12 +293,6 @@ function swatchOf(items: PreviewItem[], state: EditorState, span: SyntaxNode): v
   if (first.name !== 'CodeMark' || last.name !== 'CodeMark') return
   const color = hexColor(state.doc.sliceString(first.to, last.from))
   if (color !== null) items.push({ type: 'swatch', at: span.from, color })
-}
-
-/** True for `<br>`, `<br/>` and `<br />` in any case; a closing `</br>` is not a break. */
-function isBreak(text: string): boolean {
-  const tag = /^<br[\s/>]/i.test(text) ? readTag(text) : null
-  return tag !== null && tag.name === 'br' && !tag.closing
 }
 
 /**

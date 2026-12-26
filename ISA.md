@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1629/1632
+progress: 1635/1639
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-25T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1698,8 +1698,15 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1637 | bash | the left edge of the text and the place of the bars on a heading, a body line and a formula of one quote | equal | real window, positions over the DevTools port | derived: no broken bar | |  |
 | ISC-1638 | bash | the blocks painted for quotes one and two deep and for a formula in one | one and two bars, text to the right of them | pnpm test:web tests/editor/minimapPreview.test.ts | derived: the minimap shows the page | |  |
 | ISC-1639 | manual | nested quotes in Live Preview and Reading view | owner verdict | owner review | literal | |  |
+| ISC-1640 | bash | press each kind of link in a cell with and without Ctrl, in both views | the address followed, or the caret in the cell | pnpm test:web tests/editor/tableLinks.test.ts; real window, real clicks | literal | |  |
+| ISC-1641 | bash | a status that says one address is missing, then not | the class and the hint on that link alone, then on none | pnpm test:web tests/editor/tableLinks.test.ts; real window | literal | |  |
+| ISC-1642 | bash | press a linked and an unlinked picture in both views | followed, or selected | pnpm test:web tests/editor/tableLinks.test.ts; real window, real clicks | literal | |  |
+| ISC-1643 | bash | a cell with each, and the folder moved | the pictures with their sizes; new addresses after the move | pnpm test:web tests/editor/tableLinks.test.ts; real window | literal | |  |
+| ISC-1644 | bash | the refused addresses of ISC-180 in table cells | no element loads any of them | pnpm test:web tests/editor/tableLinks.test.ts | derived: safe-with-untrusted-files | critical |  |
+| ISC-1645 | manual | the README-like table in Live Preview and Reading view | owner verdict | owner review | literal | |  |
 | ISC-1678 | bash | blank lines at three depths and in code, with the caret on one and off | blank, and only the caret's line shows its marks | pnpm test:web tests/editor/blockquotes.test.ts | derived: reported-by-owner | |  |
 | ISC-1679 | bash | the classes of the first and last line; contrast of title, text and link with the tint in each theme | on the ends only; at least 4.5 | pnpm test:web tests/editor/callouts.test.ts tests/styles/themes.test.ts | derived: reported-by-owner | |  |
+| ISC-1680 | bash | forms of `<br>` in a cell, in bold, in code, closing, with HTML off; the guessed heights | a line break, or the text; a row of text more for each | pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts | derived: reported-by-owner | |  |
 
 ## Features
 
@@ -2586,7 +2593,7 @@ Why: an everyday editor starts, keeps and manages files without sending you to E
 - [x] ISC-236: Anti: the status bar never shows the operating system name, nor the shown file's path or name (those are in the title bar).
 - [x] ISC-237: The key shown at the right of a menu item sits on the same text baseline as the item label, with the font sizes unchanged (label 14 px, key 12 px).
 - [x] ISC-238: The frontmatter row says "Frontmatter" and how many fields the block has; it never lists their names.
-- [x] ISC-239: While Ctrl (Cmd) is held and the pointer is over a link that Ctrl+click follows, the cursor is a pointer; over plain text, a missing link, a table-cell link or with the keys let go, it is not.
+- [x] ISC-239: While Ctrl (Cmd) is held and the pointer is over a link that Ctrl+click follows, the cursor is a pointer; over plain text, a missing link or with the keys let go, it is not; a link in a table cell and a linked picture count as links.
 - [x] ISC-240: While a tree row is dragged the cursor is a closed hand over a folder it may move into and a not-allowed sign everywhere else; the normal cursor is back after a drop or Escape.
 - [x] ISC-241: Pressing a resize handle, the sidebar edge or a split handle between panes, gives the handle keyboard focus, so the Left and Right arrow keys resize it and never move the editor caret.
 - [x] ISC-242: The browser's own right-click menu (the one with "Inspect") never shows anywhere in the app except on editor text and text boxes; the tab menu and the tree menu still open. (The exception for text was removed on 2026-11-11 by ISC-251.)
@@ -3483,11 +3490,26 @@ Why: a reply to a quote has to be told apart from the quote, as on GitHub.
 - [x] ISC-1638: The minimap draws the bars of a quote and starts its text after them. (after: ISC-1634)
 - [ ] ISC-1639: The owner finds nested quotes right in the real window. (after: ISC-1637)
 
+### F35 · Links and pictures in tables, and linked pictures
+Why: a README's tables of links and badges have to work as they do on GitHub, without opening the source first.
+
+- [x] ISC-1640: Ctrl+click (Cmd+click on macOS) on a link in a drawn Markdown table follows it, a reference link and a bare address included, and so does a plain click in reading view; a plain click in live preview still puts the caret in the cell's source.
+- [x] ISC-1641: A table link to a missing file has the broken mark and hint of body text, and loses them when the file appears. (after: ISC-1640)
+- [x] ISC-1642: A picture inside a link follows the link on Ctrl+click and on a plain click in reading view; a plain click in live preview still selects it.
+- [x] ISC-1643: Pictures in the cells of a Markdown table are drawn, `![]()` and `<img>` alike, no wider than the table's room, and drawn anew when the document's folder changes. (after: ISC-180)
+- [x] ISC-1644: Anti: a picture in a table cell never loads an address a picture in body text may not. (after: ISC-1643, ISC-180)
+- [ ] ISC-1645: The owner finds links and pictures in tables right in the real window. (after: ISC-1643)
+
 ### Callouts and quotes after the owner's review (issue #42)
 Why: the owner saw a `>` on every blank line of a quote, and wants callouts to look like Obsidian's boxes and not like quotes with a colored bar
 
 - [x] ISC-1678: A line of a quote or callout that holds only `>` marks is drawn as a blank line, in Live Preview and in reading view, at any depth, and the lines of a code block in a quote show no marks either; the caret on a line shows its marks. (after: ISC-55)
 - [x] ISC-1679: A callout is one box in a faint tint of its color, from its first line to its last, a formula at its end included, and its title, text and links read at 4.5:1 or more on it in all seven themes. (after: ISC-1626)
+
+### Line breaks in table cells after the owner's review (issue #44)
+Why: a cell cannot hold a line break of its own, so documents write `<br>`, which GitHub draws and we showed as text
+
+- [x] ISC-1680: `<br>` in a cell of a Markdown table starts a new line in the drawn table, in Live Preview and in reading view, and shows as text with HTML off or in a code span; the minimap counts and paints the line. (after: ISC-1069)
 
 ## Decisions
 
@@ -3960,7 +3982,9 @@ Why: the owner saw a `>` on every blank line of a quote, and wants callouts to l
 - 2026-12-24 (issue #35, `progress` 1612/1613 to 1613/1614): added ISC-1623. `blockField` rescanned only `enclose(state, widen(...))` around the edit, so closing or flipping a code fence left blocks further down undrawn or stale. It now also rescans the old enclosed range and walks on with `agreeFrom` (shared with `folds/field.ts`) until the old and new syntax trees agree on a top-level block.
 - 2026-12-25 (issue #42, `progress` 1613/1614 to 1613/1624): added ISC-1624 to ISC-1633. The rules are what GitHub's renderer answered for 25 texts, not what its docs say: the marker takes any letter case and may follow an empty `>` line, and a callout inside `<details>` is a plain quote there, so it is one here. On the owner's answers the icons are Lucide's, and tables, pictures and diagrams in a callout stay source as in any quote. Known limit: GitHub also draws a plain quote when the document defines `[!note]: address`; finding that reads the whole text, so it waits for the lookup of issue #47.
 - 2026-12-25 (issue #43, `progress` 1622/1624 to 1622/1630): added ISC-1634 to ISC-1639. The first bar stays the border of the line and the deeper ones are a background, so the depth is one custom property (`--quotes`) and has no limit. The step between bars is measured from the body size and not from the line's own, or a heading in a quote would break the bars. The minimap drew no bar for any quote; it now draws them for all, since the levels could not be told apart there either.
+- 2026-12-25 (issue #44, `progress` 1627/1630 to 1627/1636): added ISC-1640 to ISC-1645. refined: ISC-239, which said a link in a table cell gives no pointer, since Ctrl+click did not follow it. A cell's link holds its place in the table and not its address, so a click asks `linkAt` like one in body text and a reference link needs no copy of its definition. The broken mark is put on the drawn table by the link check, since a decoration cannot reach into a widget.
 - 2026-12-25 (issue #42, owner review): added ISC-1678 and ISC-1679 and reworded ISC-1626 and ISC-1631. The `>` of a blank quote line used to stay so the caret had something to land on; a rule's line shows a line with nothing in it works, so it is hidden like any mark. The callout's bar became a box in a tint of its color, as in Obsidian: 12 percent of the color in a dark theme and 8 in a light one, since more than that takes the links in Sepia and the Warning title in Light under 4.5:1. No new token, so custom themes need no change.
+- 2026-12-25 (issue #44, owner review): added ISC-1680. Other tags in a cell stay text as before; `<br>` is the one tag with no Markdown for it there.
 
 ## Learning
 
@@ -5057,7 +5081,9 @@ Why: the owner saw a `>` on every blank line of a quote, and wants callouts to l
 - P9.1-T1 (2026-11-17): ISC-554 closed. The owner found it in the app: an empty table cell shifted the cells after it left. The parser emits no `TableCell` for an empty cell, so `cellsOf` in `src/editor/livePreview/blocks/scan.ts` now also reads the pipes. Tests: two new in `tests/editor/table.test.ts` (an empty cell first, in the middle, last and as two pipes in a row; an empty cell in a header and in rows with no outer pipes). Deliberate break: the original `scan.ts` put back in the working tree, both new tests failed (the header came back as `a`, `c` with the empty cell gone) and the other 20 passed; the fix restored from the index, tree and index unchanged after. Gates: `pnpm check` exit 0 (553 leaf claims before this one) and `pnpm test:web` 159 files, 3248 tests passed on the second run; the first run reported one error and exit 1 that I did not capture, and the rerun was clean. Not checked: the table on screen in the real window or `pnpm dev`, Light and Sepia, and the caret entering an empty cell.
 - ISC-1624 to ISC-1632 (2026-12-25, issue #42): `pnpm test:web tests/editor/callouts.test.ts tests/editor/minimapPreview.test.ts tests/styles/themes.test.ts tests/features/themeColors.test.ts`. The expected answers are GitHub's renderer's for 25 texts. In the release app over the DevTools port, in all seven themes: the bar, icon and title of the five types have the computed color of their token and the body that of `--foreground`; a real click on each title shows the source, and the marker line is 27.1875 px high before and after; a callout typed by hand is drawn as soon as its body has text; in reading view a click shows no source. ISC-1633 waits for the owner. Speed on Windows, release build, 5 runs, before and after: opening 1 MB 68.5 and 67.1 ms (ISC-5), typing p95 11.0 and 11.4 ms (ISC-7).
 - ISC-1634 to ISC-1638 (2026-12-25, issue #43): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/minimapPreview.test.ts`. GitHub nests a lazy line like we do (`> > nested` then `> more`, asked through `gh api markdown`). In the real app over the DevTools port, in Dark, Light and Monochrome: the 13, 29, 45 and 61 px of the four depths are the same on text, headings, list lines and a formula; a real click into the third level shows its marks and leaves its bars where they were; a quote in a warning has the warning's bar, then one in `--syntax-quote`. ISC-1639 waits for the owner.
+- ISC-1640 to ISC-1644 (2026-12-25, issue #44): `pnpm test:web tests/editor/tableLinks.test.ts` (six kinds of link in both views, a moved table, a table in a list, the missing-file mark on and off, linked pictures, 14 refused addresses in three forms each). In the real app over the DevTools port: real Ctrl+clicks on an inline, a reference and a bold link and on a badge, in a cell and in text, opened the target's tab, as plain clicks did in reading view; the pointer shows over each and not over a missing link; a plain click selected the badge with its handle, and on a cell link showed the source. Two pictures 2400 px wide share a table with 666 px of room, 318 and 293 px wide, and nothing scrolls. ISC-1645 waits for the owner.
 - ISC-1678, ISC-1679 (2026-12-25, issue #42, owner review): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/callouts.test.ts tests/editor/minimapPreview.test.ts tests/styles/themes.test.ts`. The tests of blank lines and of code in a quote fail on the previous `scan.ts`. What the real app shows is with ISC-1687.
+- ISC-1680 (2026-12-25, issue #44, owner review): `pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts`. What the real app shows is with ISC-1687.
 
 ## Remaining Work
 
