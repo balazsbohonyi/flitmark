@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1700/1715
+progress: 1707/1723
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1783,6 +1783,14 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1722 | bash | run structural moves and section shifts in read-only views | document unchanged | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
 | ISC-1723 | bash | inspect command registry, Format menu and Keyboard settings | `Raise Section` and `Lower Section` registered with no default shortcut in Formatting group and Format menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
 | ISC-1724 | manual | move list items and heading sections with Alt+Up/Down and run Raise/Lower Section in the real window | owner verdict | owner review | literal | | |
+| ISC-1725 | bash | convert HTML snippets for headings, paragraphs, br, bold, italic, strike, inline code, pre/code with language, links, images, nested ul/ol/task lists, blockquotes, hr and simple tables | clean standard Markdown for each construct | pnpm test:web tests/editor/htmlPaste.test.ts | literal | | |
+| ISC-1726 | bash | convert hostile HTML with `<script>`, `onclick`, `<style>`, `<iframe>`, `javascript:` and `data:` URLs | scripts/styles/handlers dropped, unsafe URLs stripped, never inserted into live DOM | pnpm test:web tests/editor/htmlPaste.test.ts; node scripts/check-arch.mjs no-unsafe-html | derived: safe-with-untrusted-files | critical | |
+| ISC-1727 | bash | paste HTML inside fenced/indented/inline code, over a selection with a URL, with `vscode-editor-data`, with plain styled `<div>`/`<span>` only, in plain-source tabs, and in read-only views | falls back to plain text paste (or URL link wrap), read-only unchanged | pnpm test:web tests/editor/htmlPaste.test.ts tests/editor/paste.test.ts | literal | | |
+| ISC-1728 | bash | paste converted HTML into a view and undo once | original text restored in one step | pnpm test:web tests/editor/htmlPaste.test.ts | literal | | |
+| ISC-1729 | bash | run `edit.pastePlain` (`Mod+Shift+V`) over a selection with a URL and with plain text containing CRLF | inserts plain text without URL wrapping or HTML conversion, normalizing breaks for lineEndings, read-only unchanged | pnpm test:web tests/editor/htmlPaste.test.ts | literal | | |
+| ISC-1730 | bash | inspect command registry, Edit menu and Keyboard settings | `Paste as Plain Text` registered as `Mod+Shift+V` in Edit group and Edit menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
+| ISC-1731 | bash | compare `src/lib/settings.ts` and `src-tauri/` against base branch | no new setting and no new Rust clipboard code | git diff | literal | | |
+| ISC-1732 | manual | copy rich HTML from a browser/GitHub and paste with Ctrl+V and Ctrl+Shift+V in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3715,6 +3723,18 @@ Why: moving a single line with Alt+Up/Down broke nested lists and split headings
 - [x] ISC-1723: Raise Section and Lower Section are registered in the Formatting group with no default shortcut and appear in the Format menu, Command Palette and Keyboard Settings while Raise/Lower Heading stay single-line. (after: ISC-1721)
 - [ ] ISC-1724: The owner finds structural move up/down and Raise/Lower Section right in the real window. (after: ISC-1717, ISC-1718, ISC-1721)
 
+### F47 · Safe HTML-to-Markdown paste and Paste as Plain Text (issue #66)
+Why: pasting formatted prose from browsers and GitHub lost links, emphasis, code blocks, lists and tables, and there was no Paste as Plain Text command.
+
+- [x] ISC-1725: Pasting HTML via Ctrl+V in a Markdown document converts headings, paragraphs, line breaks, bold, italic, strikethrough, inline code, fenced code blocks (with language hints), links, images, nested unordered/ordered/task lists, blockquotes, horizontal rules and simple tables into clean Markdown via an inert `DOMParser`.
+- [x] ISC-1726: Anti: HTML paste never executes scripts, never inserts raw HTML into the live DOM, drops `DROPPED_WITH_CONTENT` tags (`<script>`, `<style>`, `<iframe>`, etc.) with their contents, and strips unsafe link/image schemes (`javascript:`, `data:`, `file:`) via `isLinkTarget`.
+- [x] ISC-1727: Anti: HTML-to-Markdown conversion skips when pasting inside fenced/indented/inline code, when image paste or URL-over-selection paste applies, when clipboard carries `vscode-editor-data` or non-semantic styled plain wrappers, in plain-source tabs, and in read-only views. (after: ISC-1725)
+- [x] ISC-1728: HTML-to-Markdown paste undoes in one step. (after: ISC-1725)
+- [x] ISC-1729: Paste as Plain Text (`Mod+Shift+V`) always inserts plain clipboard text without HTML conversion or URL-link wrapping, respects read-only views, and preserves document line endings.
+- [x] ISC-1730: Paste as Plain Text is registered in the Edit group with default shortcut `Mod+Shift+V` and appears in the Edit menu, Command Palette and Keyboard Settings. (after: ISC-1729)
+- [x] ISC-1731: Anti: no new setting and no new Rust clipboard code for HTML paste; `Edit > Paste` keeps using `readClipboardText()`. (after: ISC-1725, ISC-1729)
+- [ ] ISC-1732: The owner finds HTML-to-Markdown paste and Paste as Plain Text right in the real window. (after: ISC-1725, ISC-1729)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4202,6 +4222,7 @@ Why: moving a single line with Alt+Up/Down broke nested lists and split headings
 - 2026-12-26 (issue #63, `progress` 1683/1695 to 1683/1701): added ISC-1705 to ISC-1710. Toggle Task uses `Mod+L` (Obsidian convention, 1-byte flip once a task) and the three block toggles ship with `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` in the Format menu.
 - 2026-12-26 (issue #64, `progress` 1688/1701 to 1688/1707): added ISC-1711 to ISC-1716. Navigation works strictly on Markdown source selections (zero bytes edited), respecting the out-of-scope rule against visual table cell editing.
 - 2026-12-26 (issue #65, `progress` 1693/1707 to 1693/1715): added ISC-1717 to ISC-1724. Smart `Alt+Up`/`Alt+Down` handles list subtrees (with ordered renumbering) and heading sections while falling back to line move elsewhere; `Raise Section` and `Lower Section` are separate Format commands with atomic H1/H6 boundaries and no default shortcut.
+- 2026-12-26 (issue #66, `progress` 1700/1715 to 1700/1723): added ISC-1725 to ISC-1732. HTML-to-Markdown conversion runs via inert `DOMParser` on the webview `paste` event (no new Rust clipboard code, no new setting), skipping code contexts and non-semantic editor wrappers; `Paste as Plain Text` (`Mod+Shift+V`) is added as a rebindable command in the Edit menu.
 
 ## Learning
 
@@ -4209,6 +4230,8 @@ Why: moving a single line with Alt+Up/Down broke nested lists and split headings
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1725 to ISC-1731 (2026-12-26, issue #66): `pnpm test:web tests/editor/htmlPaste.test.ts tests/editor/paste.test.ts tests/workbench/editCommands.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts` (109 passed). Real Tauri debug window over CDP on `.docs/fast-authoring/sample/07-html-paste.md`: pasted rich HTML containing `<script>`, `javascript:` link, heading, bold/italic/code, safe link, task list and table -> zero XSS executed, unsafe link stripped, clean Markdown rendered in Live Preview and verified in Source view, plus open `Edit` menu inspected showing `Paste as Plain Text (Ctrl+Shift+V)`. No changes to `src/lib/settings.ts` or `src-tauri/`.
 
 - ISC-1717 to ISC-1723 (2026-12-26, issue #65): `pnpm test:web tests/editor/structuralMove.test.ts tests/editor/lists.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts` (129 passed, covering bullet/ordered/nested/quoted list moves with renumbering, heading section moves, fallback line move, mixed CRLF/LF preservation, single-step undo, atomic Raise/Lower Section, read-only guards, and menu/keyboard registration). Real Tauri debug window over CDP on `.docs/fast-authoring/sample/06-structural-move.md`: `Alt+Up` moved `2. Beta step` with its child above `Alpha step` and renumbered `1.`/`2.`, `Alt+Up` moved `## Second Section` above `## First Section`, and `Format > Lower Section` shifted `## First Section` and `### First Subsection` together to `###`/`####`; screenshots inspected in Live Preview and Source view.
 

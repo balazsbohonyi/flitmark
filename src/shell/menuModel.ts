@@ -133,6 +133,7 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
       COMMAND_IDS.cut,
       COMMAND_IDS.copy,
       COMMAND_IDS.paste,
+      COMMAND_IDS.pastePlain,
       SEP,
       COMMAND_IDS.selectAll,
     ],

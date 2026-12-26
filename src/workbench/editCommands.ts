@@ -1,4 +1,5 @@
 import { selectAll } from '@codemirror/commands'
+import { EditorSelection } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { documentOfTab, followerOfTab } from '@/documents/store'
 import { isReading } from '@/editor/readingView'
@@ -97,12 +98,37 @@ async function pasteActive(): Promise<void> {
   pasteText(now.view, text)
 }
 
+/** The active tab's follower (even before a view mounts), or null. */
+function activeFollower() {
+  const layout = workbenchLayout.value
+  const tab = findPane(layout, layout.activePane)?.activeTab ?? null
+  const follower = tab === null ? undefined : followerOfTab(tab)
+  return follower ?? null
+}
+
+async function pastePlainActive(): Promise<void> {
+  const before = activeFollower()
+  if (before === null || before.state.readOnly) return
+  const text = await (await getHost()).readClipboardText()
+  if (text === null || text === '') return
+  const now = activeFollower()
+  if (now === null || now.state.readOnly) return
+  if (now.view !== null) focusEditor(now.view)
+  const normalized = text.replace(/\r\n?/g, '\n')
+  const spec = now.state.changeByRange((range) => ({
+    changes: { from: range.from, to: range.to, insert: normalized },
+    range: EditorSelection.cursor(range.from + normalized.length),
+  }))
+  now.dispatch({ ...spec, scrollIntoView: true, userEvent: 'input.paste' })
+}
+
 export const EDIT_COMMAND_IDS = {
   undo: 'edit.undo',
   redo: 'edit.redo',
   cut: 'edit.cut',
   copy: 'edit.copy',
   paste: 'edit.paste',
+  pastePlain: 'edit.pastePlain',
   selectAll: 'edit.selectAll',
 } as const
 
@@ -191,6 +217,25 @@ export function registerEditCommands(): () => void {
       run: async () => {
         try {
           await pasteActive()
+        } catch (error) {
+          reportError(`Could not paste: ${error instanceof Error ? error.message : String(error)}`)
+        }
+      },
+    }),
+    registerCommand({
+      id: EDIT_COMMAND_IDS.pastePlain,
+      group: 'Edit',
+      title: 'Paste as Plain Text',
+      description:
+        'Inserts the plain text on the clipboard without HTML-to-Markdown conversion or link wrapping.',
+      keybinding: 'Mod+Shift+V',
+      enabled: () => {
+        const follower = activeFollower()
+        return follower !== null && !follower.state.readOnly
+      },
+      run: async () => {
+        try {
+          await pastePlainActive()
         } catch (error) {
           reportError(`Could not paste: ${error instanceof Error ? error.message : String(error)}`)
         }

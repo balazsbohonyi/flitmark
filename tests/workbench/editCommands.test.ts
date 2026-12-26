@@ -160,11 +160,13 @@ afterEach(() => {
 })
 
 describe('ISC-1347: the Edit commands are in the registry', () => {
-  it('has six commands in an Edit group, each showing its key and none binding it', () => {
+  it('has six fixed-key commands plus rebindable Paste as Plain Text in the Edit group', () => {
     const edit = listCommands().filter((command) => command.group === 'Edit')
-    expect(edit.map((command) => command.id).sort()).toEqual([...EDIT].sort())
+    expect(edit.map((command) => command.id).sort()).toEqual(
+      [...EDIT, COMMAND_IDS.pastePlain].sort(),
+    )
     expect(edit.map((command) => command.title).sort()).toEqual(
-      ['Copy', 'Cut', 'Paste', 'Redo', 'Select All', 'Undo'].sort(),
+      ['Copy', 'Cut', 'Paste', 'Paste as Plain Text', 'Redo', 'Select All', 'Undo'].sort(),
     )
     expect(Object.fromEntries(EDIT.map((id) => [id, shortcutLabel(id, 'other')]))).toEqual({
       'edit.undo': 'Ctrl+Z',
@@ -174,7 +176,9 @@ describe('ISC-1347: the Edit commands are in the registry', () => {
       'edit.paste': 'Ctrl+V',
       'edit.selectAll': 'Ctrl+A',
     })
+    expect(shortcutLabel(COMMAND_IDS.pastePlain, 'other')).toBe('Ctrl+Shift+V')
     expect(EDIT.every((id) => hasNativeKey(id))).toBe(true)
+    expect(hasNativeKey(COMMAND_IDS.pastePlain)).toBe(false)
     expect(getCommand(COMMAND_IDS.save) !== undefined && hasNativeKey(COMMAND_IDS.save)).toBe(false)
   })
 
