@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1691/1701
+progress: 1692/1701
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3677,7 +3677,7 @@ Why: toggling checkboxes required clicking with the mouse, and converting lines 
 - [x] ISC-1707: Anti: all four block format commands leave fenced and indented code blocks and read-only views untouched, and each undoes in one step. (after: ISC-1705, ISC-1706)
 - [x] ISC-1708: All four commands are registered in the command registry with their default shortcuts and appear in the Format menu, Command Palette and Keyboard Settings. (after: ISC-1705, ISC-1706)
 - [x] ISC-1709: Anti: no new setting for task toggle or block format commands. (after: ISC-1705, ISC-1706)
-- [ ] ISC-1710: The owner finds keyboard task toggle and block format commands right in the real window. (after: ISC-1705, ISC-1706, ISC-1708)
+- [x] ISC-1710: The owner finds keyboard task toggle and block format commands right in the real window. (after: ISC-1705, ISC-1706, ISC-1708)
 
 ## Decisions
 
@@ -4172,6 +4172,7 @@ Why: toggling checkboxes required clicking with the mouse, and converting lines 
 
 ## Verification
 
+- ISC-1710 (2026-12-26, owner review, issue #63): owner tested keyboard task toggle and block format commands in the real window and confirmed everything worked as expected.
 - ISC-1705 to ISC-1709 (2026-12-26, issue #63): `pnpm test:web tests/editor/blockFormat.test.ts tests/editor/commands.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/shell/menuBar.test.ts` (132 passed). All 10 tests in `blockFormat.test.ts` failed before implementation, and an initial indented-code check failed until `inCode` checked the first non-whitespace offset on the line. Real Tauri debug window over CDP verified `Ctrl+L`, `Ctrl+Shift+7`, `Ctrl+Shift+9` and the Format menu entries with shortcuts; screenshots inspected in Live Preview, open Format menu, and Source view. No change to `src/lib/settings.ts`.
 
 - ISC-1704 (2026-12-26, owner review, issue #62): owner tested auto-closed code fences and math blocks in the real window and confirmed everything worked as expected.
