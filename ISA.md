@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1688/1701
+progress: 1693/1707
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1769,6 +1769,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1708 | bash | inspect command registry, default shortcuts and Format menu layout | all four commands registered with Mod+L, Mod+Shift+8, Mod+Shift+7, Mod+Shift+9 in Format menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts | literal | | |
 | ISC-1709 | bash | compare `src/lib/settings.ts` against base branch | no new setting added | git diff | literal | | |
 | ISC-1710 | manual | use Toggle Task and the block format shortcuts and Format menu in the real window | owner verdict | owner review | literal | | |
+| ISC-1711 | bash | press Tab and Shift+Tab across every cell of a GFM table | visits every header and body cell in order, skipping the delimiter row, selecting trimmed text or placing caret in empty cells | pnpm test:web tests/editor/tableNav.test.ts | literal | | |
+| ISC-1712 | bash | press Tab in the last cell and Shift+Tab in the first cell | selection stays put, key consumed, zero bytes modified | pnpm test:web tests/editor/tableNav.test.ts | literal | | |
+| ISC-1713 | bash | navigate tables with escaped pipes `\|`, inline code pipes `` `a|b` ``, adjacent `||`, no outer pipes, and tables inside list items | every cell split accurately without modifying bytes | pnpm test:web tests/editor/tableNav.test.ts | literal | | |
+| ISC-1714 | bash | press Tab and Shift+Tab outside tables, in lists, in plain source, and in read-only views | falls through to existing list/editor/read-only behavior | pnpm test:web tests/editor/tableNav.test.ts | literal | | |
+| ISC-1715 | bash | property test: 100 random tables traversed end-to-end with Tab and back with Shift+Tab | document bytes strictly identical before and after; forward and backward visit exact reverse cell sequence | pnpm test:web tests/editor/tableNav.test.ts | derived: byte-exact | | |
+| ISC-1716 | manual | click a table to reveal it and step through cells with Tab and Shift+Tab in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3679,6 +3685,16 @@ Why: toggling checkboxes required clicking with the mouse, and converting lines 
 - [x] ISC-1709: Anti: no new setting for task toggle or block format commands. (after: ISC-1705, ISC-1706)
 - [ ] ISC-1710: The owner finds keyboard task toggle and block format commands right in the real window. (after: ISC-1705, ISC-1706, ISC-1708)
 
+### F45 · Tab and Shift+Tab cell navigation in revealed GFM tables (issue #64)
+Why: pressing Tab inside a revealed Markdown table inserted a literal tab instead of jumping to the next cell.
+
+- [x] ISC-1711: Inside a revealed GFM `Table` node, Tab moves to the next cell and Shift+Tab moves to the previous cell, skipping the delimiter row, selecting a non-empty cell's trimmed text or placing the caret inside an empty cell.
+- [x] ISC-1712: Pressing Tab in the last cell or Shift+Tab in the first cell keeps the selection in place and consumes the key without inserting a tab character. (after: ISC-1711)
+- [x] ISC-1713: Table cell navigation handles escaped pipes (`\|`), inline code pipes (`` `a|b` ``), empty cells (`| |` and `||`), tables without outer pipes, and tables nested inside list items. (after: ISC-1711)
+- [x] ISC-1714: Anti: outside a `Table` node, in plain-source tabs, or in read-only views, Tab and Shift+Tab fall through to their existing list, editor, or focus behavior. (after: ISC-1711)
+- [x] ISC-1715: Anti: Tab and Shift+Tab table navigation never modifies or reformats a single byte of the document. (after: ISC-1711)
+- [ ] ISC-1716: The owner finds Tab and Shift+Tab cell navigation in revealed GFM tables right in the real window. (after: ISC-1711, ISC-1712)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4164,6 +4180,7 @@ Why: toggling checkboxes required clicking with the mouse, and converting lines 
 - 2026-12-26 (issue #61, `progress` 1674/1684 to 1674/1689): added ISC-1694 to ISC-1698. Empty quote lines are recognized from `QuoteMark` syntax nodes on the current line so `> ` inside code blocks is ignored; nested quotes step out one level per Enter, matching nested lists.
 - 2026-12-26 (issue #62, `progress` 1678/1689 to 1678/1695): added ISC-1699 to ISC-1704. Always on with no new setting; `$$` follows `editor.math`, and single undo reverts the newline and closing fence together.
 - 2026-12-26 (issue #63, `progress` 1683/1695 to 1683/1701): added ISC-1705 to ISC-1710. Toggle Task uses `Mod+L` (Obsidian convention, 1-byte flip once a task) and the three block toggles ship with `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` in the Format menu.
+- 2026-12-26 (issue #64, `progress` 1688/1701 to 1688/1707): added ISC-1711 to ISC-1716. Navigation works strictly on Markdown source selections (zero bytes edited), respecting the out-of-scope rule against visual table cell editing.
 
 ## Learning
 
@@ -4171,6 +4188,8 @@ Why: toggling checkboxes required clicking with the mouse, and converting lines 
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1711 to ISC-1715 (2026-12-26, issue #64): `pnpm test:web tests/editor/tableNav.test.ts tests/editor/lists.test.ts` (50 passed, including a 100-table random property test traversing forward and back with zero byte mutations). Real Tauri debug window over CDP on `.docs/fast-authoring/sample/05-table-tab-nav.md`: clicked table header to reveal source, stepped through `Status` -> `Notes` -> `Live Preview` -> `Ready` with Tab and back to `Live Preview` with Shift+Tab (skipping the delimiter row, tab stayed clean with no unsaved dot), and verified Tab in Source view too; screenshots inspected.
 
 - ISC-1705 to ISC-1709 (2026-12-26, issue #63): `pnpm test:web tests/editor/blockFormat.test.ts tests/editor/commands.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/shell/menuBar.test.ts` (132 passed). All 10 tests in `blockFormat.test.ts` failed before implementation, and an initial indented-code check failed until `inCode` checked the first non-whitespace offset on the line. Real Tauri debug window over CDP verified `Ctrl+L`, `Ctrl+Shift+7`, `Ctrl+Shift+9` and the Format menu entries with shortcuts; screenshots inspected in Live Preview, open Format menu, and Source view. No change to `src/lib/settings.ts`.
 
