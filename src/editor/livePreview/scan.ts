@@ -17,6 +17,7 @@ import { htmlEnabled } from '../html'
 import { isBreak } from '../htmlTag'
 import { mathEnabled } from '../math'
 import { frontmatterEnd } from './frontmatter'
+import { yamlSpans, type YamlKind } from './frontmatterColors'
 import {
   barBeforeList,
   columnsOf,
@@ -194,6 +195,8 @@ export const classes = {
   /** A rule's line while the selection touches it: the source shows alone, in the room the rule's border takes. */
   ruleSource: 'cm-md-hr-source',
   frontmatter: 'cm-md-frontmatter-line',
+  /** A key, a value, a comment or a mark in an open frontmatter. */
+  yaml: (kind: YamlKind): string => `cm-md-yaml-${kind}`,
   /** The last line of a list that other content follows directly: it carries the gap below. */
   listEnd: 'cm-md-list-end',
   /** A code line of a container in a list item, which starts at the item's indent. */
@@ -536,8 +539,9 @@ export function scanPreview(
   const tree = syntaxTree(state)
   // The parser sees a rule and a paragraph there; the frontmatter row owns that range.
   const frontmatter = frontmatterEnd(doc)
-  // While a selection touches it the block is open and the YAML shows as plain text. The tree still
-  // says "heading" over it, and the highlighter would style it as one, so each line says otherwise.
+  // While a selection touches it the block is open and the YAML shows, in the colors of its own scan.
+  // The tree still says "heading" over it, and the highlighter would style it as one, so each line
+  // says otherwise.
   const plain = frontmatter !== null && touched(selection, 0, frontmatter)
   /** The class and the depth of each line in a quote, by the start of the line. */
   const quoted = new Map<number, { class: string; quotes: number }>()
@@ -557,6 +561,11 @@ export function scanPreview(
       const last = doc.lineAt(Math.min(to, frontmatter)).number
       for (let n = doc.lineAt(from).number; n <= last; n++) {
         items.push({ type: 'line', from: doc.line(n).from, class: classes.frontmatter })
+      }
+      for (const span of yamlSpans(doc, frontmatter)) {
+        const [start, end] = [Math.max(from, span.from), Math.min(to, span.to)]
+        if (start < end)
+          items.push({ type: 'mark', from: start, to: end, class: classes.yaml(span.kind) })
       }
     }
     tree.iterate({

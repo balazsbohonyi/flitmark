@@ -143,10 +143,12 @@ export const THEME_TOKEN_USAGE: Readonly<Record<string, string>> = {
   'syntax-quote': 'Block quotes.',
   'syntax-marker':
     'Markdown marks such as the # of a heading, list bullets and the > of a quote, which stay dim.',
-  'syntax-keyword': 'Keywords in code blocks, such as if, return and class.',
-  'syntax-string': 'Strings in code blocks.',
-  'syntax-number': 'Numbers in code blocks.',
-  'syntax-comment': 'Comments in code blocks, and in JSON files such as settings.json.',
+  'syntax-keyword':
+    'Keywords in code blocks, such as if, return and class, and the keys of an open frontmatter.',
+  'syntax-string': 'Strings in code blocks, and the values of an open frontmatter.',
+  'syntax-number': 'Numbers in code blocks and in an open frontmatter.',
+  'syntax-comment':
+    'Comments in code blocks, in an open frontmatter, and in JSON files such as settings.json.',
   'syntax-function': 'Function names in code blocks.',
   'syntax-type': 'Type and class names in code blocks.',
   'syntax-punctuation': 'Brackets, commas and operators in code blocks.',

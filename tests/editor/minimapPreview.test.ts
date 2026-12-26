@@ -302,6 +302,20 @@ describe('a callout in the preview minimap (ISC-1632)', () => {
   })
 })
 
+describe('an open frontmatter in the preview minimap (ISC-1675)', () => {
+  it('has the colors of the page, and none of them once it is closed', async () => {
+    const view = await open(['---', 'title: "A b" # note', 'n: 12', '---', '', ...filler])
+    const kinds = ['syntax-keyword', 'syntax-string', 'syntax-number', 'syntax-comment']
+    const seen = (): number[] => kinds.map((kind) => color(kind).length)
+    view.dispatch({ selection: { anchor: 5 } })
+    await wait()
+    expect(seen().every((blocks) => blocks > 0)).toBe(true)
+    view.dispatch({ selection: { anchor: view.state.doc.line(5).from } })
+    await wait()
+    expect(seen()).toEqual([0, 0, 0, 0])
+  })
+})
+
 describe('a footnote in the preview minimap (ISC-1666)', () => {
   it('is as wide as its number, however long its label is', async () => {
     const label = 'a-label-of-thirty-letters-or-so'
