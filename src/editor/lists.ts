@@ -12,6 +12,7 @@ import {
   type Transaction,
 } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
+import { autoCloseFence } from './autoCloseFence'
 import { columnsOf, itemOf } from './livePreview/listLayout'
 
 /**
@@ -636,6 +637,7 @@ export const continueList: StateCommand = (target) => {
       }
     }
   }
+  if (autoCloseFence(target)) return true
   return continueMarkup(target)
 }
 
