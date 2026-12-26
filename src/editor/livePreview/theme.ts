@@ -2,6 +2,26 @@ import { EditorView } from '@codemirror/view'
 import { BUILT_IN_CODE_FAMILY, BUILT_IN_HEADING_FAMILY } from '../documentFonts'
 import { LIST_GAP } from './listLayout'
 
+/** The room between a quote's bar and what follows it, in body text and not in the line's own size. */
+const QUOTE_ROOM = 'round(0.75 * var(--doc-size, 17px), 1px)'
+const QUOTE_STEP = `(3px + ${QUOTE_ROOM})`
+const DEEPER = '(var(--quotes, 1) - 1)'
+
+/**
+ * The bars of a quote, one for each level, for a line and for a block that stands for lines. The
+ * first is the left border, which a callout colors; the deeper ones (`--quotes` levels in all) are a
+ * background as wide as they need.
+ */
+export const quoteBars = {
+  color: 'var(--syntax-quote)',
+  borderLeft: '3px solid var(--quote-bar)',
+  paddingLeft: `calc(${QUOTE_ROOM} + ${DEEPER} * ${QUOTE_STEP})`,
+  backgroundImage: `repeating-linear-gradient(to right, var(--quote-bar) 0 3px, transparent 3px calc${QUOTE_STEP})`,
+  backgroundRepeat: 'no-repeat',
+  backgroundPosition: `${QUOTE_ROOM} 0`,
+  backgroundSize: `calc(${DEEPER} * ${QUOTE_STEP}) 100%`,
+}
+
 /** The room in the box over its first line and under its last, and at its right. In body text, whatever the line is. */
 export const CALLOUT_ROOM = 'calc(0.6 * var(--doc-size, 17px))'
 const CALLOUT_SIDE = 'calc(0.9 * var(--doc-size, 17px))'
@@ -256,14 +276,13 @@ export const previewTheme = EditorView.baseTheme({
     transform: 'rotate(45deg)',
   },
   '.cm-content[aria-readonly="true"] .cm-md-checkbox': { cursor: 'default' },
-  '.cm-md-quote': {
-    color: 'var(--syntax-quote)',
-    borderLeft: '3px solid var(--syntax-quote)',
-    paddingLeft: '0.75em',
-  },
+  // Read here, since a callout gives --syntax-quote another meaning on its lines.
+  '.cm-content': { '--quote-bar': 'var(--syntax-quote)' },
+  '.cm-md-quote': quoteBars,
   // A callout (callout.ts): a box with a tint of its type's color, the title in that color and the body
-  // as normal text. The border keeps the room of a quote's bar, so the text of both starts in one place.
-  // Each line draws its slice of the box behind itself, as a code block's do (box.ts). The highlighter colors the text of a quote with --syntax-quote and, in a theme with no color,
+  // as normal text. The box stands for the first bar, which keeps its room, so the text of both starts
+  // in one place. Each line draws its slice of the box behind itself, as a code block's do (box.ts).
+  // The highlighter colors the text of a quote with --syntax-quote and, in a theme with no color,
   // slants it, so both say "normal text" in here.
   '.cm-md-callout': {
     '--syntax-quote': 'var(--foreground)',

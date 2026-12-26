@@ -1,5 +1,9 @@
-/** ISC-55: blockquotes render styled, with the `>` hidden away from the caret. */
+/**
+ * ISC-55: blockquotes render styled, with the `>` hidden away from the caret.
+ * ISC-1634, ISC-1635: one bar for each quote a line is in, wherever the caret is.
+ */
 import { describe, expect, it } from 'vitest'
+import { scanPreview } from '@/editor/livePreview/scan'
 import { hidden, lineClasses, rendered, scanAll, stateOf } from '../helpers/preview'
 
 const doc = '> quote\n> > nested\n> more\n\nafter'
@@ -56,6 +60,48 @@ describe('blockquotes', () => {
     expect(rendered(state, scanAll(state))).toBe('```js\nif (a)\n    b()\n\nc()\n```\n\nafter')
     const on = stateOf(text, text.indexOf('b()'))
     expect(rendered(on, scanAll(on))).toContain('\n>     b()\n\n')
+  })
+
+  /** How many bars each line has, 0 for a line in no quote. */
+  const bars = (text: string, caret?: number): number[] => {
+    const state = stateOf(text, caret)
+    const lines = scanAll(state).filter((item) => item.type === 'line')
+    return Array.from({ length: state.doc.lines }, (_, at) => {
+      const from = state.doc.line(at + 1).from
+      return Math.max(0, ...lines.map((item) => (item.from === from ? (item.quotes ?? 0) : 0)))
+    })
+  }
+
+  it('counts a bar for every quote a line is in', () => {
+    // `> more` goes on with the paragraph of the nested quote, as on GitHub.
+    expect(bars(doc)).toEqual([1, 2, 2, 0, 0])
+    expect(bars('> a\n>\n> > b\n> >\n> > > c\n\nend')).toEqual([1, 1, 2, 2, 3, 0, 0])
+    expect(bars(`${'> '.repeat(7)}deep\n\nend`)).toEqual([7, 0, 0])
+    // A lazy line has no mark and is in the quote all the same.
+    expect(bars('> > a\nlazy\n\nend')).toEqual([2, 2, 0, 0])
+    expect(bars('> - a\n>   > b\n\nend')).toEqual([1, 2, 0, 0])
+    expect(bars('> [!NOTE]\n> a\n>\n> > b\n\nend')).toEqual([1, 1, 1, 2, 0, 0])
+  })
+
+  it('keeps the bars of every line wherever the caret is', () => {
+    const text = '> a\n> > b\n> > > c\n\nend'
+    for (let caret = 0; caret <= text.length; caret++)
+      expect(bars(text, caret)).toEqual([1, 2, 3, 0, 0])
+  })
+
+  it('counts them in a part of a long quote as in the whole', () => {
+    const text = Array.from({ length: 50 }, (_, at) => `> > line ${String(at)}`).join('\n')
+    const state = stateOf(text)
+    const from = state.doc.line(20).from
+    const lines = scanPreview(state, [
+      { from, to: from + 3 },
+      { from: from + 4, to: state.doc.line(22).to },
+    ]).filter((item) => item.type === 'line')
+    expect(lines.map((item) => [state.doc.lineAt(item.from).number, item.quotes])).toEqual([
+      [20, 2],
+      [21, 2],
+      [22, 2],
+    ])
   })
 
   it('does not style a `>` in the middle of a paragraph', () => {

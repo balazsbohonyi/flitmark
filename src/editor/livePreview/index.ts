@@ -109,6 +109,15 @@ export function decorationsFor(items: readonly PreviewItem[]): DecorationSet {
           : Decoration.mark({ class: item.class, attributes: { 'data-hint': item.hint } })
       ranges.push(decoration.range(item.from, item.to))
     } else {
+      if ((item.quotes ?? 1) > 1) {
+        ranges.push(
+          Decoration.line({
+            class: item.class,
+            attributes: { style: `--quotes: ${String(item.quotes)}` },
+          }).range(item.from),
+        )
+        continue
+      }
       // A line with attributes (a label) is not shared: labels are free text and the cache is not bounded.
       const decoration =
         item.attributes === undefined

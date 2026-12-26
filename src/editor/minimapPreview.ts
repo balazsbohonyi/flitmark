@@ -260,6 +260,9 @@ export function readPage(
   }
 }
 
+/** How many letters wide a level of a quote is: its bar and the room after it. */
+const QUOTE_COLUMNS = 2
+
 /** What paints on the canvas, in its own pixels. */
 export interface Brush {
   fill(token: string, x: number, y: number, width: number, height: number): void
@@ -516,11 +519,18 @@ export function paintPage(
   ]
   const end = read.top + down / scale
 
-  /** The box of a callout behind a stretch of it. */
-  const calloutBox = (callout: CalloutType | null, top: number, bottom: number): void => {
-    if (callout === null) return
+  /** What stands left of and behind a stretch `quotes` deep: its bars, with the box of a callout for the first. */
+  const quoteLook = (
+    quotes: number,
+    callout: CalloutType | null,
+    top: number,
+    bottom: number,
+  ): void => {
+    const width = Math.max(1, Math.round(ratio))
     const height = Math.max(1, y(bottom) - y(top))
-    brush.tint(`callout-${callout}`, y(top), across, height, CALLOUT_BAND)
+    if (callout !== null) brush.tint(`callout-${callout}`, y(top), across, height, CALLOUT_BAND)
+    for (let at = callout === null ? 0 : 1; at < quotes; at++)
+      brush.fill('syntax-quote', x(at * QUOTE_COLUMNS), y(top), width, height)
   }
 
   /** The mark `draw` paints, in the top right corner of the box at (`left`, `top`), unless the box is too small for it. */
@@ -666,9 +676,10 @@ export function paintPage(
         // A formula or a diagram is a box across its column, whatever the page does with it: its glyphs
         // and lines are too fine for the picture, and its text is not on the page.
         const padding = Math.min(MATH_PADDING, block.height / 4)
-        if (whole instanceof MathBlockWidget)
-          calloutBox(whole.item.callout, block.top, block.bottom)
-        const boxLeft = x((whole.item.shift + whole.item.indent).length)
+        const { quotes, callout } =
+          whole instanceof MathBlockWidget ? whole.item : { quotes: 0, callout: null }
+        quoteLook(quotes, callout, block.top, block.bottom)
+        const boxLeft = x((whole.item.shift + whole.item.indent).length + quotes * QUOTE_COLUMNS)
         const width = Math.max(1, across - boxLeft)
         const top = y(block.top + padding)
         const height = Math.max(1, Math.round((block.height - 2 * padding) * scale))
@@ -775,7 +786,16 @@ export function paintPage(
     const has = (name: string): boolean => lineClass.split(' ').includes(name)
     const heading = has('cm-md-h')
     const callout = CALLOUT_TYPES.find((type) => has(`cm-md-callout-${type}`)) ?? null
-    calloutBox(callout, text.top, text.top + text.height)
+    const quotes = here.reduce(
+      (most, item) =>
+        item.type === 'line' && item.from === text.block.from
+          ? Math.max(most, item.quotes ?? 0)
+          : most,
+      0,
+    )
+    /** Where the text starts, after the bars. */
+    const inset = quotes * QUOTE_COLUMNS
+    quoteLook(quotes, callout, text.top, text.top + text.height)
     if (has('cm-md-box')) {
       const top = y(text.top)
       brush.fill('syntax-code-background', 0, top, across, y(text.top + text.height) - top)
@@ -813,7 +833,7 @@ export function paintPage(
       },
       boxes,
     )
-    const flow = flowLine(parts, columns, wrap)
+    const flow = flowLine(parts, Math.max(1, columns - inset), wrap)
     const weights = flow.rows.map((row) => Math.max(read.lineHeight, row.box))
     const share = text.height / weights.reduce((sum, weight) => sum + weight, 0)
     const tops: number[] = []
@@ -851,7 +871,7 @@ export function paintPage(
     for (const mark of selected) {
       if (mark.length === 0) continue
       const [start, height] = row(mark.row)
-      const [left, width] = span(mark.column, mark.length)
+      const [left, width] = span(inset + mark.column, mark.length)
       brush.fill(under.token, left, start, width, height)
     }
     const found = rowMarks(over)
@@ -867,7 +887,7 @@ export function paintPage(
       for (const run of ink === undefined || here.length === 0
         ? runs
         : inkedRuns(runs, here, ink)) {
-        const [left, width] = span(run.column, run.length)
+        const [left, width] = span(inset + run.column, run.length)
         brush.fill(run.token ?? 'foreground', left, middle, width, stroke)
       }
     })
@@ -879,7 +899,7 @@ export function paintPage(
       const room = (tops[box.row + 1] ?? from + box.height) - from
       picture(
         inside.widget,
-        x(box.column),
+        x(inset + box.column),
         from,
         box.columns * read.charWidth,
         Math.min(box.height, room),
@@ -888,7 +908,7 @@ export function paintPage(
     for (const mark of found) {
       if (mark.length === 0) continue
       const [start, height] = row(mark.row)
-      const [left, width] = span(mark.column, mark.length)
+      const [left, width] = span(inset + mark.column, mark.length)
       brush.fill(over.token, left, start, width, height)
     }
   })
