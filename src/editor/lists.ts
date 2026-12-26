@@ -546,10 +546,36 @@ export const outdentListItem: StateCommand = ({ state, dispatch }) => {
 }
 
 /**
+ * The end offsets (relative to `line.from`) of every `QuoteMark` on `line` when the line holds
+ * nothing besides quote markers and whitespace; otherwise null. Uses the syntax tree so `>` inside
+ * a fenced or indented code block is never matched.
+ */
+function emptyQuoteMarks(
+  state: EditorState,
+  line: { readonly from: number; readonly to: number; readonly text: string },
+): number[] | null {
+  const marks: number[] = []
+  treeAt(state, line.to).iterate({
+    from: line.from,
+    to: line.to,
+    enter: (node) => {
+      if (node.name === 'QuoteMark' && node.from >= line.from && node.to <= line.to) {
+        marks.push(node.to - line.from)
+      }
+    },
+  })
+  if (marks.length === 0) return null
+  const last = marks.at(-1) ?? 0
+  if (line.text.slice(last).trim() !== '') return null
+  return marks
+}
+
+/**
  * Enter. On an empty item (only its marker, perhaps a task box) with the caret at its end: a nested
  * item steps out one level, a top-level item ends the list, leaving a blank line after the list so
- * what is typed next is a paragraph and not part of the last item. Anywhere else in a list,
- * CodeMirror's own continuation.
+ * what is typed next is a paragraph and not part of the last item. On an empty blockquote line, a
+ * nested quote steps out one level and a single-level quote exits with a blank line after non-blank
+ * quote text (ISC-1694, ISC-1695). Anywhere else in a list or quote, CodeMirror's own continuation.
  */
 export const continueList: StateCommand = (target) => {
   const { state, dispatch } = target
@@ -573,6 +599,41 @@ export const continueList: StateCommand = (target) => {
         }),
       )
       return true
+    }
+    if (range.head === line.to) {
+      const quoteMarks = emptyQuoteMarks(state, line)
+      if (quoteMarks !== null) {
+        if (state.readOnly) return true
+        const prev = line.number > 1 ? state.doc.line(line.number - 1) : null
+        const prevMarks = prev === null ? null : emptyQuoteMarks(state, prev)
+        const prevAbove = prev !== null && prev.number > 1 ? state.doc.line(prev.number - 1) : null
+        const collapsePrev =
+          prev !== null &&
+          prevMarks !== null &&
+          prevMarks.length === quoteMarks.length &&
+          prevAbove !== null &&
+          prevAbove.text.trim() !== ''
+        const from = collapsePrev ? prev.from : line.from
+        const needsBlank = collapsePrev || (prev !== null && prev.text.trim() !== '')
+        let insert: string
+        if (quoteMarks.length >= 2) {
+          const outer = line.text.slice(0, quoteMarks[quoteMarks.length - 2] ?? 0)
+          // A blank outer-quote line ends the inner blockquote in CommonMark so text typed next is
+          // not lazily swallowed back into the inner quote.
+          insert = needsBlank ? `${outer}\n${outer} ` : `${outer} `
+        } else {
+          insert = needsBlank ? '\n' : ''
+        }
+        dispatch(
+          state.update({
+            changes: { from, to: line.to, insert },
+            selection: EditorSelection.cursor(from + insert.length),
+            scrollIntoView: true,
+            userEvent: 'input',
+          }),
+        )
+        return true
+      }
     }
   }
   return continueMarkup(target)
