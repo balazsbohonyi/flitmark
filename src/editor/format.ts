@@ -180,14 +180,15 @@ export function insertLink(state: EditorState): TransactionSpec | null {
 
 const ATX = /^( {0,3})(#{1,6})(?:[ \t]+|$)/
 
-/** True when the line is inside a fenced or indented code block, where `#` is code. */
+/** True when `line` sits inside a fenced or indented code block. */
 function inCode(state: EditorState, pos: number): boolean {
-  for (
-    let node: SyntaxNode | null = treeTo(state, pos).resolveInner(pos, 1);
-    node;
-    node = node.parent
-  ) {
-    if (node.name === 'FencedCode' || node.name === 'CodeBlock') return true
+  const line = state.doc.lineAt(pos)
+  const firstNonSpace = line.from + (line.text.length - line.text.trimStart().length)
+  const tree = treeTo(state, line.to)
+  for (const at of firstNonSpace === pos ? [pos] : [pos, firstNonSpace]) {
+    for (let node: SyntaxNode | null = tree.resolveInner(at, 1); node; node = node.parent) {
+      if (node.name === 'FencedCode' || node.name === 'CodeBlock') return true
+    }
   }
   return false
 }
@@ -229,4 +230,181 @@ export function shiftHeading(
   }
   if (changes.length === 0) return null
   return { changes, scrollIntoView: true, userEvent: 'input.format' }
+}
+
+const QUOTE_INDENT = /^((?:[ \t]*>[ \t]?)*)([ \t]*)/
+const TASK_PREFIX = /^((?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\](?:[ \t]|$))/
+const TASK_FULL = /^((?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\](?:[ \t]+|$))/
+const PLAIN_LIST = /^((?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$))/
+const BULLET_PREFIX = /^([-*+])(?:[ \t]+|$)/
+const NUMBER_PREFIX = /^(\d{1,9}[.)])(?:[ \t]+|$)/
+const QUOTE_OPEN = /^([ \t]*>[ \t]?)/
+
+/** The lines touched by `state`'s selection, excluding a trailing untouched line at column 0. */
+function selectedLines(state: EditorState): number[] {
+  const seen = new Set<number>()
+  const numbers: number[] = []
+  for (const range of state.selection.ranges) {
+    const first = state.doc.lineAt(range.from).number
+    const lastLine = state.doc.lineAt(range.to)
+    const last =
+      range.to > range.from && range.to === lastLine.from ? lastLine.number - 1 : lastLine.number
+    for (let n = first; n <= last; n++) {
+      if (seen.has(n)) continue
+      seen.add(n)
+      numbers.push(n)
+    }
+  }
+  return numbers
+}
+
+/** Filters selected lines to those outside code blocks, skipping blank lines in multi-line spans. */
+function targetLines(state: EditorState): number[] {
+  const all = selectedLines(state)
+  const single = all.length === 1
+  return all.filter((n) => {
+    const line = state.doc.line(n)
+    if (inCode(state, line.from)) return false
+    return single || line.text.trim() !== ''
+  })
+}
+
+/** Builds a format transaction and maps the caret forward past inserted prefixes. */
+function formatTransaction(state: EditorState, changes: ChangeSpec[]): TransactionSpec | null {
+  if (changes.length === 0) return null
+  const set = state.changes(changes)
+  const selection = EditorSelection.create(
+    state.selection.ranges.map((range) =>
+      EditorSelection.range(set.mapPos(range.anchor, 1), set.mapPos(range.head, 1)),
+    ),
+    state.selection.mainIndex,
+  )
+  return { changes: set, selection, scrollIntoView: true, userEvent: 'input.format' }
+}
+
+/**
+ * Toggles task checkboxes across touched lines (ISC-1705):
+ * - `- [ ]` <-> `- [x]` as a 1-byte edit,
+ * - plain bullet or numbered list items get `[ ] `,
+ * - plain lines get `- [ ] `.
+ */
+export function toggleTask(state: EditorState): TransactionSpec | null {
+  if (state.readOnly) return null
+  const changes: ChangeSpec[] = []
+  for (const n of targetLines(state)) {
+    const line = state.doc.line(n)
+    const lead = QUOTE_INDENT.exec(line.text)
+    const prefixLen = (lead?.[0] ?? '').length
+    const rest = line.text.slice(prefixLen)
+    const task = TASK_PREFIX.exec(rest)
+    if (task?.[1] !== undefined && task[2] !== undefined) {
+      const boxAt = line.from + prefixLen + task[1].length
+      changes.push({ from: boxAt, to: boxAt + 1, insert: task[2] === ' ' ? 'x' : ' ' })
+      continue
+    }
+    const list = PLAIN_LIST.exec(rest)
+    if (list?.[1] !== undefined) {
+      const hasSpace = /[ \t]$/.test(list[1])
+      changes.push({
+        from: line.from + prefixLen + list[1].length,
+        insert: hasSpace ? '[ ] ' : ' [ ] ',
+      })
+      continue
+    }
+    changes.push({ from: line.from + prefixLen, insert: '- [ ] ' })
+  }
+  return formatTransaction(state, changes)
+}
+
+/** Toggles `- ` bullet list markers across touched lines (ISC-1706). */
+export function toggleBulletList(state: EditorState): TransactionSpec | null {
+  if (state.readOnly) return null
+  const lines = targetLines(state)
+  if (lines.length === 0) return null
+  const parsed = lines.map((n) => {
+    const line = state.doc.line(n)
+    const prefixLen = (QUOTE_INDENT.exec(line.text)?.[0] ?? '').length
+    const rest = line.text.slice(prefixLen)
+    const isTask = TASK_FULL.exec(rest)
+    const bullet = isTask === null ? BULLET_PREFIX.exec(rest) : null
+    const numbered = isTask === null && bullet === null ? NUMBER_PREFIX.exec(rest) : null
+    return { line, prefixLen, isTask, bullet, numbered }
+  })
+  const allBullets = parsed.every((item) => item.bullet !== null)
+  const changes: ChangeSpec[] = []
+  for (const { line, prefixLen, isTask, bullet, numbered } of parsed) {
+    const at = line.from + prefixLen
+    if (allBullets && bullet !== null) {
+      changes.push({ from: at, to: at + bullet[0].length, insert: '' })
+    } else if (isTask !== null) {
+      changes.push({ from: at, to: at + isTask[0].length, insert: '- ' })
+    } else if (numbered !== null) {
+      changes.push({ from: at, to: at + numbered[0].length, insert: '- ' })
+    } else if (bullet === null) {
+      changes.push({ from: at, insert: '- ' })
+    }
+  }
+  return formatTransaction(state, changes)
+}
+
+/** Toggles sequential `1. `, `2. `, ... numbered list markers across touched lines (ISC-1706). */
+export function toggleNumberedList(state: EditorState): TransactionSpec | null {
+  if (state.readOnly) return null
+  const lines = targetLines(state)
+  if (lines.length === 0) return null
+  const parsed = lines.map((n) => {
+    const line = state.doc.line(n)
+    const prefixLen = (QUOTE_INDENT.exec(line.text)?.[0] ?? '').length
+    const rest = line.text.slice(prefixLen)
+    const isTask = TASK_FULL.exec(rest)
+    const bullet = isTask === null ? BULLET_PREFIX.exec(rest) : null
+    const numbered = isTask === null && bullet === null ? NUMBER_PREFIX.exec(rest) : null
+    return { line, prefixLen, isTask, bullet, numbered }
+  })
+  const allNumbered = parsed.every((item) => item.numbered !== null)
+  const changes: ChangeSpec[] = []
+  let index = 1
+  for (const { line, prefixLen, isTask, bullet, numbered } of parsed) {
+    const at = line.from + prefixLen
+    if (allNumbered && numbered !== null) {
+      changes.push({ from: at, to: at + numbered[0].length, insert: '' })
+      continue
+    }
+    const marker = `${String(index)}. `
+    index++
+    if (isTask !== null) {
+      changes.push({ from: at, to: at + isTask[0].length, insert: marker })
+    } else if (bullet !== null) {
+      changes.push({ from: at, to: at + bullet[0].length, insert: marker })
+    } else if (numbered !== null) {
+      if (numbered[0] !== marker) {
+        changes.push({ from: at, to: at + numbered[0].length, insert: marker })
+      }
+    } else {
+      changes.push({ from: at, insert: marker })
+    }
+  }
+  return formatTransaction(state, changes)
+}
+
+/** Toggles `> ` blockquote prefixes across touched lines (ISC-1706). */
+export function toggleBlockquote(state: EditorState): TransactionSpec | null {
+  if (state.readOnly) return null
+  const lines = targetLines(state)
+  if (lines.length === 0) return null
+  const parsed = lines.map((n) => {
+    const line = state.doc.line(n)
+    const quote = QUOTE_OPEN.exec(line.text)
+    return { line, quote }
+  })
+  const allQuoted = parsed.every((item) => item.quote !== null)
+  const changes: ChangeSpec[] = []
+  for (const { line, quote } of parsed) {
+    if (allQuoted && quote !== null) {
+      changes.push({ from: line.from, to: line.from + quote[0].length, insert: '' })
+    } else {
+      changes.push({ from: line.from, insert: '> ' })
+    }
+  }
+  return formatTransaction(state, changes)
 }

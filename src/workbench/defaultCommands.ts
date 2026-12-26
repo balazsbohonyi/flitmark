@@ -6,7 +6,11 @@ import {
   ITALIC,
   shiftHeading,
   STRIKETHROUGH,
+  toggleBlockquote,
+  toggleBulletList,
   toggleInline,
+  toggleNumberedList,
+  toggleTask,
 } from '@/editor/format'
 import { openAbout } from '@/features/about/state'
 import { clearRecent } from '@/documents/recent'
@@ -122,6 +126,10 @@ export const COMMAND_IDS = {
   strikethrough: 'format.strikethrough',
   headingUp: 'format.headingUp',
   headingDown: 'format.headingDown',
+  toggleTask: 'format.toggleTask',
+  toggleBulletList: 'format.toggleBulletList',
+  toggleNumberedList: 'format.toggleNumberedList',
+  toggleBlockquote: 'format.toggleBlockquote',
   toggleDevtools: 'tools.toggleDevtools',
   openMenu: 'app.openMenu',
   openSettings: 'tools.openSettings',
@@ -207,6 +215,35 @@ const FORMATS = [
       'Demotes the current heading by one level (or removes heading markers on a paragraph).',
     keybinding: 'Mod+Shift+ArrowDown',
     make: (s: EditorState) => shiftHeading(s, 'lower'),
+  },
+  {
+    id: COMMAND_IDS.toggleTask,
+    title: 'Toggle Task',
+    description:
+      'Flips a task checkbox between unchecked and checked, or turns the current line into a task.',
+    keybinding: 'Mod+L',
+    make: toggleTask,
+  },
+  {
+    id: COMMAND_IDS.toggleBulletList,
+    title: 'Toggle Bullet List',
+    description: 'Toggles bullet list markers (- ) on the current line or selected lines.',
+    keybinding: 'Mod+Shift+8',
+    make: toggleBulletList,
+  },
+  {
+    id: COMMAND_IDS.toggleNumberedList,
+    title: 'Toggle Numbered List',
+    description: 'Toggles numbered list markers (1. ) on the current line or selected lines.',
+    keybinding: 'Mod+Shift+7',
+    make: toggleNumberedList,
+  },
+  {
+    id: COMMAND_IDS.toggleBlockquote,
+    title: 'Toggle Blockquote',
+    description: 'Toggles blockquote markers (> ) on the current line or selected lines.',
+    keybinding: 'Mod+Shift+9',
+    make: toggleBlockquote,
   },
 ] as const
 
