@@ -221,7 +221,7 @@ const FORMATS = [
   },
   {
     id: COMMAND_IDS.raiseSection,
-    title: 'Raise Section',
+    title: 'Raise Heading Subtree',
     description:
       'Promotes the heading at the caret together with every descendant heading in its section.',
     keybinding: undefined,
@@ -229,7 +229,7 @@ const FORMATS = [
   },
   {
     id: COMMAND_IDS.lowerSection,
-    title: 'Lower Section',
+    title: 'Lower Heading Subtree',
     description:
       'Demotes the heading at the caret together with every descendant heading in its section.',
     keybinding: undefined,
