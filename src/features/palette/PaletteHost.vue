@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
-import { describe, openInActivePane } from '@/documents/store'
+import { describe, followerOfTab, openInActivePane } from '@/documents/store'
 import { indexStatus } from '@/features/index/status'
+import { dirtyBuffers } from '@/features/links/rewrite'
+import { activeDocumentHeadings, type ResolvedHeading } from '@/features/outline/copyLink'
 import { parseLineTarget } from '@/editor/goToLine'
 import { getHost } from '@/platform'
 import type { QuickOpenAnswer } from '@/platform/quickOpen'
+import type { WorkspaceHeadingsAnswer } from '@/platform/outline'
 import { commandForEvent, runCommand } from '@/workbench/commands'
 import { refreshDevtools } from '@/workbench/devtools'
 import { focusActiveEditor } from '@/workbench/focus'
@@ -13,16 +16,23 @@ import { changeSettingFromCommand } from '@/features/settings/quick'
 import FileIcon from '@/features/tree/FileIcon.vue'
 import FolderIcon from '@/features/tree/FolderIcon.vue'
 import { isHiddenByName, showFolderInSidebar } from '@/features/tree/store'
-import { startLineJump } from './lineJump'
-import { commandRows, fileRow, folderRow, segments, themeRows, type PickRow } from './rows'
+import { startHeadingJump, type HeadingJump } from './headingJump'
+import { startLineJump, type LineJump } from './lineJump'
+import {
+  commandRows,
+  fileHeadingRows,
+  fileRow,
+  folderRow,
+  segments,
+  themeRows,
+  workspaceHeadingRow,
+  type PickRow,
+} from './rows'
 import { closePalette, paletteMode, PICKER_KEY_IDS, type PaletteMode } from './state'
 import { reportError } from '@/shell/toasts'
 
-// One box for all the pickers: the file picker (Ctrl+P), the command palette (Ctrl+Shift+P), the
-// theme list and Go to line (Ctrl+G), which has no list. The file picker also finds folders and
-// lists them first; choosing one shows it in the sidebar. Everything is reachable from the keyboard:
-// type to narrow, arrows to move, Enter to choose, Escape to leave. The component loads the first
-// time a picker opens.
+// One box for all the pickers: the file picker (Ctrl+P, with @, #, >, : prefixes), the command
+// palette (Ctrl+Shift+P), the theme list, Go to line (Ctrl+G), and heading jumpers.
 const { mode } = defineProps<{ mode: PaletteMode }>()
 
 const LIMIT = 50
@@ -33,13 +43,58 @@ const list = useTemplateRef<HTMLElement>('list')
 const query = ref('')
 const selected = ref(0)
 const answer = ref<QuickOpenAnswer | null>(null)
+const workspaceHeadings = ref<WorkspaceHeadingsAnswer | null>(null)
 const failure = ref<string | null>(null)
 const platform = detectPlatform()
-// Made as the box opens, so it knows where the caret and the scroll were before the first jump.
-const jump = mode === 'line' ? startLineJump() : null
+
+/** Effective mode after inspecting leading prefixes (`@`, `#`, `>`, `:`) when opened in `files` mode. */
+const effectiveMode = computed<PaletteMode>(() => {
+  if (mode !== 'files') return mode
+  const raw = query.value
+  if (raw.startsWith('@')) return 'fileHeadings'
+  if (raw.startsWith('#')) return 'workspaceHeadings'
+  if (raw.startsWith('>')) return 'commands'
+  if (raw.startsWith(':')) return 'line'
+  return 'files'
+})
+
+/** Query text with any mode-switching prefix stripped. */
+const subQuery = computed(() => {
+  if (mode === 'files' && effectiveMode.value !== 'files') return query.value.slice(1)
+  return query.value
+})
+
+const fileHeadings = ref<readonly ResolvedHeading[]>([])
+let lineJump: LineJump | null = null
+let headingJump: HeadingJump | null = null
 let accepted = false
-// The command list shows whether the developer tools are open, which can change behind its back.
+
+function ensureLineJump(): LineJump | null {
+  lineJump ??= startLineJump()
+  return lineJump
+}
+
+function clearLineJump(): void {
+  if (lineJump !== null && !accepted) lineJump.cancel()
+  lineJump = null
+}
+
+function ensureHeadingJump(): HeadingJump | null {
+  headingJump ??= startHeadingJump()
+  return headingJump
+}
+
+function clearHeadingJump(): void {
+  if (headingJump !== null && !accepted) headingJump.cancel()
+  headingJump = null
+}
+
 if (mode === 'commands') void refreshDevtools()
+if (mode === 'line') ensureLineJump()
+if (mode === 'fileHeadings') {
+  fileHeadings.value = activeDocumentHeadings()
+  ensureHeadingJump()
+}
 
 /** The folders the sidebar can show, then the files. A folder the tree hides cannot be shown. */
 function fileRows(found: QuickOpenAnswer): PickRow[] {
@@ -47,46 +102,79 @@ function fileRows(found: QuickOpenAnswer): PickRow[] {
   return [...folders.map(folderRow), ...found.items.map(fileRow)]
 }
 
-const rows = computed<PickRow[]>(() =>
-  mode === 'files'
-    ? answer.value === null
-      ? []
-      : fileRows(answer.value)
-    : mode === 'themes'
-      ? themeRows(query.value)
-      : mode === 'commands'
-        ? commandRows(query.value)
-        : [],
-)
+const rows = computed<PickRow[]>(() => {
+  switch (effectiveMode.value) {
+    case 'files':
+      return answer.value === null ? [] : fileRows(answer.value)
+    case 'themes':
+      return themeRows(subQuery.value)
+    case 'commands':
+      return commandRows(subQuery.value)
+    case 'fileHeadings':
+      return fileHeadingRows(fileHeadings.value, subQuery.value)
+    case 'workspaceHeadings':
+      return workspaceHeadings.value === null
+        ? []
+        : workspaceHeadings.value.items.map(workspaceHeadingRow)
+    case 'line':
+      return []
+    default: {
+      const unreachable: never = effectiveMode.value
+      return unreachable
+    }
+  }
+})
+
 const searching = computed(
-  () => mode === 'files' && answer.value === null && failure.value === null,
+  () =>
+    (effectiveMode.value === 'files' && answer.value === null && failure.value === null) ||
+    (effectiveMode.value === 'workspaceHeadings' &&
+      workspaceHeadings.value === null &&
+      failure.value === null),
 )
 
 const TEXTS: Record<PaletteMode, { title: string; placeholder: string }> = {
-  files: { title: 'Go to file', placeholder: 'Type part of a file or folder name' },
+  files: {
+    title: 'Go to file',
+    placeholder: 'Type a file name, or @ headings, # workspace headings, > commands, : line',
+  },
   commands: { title: 'Command palette', placeholder: 'Type the name of a command' },
   themes: { title: 'Switch theme', placeholder: 'Pick a theme' },
   line: { title: 'Go to line', placeholder: 'Line, or line:column' },
+  fileHeadings: { title: 'Go to heading in file', placeholder: 'Type part of a heading' },
+  workspaceHeadings: {
+    title: 'Go to heading in workspace',
+    placeholder: 'Search headings across open folders',
+  },
 }
-const title = computed(() => TEXTS[mode].title)
+const title = computed(() => TEXTS[effectiveMode.value].title)
 const placeholder = computed(() => TEXTS[mode].placeholder)
-const hasList = mode !== 'line'
+const hasList = computed(() => effectiveMode.value !== 'line')
 const optionId = (index: number): string => `palette-option-${index}`
 
 /** What the Go to line box says under what is typed. */
 function lineSummary(): string {
+  const jump = ensureLineJump()
   const range = `Lines 1 to ${String(jump?.lines ?? 1)}`
-  const typed = query.value.trim()
+  const typed = subQuery.value.trim()
   return typed === '' || parseLineTarget(typed) !== null ? range : `Not a line number. ${range}`
 }
 
 const summary = computed(() => {
-  if (mode === 'line') return lineSummary()
+  const active = effectiveMode.value
+  if (active === 'line') return lineSummary()
   if (failure.value !== null) return failure.value
-  if (searching.value) return 'Reading the folders...'
+  if (searching.value)
+    return active === 'workspaceHeadings' ? 'Scanning headings...' : 'Reading the folders...'
   if (rows.value.length === 0) {
-    if (mode === 'commands') return 'No command matches'
-    if (mode === 'themes') return 'No theme matches'
+    if (active === 'commands') return 'No command matches'
+    if (active === 'themes') return 'No theme matches'
+    if (active === 'fileHeadings') {
+      return fileHeadings.value.length === 0
+        ? 'This document has no headings'
+        : 'No heading matches'
+    }
+    if (active === 'workspaceHeadings') return 'No workspace heading matches'
     if (answer.value !== null && answer.value.indexed === 0) return 'The open folders have no files'
     return 'No file or folder matches'
   }
@@ -94,22 +182,33 @@ const summary = computed(() => {
 })
 
 const footer = computed(() => {
-  if (mode !== 'files' || answer.value === null) return ''
-  const shown = answer.value.items.length
-  const parts: string[] = []
-  if (answer.value.total > shown) parts.push(`${shown} of ${answer.value.total} files`)
-  if (answer.value.truncated) parts.push('only the first files of a very large folder are searched')
-  return parts.join(', ')
+  if (effectiveMode.value === 'files' && answer.value !== null) {
+    const shown = answer.value.items.length
+    const parts: string[] = []
+    if (answer.value.total > shown) parts.push(`${shown} of ${answer.value.total} files`)
+    if (answer.value.truncated)
+      parts.push('only the first files of a very large folder are searched')
+    return parts.join(', ')
+  }
+  if (effectiveMode.value === 'workspaceHeadings' && workspaceHeadings.value !== null) {
+    const shown = workspaceHeadings.value.items.length
+    const parts: string[] = []
+    if (workspaceHeadings.value.total > shown)
+      parts.push(`${shown} of ${workspaceHeadings.value.total} headings`)
+    if (workspaceHeadings.value.truncated) parts.push('only the first headings were scanned')
+    return parts.join(', ')
+  }
+  return ''
 })
 
 let sequence = 0
 
-/** Asks the index for the matching folders and the best files. An answer that arrives after a newer question is dropped. */
-async function search(keep?: string): Promise<void> {
+/** Asks the index for the matching folders and the best files. */
+async function searchFiles(keep?: string): Promise<void> {
   const mine = ++sequence
   try {
     const host = await getHost()
-    const result = await host.quickOpenQuery(query.value, LIMIT)
+    const result = await host.quickOpenQuery(subQuery.value, LIMIT)
     if (mine !== sequence) return
     answer.value = result
     failure.value = null
@@ -120,10 +219,26 @@ async function search(keep?: string): Promise<void> {
   }
 }
 
+/** Asks Rust for headings matching `subQuery` across open workspace folders. */
+async function searchWorkspaceHeadings(): Promise<void> {
+  const mine = ++sequence
+  try {
+    const host = await getHost()
+    const result = await host.workspaceHeadingsQuery(subQuery.value, dirtyBuffers(), LIMIT)
+    if (mine !== sequence) return
+    workspaceHeadings.value = result
+    failure.value = null
+    selected.value = 0
+  } catch (error) {
+    if (mine === sequence) failure.value = `Could not search headings: ${describe(error)}`
+  }
+}
+
 onMounted(() => {
   input.value?.focus()
-  if (mode === 'files') void search()
-  // The theme list opens on the theme in use.
+  if (effectiveMode.value === 'files') void searchFiles()
+  else if (effectiveMode.value === 'workspaceHeadings') void searchWorkspaceHeadings()
+  else if (effectiveMode.value === 'fileHeadings') previewSelectedHeading()
   if (mode === 'themes')
     selected.value = Math.max(
       0,
@@ -131,30 +246,62 @@ onMounted(() => {
     )
 })
 
-// Opening the picker reads nothing: the index is already there. While a folder is being read for
-// the first time it grows, so the list follows it, on the row the user is on.
 watch(indexStatus, (now, before) => {
-  if (mode === 'files' && (now.indexing || before.indexing)) {
-    void search(rows.value[selected.value]?.key)
+  if (effectiveMode.value === 'files' && (now.indexing || before.indexing)) {
+    void searchFiles(rows.value[selected.value]?.key)
+  }
+})
+
+function previewSelectedHeading(): void {
+  if (effectiveMode.value !== 'fileHeadings') return
+  const row = rows.value[selected.value]
+  if (row?.line !== undefined) ensureHeadingJump()?.preview(row.line)
+}
+
+watch(effectiveMode, (next, prev) => {
+  failure.value = null
+  selected.value = 0
+  if (prev === 'line' && next !== 'line') clearLineJump()
+  if (prev === 'fileHeadings' && next !== 'fileHeadings') clearHeadingJump()
+  if (next === 'commands') void refreshDevtools()
+  if (next === 'fileHeadings') {
+    fileHeadings.value = activeDocumentHeadings()
+    ensureHeadingJump()
+    previewSelectedHeading()
+  } else if (next === 'workspaceHeadings') {
+    workspaceHeadings.value = null
+    void searchWorkspaceHeadings()
+  } else if (next === 'files') {
+    void searchFiles()
+  } else if (next === 'line') {
+    ensureLineJump()?.show(subQuery.value)
   }
 })
 
 watch(query, () => {
   selected.value = 0
-  if (mode === 'files') void search()
-  jump?.show(query.value)
+  const active = effectiveMode.value
+  if (active === 'files') void searchFiles()
+  else if (active === 'workspaceHeadings') void searchWorkspaceHeadings()
+  else if (active === 'line') ensureLineJump()?.show(subQuery.value)
+  else if (active === 'fileHeadings') previewSelectedHeading()
 })
 
-// Left any other way than by Enter (Escape, its key again, a click outside, another picker), the
-// Go to line box takes its jumps back.
+// Left any other way than by Enter, Go to line and Go to heading restore prior caret & scroll.
 onUnmounted(() => {
-  if (jump === null || accepted) return
-  jump.cancel()
-  if (paletteMode.value === null) focusActiveEditor()
+  if (accepted) return
+  if (lineJump !== null) {
+    lineJump.cancel()
+    if (paletteMode.value === null) focusActiveEditor()
+  }
+  if (headingJump !== null) {
+    headingJump.cancel()
+    if (paletteMode.value === null) focusActiveEditor()
+  }
 })
 
 function acceptLine(): void {
-  if (jump?.show(query.value) !== true) return
+  if (ensureLineJump()?.show(subQuery.value) !== true) return
   accepted = true
   closePalette()
   focusActiveEditor()
@@ -165,30 +312,48 @@ watch(rows, (now) => {
 })
 
 watch(selected, async () => {
+  previewSelectedHeading()
   await nextTick()
   list.value?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' })
 })
 
 async function accept(at: number): Promise<void> {
-  if (mode === 'line') {
+  const active = effectiveMode.value
+  if (active === 'line') {
     acceptLine()
     return
   }
   const row = rows.value[at]
   if (row === undefined || row.disabled) return
+  if (active === 'fileHeadings') {
+    if (row.line !== undefined) ensureHeadingJump()?.commit(row.line)
+    accepted = true
+    closePalette()
+    focusActiveEditor()
+    return
+  }
   closePalette()
   try {
     if (row.icon === 'folder') await showFolderInSidebar(row.key)
-    else if (mode === 'files') {
+    else if (active === 'files') {
       await openInActivePane(row.key)
-      // The tab may already have been the one shown, which wakes no editor (ISC-255).
       focusActiveEditor()
-    } else if (mode === 'themes') await changeSettingFromCommand('theme', row.key)
+    } else if (active === 'workspaceHeadings' && row.path !== undefined) {
+      const tab = await openInActivePane(row.path)
+      if (row.line !== undefined) {
+        const follower = followerOfTab(tab)
+        if (follower !== undefined) {
+          const doc = follower.state.doc
+          follower.reveal(doc.line(Math.min(Math.max(row.line, 1), doc.lines)).from)
+        }
+      }
+      focusActiveEditor()
+    } else if (active === 'themes') await changeSettingFromCommand('theme', row.key)
     else await runCommand(row.key)
   } catch (error) {
-    if (mode === 'files') {
+    if (active === 'files' || active === 'workspaceHeadings') {
       const verb = row.icon === 'folder' ? 'show' : 'open'
-      reportError(`Could not ${verb} ${row.key}: ${describe(error)}`)
+      reportError(`Could not ${verb} ${row.path ?? row.key}: ${describe(error)}`)
     } else console.error(`Command "${row.key}" failed`, error)
   }
 }
@@ -207,9 +372,6 @@ function page(by: number): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
-  // The shortcuts of the other commands do nothing while a picker is open: they would act on a
-  // document the user cannot see. Those that open a picker pass through to the app, so the same
-  // key closes it or switches to the other one.
   const command = commandForEvent(event, platform)
   if (command !== undefined && !PICKER_KEY_IDS.has(command.id)) {
     event.preventDefault()
@@ -242,7 +404,6 @@ function onKeydown(event: KeyboardEvent): void {
       closePalette()
       break
     case 'Tab':
-      // Focus stays in the box; there is nowhere else to go.
       event.preventDefault()
       break
   }
@@ -253,7 +414,7 @@ function onKeydown(event: KeyboardEvent): void {
   <div
     class="fixed inset-0 z-50 flex justify-center bg-background/40 px-3 pt-[12vh]"
     data-palette
-    :data-mode="mode"
+    :data-mode="effectiveMode"
     @mousedown.self="closePalette"
   >
     <div
@@ -304,6 +465,11 @@ function onKeydown(event: KeyboardEvent): void {
           @click="accept(index)"
         >
           <span class="shrink-0">
+            <span
+              v-if="row.badge"
+              class="mr-1.5 inline-block text-xs text-muted-foreground tabular-nums"
+              >{{ row.badge }}</span
+            >
             <FolderIcon
               v-if="row.icon === 'folder'"
               class="mr-1.5 inline-block align-[-0.2em] text-muted-foreground"
@@ -327,7 +493,7 @@ function onKeydown(event: KeyboardEvent): void {
           </span>
           <span
             class="min-w-0 flex-1 truncate text-muted-foreground"
-            :class="mode !== 'files' ? 'text-right' : ''"
+            :class="effectiveMode !== 'files' ? 'text-right' : ''"
           >
             <template
               v-for="(part, at) in segments(row.detail, row.detailHits)"

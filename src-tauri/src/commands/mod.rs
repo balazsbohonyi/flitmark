@@ -1492,6 +1492,22 @@ pub(crate) async fn outline_scan(
         .map_err(|error| AppError::Task(error.to_string()))?
 }
 
+/// Searches headings across all Markdown files in open workspace folders (issue #75).
+#[tauri::command]
+pub(crate) async fn workspace_headings_query(
+    state: State<'_, Arc<AppState>>,
+    query: String,
+    buffers: Vec<links::flow::Buffer>,
+    limit: usize,
+) -> Result<outline::workspace::WorkspaceHeadingsAnswer, AppError> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        outline::workspace::query(&state, &query, &buffers, limit)
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))
+}
+
 /// The best `limit` files for what was typed in Ctrl+P, from the workspace index. Reads what the
 /// index holds; walks nothing.
 #[tauri::command]

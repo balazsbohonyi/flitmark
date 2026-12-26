@@ -33,6 +33,55 @@ export interface OutlineAnswer {
 /** The most headings one scan lists. Rust's `MAX_HEADINGS`. */
 export const MAX_OUTLINE_HEADINGS = 50_000
 
+/** One heading found across open workspace folders (`#` in Ctrl+P, issue #75). */
+export interface WorkspaceHeadingItem {
+  readonly path: string
+  readonly rel: string
+  readonly line: number
+  readonly level: number
+  readonly text: string
+  readonly slug: string
+  readonly matches: readonly number[]
+}
+
+/** What `workspace_headings_query` returns. */
+export interface WorkspaceHeadingsAnswer {
+  readonly items: readonly WorkspaceHeadingItem[]
+  readonly total: number
+  readonly truncated: boolean
+}
+
+/** Checks the answer of `workspace_headings_query`. */
+export function parseWorkspaceHeadingsAnswer(value: unknown): WorkspaceHeadingsAnswer {
+  const answer = record(value)
+  const items = answer.items
+  if (!Array.isArray(items)) throw new Error('items is not a list')
+  return {
+    total: count(answer, 'total', 0),
+    truncated: flag(answer, 'truncated'),
+    items: (items as unknown[]).map((raw) => {
+      const item = record(raw)
+      const level = count(item, 'level', 1)
+      if (level > 6) throw new Error('level is not a heading level')
+      const matchesRaw = item.matches
+      if (!Array.isArray(matchesRaw)) throw new Error('matches is not a list')
+      return {
+        path: text(item, 'path'),
+        rel: text(item, 'rel'),
+        line: count(item, 'line', 1),
+        level,
+        text: text(item, 'text'),
+        slug: text(item, 'slug'),
+        matches: (matchesRaw as unknown[]).map((at) => {
+          if (typeof at !== 'number' || !Number.isInteger(at) || at < 0)
+            throw new Error('match offset is not a count')
+          return at
+        }),
+      }
+    }),
+  }
+}
+
 /** Checks the answer of `outline_scan`. */
 export function parseOutlineAnswer(value: unknown): OutlineAnswer {
   const answer = record(value)

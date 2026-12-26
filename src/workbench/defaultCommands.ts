@@ -47,6 +47,7 @@ import { flipSetting, isToggleOn } from '@/features/settings/quick'
 import { ensureSettingsTemplate } from '@/features/settings/store'
 import { zoomBy, zoomTo } from '@/features/settings/zoom'
 import { showOutline } from '@/features/outline/store'
+import { canCopyActiveHeadingLink, copyHeadingLink } from '@/features/outline/copyLink'
 import { showSearch } from '@/features/search/store'
 import { focusTree, openFolderDialog } from '@/features/tree/store'
 import { ZOOM_DEFAULT } from '@/lib/zoom'
@@ -133,6 +134,10 @@ export const COMMAND_IDS = {
   back: 'navigate.back',
   forward: 'navigate.forward',
   goToLine: 'navigate.goToLine',
+  goToHeading: 'navigate.goToHeading',
+  goToWorkspaceHeading: 'navigate.goToWorkspaceHeading',
+  copyHeadingLink: 'navigate.copyHeadingLink',
+  copyRelativeHeadingLink: 'navigate.copyRelativeHeadingLink',
   bold: 'format.bold',
   italic: 'format.italic',
   link: 'format.link',
@@ -795,6 +800,50 @@ export function registerDefaultCommands(): () => void {
       enabled: canFind,
       run: () => {
         togglePalette('line')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.goToHeading,
+      group: 'Tabs & Navigation',
+      title: 'Go to Heading in File...',
+      menuTitle: 'Go to Heading...',
+      description: 'Opens a quick picker to jump to any heading in the active Markdown file.',
+      enabled: () => {
+        const tab = activeTab()
+        return tab !== null && tabRecord(tab)?.kind === 'markdown'
+      },
+      run: () => {
+        togglePalette('fileHeadings')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.goToWorkspaceHeading,
+      group: 'Tabs & Navigation',
+      title: 'Go to Heading in Workspace...',
+      description: 'Searches and jumps to any Markdown heading across open workspace folders.',
+      run: () => {
+        togglePalette('workspaceHeadings')
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.copyHeadingLink,
+      group: 'Tabs & Navigation',
+      title: 'Copy Link to Heading',
+      description: 'Copies a Markdown anchor link ([Heading](#slug)) for the current heading.',
+      enabled: canCopyActiveHeadingLink,
+      run: async () => {
+        await copyHeadingLink({ relative: false })
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.copyRelativeHeadingLink,
+      group: 'Tabs & Navigation',
+      title: 'Copy Relative Link to Heading',
+      description:
+        'Copies a Markdown link with relative file path ([Heading](path.md#slug)) for the current heading.',
+      enabled: canCopyActiveHeadingLink,
+      run: async () => {
+        await copyHeadingLink({ relative: true })
       },
     }),
     registerCommand({

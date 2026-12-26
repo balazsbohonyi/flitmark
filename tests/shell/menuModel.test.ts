@@ -193,6 +193,11 @@ describe('ISC-1356: the eight menus', () => {
     expect(shape(menu(bar, 'Go').items)).toEqual([
       'Go to File...',
       'Go to Line...',
+      'Go to Heading...',
+      'Go to Heading in Workspace...',
+      '-',
+      'Copy Link to Heading',
+      'Copy Relative Link to Heading',
       '-',
       'Back',
       'Forward',
