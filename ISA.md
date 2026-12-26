@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1721/1731
+progress: 1727/1738
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1799,6 +1799,13 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1738 | bash | mount an editor with headings and code blocks and inspect fold toggle buttons and folded pill widgets | subtle toggle button renders on foldable heading and fence lines with `data-hint` (no native `title`), and folded spans show a clickable collapsed pill | pnpm test:web tests/editor/sectionFold.test.ts; node scripts/check-arch.mjs no-hard-coded-colors | literal | | |
 | ISC-1739 | bash | inspect command registry, View menu layout, and Keyboard settings | `Fold` (`Mod+Shift+[`), `Unfold` (`Mod+Shift+]`), `Toggle Fold`, `Fold All`, and `Unfold All` registered in View group and View menu Folding submenu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
 | ISC-1740 | manual | fold and unfold headings and code blocks via hover chevrons, pills, shortcuts and View menu in Live Preview, Reading view, and Source view across Dark, Light, and Monochrome | owner verdict | owner review | literal | | |
+| ISC-1741 | bash | run a parity table of headings (emphasis, inline code, links, images, HTML tags, escapes, Unicode, duplicate headings) through Rust `outline::slug` and TS `headingSlug.ts` | identical rendered text and deduplicated GitHub slugs on every case | pnpm test:rust outline::slug; pnpm test:web tests/editor/headingSlugParity.test.ts | literal | | |
+| ISC-1742 | bash | query workspace headings in Rust over open roots with excluded folders and dirty open buffers | finds matching Markdown headings across roots with path, line, level, text and slug, skips excluded folders, reflects dirty buffers | pnpm test:rust outline::workspace | literal | | |
+| ISC-1743 | bash | open Ctrl+P and type `@`, `#`, `>`, and `:` prefixes, then backspace back to files | switches live to in-file headings, workspace headings, commands, and Go to Line respectively, and returns to files on backspace | pnpm test:web tests/features/paletteHeadings.test.ts | literal | | |
+| ISC-1744 | bash | navigate `@` in-file headings with arrows, press Escape, then reopen and press Enter | arrows preview-jump to each heading with reveal mark; Escape restores caret and scroll; Enter commits and focuses editor | pnpm test:web tests/features/paletteHeadings.test.ts | literal | | |
+| ISC-1745 | bash | copy link to heading and copy relative link to heading from the Outline context menu and Command Palette, including duplicate headings and inline markup | writes `[Heading](#slug)` or `[Heading](rel/path.md#slug)` to clipboard via `host.writeClipboard` | pnpm test:web tests/features/outlineCopyLink.test.ts | literal | | |
+| ISC-1746 | bash | inspect command registry, Go menu layout, and Keyboard settings | `Go to Heading in File...`, `Go to Heading in Workspace...`, `Copy Link to Heading`, and `Copy Relative Link to Heading` registered in Tabs & Navigation group and Go menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
+| ISC-1747 | manual | use `@`, `#`, `>`, `:` in Ctrl+P and Copy Link to Heading from Outline and Command Palette in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3755,6 +3762,17 @@ Why: long specs and documentation files need view-only collapsing of heading sec
 - [x] ISC-1739: `Fold` (`Mod+Shift+[`), `Unfold` (`Mod+Shift+]`), `Toggle Fold`, `Fold All`, and `Unfold All` are registered in the View group, appear in the View menu's Folding submenu, Command Palette, and Keyboard Settings, with no new setting added. (after: ISC-1733)
 - [ ] ISC-1740: The owner finds heading and code-block folding right in the real window across Live Preview, Reading view, and Source view in Dark, Light, and Monochrome themes. (after: ISC-1733, ISC-1738, ISC-1739)
 
+### F49 · Quick Heading Jump and Copy Link to Heading (issue #75)
+Why: jumping to headings in the active file or across open folders and copying Markdown heading links should take a few keystrokes without opening extra panels.
+
+- [x] ISC-1741: Rust `outline::slug` produces the exact same rendered heading text and deduplicated GitHub-style `#slug` anchors (`-1`, `-2`) as `src/editor/headingSlug.ts` across emphasis, inline code, links, images, HTML tags, escapes, Unicode, and duplicate headings.
+- [x] ISC-1742: `workspace_headings_query` scans Markdown files across open workspace roots via the workspace index (skipping excluded folders and reflecting unsaved open buffers) and returns ranked headings with file path, relative path, line, level, text, and slug. (after: ISC-1741)
+- [x] ISC-1743: Typing `@`, `#`, `>`, or `:` at the start of `Ctrl+P` switches dynamically to in-file headings, workspace headings, commands, or Go to Line, and backspacing the prefix returns to file search. (after: ISC-1742)
+- [x] ISC-1744: In `@` / `Go to Heading in File...`, moving selection live-previews the target heading (auto-opening folds and showing the reveal mark), `Escape` restores the prior caret and scroll position, and `Enter` jumps and focuses the editor. (after: ISC-1743)
+- [x] ISC-1745: `Copy Link to Heading` copies `[Heading Text](#slug)` and `Copy Relative Link to Heading` copies `[Heading Text](path/file.md#slug)` from both the Command Palette (for the heading at/above the caret) and a themed right-click context menu on Outline rows. (after: ISC-1741)
+- [x] ISC-1746: `Go to Heading in File...`, `Go to Heading in Workspace...`, `Copy Link to Heading`, and `Copy Relative Link to Heading` are registered in the Tabs & Navigation group and placed in the Go menu, with no new setting added. (after: ISC-1743, ISC-1745)
+- [ ] ISC-1747: The owner finds Quick Heading Jump (`@`, `#`, `>`, `:` in `Ctrl+P`) and Copy Link to Heading right in the real window. (after: ISC-1743, ISC-1744, ISC-1745)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -5375,6 +5393,7 @@ Why: long specs and documentation files need view-only collapsing of heading sec
 - ISC-1682 to ISC-1686 (2026-12-25, issue #48, owner review): `pnpm test:web tests/editor/footnoteList.test.ts tests/editor/minimapPreview.test.ts`.
 - ISC-1687 (2026-12-25, issues #42, #43, #44, #48, owner review): in the real app over the DevTools port, in Dark, Light and Monochrome, in Live Preview and reading view: no `>` on blank lines, up and down through nested blank lines row by row with no line changing its height, `<br>` breaking a cell, `[n]` with no underline, footnotes at 14.45 px beside 17 px text, the list in order below its line, and real clicks from a number to the list, on to a footnote used in a footnote, and back. In Dark also: Go to Line and Find into the list, a wide table and a picture in it, a tab switch, a narrower pane, a linked Live Preview beside reading, an edit from the other pane, and a 1 MB file with 5,344 footnotes, whose longest task was 127 ms, on a jump to the end.
 - ISC-1733 to ISC-1739 (2026-12-26, issue #74): `pnpm test:web tests/editor/sectionFold.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts tests/workbench/keybinding.test.ts tests/lib/fileTemplate.test.ts`. Verified in the release app over the DevTools port on `01-heading-code-folding.md` in Live Preview, Source view and Reading view across Dark, Light and Monochrome themes (chevron fold click, clean tab, persistence across views, pill click unfold). Release speed gates (Windows 11, 3 runs): `open-1mb` 72.1 ms median (limit 100 ms), `typing-1mb` 12.7 ms p95 (limit 16 ms). ISC-1740 waits for the owner.
+- ISC-1741 to ISC-1746 (2026-12-26, issue #75): `pnpm test:rust outline::` (22 tests) and `pnpm test:web tests/editor/headingSlugParity.test.ts tests/features/paletteHeadings.test.ts tests/features/outlineCopyLink.test.ts tests/features/palette.test.ts tests/features/outline.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts`. Verified in the release app over the DevTools port on `sample/ws-headings/` (`@` live heading jump + restore, `#` workspace heading jump to `api.md:7`, Outline highlight). ISC-1747 waits for the owner.
 
 ## Remaining Work
 
