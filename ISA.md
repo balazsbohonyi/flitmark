@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1693/1707
+progress: 1700/1715
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1775,6 +1775,14 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1714 | bash | press Tab and Shift+Tab outside tables, in lists, in plain source, and in read-only views | falls through to existing list/editor/read-only behavior | pnpm test:web tests/editor/tableNav.test.ts | literal | | |
 | ISC-1715 | bash | property test: 100 random tables traversed end-to-end with Tab and back with Shift+Tab | document bytes strictly identical before and after; forward and backward visit exact reverse cell sequence | pnpm test:web tests/editor/tableNav.test.ts | derived: byte-exact | | |
 | ISC-1716 | manual | click a table to reveal it and step through cells with Tab and Shift+Tab in the real window | owner verdict | owner review | literal | | |
+| ISC-1717 | bash | press Alt+Up and Alt+Down on bullet, nested, quoted and ordered list items | moves item with all nested children past adjacent sibling, renumbering ordered lists and stopping at list boundaries | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
+| ISC-1718 | bash | press Alt+Up and Alt+Down on ATX headings with subsections and body text | moves heading with its entire section past adjacent sibling section, stopping at parent boundaries and ignoring code-block `#` | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
+| ISC-1719 | bash | press Alt+Up and Alt+Down on plain paragraph lines, multi-line selections and plain-source states | falls through to CodeMirror line move | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
+| ISC-1720 | bash | move list items and heading sections in mixed CRLF/LF documents, then undo once | original line endings preserved and single undo restores exact text | pnpm test:web tests/editor/structuralMove.test.ts | derived: byte-exact | | |
+| ISC-1721 | bash | run `shiftSection` (raise and lower) on headings with nested subheadings, code-block `#`, H1 top and H6 descendant | shifts full subtree atomically; atomic no-op when any heading would pass H1 or H6; leaves code blocks alone | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
+| ISC-1722 | bash | run structural moves and section shifts in read-only views | document unchanged | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
+| ISC-1723 | bash | inspect command registry, Format menu and Keyboard settings | `Raise Section` and `Lower Section` registered with no default shortcut in Formatting group and Format menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
+| ISC-1724 | manual | move list items and heading sections with Alt+Up/Down and run Raise/Lower Section in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3695,6 +3703,18 @@ Why: pressing Tab inside a revealed Markdown table inserted a literal tab instea
 - [x] ISC-1715: Anti: Tab and Shift+Tab table navigation never modifies or reformats a single byte of the document. (after: ISC-1711)
 - [ ] ISC-1716: The owner finds Tab and Shift+Tab cell navigation in revealed GFM tables right in the real window. (after: ISC-1711, ISC-1712)
 
+### F46 · Structural move up/down and raise/lower heading subtree (issue #65)
+Why: moving a single line with Alt+Up/Down broke nested lists and split headings from their sections, and Raise/Lower Heading left child headings at their old levels.
+
+- [x] ISC-1717: Alt+Up and Alt+Down on a list item move the item together with its nested children past the adjacent sibling item, renumbering ordered lists cleanly (preserving all-`1.` lists and `.`/`)` markers) and staying put at the start or end of the sibling list.
+- [x] ISC-1718: Alt+Up and Alt+Down on an ATX heading move the heading together with its full section (down to the next heading of equal or higher level, ignoring `#` in code blocks) past the adjacent sibling section, staying put at parent heading boundaries.
+- [x] ISC-1719: Outside list items and ATX headings (or with a multi-line selection or plain-source tab), Alt+Up and Alt+Down fall through to CodeMirror's normal line move. (after: ISC-1717, ISC-1718)
+- [x] ISC-1720: Structural moves preserve original mixed CRLF/LF line endings via the line-endings field and undo in one step. (after: ISC-1717, ISC-1718)
+- [x] ISC-1721: Raise Section and Lower Section shift the ATX heading at the caret and every descendant heading in its section by one level atomically, refusing the entire shift when any heading in the subtree would pass H1 or H6, and leaving code blocks alone.
+- [x] ISC-1722: Anti: structural moves and Raise/Lower Section change nothing in read-only views. (after: ISC-1717, ISC-1718, ISC-1721)
+- [x] ISC-1723: Raise Section and Lower Section are registered in the Formatting group with no default shortcut and appear in the Format menu, Command Palette and Keyboard Settings while Raise/Lower Heading stay single-line. (after: ISC-1721)
+- [ ] ISC-1724: The owner finds structural move up/down and Raise/Lower Section right in the real window. (after: ISC-1717, ISC-1718, ISC-1721)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4181,6 +4201,7 @@ Why: pressing Tab inside a revealed Markdown table inserted a literal tab instea
 - 2026-12-26 (issue #62, `progress` 1678/1689 to 1678/1695): added ISC-1699 to ISC-1704. Always on with no new setting; `$$` follows `editor.math`, and single undo reverts the newline and closing fence together.
 - 2026-12-26 (issue #63, `progress` 1683/1695 to 1683/1701): added ISC-1705 to ISC-1710. Toggle Task uses `Mod+L` (Obsidian convention, 1-byte flip once a task) and the three block toggles ship with `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` in the Format menu.
 - 2026-12-26 (issue #64, `progress` 1688/1701 to 1688/1707): added ISC-1711 to ISC-1716. Navigation works strictly on Markdown source selections (zero bytes edited), respecting the out-of-scope rule against visual table cell editing.
+- 2026-12-26 (issue #65, `progress` 1693/1707 to 1693/1715): added ISC-1717 to ISC-1724. Smart `Alt+Up`/`Alt+Down` handles list subtrees (with ordered renumbering) and heading sections while falling back to line move elsewhere; `Raise Section` and `Lower Section` are separate Format commands with atomic H1/H6 boundaries and no default shortcut.
 
 ## Learning
 
@@ -4188,6 +4209,8 @@ Why: pressing Tab inside a revealed Markdown table inserted a literal tab instea
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1717 to ISC-1723 (2026-12-26, issue #65): `pnpm test:web tests/editor/structuralMove.test.ts tests/editor/lists.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts` (129 passed, covering bullet/ordered/nested/quoted list moves with renumbering, heading section moves, fallback line move, mixed CRLF/LF preservation, single-step undo, atomic Raise/Lower Section, read-only guards, and menu/keyboard registration). Real Tauri debug window over CDP on `.docs/fast-authoring/sample/06-structural-move.md`: `Alt+Up` moved `2. Beta step` with its child above `Alpha step` and renumbered `1.`/`2.`, `Alt+Up` moved `## Second Section` above `## First Section`, and `Format > Lower Section` shifted `## First Section` and `### First Subsection` together to `###`/`####`; screenshots inspected in Live Preview and Source view.
 
 - ISC-1711 to ISC-1715 (2026-12-26, issue #64): `pnpm test:web tests/editor/tableNav.test.ts tests/editor/lists.test.ts` (50 passed, including a 100-table random property test traversing forward and back with zero byte mutations). Real Tauri debug window over CDP on `.docs/fast-authoring/sample/05-table-tab-nav.md`: clicked table header to reveal source, stepped through `Status` -> `Notes` -> `Live Preview` -> `Ready` with Tab and back to `Live Preview` with Shift+Tab (skipping the delimiter row, tab stayed clean with no unsaved dot), and verified Tab in Source view too; screenshots inspected.
 

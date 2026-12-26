@@ -19,6 +19,7 @@ import { listEditing } from './lists'
 import { hoverHints } from './hoverHints'
 import { textDrag } from './textDrag'
 import { smartPaste } from './paste'
+import { structuralMove } from './structuralMove'
 import { tableNav } from './tableNav'
 import { wrapSelection } from './wrapSelection'
 import { livePreview } from './livePreview'
@@ -219,6 +220,7 @@ const withParser: Extension = [
   syntaxHighlighting(tokenHighlight),
   tableNav(),
   listEditing(),
+  structuralMove(),
   wrapSelection(),
   smartPaste(),
 ]
@@ -297,6 +299,7 @@ function parsingExtensions(parser: boolean, needingIt: Extension): Extension {
         parseBeforeJumps,
         tableNav(),
         listEditing(),
+        structuralMove(),
         wrapSelection(),
         smartPaste(),
         needingIt,

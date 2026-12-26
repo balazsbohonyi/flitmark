@@ -5,6 +5,7 @@ import {
   insertLink,
   ITALIC,
   shiftHeading,
+  shiftSection,
   STRIKETHROUGH,
   toggleBlockquote,
   toggleBulletList,
@@ -126,6 +127,8 @@ export const COMMAND_IDS = {
   strikethrough: 'format.strikethrough',
   headingUp: 'format.headingUp',
   headingDown: 'format.headingDown',
+  raiseSection: 'format.raiseSection',
+  lowerSection: 'format.lowerSection',
   toggleTask: 'format.toggleTask',
   toggleBulletList: 'format.toggleBulletList',
   toggleNumberedList: 'format.toggleNumberedList',
@@ -215,6 +218,22 @@ const FORMATS = [
       'Demotes the current heading by one level (or removes heading markers on a paragraph).',
     keybinding: 'Mod+Shift+ArrowDown',
     make: (s: EditorState) => shiftHeading(s, 'lower'),
+  },
+  {
+    id: COMMAND_IDS.raiseSection,
+    title: 'Raise Section',
+    description:
+      'Promotes the heading at the caret together with every descendant heading in its section.',
+    keybinding: undefined,
+    make: (s: EditorState) => shiftSection(s, 'raise'),
+  },
+  {
+    id: COMMAND_IDS.lowerSection,
+    title: 'Lower Section',
+    description:
+      'Demotes the heading at the caret together with every descendant heading in its section.',
+    keybinding: undefined,
+    make: (s: EditorState) => shiftSection(s, 'lower'),
   },
   {
     id: COMMAND_IDS.toggleTask,
@@ -1001,7 +1020,7 @@ export function registerDefaultCommands(): () => void {
         group: 'Formatting',
         title: format.title,
         description: format.description,
-        keybinding: format.keybinding,
+        ...(format.keybinding === undefined ? {} : { keybinding: format.keybinding }),
         enabled: hasTab,
         run: formatActive(format.make),
       }),
