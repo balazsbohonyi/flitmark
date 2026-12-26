@@ -76,9 +76,11 @@ function normalizeKeyName(name: string): string | null {
   return named ?? null
 }
 
-/** The key an event stands for. Digits go by position, since Shift and Alt change what they type. */
+/** The key an event stands for. Digits and brackets go by position, since Shift and Alt change what they type. */
 function eventKey(event: KeyInput): string {
   if (/^Digit[0-9]$/.test(event.code)) return event.code.slice(5)
+  if (event.code === 'BracketLeft') return '['
+  if (event.code === 'BracketRight') return ']'
   if (event.key === ' ') return 'Space'
   if (event.key.length === 1) return event.key.toLowerCase()
   return event.key

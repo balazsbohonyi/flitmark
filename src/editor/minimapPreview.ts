@@ -15,6 +15,7 @@ import type { BlockInfo as EditorBlock, EditorView } from '@codemirror/view'
 import { highlightTree, type Highlighter } from '@lezer/highlight'
 import type { Stretch } from './findScan'
 import { closedFolds, foldTitles } from './livePreview/folds/field'
+import { closedSectionFolds } from './sectionFold'
 import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { YAML_KINDS, YAML_TOKENS } from './livePreview/frontmatterColors'
@@ -797,7 +798,9 @@ export function paintPage(
     if (inline.length > 0) pictures.set(block.from, inline)
     let from = block.from
     // A closed fold whose tags show as source: what it hides is on the same line of the page.
-    const shut = closedFolds(state).find((fold) => fold.from >= from && fold.from <= block.to)
+    const shut =
+      closedFolds(state).find((fold) => fold.from >= from && fold.from <= block.to) ??
+      closedSectionFolds(state).find((fold) => fold.from >= from && fold.from <= block.to)
     let to = shut?.from ?? block.to
     let top = block.top
     let height = block.height

@@ -30,6 +30,7 @@ import {
 } from './minimapModel'
 import { pictureColumn, picturesNeedColumn } from './livePreview/blocks/field'
 import { closedFolds } from './livePreview/folds/field'
+import { closedSectionFolds } from './sectionFold'
 import { footnoteListHeight, footnotesHidden } from './livePreview/footnoteList'
 import {
   blocksIn,
@@ -386,6 +387,7 @@ class Minimap {
       update.geometryChanged ||
       update.viewportChanged ||
       update.heightChanged ||
+      closedSectionFolds(update.state) !== closedSectionFolds(update.startState) ||
       wrapped !== this.wrapped ||
       syntaxTree(update.state) !== syntaxTree(update.startState) ||
       update.transactions.some((tr) => tr.effects.some((effect) => effect.is(refresh)))
@@ -400,6 +402,7 @@ class Minimap {
   private shown: {
     of: PageHeights
     folds: ReturnType<typeof closedFolds>
+    sectionFolds: ReturnType<typeof closedSectionFolds>
     footnotes: ReturnType<typeof footnotesHidden>
     /** The height of the list of footnotes. */
     list: number
@@ -472,11 +475,13 @@ class Minimap {
   private shownHeights(view: EditorView): PageHeights {
     const of = this.heightsIn(view)
     const folds = closedFolds(view.state)
+    const sectionFolds = closedSectionFolds(view.state)
     const footnotes = footnotesHidden(view.state)
     const list = footnoteListHeight(view)
     if (
       this.shown?.of !== of ||
       this.shown.folds !== folds ||
+      this.shown.sectionFolds !== sectionFolds ||
       this.shown.footnotes !== footnotes ||
       this.shown.list !== list
     ) {
@@ -484,7 +489,7 @@ class Minimap {
       const heights = open.withBlocks(
         footnoteHeights(view.state, list, (line) => open.topOf(line) - open.topOf(line - 1)),
       )
-      this.shown = { of, folds, footnotes, list, heights }
+      this.shown = { of, folds, sectionFolds, footnotes, list, heights }
     }
     return this.shown.heights
   }

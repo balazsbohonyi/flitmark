@@ -71,6 +71,8 @@ const RECENT = '@recent'
 const RENDERING = '@rendering'
 /** Stands for the Move Tab submenu in the layout. */
 const MOVE_TAB = '@moveTab'
+/** Stands for the Folding submenu in the layout. */
+const FOLDING = '@folding'
 /** A separator in the layout. */
 const SEP = '-'
 
@@ -99,6 +101,16 @@ const MOVE_TAB_LINES: readonly Line[] = [
   COMMAND_IDS.moveTabRight,
   COMMAND_IDS.moveTabUp,
   COMMAND_IDS.moveTabDown,
+]
+
+/** The commands of the Folding submenu, in order. */
+const FOLDING_LINES: readonly Line[] = [
+  COMMAND_IDS.fold,
+  COMMAND_IDS.unfold,
+  COMMAND_IDS.toggleFold,
+  SEP,
+  COMMAND_IDS.foldAll,
+  COMMAND_IDS.unfoldAll,
 ]
 
 /** The eight menus (D59). `-` is a separator. Open Recent holds Clear Recent, built in code. */
@@ -173,6 +185,7 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
       COMMAND_IDS.toggleAutoReveal,
       SEP,
       RENDERING,
+      FOLDING,
       SEP,
       COMMAND_IDS.zoomIn,
       COMMAND_IDS.zoomOut,
@@ -449,6 +462,15 @@ function moveTabSubmenu(platform: Platform): SubmenuEntry {
   }
 }
 
+/** The Folding submenu of View. */
+function foldingSubmenu(platform: Platform): SubmenuEntry {
+  return {
+    kind: 'submenu',
+    label: 'Folding',
+    items: withLetters(itemsOf(FOLDING_LINES, platform)),
+  }
+}
+
 /** The entries of a layout's lines, without letters yet. */
 function itemsOf(lines: readonly Line[], platform: Platform): MenuEntry[] {
   const out: MenuEntry[] = []
@@ -457,6 +479,7 @@ function itemsOf(lines: readonly Line[], platform: Platform): MenuEntry[] {
     else if (line === RECENT) out.push(recentSubmenu(platform))
     else if (line === RENDERING) out.push(renderingSubmenu(platform))
     else if (line === MOVE_TAB) out.push(moveTabSubmenu(platform))
+    else if (line === FOLDING) out.push(foldingSubmenu(platform))
     else {
       const item = commandItem(line, platform)
       if (item !== undefined) out.push(item)
@@ -531,6 +554,7 @@ export function layoutCommandIds(layout: readonly MenuLayout[] = MENU_LAYOUT): s
     for (const line of menu.lines) {
       if (line === RENDERING) ids.push(...RENDERING_LINES)
       else if (line === MOVE_TAB) ids.push(...MOVE_TAB_LINES)
+      else if (line === FOLDING) ids.push(...FOLDING_LINES.filter((item) => item !== SEP))
       else if (line === RECENT) ids.push(COMMAND_IDS.clearRecent)
       else if (line !== SEP) ids.push(line)
     }

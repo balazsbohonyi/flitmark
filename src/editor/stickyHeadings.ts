@@ -12,6 +12,7 @@ import { HEADING_SCAN_DELAY_MS } from '@/lib/headingScan'
 import { settings } from '@/lib/settings'
 import { BUILT_IN_CODE_FAMILY } from './documentFonts'
 import { closedFolds } from './livePreview/folds/field'
+import { closedSectionFolds } from './sectionFold'
 import { isReading } from './readingView'
 import {
   buildOutline,
@@ -141,6 +142,7 @@ class StickyStack {
       update.docChanged ||
       update.geometryChanged ||
       update.viewportChanged ||
+      closedSectionFolds(update.startState) !== closedSectionFolds(update.state) ||
       update.startState.field(outlineField) !== update.state.field(outlineField)
     )
       this.measure()
@@ -195,7 +197,15 @@ class StickyStack {
     const outline = view.state.field(outlineField, false)
     // The top of what is visible, as a height in the document.
     const top = view.scrollDOM.getBoundingClientRect().top - view.documentTop
-    const shown = shownOutline(outline ?? EMPTY_OUTLINE, closedFolds(view.state))
+    const htmlHidden = closedFolds(view.state)
+    const sectionHidden = closedSectionFolds(view.state)
+    const hidden =
+      sectionHidden.length === 0
+        ? htmlHidden
+        : htmlHidden.length === 0
+          ? sectionHidden
+          : [...htmlHidden, ...sectionHidden].sort((a, b) => a.from - b.from)
+    const shown = shownOutline(outline ?? EMPTY_OUTLINE, hidden)
     const stack =
       outline !== undefined && asked(view)
         ? stackAt(shown, top, rowHeight, (pos) => view.lineBlockAt(pos))
