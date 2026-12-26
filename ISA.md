@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1678/1689
+progress: 1679/1689
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3636,7 +3636,7 @@ Why: formatting a word took selecting it first even though the commands promised
 - [x] ISC-1690: Anti: selection delimiter wrapping never triggers inside fenced or indented code blocks, strictly inside inline code, for `$` when `editor.math` is off, in plain-source tabs, or in read-only views.
 - [x] ISC-1691: Word-at-caret formatting and selection delimiter wrapping each undo in one step. (after: ISC-1688, ISC-1689)
 - [x] ISC-1692: Anti: no new setting for word-at-caret formatting or selection delimiter wrapping. (after: ISC-1688, ISC-1689)
-- [ ] ISC-1693: The owner finds word-at-caret formatting and selection delimiter wrapping right in the real window. (after: ISC-1688, ISC-1689)
+- [x] ISC-1693: The owner finds word-at-caret formatting and selection delimiter wrapping right in the real window. (after: ISC-1688, ISC-1689)
 
 ### F42 · Exit blockquotes cleanly on empty Enter (issue #61)
 Why: pressing Enter on an empty list item exited the list, but pressing Enter on an empty blockquote line left the caret stuck inside the quote.
@@ -4140,6 +4140,7 @@ Why: pressing Enter on an empty list item exited the list, but pressing Enter on
 
 - ISC-1694 to ISC-1697 (2026-12-26, issue #61): `pnpm test:web tests/editor/blockquoteEnter.test.ts tests/editor/lists.test.ts` (49 passed). Three of four tests in `blockquoteEnter.test.ts` failed before the change. Real Tauri debug window over CDP caught CommonMark lazy continuation on nested step-out, fixed by emitting a separating blank outer-quote line (`>`) and collapsing it on immediate second Enter; screenshots inspected in Live Preview and Source view (`Back in outer` has one bar, `Outside quote` and `After callout` sit outside the quote/callout).
 
+- ISC-1693 (2026-12-26, owner review, issue #60): owner tested word-at-caret formatting and selection delimiter wrapping in the real window and confirmed everything worked as expected.
 - ISC-1688 to ISC-1692 (2026-12-26, issue #60): `pnpm test:web tests/editor/commands.test.ts tests/editor/wrapSelection.test.ts` (50 passed, including 100 random selection wraps with single-step undo and byte-isolation checks). Six new probes in `commands.test.ts` failed before the change. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/01-word-format-wrap.md`: Ctrl+B inside `alpha` wrapped it to `**alpha**`, double-clicking `beta` and typing `*` twice produced `**beta**` keeping `beta` selected, and Ctrl+Z reverted one layer at a time; screenshots inspected in Live Preview and Source view. No change to `src/lib/settings.ts`.
 
 - ISC-1623 (2026-12-24, issue #35): `pnpm test:web tests/editor/blocks.test.ts`. Three new deterministic tests (closing a fence above a table, closing/reopening a fence above every block kind, fence parity flip and HTML comment) failed on the previous `blocks/field.ts` and pass after, alongside 300 random edits with fences and the existing nearby-scan test.
