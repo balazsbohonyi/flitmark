@@ -340,10 +340,9 @@ describe('the image widget (ISC-66, ISC-67)', () => {
     expect(view.contentDOM.querySelectorAll('.cm-md-image-frame img')).toHaveLength(2)
   })
 
-  it('leaves an image in a table, a code fence, a list or a quote as text', () => {
+  it('leaves an image in a table, a code fence or a quote as text', () => {
     expect(images('| a |\n|---|\n| ![x](y.png) |\n')).toHaveLength(0)
     expect(images('```\n![x](y.png)\n```\n')).toHaveLength(0)
-    expect(images('- ![x](y.png)\n')).toHaveLength(0)
     expect(images('> ![x](y.png)\n')).toHaveLength(0)
     expect(images('`![x](y.png)`\n')).toHaveLength(0)
   })

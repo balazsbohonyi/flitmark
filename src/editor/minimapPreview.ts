@@ -689,7 +689,9 @@ export function paintPage(
       if (whole instanceof TableWidget) table(whole, block)
       else if (whole instanceof ImageWidget) {
         const padding = Math.min(PICTURE_PADDING, block.height / 4)
-        picture(whole, 0, block.top + padding, read.textWidth, block.height - 2 * padding)
+        const left = x(whole.indent.length)
+        const room = read.textWidth - left / scale
+        picture(whole, left, block.top + padding, room, block.height - 2 * padding)
       } else if (whole instanceof MermaidWidget || whole instanceof MathBlockWidget) {
         // A formula or a diagram is a box across its column, whatever the page does with it: its glyphs
         // and lines are too fine for the picture, and its text is not on the page.

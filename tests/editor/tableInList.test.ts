@@ -93,10 +93,6 @@ describe('what stays Markdown (P9.1-T11)', () => {
     expect(drawn(blockStateOf(doc))).toEqual([])
   })
 
-  it('leaves a picture in a list item alone', () => {
-    expect(drawn(blockStateOf('- ![alt](a.png)\n- text\n'))).toEqual([])
-  })
-
   it('leaves a paragraph, a quote and a top-level table around a list as they were', () => {
     const doc = `top\n\n| x |\n|---|\n| 1 |\n\n${BULLET}\n> quote\n`
     expect(drawn(blockStateOf(doc)).map((one) => one.split(' ')[0])).toEqual(['table', 'table'])

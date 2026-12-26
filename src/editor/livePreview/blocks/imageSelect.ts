@@ -87,10 +87,14 @@ function remove(view: EditorView, image: SelectedImage): void {
   })
 }
 
-/** True when the image at `[from, to)` is a Markdown image alone on the first line of a paragraph that continues. */
+/**
+ * True when the image at `[from, to)` is alone on the first line of a paragraph that continues. A
+ * list marker may stand before it.
+ */
 function joinsNextLine(state: EditorState, from: number, to: number): boolean {
   const text = state.doc.sliceString(from, to)
   const lead = text.length - text.trimStart().length
+  if (state.doc.sliceString(to, state.doc.lineAt(to).to).trim() !== '') return false
   for (let node = syntaxTree(state).resolveInner(from + lead, 1); node.parent; node = node.parent) {
     if (node.name !== 'Paragraph') continue
     return node.from === from + lead && node.to > to
@@ -106,17 +110,18 @@ function joinsNextLine(state: EditorState, from: number, to: number): boolean {
 export function commitResize(
   view: EditorView,
   wrap: HTMLElement,
-  target: Omit<ResizeTarget, 'joinsNext' | 'lineBreak'> & { readonly block: boolean },
+  target: Omit<ResizeTarget, 'joinsNext' | 'lineBreak'>,
   width: number,
 ): boolean {
   const start = view.posAtDOM(wrap)
   const state = view.state
   const end = start + target.source.length
   if (end > state.doc.length || state.doc.sliceString(start, end) !== target.source) return false
+  const joinsNext = !target.html && joinsNextLine(state, start, end)
   const edits = resizeEdits(
     {
       ...target,
-      joinsNext: target.block && !target.html && joinsNextLine(state, start, end),
+      joinsNext,
       lineBreak: state.lineBreak,
     },
     width,
@@ -132,7 +137,11 @@ export function commitResize(
       to: start + edit.to,
       insert: edit.insert,
     })),
-    effects: selectImage.of({ from: start, to: end + grown }),
+    // The line break a resize may add is not part of the image.
+    effects: selectImage.of({
+      from: start,
+      to: end + grown - (joinsNext ? state.lineBreak.length : 0),
+    }),
     annotations: isolateHistory.of('full'),
     userEvent: 'input.image.resize',
   })
