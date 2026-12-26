@@ -42,10 +42,16 @@ export function quotePrefix(line: string, quotes: number): number {
 /** The nodes a list is made of. */
 export const LIST_NODES: ReadonlySet<string> = new Set(['BulletList', 'OrderedList', 'ListItem'])
 
-/** Whether everything above `node`, up to the document, is a list or a list item. */
+/**
+ * The nodes whose blocks are drawn as those at the top level are: lists, and the definition of a
+ * footnote, whose later lines are indented too.
+ */
+export const CONTAINERS: ReadonlySet<string> = new Set([...LIST_NODES, 'FootnoteDefinition'])
+
+/** Whether everything above `node`, up to the document, is a list, a list item or a footnote. */
 export function inListsOnly(node: SyntaxNode): boolean {
   for (let up = node.parent; up !== null && up.name !== 'Document'; up = up.parent) {
-    if (!LIST_NODES.has(up.name)) return false
+    if (!CONTAINERS.has(up.name)) return false
   }
   return true
 }

@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1651/1658
+progress: 1666/1674
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-25T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1723,9 +1723,25 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1662 | bash | the refused addresses of ISC-180 in definitions | none reaches the page | pnpm test:web tests/editor/referenceImages.test.ts | derived: safe-with-untrusted-files | critical |  |
 | ISC-1663 | bash | count lines read after an edit in a long document, and open one with no reference; type in a dense 1 MB document | a few lines, and none; p95 | pnpm test:web tests/editor/definitions.test.ts; release build | derived: fast | critical |  |
 | ISC-1664 | manual | the sample note in live preview and reading view | owner verdict | owner review | literal | |  |
+| ISC-1665 | bash | the texts asked of GitHub on 2026-12-25; 300 random edits against a fresh parse | the same references and definitions as GitHub; the same tree | pnpm test:web tests/editor/footnoteParse.test.ts | literal | |  |
+| ISC-1666 | bash | first use against order of definition, one label twice, a use in another footnote, a use in a table, a first use added above a table | GitHub's numbers, in the table too | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1667 | bash | `[^zz]` in text and in a cell, a definition with no use, two of one label | the text as typed, with no look of a link | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1668 | bash | the caret at each edge of a reference and of a label; the height of a line with and without a number | the source; the same height | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1669 | bash | a definition with formatting and two paragraphs, a long one, one edited after the number was drawn | the hint's text | pnpm test:web tests/editor/footnotes.test.ts; real window | literal | |  |
+| ISC-1670 | bash | a press on each half of two numbers side by side, in a cell, on a definition; then Back | the caret at the place of that footnote and no other; the place left | pnpm test:web tests/editor/footnotes.test.ts tests/links/footnoteJump.test.ts; real window, real clicks | literal | |  |
+| ISC-1671 | bash | `[^1]: old.md` in the rename plan and in the reference scan | no hit | cargo test --lib links | literal | |  |
+| ISC-1672 | bash | type above every use and in a definition of a dense 1 MB document | p95 | pnpm perf typing-footnotes typing-in-footnote; release build | derived: fast | critical |  |
+| ISC-1673 | manual | the sample note in live preview and reading view | owner verdict | owner review | literal | |  |
 | ISC-1678 | bash | blank lines at three depths and in code, with the caret on one and off | blank, and only the caret's line shows its marks | pnpm test:web tests/editor/blockquotes.test.ts | derived: reported-by-owner | |  |
 | ISC-1679 | bash | the classes of the first and last line; contrast of title, text and link with the tint in each theme | on the ends only; at least 4.5 | pnpm test:web tests/editor/callouts.test.ts tests/styles/themes.test.ts | derived: reported-by-owner | |  |
 | ISC-1680 | bash | forms of `<br>` in a cell, in bold, in code, closing, with HTML off; the guessed heights | a line break, or the text; a row of text more for each | pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts | derived: reported-by-owner | |  |
+| ISC-1681 | bash | a definition with a lazy line and a second paragraph, beside one that nothing uses | the small text on every line of the first and none of the second | pnpm test:web tests/editor/footnotes.test.ts; real window | derived: reported-by-owner | |  |
+| ISC-1682 | bash | definitions out of order, in a quote, in a list item, inside another, with text between and after them; toggle the views | the list, once each, by number; the page without them | pnpm test:web tests/editor/footnoteList.test.ts tests/editor/minimapPreview.test.ts; real window | derived: reported-by-owner | |   |
+| ISC-1683 | bash | the drawn page of a definition against that of the list | the same HTML | pnpm test:web tests/editor/footnoteList.test.ts; real window | derived: reported-by-owner | |   |
+| ISC-1684 | bash | 100 random edits, each against a list made anew | the same list | pnpm test:web tests/editor/footnoteList.test.ts | derived: reported-by-owner | |   |
+| ISC-1685 | bash | click numbers on the page and in the list; Find a word and go to a line of a listed footnote | the footnote in view; the use in view | pnpm test:web tests/editor/footnoteList.test.ts; real window, real clicks | derived: reported-by-owner | |   |
+| ISC-1686 | bash | search a word that is in two footnotes | two marks, one active | pnpm test:web tests/editor/footnoteList.test.ts; real window | derived: reported-by-owner | |   |
+| ISC-1687 | bash | a sample with only these, driven over the DevTools port, with screenshots | every check passes | real window | derived: reported-by-owner | |   |
 
 ## Features
 
@@ -3550,6 +3566,19 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - [x] ISC-1663: Definitions are read once and then only where an edit reaches, and a document with no reference never has them read; a 1 MB document full of references and definitions types within 16 ms p95. (after: ISC-1660)
 - [ ] ISC-1664: The owner finds reference images right in the real window. (after: ISC-1658, ISC-1660)
 
+### F39: Footnotes
+Why: A footnote looked like a link that leads nowhere, and its definition like ordinary text.
+
+- [x] ISC-1665: The parser reads `[^label]` as a footnote reference and `[^label]:` at the start of a block as a definition, wherever GitHub's renderer does; the blocks indented by four after a definition belong to it, and pictures, tables and formulas in it are drawn as before. (after: ISC-1658)
+- [x] ISC-1666: A reference is drawn as a raised number in brackets with no underline, `[1]`, counted by first use from the start of the document, and the definition that counts starts with the same number, `1.`, in live preview, reading view and table cells. (after: ISC-1665)
+- [x] ISC-1667: A reference with no definition is plain text in live preview and reading view, and a definition nothing uses, or a second one of a label, stays as typed. (after: ISC-1666)
+- [x] ISC-1668: The caret on a number shows the label as typed, and the text of the line keeps its height. (after: ISC-1666)
+- [x] ISC-1669: Hovering a reference shows the text of its definition as it is now, without Markdown, cut at 300 letters. (after: ISC-1666)
+- [x] ISC-1670: Following a number goes from a reference to its definition and from a definition to its first use, with Ctrl+click in live preview and a plain click in reading view, in table cells too, and Back returns. (after: ISC-1666, ISC-1643)
+- [x] ISC-1671: Anti: renaming a file never changes a footnote, and Find File References does not list one as a link definition. (after: ISC-1665)
+- [x] ISC-1672: Footnotes are read once and then only where an edit reaches, a document with none never pays, and a 1 MB document full of them types within 16 ms p95. (after: ISC-1666, ISC-1663)
+- [ ] ISC-1673: The owner finds footnotes right in the real window. (after: ISC-1666, ISC-1670)
+
 ### Callouts and quotes after the owner's review (issue #42)
 Why: the owner saw a `>` on every blank line of a quote, and wants callouts to look like Obsidian's boxes and not like quotes with a colored bar
 
@@ -3560,6 +3589,21 @@ Why: the owner saw a `>` on every blank line of a quote, and wants callouts to l
 Why: a cell cannot hold a line break of its own, so documents write `<br>`, which GitHub draws and we showed as text
 
 - [x] ISC-1680: `<br>` in a cell of a Markdown table starts a new line in the drawn table, in Live Preview and in reading view, and shows as text with HTML off or in a code span; the minimap counts and paints the line. (after: ISC-1069)
+
+### Footnotes after the owner's review (issue #48)
+Why: the owner wants footnotes to look as on GitHub: numbers in brackets, small text, and in reading view all of them in order at the end of the page
+
+- [x] ISC-1681: The text of a footnote with a number is drawn at 85 percent of the body's size in Live Preview and in reading view, on every line of it. (after: ISC-1666)
+
+### The list of footnotes in reading view (issue #48)
+Why: the owner wants the footnotes in reading view in order at the end of the page, below a line, as GitHub shows them
+
+- [x] ISC-1682: In reading view every footnote with a number stands at the end of the page, below a line, in the order of the numbers and in no other place, and what is left of the page keeps its blank lines; one nothing uses, and one inside another, stays where it is; live preview and source view keep them all in place. The minimap shows the same. (after: ISC-1681)
+- [x] ISC-1683: What a footnote holds is drawn in the list as it is in the text: paragraphs, tables, pictures, code, formulas and links. (after: ISC-1682)
+- [x] ISC-1684: The list follows every change of the document: an edit of a footnote, a new order, one that comes or goes, a definition or number it uses. (after: ISC-1682)
+- [x] ISC-1685: Following a number, Find and Go to Line that lead to a footnote scroll the page to it in the list, and its number there leads back to the first use. (after: ISC-1682, ISC-1670)
+- [x] ISC-1686: Find marks its matches in the list, and the one it is on. (after: ISC-1682)
+- [x] ISC-1687: In the real window, in Dark, Light and Monochrome and in both views, the changes the owner asked for after the review show as asked: callout boxes, blank quote lines, `<br>` in cells, `[1]` with no underline, small footnotes and the list. (after: ISC-1678, ISC-1679, ISC-1680, ISC-1681, ISC-1682)
 
 ## Decisions
 
@@ -4036,8 +4080,11 @@ Why: a cell cannot hold a line break of its own, so documents write `<br>`, whic
 - 2026-12-25 (issue #45, `progress` 1632/1636 to 1632/1642): added ISC-1646 to ISC-1651. refined: ISC-1058 and ISC-1075, which kept tables out of what HTML draws. A table goes through the same allowlist and the same tree of plain data as the rest of an HTML block. A header cell with no `align` is left-aligned, as in a drawn Markdown table; a browser centers it. `<col>` is dropped, as on GitHub, so a column's width comes from its cells.
 - 2026-12-25 (issue #46, `progress` 1637/1642 to 1637/1648): added ISC-1652 to ISC-1657. refined: ISC-587, which said a picture in a list item is not drawn. A picture alone on its line keeps the item's indent as a table there does. One after the marker is drawn in the line, since a block would lose the marker. A resize there ends the tag with a blank line when text follows on the next line, as it does at the top level, or that text would turn into raw HTML.
 - 2026-12-25 (issue #47, `progress` 1642/1648 to 1642/1655): added ISC-1658 to ISC-1664. Definitions are found in the text and confirmed by the syntax tree where the parser has been, since it stops about 100 KB past the screen and definitions stand at the end of a file. In the part it has not read, a line with the form of a definition counts as one, as a click on a reference link already took it. The index also answers for a callout whose marker is defined as a link (`[!note]: address`), which GitHub draws as a plain quote.
+- 2026-12-25 (issue #48, `progress` 1648/1655 to 1648/1664): added ISC-1665 to ISC-1673. The parser gets a rule of its own for footnotes, since it took `[^1]` for a link and `[^1]: word` for the definition of one; whether a label is defined is not its business, so an undefined one is a node too and the preview leaves it alone. GitHub's renderer was asked for each odd case. It hides a definition nothing uses; here it stays as typed, since nothing in a file may vanish. Numbers use the index of ISC-1663, made general in `siteIndex.ts`.
 - 2026-12-25 (issue #42, owner review): added ISC-1678 and ISC-1679 and reworded ISC-1626 and ISC-1631. The `>` of a blank quote line used to stay so the caret had something to land on; a rule's line shows a line with nothing in it works, so it is hidden like any mark. The callout's bar became a box in a tint of its color, as in Obsidian: 12 percent of the color in a dark theme and 8 in a light one, since more than that takes the links in Sepia and the Warning title in Light under 4.5:1. No new token, so custom themes need no change.
 - 2026-12-25 (issue #44, owner review): added ISC-1680. Other tags in a cell stay text as before; `<br>` is the one tag with no Markdown for it there.
+- 2026-12-25 (issue #48, owner review): added ISC-1681 and reworded ISC-1666. The brackets are part of the look and not of the label, so two numbers side by side need no room between them any more. A definition starts with `1.` and not `[1]`, as GitHub's list does.
+- 2026-12-25 (issue #48, owner review): added ISC-1682 to ISC-1687. The list is one block widget at the end of the page with a read-only editor of its own in it, whose text is the definitions by number. Building its HTML by hand was the other way, and would have been a second renderer for tables, pictures, code and formulas, kept in step by hand; with an editor a footnote is drawn by what draws the page, and only what is in view of a long list is drawn. Unlike GitHub, a footnote nothing uses stays where it is, since hiding text is no job of a viewer.
 
 ## Learning
 
@@ -5138,8 +5185,12 @@ Why: a cell cannot hold a line break of its own, so documents write `<br>`, whic
 - ISC-1646 to ISC-1650 (2026-12-25, issue #45): `pnpm test:web tests/editor/htmlTable.test.ts tests/editor/hostile.test.ts` (merged cells and the outer edge, a rowspan past the end, a foot written first, a caption, closing tags left out, alignment from cell, row and block, widths, a table in a cell, a list and a fold, links and linked pictures in both views, five tables that stay source, the switch, the README's table). In the real app over the DevTools port, in Dark, Light and Monochrome: the same table in Markdown and in HTML has cells of the same place, size, lines, corners and colors; two wide pictures are 306 px each in 666 px with no scroll; a table in a list item starts under its text; the six pictures of `README.md` loaded, and the minimap shows them; `hostile.md` drew its table 394 by 79 px, ran nothing and asked for none of its addresses. ISC-1651 waits for the owner.
 - ISC-1652 to ISC-1656 (2026-12-25, issue #46): `pnpm test:web tests/editor/imageInList.test.ts tests/editor/minimapPreview.test.ts` (five places for a picture on its own line and five in text, each as `![]()` and `<img>`, six resizes with the lines around them, a delete, an undo, quotes and mixed HTML). In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: a picture under an item, a nested item and a wide one start within 0.02 px of the item's text and end inside the column. Real drags of the handle made two pictures 260 px wide, still drawn and selected, one of them after a marker with a line of Markdown below that stayed Markdown; Delete left the item and undo brought the picture back. ISC-1657 waits for the owner.
 - ISC-1658 to ISC-1663 (2026-12-25, issue #47): `pnpm test:web tests/editor/referenceImages.test.ts tests/editor/definitions.test.ts` (the three forms, lists and cells, four places that are no definition, edits of the definition alone with undo, typing in it with a pause, ten refused addresses, an index kept through 400 random edits). In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: all six pictures of the sample loaded; a definition changed with real keys at the end of the file changed the pictures at its start, and undo put them back; a selected one had no handle; Delete, Ctrl+click on a linked one, and a callout turned into a quote by `[!note]: target.md`. Release build, Windows, 5 runs, work per key p95: in a 1 MB note with 7,362 definitions 13.4 ms in a paragraph and 14.5 ms in the definition of a picture on screen, which was 16.5 ms before the pictures waited for a pause; `open-1mb` 67.2 ms, `typing-1mb` 12.4 ms, trusted 12.5 ms. ISC-1664 waits for the owner.
+- ISC-1665 to ISC-1672 (2026-12-25, issue #48): `pnpm test:web tests/editor/footnoteParse.test.ts tests/editor/footnotes.test.ts tests/links/footnoteJump.test.ts` (GitHub's answer for 23 texts, 300 random edits against a fresh parse, numbers, undefined and unused ones, the caret, hints, jumps) and `cargo test --lib links`. In the real app over the DevTools port, in Dark, Light and Monochrome and in both views: the numbers of the sample, a press on each half of two numbers side by side, a table cell, the way from a definition to its first use, Back, hints at the pointer, lines of the same height with and without a number, and a first use typed at the top that renumbered the text and the table, with undo. Release build, Windows, 5 runs, work per key p95 in a 1 MB note with 5,344 footnotes: 11.7 ms in a paragraph, 11.6 ms with trusted keys, 10.9 ms in a definition. The first version took 17.6 to 18.0 ms, since each number drawn searched the whole list; it is a lookup now. `open-1mb` 65.3 ms, `typing-1mb` 11.2 ms, trusted 11.3 ms. ISC-1673 waits for the owner.
 - ISC-1678, ISC-1679 (2026-12-25, issue #42, owner review): `pnpm test:web tests/editor/blockquotes.test.ts tests/editor/callouts.test.ts tests/editor/minimapPreview.test.ts tests/styles/themes.test.ts`. The tests of blank lines and of code in a quote fail on the previous `scan.ts`. What the real app shows is with ISC-1687.
 - ISC-1680 (2026-12-25, issue #44, owner review): `pnpm test:web tests/editor/tableLinks.test.ts tests/editor/minimapHeights.test.ts`. What the real app shows is with ISC-1687.
+- ISC-1681 (2026-12-25, issue #48, owner review): `pnpm test:web tests/editor/footnotes.test.ts`. What the real app shows is with ISC-1687.
+- ISC-1682 to ISC-1686 (2026-12-25, issue #48, owner review): `pnpm test:web tests/editor/footnoteList.test.ts tests/editor/minimapPreview.test.ts`.
+- ISC-1687 (2026-12-25, issues #42, #43, #44, #48, owner review): in the real app over the DevTools port, in Dark, Light and Monochrome, in Live Preview and reading view: no `>` on blank lines, up and down through nested blank lines row by row with no line changing its height, `<br>` breaking a cell, `[n]` with no underline, footnotes at 14.45 px beside 17 px text, the list in order below its line, and real clicks from a number to the list, on to a footnote used in a footnote, and back. In Dark also: Go to Line and Find into the list, a wide table and a picture in it, a tab switch, a narrower pane, a linked Live Preview beside reading, an edit from the other pane, and a 1 MB file with 5,344 footnotes, whose longest task was 127 ms, on a jump to the end.
 
 ## Remaining Work
 

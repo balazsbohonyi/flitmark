@@ -17,11 +17,12 @@ import {
   inListsOnly,
   itemOf,
   itemShift,
-  LIST_NODES,
+  CONTAINERS,
   outermostList,
   quotePrefix,
 } from '../listLayout'
 import { definitionOf, normalizeLabel, referenceLabel } from '../../definitions'
+import { footnoteAt, footnoteLabelOf, footnoteUse } from '../../footnotes'
 import { calloutOf, type CalloutType } from '../callout'
 import { imageContext, resolveImageAddress, type ImageAddress } from './image'
 import { infoWidth } from './diagramEdit'
@@ -53,6 +54,13 @@ export type Inline =
       readonly href: string | null
     }
   | { readonly type: 'image'; readonly picture: CellPicture }
+  | {
+      readonly type: 'footnote'
+      readonly number: number
+      readonly label: string
+      /** Where it starts, as for a link. */
+      readonly at: number
+    }
   /** `<br>`, which is how a cell gets a second line: a row of a table is one line of the text. */
   | { readonly type: 'break' }
 
@@ -71,6 +79,8 @@ export interface TableModel {
   readonly rows: readonly (readonly Cell[])[]
   /** Every picture in it, with its row (0 is the head). */
   readonly pictures: readonly { readonly row: number; readonly picture: CellPicture }[]
+  /** The numbers of its footnotes, which the text of the table does not say. */
+  readonly footnotes: readonly number[]
   /** How many breaks the cells with any have, with their rows. */
   readonly breaks: readonly { readonly row: number; readonly count: number }[]
 }
@@ -257,7 +267,7 @@ export interface SvgBlockItem {
   readonly source: string
 }
 
-/** An image with no address of its own, or the table it is in, drawn or not. */
+/** An image with no address of its own, or the table that it or a footnote is in, drawn or not. */
 export interface ReferenceUse {
   readonly from: number
   readonly to: number
@@ -306,7 +316,8 @@ interface CellRead {
   readonly base: number
   readonly math: boolean
   readonly pictures: { row: number; picture: CellPicture }[]
-  /** Told the label of each image that refers to a definition. */
+  readonly footnotes: number[]
+  /** Told the label of each image that refers to a definition, and of each footnote. */
   readonly used: (label: string) => void
   readonly breaks: { row: number; count: number }[]
   row: number
@@ -371,6 +382,17 @@ function inlineRuns(read: CellRead, parent: SyntaxNode, from: number, to: number
           read.count++
           runs.push({ type: 'break' })
         } else text(child.from, child.to)
+        break
+      }
+      case 'FootnoteReference': {
+        read.used(footnoteUse(footnoteLabelOf(state, child)))
+        const footnote = footnoteAt(state, child)
+        if (footnote === null) text(child.from, child.to)
+        else {
+          const { number, label } = footnote
+          read.footnotes.push(number)
+          runs.push({ type: 'footnote', number, label, at: child.from - read.base })
+        }
         break
       }
       case 'InlineMath':
@@ -503,6 +525,7 @@ function tableItem(
     base: from,
     math: mathEnabled(state),
     pictures: [],
+    footnotes: [],
     breaks: [],
     row: 0,
     count: 0,
@@ -533,6 +556,7 @@ function tableItem(
       head: fit(head, width),
       rows: body.map((row) => fit(row, width)),
       pictures: read.pictures,
+      footnotes: read.footnotes,
       breaks: read.breaks,
     },
     source: doc.sliceString(from, to),
@@ -1011,7 +1035,7 @@ export function scanBlocks(
         if (node.name === 'Blockquote') return quotesOnly(node.node) >= 0 ? undefined : false
         if (node.node.parent?.name !== 'Document') {
           if (!inListsOnly(node.node)) return false
-          if (LIST_NODES.has(node.name)) return
+          if (CONTAINERS.has(node.name)) return
           // The text of an item with a checkbox is a `Task` to the parser.
           if (node.name === 'Paragraph' || node.name === 'Task') {
             inParagraph = true
@@ -1047,7 +1071,7 @@ export function scanBlocks(
             return false
           }
         }
-        if (node.name === 'BulletList' || node.name === 'OrderedList') return
+        if (CONTAINERS.has(node.name)) return
         if (node.name === 'Table') {
           if (!seen.has(node.from)) {
             seen.add(node.from)

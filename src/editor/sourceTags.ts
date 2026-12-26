@@ -6,7 +6,8 @@ import { Tag, tags as t } from '@lezer/highlight'
  * distinctly while `tokenHighlight` still sees their parent tags unchanged.
  *
  * Math sub-tags have no parent tag so `tokenHighlight` leaves math unstyled in Live Preview
- * and Reading view (including when `editor.math` is off).
+ * and Reading view (including when `editor.math` is off). Footnotes have none either: a label nothing
+ * defines is plain text there.
  */
 export const sourceTags = {
   listMarker: Tag.define(t.processingInstruction),
@@ -19,4 +20,6 @@ export const sourceTags = {
   rule: Tag.define(t.contentSeparator),
   math: Tag.define(),
   mathMark: Tag.define(),
+  footnote: Tag.define(),
+  footnoteMark: Tag.define(),
 } as const

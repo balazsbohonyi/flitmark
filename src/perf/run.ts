@@ -38,6 +38,7 @@ import { typingFindOpen } from './typingFindOpen'
 import { typingLinkedPair } from './typingLinkedPair'
 import { typingOutlineOpen } from './typingOutlineOpen'
 import { typingMathMermaid } from './typingMathMermaid'
+import { typingFootnotes } from './typingFootnotes'
 import { typingReferences } from './typingReferences'
 import { typingStatus } from './typingStatus'
 
@@ -75,6 +76,9 @@ const scenarios: Record<string, (ctx: ScenarioContext) => Promise<ScenarioOutput
   'typing-references': (ctx) => typingReferences(ctx, 'dispatch', false),
   'typing-references-trusted': (ctx) => typingReferences(ctx, 'trusted', false),
   'typing-in-definition': (ctx) => typingReferences(ctx, 'dispatch', true),
+  'typing-footnotes': (ctx) => typingFootnotes(ctx, 'dispatch', false),
+  'typing-footnotes-trusted': (ctx) => typingFootnotes(ctx, 'trusted', false),
+  'typing-in-footnote': (ctx) => typingFootnotes(ctx, 'dispatch', true),
   'scroll-stability-math-mermaid': scrollStabilityMath,
   'first-diagram': firstDiagram,
   'settings-open': settingsOpen,
@@ -82,6 +86,7 @@ const scenarios: Record<string, (ctx: ScenarioContext) => Promise<ScenarioOutput
   'typing-status-trusted': (ctx) => typingStatus(ctx, 'trusted'),
   'typing-linked-pair': (ctx) => typingLinkedPair(ctx, 'dispatch'),
   'typing-linked-pair-trusted': (ctx) => typingLinkedPair(ctx, 'trusted'),
+  'typing-linked-footnotes': (ctx) => typingLinkedPair(ctx, 'dispatch', 'footnotes-1mb.md'),
   'typing-outline-open': (ctx) => typingOutlineOpen(ctx, 'dispatch'),
   'typing-outline-open-trusted': (ctx) => typingOutlineOpen(ctx, 'trusted'),
   ...sizedScenarios(),

@@ -516,6 +516,13 @@ const SPECS: Record<string, Spec> = {
     trusted: true,
     metrics: pairMetrics,
   },
+  'typing-linked-footnotes': {
+    claim: 'ISC-1135',
+    page: 'typing-linked-footnotes',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    metrics: pairMetrics,
+  },
   'typing-outline-open': {
     claim: 'ISC-144',
     page: 'typing-outline-open',
@@ -564,6 +571,28 @@ const SPECS: Record<string, Spec> = {
   'typing-in-definition': {
     claim: 'ISC-1663',
     page: 'typing-in-definition',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    metrics: typingMetrics,
+  },
+  'typing-footnotes': {
+    claim: 'ISC-1672',
+    page: 'typing-footnotes',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    metrics: typingMetrics,
+  },
+  'typing-footnotes-trusted': {
+    claim: 'ISC-1672',
+    page: 'typing-footnotes-trusted',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    trusted: true,
+    metrics: typingMetrics,
+  },
+  'typing-in-footnote': {
+    claim: 'ISC-1672',
+    page: 'typing-in-footnote',
     headlineName: 'work per key, p95',
     targetMs: 16,
     metrics: typingMetrics,
@@ -1198,7 +1227,8 @@ async function main(): Promise<void> {
   if (
     !existsSync(join(generated, 'realistic-1mb.md')) ||
     !existsSync(join(generated, 'math-mermaid-perf.md')) ||
-    !existsSync(join(generated, 'references-1mb.md'))
+    !existsSync(join(generated, 'references-1mb.md')) ||
+    !existsSync(join(generated, 'footnotes-1mb.md'))
   ) {
     console.log('perf: generating fixtures...')
     spawnSync(process.execPath, [join(ROOT, 'scripts', 'fixtures.mjs')], { stdio: 'inherit' })

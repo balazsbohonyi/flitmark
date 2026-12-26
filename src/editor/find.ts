@@ -154,7 +154,7 @@ function markMatches(view: EditorView): DecorationSet {
 
 /** The query became one that matches other places; a new replacement text is not that. */
 function queryChanged(update: ViewUpdate): boolean {
-  return !sameMatches(getSearchQuery(update.startState), getSearchQuery(update.state))
+  return !sameQuery(update.startState, update.state)
 }
 
 /** Marks the matches in the viewport, and the one the selection is on. */
@@ -177,6 +177,13 @@ const matchMarks = ViewPlugin.fromClass(
   },
   { decorations: (plugin) => plugin.decorations },
 )
+
+/** Whether two states search for the same. */
+export const sameQuery = (a: EditorState, b: EditorState): boolean =>
+  sameMatches(getSearchQuery(a), getSearchQuery(b))
+
+/** The marks alone, for an editor that shows a part of a page and is told what the page searches for. */
+export const findMarks: Extension = [search(), matchMarks]
 
 /** The event a view sends up the page with its match count; the pane's bar listens for it. */
 export const FIND_COUNT_EVENT = 'flitmark:find-count'

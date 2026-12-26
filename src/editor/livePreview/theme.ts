@@ -1,6 +1,9 @@
 import { EditorView } from '@codemirror/view'
 import { BUILT_IN_CODE_FAMILY, BUILT_IN_HEADING_FAMILY } from '../documentFonts'
+import { FOOTNOTE_SCALE } from './blocks/guesses'
 import { LIST_GAP } from './listLayout'
+
+const FOOTNOTE_LINE = 'cm-md-footnote-line'
 
 /** The room between a quote's bar and what follows it, in body text and not in the line's own size. */
 const QUOTE_ROOM = 'round(0.75 * var(--doc-size, 17px), 1px)'
@@ -34,6 +37,9 @@ const CALLOUT_SIDE = 'calc(0.9 * var(--doc-size, 17px))'
 export const previewTheme = EditorView.baseTheme({
   // The default highlight style underlines headings; a rendered heading is not underlined.
   '.cm-md-h, .cm-md-h span': { textDecoration: 'none' },
+  // The text of a footnote is smaller than the body's, as on GitHub. Before the headings, which keep
+  // their size in one. The list of reading view is small as a whole (footnoteList.ts).
+  [`.${FOOTNOTE_LINE}`]: { fontSize: `var(--footnote-size, ${String(FOOTNOTE_SCALE)}em)` },
   // The family and the size multiples come from settings.json (documentFonts.ts); the fallbacks
   // are the default preset values.
   '.cm-md-h': {
@@ -106,13 +112,14 @@ export const previewTheme = EditorView.baseTheme({
   },
   // Raised and lowered text must not make its line taller, so it is moved, not aligned: the box
   // stays on the baseline, and a smaller font in the same line height cannot grow the line.
-  '.cm-md-html-sub, .cm-md-html-sup': {
+  '.cm-md-html-sub, .cm-md-html-sup, .cm-md-footnote-use': {
     fontSize: '0.75em',
     position: 'relative',
     verticalAlign: 'baseline',
   },
   '.cm-md-html-sub': { top: '0.35em' },
-  '.cm-md-html-sup': { top: '-0.45em' },
+  '.cm-md-html-sup, .cm-md-footnote-use': { top: '-0.45em' },
+  '.cm-md-footnote': { color: 'var(--syntax-link)' },
   // A comment stays in the text, dim, so it cannot be lost. HTML is code, so its source has the code
   // family; in a line of text it is the size of inline code, and on lines of its own the code block's.
   '.cm-md-html-comment, .cm-md-html-comment span': {

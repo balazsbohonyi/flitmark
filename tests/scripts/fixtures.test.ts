@@ -27,6 +27,7 @@ const expected = [
   'generated/code-heavy-1mb.md',
   'generated/math-mermaid-perf.md',
   'generated/references-1mb.md',
+  'generated/footnotes-1mb.md',
 ]
 
 const temps: string[] = []
@@ -135,6 +136,14 @@ describe('fixtures.mjs', () => {
     const defined = new Set([...doc.matchAll(/^\[([a-z]+ \d+)\]: /gm)].map((m) => m[1]))
     const used = [...doc.matchAll(/\]\[([a-z]+ \d+)\]/g)].map((m) => m[1])
     expect(defined.size).toBeGreaterThan(5000)
+    expect(used.filter((label) => !defined.has(label))).toEqual([])
+  })
+
+  it('defines every footnote the footnotes note uses (ISC-1672)', () => {
+    const doc = text('generated/footnotes-1mb.md')
+    const defined = new Set([...doc.matchAll(/^\[\^(\w+)\]: /gm)].map((m) => m[1]))
+    const used = [...doc.matchAll(/\[\^(\w+)\](?!:)/g)].map((m) => m[1])
+    expect(defined.size).toBeGreaterThan(4000)
     expect(used.filter((label) => !defined.has(label))).toEqual([])
   })
 

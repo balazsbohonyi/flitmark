@@ -37,7 +37,9 @@ function flat(runs: readonly Inline[]): string {
           ? '\n'
           : run.type === 'image'
             ? `image(${run.picture.alt})`
-            : `${run.type}(${run.type === 'code' ? run.text : run.type === 'math' ? run.tex : flat(run.children)})`,
+            : run.type === 'footnote'
+              ? `footnote(${String(run.number)})`
+              : `${run.type}(${run.type === 'code' ? run.text : run.type === 'math' ? run.tex : flat(run.children)})`,
     )
     .join('')
 }

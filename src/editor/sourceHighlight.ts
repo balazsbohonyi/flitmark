@@ -38,7 +38,7 @@ export const sourceHighlightStyle = HighlightStyle.define(
     { tag: t.quote, class: 'cm-src-quote' },
     { tag: sourceTags.quoteMark, class: 'cm-src-quote' },
     { tag: t.heading, class: 'cm-src-heading' },
-    { tag: sourceTags.linkText, class: 'cm-src-link-text' },
+    { tag: [sourceTags.linkText, sourceTags.footnote], class: 'cm-src-link-text' },
     { tag: t.strong, class: 'cm-src-strong' },
     { tag: t.emphasis, class: 'cm-src-emphasis' },
     { tag: t.strikethrough, class: 'cm-src-strikethrough' },
@@ -48,7 +48,13 @@ export const sourceHighlightStyle = HighlightStyle.define(
     { tag: t.comment, class: 'cm-src-comment' },
     { tag: [sourceTags.listMarker, sourceTags.taskMarker], class: 'cm-src-list-marker' },
     {
-      tag: [sourceTags.marker, sourceTags.rule, sourceTags.mathMark, t.labelName],
+      tag: [
+        sourceTags.marker,
+        sourceTags.rule,
+        sourceTags.mathMark,
+        sourceTags.footnoteMark,
+        t.labelName,
+      ],
       class: 'cm-src-marker',
     },
   ],

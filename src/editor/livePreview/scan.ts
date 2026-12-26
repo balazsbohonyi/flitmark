@@ -12,6 +12,7 @@ import type { EditorState, SelectionRange } from '@codemirror/state'
 import { languageName } from '../codeLanguages'
 import { boxLines } from './box'
 import { calloutAtMarker, calloutOf, type CalloutType } from './callout'
+import { footnoteAt } from '../footnotes'
 import { htmlEnabled } from '../html'
 import { isBreak } from '../htmlTag'
 import { mathEnabled } from '../math'
@@ -52,6 +53,17 @@ export interface CalloutItem {
   readonly from: number
   readonly to: number
   readonly callout: CalloutType
+}
+
+/** The label of a footnote drawn as its number. Shown only while no selection touches it. */
+export interface FootnoteItem {
+  readonly type: 'footnote'
+  readonly from: number
+  readonly to: number
+  readonly number: number
+  readonly label: string
+  /** True for a reference, false for the start of the definition. */
+  readonly use: boolean
 }
 
 /** Styles a stretch of text. */
@@ -143,6 +155,7 @@ export interface BreakItem {
 export type PreviewItem =
   | HideItem
   | CalloutItem
+  | FootnoteItem
   | BreakItem
   | MarkItem
   | LineItem
@@ -175,6 +188,8 @@ export const classes = {
   calloutLast: 'cm-md-callout-last',
   /** The source of a callout's marker line. */
   calloutMarker: 'cm-md-callout-marker',
+  /** A line of a footnote's definition, one that has a number. */
+  footnoteLine: 'cm-md-footnote-line',
   rule: 'cm-md-hr',
   /** A rule's line while the selection touches it: the source shows alone, in the room the rule's border takes. */
   ruleSource: 'cm-md-hr-source',
@@ -600,6 +615,27 @@ export function scanPreview(
           hideLines(state, items, open.from, open.to)
           hideLines(state, items, close.from, node.to)
           return
+        }
+
+        if (name === 'FootnoteDefinition') {
+          const label = node.node.getChild('FootnoteLabel')
+          if (label === null || footnoteAt(state, label) === null) return
+          const last = doc.lineAt(Math.min(node.to, to)).number
+          for (let n = doc.lineAt(Math.max(node.from, from)).number; n <= last; n++)
+            items.push({ type: 'line', from: doc.line(n).from, class: classes.footnoteLine })
+          return
+        }
+
+        if (name === 'FootnoteReference' || name === 'FootnoteLabel') {
+          const footnote = footnoteAt(state, node.node)
+          if (footnote === null) return false
+          const { number, label, use } = footnote
+          items.push(
+            touched(selection, node.from, node.to)
+              ? { type: 'mark', from: node.from, to: node.to, class: classes.link }
+              : { type: 'footnote', from: node.from, to: node.to, number, label, use },
+          )
+          return false
         }
 
         if (name === 'Autolink') {

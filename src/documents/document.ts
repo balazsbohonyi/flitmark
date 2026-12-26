@@ -373,7 +373,8 @@ export class Document implements FollowerHost {
     const follow = this.#options.followLink
     if (follow === undefined) return []
     return linkNavigation((hit) => {
-      follow(tabId, hit.href)
+      if (hit.place === undefined) follow(tabId, hit.href)
+      else this.#followers.get(tabId)?.reveal(hit.place)
     })
   }
 

@@ -18,6 +18,7 @@ import { closedFolds, foldTitles } from './livePreview/folds/field'
 import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { imageSizeOf } from './livePreview/blocks/image'
+import { FOOTNOTE_SCALE } from './livePreview/blocks/guesses'
 import type { Inline, TableModel } from './livePreview/blocks/scan'
 import { MermaidWidget } from './livePreview/blocks/diagramWidget'
 import { HtmlBlockWidget } from './livePreview/blocks/htmlBlock'
@@ -32,6 +33,8 @@ import {
   type BlockWidget,
 } from './livePreview/blocks/widgets'
 import { CALLOUT_TITLES, CALLOUT_TYPES, type CalloutType } from './livePreview/callout'
+import { footnoteMark } from './livePreview/footnote'
+import { footnoteListLines, footnotesHidden, hasFootnoteList } from './livePreview/footnoteList'
 import { classes, scanPreview, type PreviewItem } from './livePreview/scan'
 import {
   HTML5_PATH,
@@ -83,6 +86,10 @@ const MARK_ROOM = 2
 const MARK_TOKEN = 'syntax-marker'
 /** The room above and below a table, as in its theme. */
 const TABLE_PADDING = 8
+/** The room above the text of the list of footnotes, with the line in the middle of it, as in its theme. */
+const FOOTNOTES_ABOVE = 45
+/** The letters between two texts under which their colors are looked up together. */
+const HIGHLIGHT_GAP = 2000
 /** What stands for a picture inside text whose size is not known, in the page's pixels. */
 const INLINE_BOX = 20
 
@@ -420,6 +427,13 @@ function partsOf(
         text: `xx ${CALLOUT_TITLES[item.callout]}`,
         token: `callout-${item.callout}`,
       })
+    } else if (item.type === 'footnote') {
+      added.set(item.from, {
+        from: item.from,
+        to: item.to,
+        text: footnoteMark(item.number, item.use),
+        token: 'syntax-link',
+      })
     } else if (item.type === 'checkbox') {
       added.set(item.from, { from: item.from, to: item.to, text: 'xx', token: 'syntax-marker' })
     }
@@ -475,6 +489,7 @@ const plain = (runs: readonly Inline[]): string =>
     .map((run) => {
       if ('text' in run) return run.text
       if (run.type === 'math') return run.tex
+      if (run.type === 'footnote') return footnoteMark(run.number, true)
       if (run.type === 'break') return '\n'
       return run.type === 'image' ? run.picture.alt : plain(run.children)
     })
@@ -670,6 +685,29 @@ export function paintPage(
     })
   }
 
+  /** The list of the footnotes in the last `height` of the page: its line, then its text. */
+  const footnotes = (top: number, height: number): void => {
+    const room = Math.max(1, Math.floor(columns / FOOTNOTE_SCALE))
+    const lines = footnoteListLines(state)
+    const count = lines.reduce((sum, text) => sum + Math.max(1, Math.ceil(text.length / room)), 0)
+    const above = Math.min(FOOTNOTES_ABOVE, height / 2)
+    const row = (height - above) / Math.max(1, count)
+    brush.fill('border', 0, y(top + above / 2), across, 1)
+    let at = top + above
+    for (const text of lines) {
+      for (const piece of rowsOf(text, room)) {
+        const middle = at + row / 2
+        at += row
+        if (middle < read.top || middle > end) continue
+        for (const run of rowRuns(piece, [], room)) {
+          const left = x(run.column * FOOTNOTE_SCALE)
+          const width = Math.max(1, x((run.column + run.length) * FOOTNOTE_SCALE) - left)
+          brush.fill('foreground', left, y(middle), width, glyph)
+        }
+      }
+    }
+  }
+
   const rowShown = frontmatterRowShown(state)
   const frontmatterBar = (row: BlockInfo): void => {
     const height = Math.max(1, Math.round(read.lineHeight * scale))
@@ -679,7 +717,18 @@ export function paintPage(
   // What each line or block is, and how much of a long line is read.
   const texts: Read[] = []
   const pictures = new Map<number, { from: number; to: number; widget: ImageWidget }[]>()
-  for (const block of read.blocks) {
+  const shownFrom = read.blocks[0]?.from ?? 0
+  const shownTo = read.blocks.at(-1)?.to ?? 0
+  const listed = footnotesHidden(state).filter(({ from, to }) => to >= shownFrom && from <= shownTo)
+  const hasList = hasFootnoteList(state)
+  for (let block of read.blocks) {
+    // The last lines have the list of footnotes under them, or are nothing but that.
+    if (hasList && block.to === doc.length) {
+      const own = listed.at(-1)?.to === doc.length ? 0 : read.lineHeight
+      footnotes(block.top + own, block.height - own)
+      block = { ...block, bottom: block.top + own, height: own }
+    }
+    if (listed.some(({ from, to }) => block.from >= from && block.to <= to)) continue
     const { whole, inline } = widgetsIn(state, block)
     if (whole !== undefined) {
       for (const mark of [under, over]) {
@@ -782,7 +831,15 @@ export function paintPage(
   const items = scanPreview(state, ranges)
   const spans: Span[] = []
   const tree = syntaxTree(state)
-  for (const range of ranges) {
+  // Each call goes through the document from its start, so what is close together is one call. What
+  // is found between the ranges belongs to no text.
+  const stretches: { from: number; to: number }[] = []
+  for (const { from, to } of ranges) {
+    const last = stretches.at(-1)
+    if (last !== undefined && from - last.to < HIGHLIGHT_GAP) last.to = to
+    else stretches.push({ from, to })
+  }
+  for (const range of stretches) {
     highlightTree(
       tree,
       canvas.highlighter,
