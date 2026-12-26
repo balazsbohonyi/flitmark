@@ -21,6 +21,7 @@ import {
   outermostList,
   quotePrefix,
 } from '../listLayout'
+import { definitionOf, normalizeLabel, referenceLabel } from '../../definitions'
 import { calloutOf, type CalloutType } from '../callout'
 import { imageContext, resolveImageAddress, type ImageAddress } from './image'
 import { infoWidth } from './diagramEdit'
@@ -122,6 +123,8 @@ export interface ImageItem {
   readonly html: boolean
   /** The address as written (angle brackets of a Markdown image included), before the allowlist. */
   readonly address: string
+  /** True when the address is that of a definition elsewhere (`![alt][label]`). */
+  readonly reference: boolean
   /** The whitespace before an image alone on its line in a list item (as for a table), else empty. */
   readonly indent: string
   /** The second copy of its list item's own indentation, drawn before `indent`. */
@@ -254,6 +257,14 @@ export interface SvgBlockItem {
   readonly source: string
 }
 
+/** An image with no address of its own, or the table it is in, drawn or not. */
+export interface ReferenceUse {
+  readonly from: number
+  readonly to: number
+  /** The label it refers to, normalized. */
+  readonly label: string
+}
+
 export type BlockItem =
   | TableItem
   | ImageItem
@@ -295,6 +306,8 @@ interface CellRead {
   readonly base: number
   readonly math: boolean
   readonly pictures: { row: number; picture: CellPicture }[]
+  /** Told the label of each image that refers to a definition. */
+  readonly used: (label: string) => void
   readonly breaks: { row: number; count: number }[]
   row: number
   /** The breaks in the cell that is read. */
@@ -345,8 +358,8 @@ function inlineRuns(read: CellRead, parent: SyntaxNode, from: number, to: number
         break
       }
       case 'Image': {
-        const item = imageItem(state, child)
-        // An image with no address of its own is its alt text.
+        const item = imageItem(state, child, read.used)
+        // An image with no address is its alt text.
         if (item === null) pushText(runs, unescapePipes(doc.sliceString(inner.from, inner.to)))
         else picture(item)
         break
@@ -474,7 +487,12 @@ function fit(cells: Cell[], width: number): Cell[] {
  * when its first row starts the line after whitespace: a list marker before it (`- | a |`) would
  * be lost with the line, so that table stays Markdown.
  */
-function tableItem(state: EditorState, node: SyntaxNode, nested = false): TableItem | null {
+function tableItem(
+  state: EditorState,
+  node: SyntaxNode,
+  uses: ReferenceUse[],
+  nested = false,
+): TableItem | null {
   const doc = state.doc
   const from = doc.lineAt(node.from).from
   const to = doc.lineAt(node.to).to
@@ -488,6 +506,7 @@ function tableItem(state: EditorState, node: SyntaxNode, nested = false): TableI
     breaks: [],
     row: 0,
     count: 0,
+    used: (label) => uses.push({ from, to, label }),
   }
   let head: Cell[] = []
   let align: Align[] = []
@@ -675,7 +694,12 @@ function titleText(raw: string): string {
   return raw.length >= 2 ? raw.slice(1, -1) : raw
 }
 
-function imageItem(state: EditorState, node: SyntaxNode): ImageItem | null {
+/** An image, or null when it has neither an address nor a definition. A label it has goes to `used`. */
+function imageItem(
+  state: EditorState,
+  node: SyntaxNode,
+  used: (label: string) => void,
+): ImageItem | null {
   const doc = state.doc
   let url: SyntaxNode | null = null
   let title: SyntaxNode | null = null
@@ -683,9 +707,22 @@ function imageItem(state: EditorState, node: SyntaxNode): ImageItem | null {
     if (child.name === 'URL') url = child
     else if (child.name === 'LinkTitle') title = child
   }
-  // `![alt][ref]` has no address of its own; it stays Markdown.
-  if (url === null) return null
   const inner = innerRange(node)
+  if (url === null) {
+    const label = referenceLabel(state, node)
+    used(normalizeLabel(label))
+    const definition = definitionOf(state, label)
+    if (definition === null) return null
+    return buildImage(state, node, node.from, node.to, {
+      address: definition.target,
+      alt: doc.sliceString(inner.from, inner.to),
+      title: definition.title,
+      width: null,
+      height: null,
+      html: false,
+      reference: true,
+    })
+  }
   return buildImage(state, node, node.from, node.to, {
     address: doc.sliceString(url.from, url.to),
     alt: doc.sliceString(inner.from, inner.to),
@@ -853,6 +890,7 @@ interface ImageParts {
   readonly width: number | null
   readonly height: number | null
   readonly html: boolean
+  readonly reference?: boolean
 }
 
 /** The item for an image written in `[nodeFrom, nodeTo)` of `node`: a Markdown image or an `<img>` tag. */
@@ -899,6 +937,7 @@ function buildImage(
     height: parts.height,
     html: parts.html,
     address: parts.address,
+    reference: parts.reference === true,
     indent,
     shift: item === null ? '' : itemShift(doc, item).text,
     marker: item === null ? null : markerOf(doc, item, indent),
@@ -908,11 +947,13 @@ function buildImage(
 
 /**
  * Every block item for the nodes that overlap `ranges`. A node that starts before a range is still
- * returned whole, so a rescan of part of a table gives the whole table.
+ * returned whole, so a rescan of part of a table gives the whole table. The images that refer to a
+ * definition are added to `uses`.
  */
 export function scanBlocks(
   state: EditorState,
   ranges: readonly { readonly from: number; readonly to: number }[],
+  uses: ReferenceUse[] = [],
 ): BlockItem[] {
   const items: BlockItem[] = []
   const seen = new Set<number>()
@@ -948,7 +989,9 @@ export function scanBlocks(
             seen.add(node.from)
             const item =
               node.name === 'Image'
-                ? imageItem(state, node.node)
+                ? imageItem(state, node.node, (label) =>
+                    uses.push({ from: node.from, to: node.to, label }),
+                  )
                 : imgTagItem(state, node.node, node.from, node.to)
             if (item !== null) items.push(item)
           }
@@ -976,7 +1019,7 @@ export function scanBlocks(
           }
           if (node.name === 'Table' && !seen.has(node.from)) {
             seen.add(node.from)
-            const item = tableItem(state, node.node, true)
+            const item = tableItem(state, node.node, uses, true)
             if (item !== null) items.push(item)
           }
           if (node.name === 'FencedCode' && !seen.has(node.from)) {
@@ -1008,7 +1051,7 @@ export function scanBlocks(
         if (node.name === 'Table') {
           if (!seen.has(node.from)) {
             seen.add(node.from)
-            const item = tableItem(state, node.node)
+            const item = tableItem(state, node.node, uses)
             if (item !== null) items.push(item)
           }
           return false

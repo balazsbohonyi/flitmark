@@ -26,6 +26,7 @@ const expected = [
   'generated/tables-heavy-1mb.md',
   'generated/code-heavy-1mb.md',
   'generated/math-mermaid-perf.md',
+  'generated/references-1mb.md',
 ]
 
 const temps: string[] = []
@@ -127,6 +128,14 @@ describe('fixtures.mjs', () => {
     ]) {
       expect(doc, kind).toContain(kind)
     }
+  })
+
+  it('defines every label the references note uses (ISC-1663)', () => {
+    const doc = text('generated/references-1mb.md')
+    const defined = new Set([...doc.matchAll(/^\[([a-z]+ \d+)\]: /gm)].map((m) => m[1]))
+    const used = [...doc.matchAll(/\]\[([a-z]+ \d+)\]/g)].map((m) => m[1])
+    expect(defined.size).toBeGreaterThan(5000)
+    expect(used.filter((label) => !defined.has(label))).toEqual([])
   })
 
   it('makes the table document mostly table rows, with aligned and escaped cells', () => {

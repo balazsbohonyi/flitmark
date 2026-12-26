@@ -347,10 +347,6 @@ describe('the image widget (ISC-66, ISC-67)', () => {
     expect(images('`![x](y.png)`\n')).toHaveLength(0)
   })
 
-  it('leaves an image with no address of its own as text', () => {
-    expect(images('![x][ref]\n\n[ref]: y.png\n')).toHaveLength(0)
-  })
-
   it('shows its source while the caret is on it, and draws it again after', () => {
     const doc = 'top\n\n![a](a.png)\n\nbottom'
     const view = mount(doc)

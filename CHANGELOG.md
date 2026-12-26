@@ -6,6 +6,8 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **Pictures by reference.** `![text][label]`, `![label][]` and `![label]` draw the picture whose address stands elsewhere in the document as `[label]: address`. Changing that line changes every picture that uses it, once you pause typing.
+- **A callout marker that is a link stays a link.** With a line like `[!note]: address` in the document, `[!NOTE]` quotes are plain quotes, as on GitHub.
 - **Pictures in lists.** A picture under a list item, or within its text, is drawn, lined up with the item. It can be selected, resized and deleted as elsewhere.
 - **A resized picture stays selected.** Resizing a picture with text on the next line no longer drops its outline and handle.
 - **HTML tables.** A `<table>` in a document is drawn like a Markdown table, with its header, caption, merged cells, widths, links and pictures, so the picture galleries of READMEs show. A table with a blank line inside, or with a list, a quote or a code block in a cell, stays source.
