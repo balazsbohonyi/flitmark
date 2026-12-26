@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1674/1684
+progress: 1678/1689
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1752,6 +1752,11 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1691 | bash | wrap a word with format command and wrap a selection with a delimiter, then undo once | original text restored in one step | pnpm test:web tests/editor/commands.test.ts tests/editor/wrapSelection.test.ts | literal | | |
 | ISC-1692 | bash | compare `src/lib/settings.ts` against base branch | no new setting added | git diff | literal | | |
 | ISC-1693 | manual | try word-at-caret formatting and selection delimiter wrapping on the sample note | owner verdict | owner review | literal | | |
+| ISC-1694 | bash | press Enter on `> ` and `>` after quote text, in a callout, and at line 1 | marker removed, blank line left after non-blank quote line, next text outside quote | pnpm test:web tests/editor/blockquoteEnter.test.ts | literal | | |
+| ISC-1695 | bash | press Enter on `> > `, `>>`, and `> > > ` at end of line, then press Enter again | steps out one quote level per press, then exits cleanly | pnpm test:web tests/editor/blockquoteEnter.test.ts | literal | | |
+| ISC-1696 | bash | press Enter on non-empty quote lines, quoted list items, and `> ` inside fenced code | quote continues, quoted list keeps list behavior, code block untouched | pnpm test:web tests/editor/blockquoteEnter.test.ts | literal | | |
+| ISC-1697 | bash | press Enter on an empty quote line in a read-only document, and undo an exit in an editable one | read-only unchanged; single undo restores the empty quote line | pnpm test:web tests/editor/blockquoteEnter.test.ts | literal | | |
+| ISC-1698 | manual | exit plain quotes, nested quotes and callouts with Enter in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3633,6 +3638,15 @@ Why: formatting a word took selecting it first even though the commands promised
 - [x] ISC-1692: Anti: no new setting for word-at-caret formatting or selection delimiter wrapping. (after: ISC-1688, ISC-1689)
 - [ ] ISC-1693: The owner finds word-at-caret formatting and selection delimiter wrapping right in the real window. (after: ISC-1688, ISC-1689)
 
+### F42 · Exit blockquotes cleanly on empty Enter (issue #61)
+Why: pressing Enter on an empty list item exited the list, but pressing Enter on an empty blockquote line left the caret stuck inside the quote.
+
+- [x] ISC-1694: Pressing Enter at the end of an empty single-level blockquote line (`> ` or `>`) removes the quote marker and leaves a blank line when preceded by non-blank quote text so subsequent typing exits the quote or callout cleanly.
+- [x] ISC-1695: Pressing Enter at the end of an empty nested blockquote line (`> > `, `>>`, or deeper) steps out one quote level at a time, matching nested lists.
+- [x] ISC-1696: Anti: pressing Enter on non-empty quote lines continues the quote, quoted lists keep their list-Enter behavior, and a `> ` line inside a fenced code block is never treated as a quote.
+- [x] ISC-1697: Read-only views ignore empty-quote Enter, and exiting or stepping out of a quote undoes in one step. (after: ISC-1694, ISC-1695)
+- [ ] ISC-1698: The owner finds blockquote Enter exit right in the real window. (after: ISC-1694, ISC-1695)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4115,6 +4129,7 @@ Why: formatting a word took selecting it first even though the commands promised
 - 2026-12-25 (issue #48, owner review): added ISC-1681 and reworded ISC-1666. The brackets are part of the look and not of the label, so two numbers side by side need no room between them any more. A definition starts with `1.` and not `[1]`, as GitHub's list does.
 - 2026-12-25 (issue #48, owner review): added ISC-1682 to ISC-1687. The list is one block widget at the end of the page with a read-only editor of its own in it, whose text is the definitions by number. Building its HTML by hand was the other way, and would have been a second renderer for tables, pictures, code and formulas, kept in step by hand; with an editor a footnote is drawn by what draws the page, and only what is in view of a long list is drawn. Unlike GitHub, a footnote nothing uses stays where it is, since hiding text is no job of a viewer.
 - 2026-12-26 (issue #60, `progress` 1669/1678 to 1669/1684): refined: replaced the Phase 5 empty-caret rule (inserting an empty marker pair even on a word) with word-at-caret formatting (ISC-1688), matching the command descriptions already in `defaultCommands.ts`, and added selection delimiter wrapping for Markdown delimiters (ISC-1689 to ISC-1693) via `EditorView.inputHandler` with no new setting.
+- 2026-12-26 (issue #61, `progress` 1674/1684 to 1674/1689): added ISC-1694 to ISC-1698. Empty quote lines are recognized from `QuoteMark` syntax nodes on the current line so `> ` inside code blocks is ignored; nested quotes step out one level per Enter, matching nested lists.
 
 ## Learning
 
@@ -4122,6 +4137,8 @@ Why: formatting a word took selecting it first even though the commands promised
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1694 to ISC-1697 (2026-12-26, issue #61): `pnpm test:web tests/editor/blockquoteEnter.test.ts tests/editor/lists.test.ts` (49 passed). Three of four tests in `blockquoteEnter.test.ts` failed before the change. Real Tauri debug window over CDP caught CommonMark lazy continuation on nested step-out, fixed by emitting a separating blank outer-quote line (`>`) and collapsing it on immediate second Enter; screenshots inspected in Live Preview and Source view (`Back in outer` has one bar, `Outside quote` and `After callout` sit outside the quote/callout).
 
 - ISC-1688 to ISC-1692 (2026-12-26, issue #60): `pnpm test:web tests/editor/commands.test.ts tests/editor/wrapSelection.test.ts` (50 passed, including 100 random selection wraps with single-step undo and byte-isolation checks). Six new probes in `commands.test.ts` failed before the change. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/01-word-format-wrap.md`: Ctrl+B inside `alpha` wrapped it to `**alpha**`, double-clicking `beta` and typing `*` twice produced `**beta**` keeping `beta` selected, and Ctrl+Z reverted one layer at a time; screenshots inspected in Live Preview and Source view. No change to `src/lib/settings.ts`.
 
