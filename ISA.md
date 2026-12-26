@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1705/1715
+progress: 1706/1715
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1781,8 +1781,8 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1720 | bash | move list items and heading sections in mixed CRLF/LF documents, then undo once | original line endings preserved and single undo restores exact text | pnpm test:web tests/editor/structuralMove.test.ts | derived: byte-exact | | |
 | ISC-1721 | bash | run `shiftSection` (raise and lower) on headings with nested subheadings, code-block `#`, H1 top and H6 descendant | shifts full subtree atomically; atomic no-op when any heading would pass H1 or H6; leaves code blocks alone | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
 | ISC-1722 | bash | run structural moves and section shifts in read-only views | document unchanged | pnpm test:web tests/editor/structuralMove.test.ts | literal | | |
-| ISC-1723 | bash | inspect command registry, Format menu and Keyboard settings | `Raise Section` and `Lower Section` registered with no default shortcut in Formatting group and Format menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
-| ISC-1724 | manual | move list items and heading sections with Alt+Up/Down and run Raise/Lower Section in the real window | owner verdict | owner review | literal | | |
+| ISC-1723 | bash | inspect command registry, Format menu and Keyboard settings | `Raise Heading Subtree` and `Lower Heading Subtree` registered with no default shortcut in Formatting group and Format menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
+| ISC-1724 | manual | move list items and heading sections with Alt+Up/Down and run Raise/Lower Heading Subtree in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3710,10 +3710,10 @@ Why: moving a single line with Alt+Up/Down broke nested lists and split headings
 - [x] ISC-1718: Alt+Up and Alt+Down on an ATX heading move the heading together with its full section (down to the next heading of equal or higher level, ignoring `#` in code blocks) past the adjacent sibling section, staying put at parent heading boundaries.
 - [x] ISC-1719: Outside list items and ATX headings (or with a multi-line selection or plain-source tab), Alt+Up and Alt+Down fall through to CodeMirror's normal line move. (after: ISC-1717, ISC-1718)
 - [x] ISC-1720: Structural moves preserve original mixed CRLF/LF line endings via the line-endings field and undo in one step. (after: ISC-1717, ISC-1718)
-- [x] ISC-1721: Raise Section and Lower Section shift the ATX heading at the caret and every descendant heading in its section by one level atomically, refusing the entire shift when any heading in the subtree would pass H1 or H6, and leaving code blocks alone.
-- [x] ISC-1722: Anti: structural moves and Raise/Lower Section change nothing in read-only views. (after: ISC-1717, ISC-1718, ISC-1721)
-- [x] ISC-1723: Raise Section and Lower Section are registered in the Formatting group with no default shortcut and appear in the Format menu, Command Palette and Keyboard Settings while Raise/Lower Heading stay single-line. (after: ISC-1721)
-- [ ] ISC-1724: The owner finds structural move up/down and Raise/Lower Section right in the real window. (after: ISC-1717, ISC-1718, ISC-1721)
+- [x] ISC-1721: Raise Heading Subtree and Lower Heading Subtree shift the ATX heading at the caret and every descendant heading in its section by one level atomically, refusing the entire shift when any heading in the subtree would pass H1 or H6, and leaving code blocks alone.
+- [x] ISC-1722: Anti: structural moves and Raise/Lower Heading Subtree change nothing in read-only views. (after: ISC-1717, ISC-1718, ISC-1721)
+- [x] ISC-1723: Raise Heading Subtree and Lower Heading Subtree are registered in the Formatting group with no default shortcut and appear in the Format menu, Command Palette and Keyboard Settings while Raise/Lower Heading stay single-line. (after: ISC-1721)
+- [x] ISC-1724: The owner finds structural move up/down and Raise/Lower Heading Subtree right in the real window. (after: ISC-1717, ISC-1718, ISC-1721)
 
 ## Decisions
 
@@ -4203,12 +4203,16 @@ Why: moving a single line with Alt+Up/Down broke nested lists and split headings
 - 2026-12-26 (issue #64, `progress` 1688/1701 to 1688/1707): added ISC-1711 to ISC-1716. Navigation works strictly on Markdown source selections (zero bytes edited), respecting the out-of-scope rule against visual table cell editing.
 - 2026-12-26 (issue #65, `progress` 1693/1707 to 1693/1715): added ISC-1717 to ISC-1724. Smart `Alt+Up`/`Alt+Down` handles list subtrees (with ordered renumbering) and heading sections while falling back to line move elsewhere; `Raise Section` and `Lower Section` are separate Format commands with atomic H1/H6 boundaries and no default shortcut.
 
+- 2026-12-26 (issue #65, owner review): renamed `Raise Section` and `Lower Section` to `Raise Heading Subtree` and `Lower Heading Subtree` so the distinction from single-line `Raise Heading` / `Lower Heading` is clear in the Format menu, Command Palette and Keyboard Settings.
+
 ## Learning
 
 - 2026-12-02 (P9.2-T2): **Conjectured:** the build half of `languages-lazy` (ISC-71) inspected the chunks the page loads first. **Refuted by:** running `node scripts/check-arch.mjs languages-lazy --dist <a real --sourcemap build>` failed on the bundler's runtime stub (`rolldown-runtime-*.js`: 158 bytes, no map, no `sourceMappingURL` line), and the plain run only printed "build not inspected", so no real build had ever been scanned. **Learned:** a rule that passes with a note when its input is missing proves nothing until it has been run on a real input. **Criterion now:** the scan skips a chunk with no map and no `sourceMappingURL` line, fails one that names a map it lacks, and fails a build in which no chunk has a map; `math-mermaid-lazy` (ISC-1007) shares the scan, and both pass on a real build (tests/scripts/checkArch.test.ts).
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1724 (2026-12-26, owner review, issue #65): owner tested structural moves and subtree heading shifts in the real window and asked to rename `Raise Section` / `Lower Section` to `Raise Heading Subtree` / `Lower Heading Subtree` for clarity in the Format menu; renamed and verified.
 
 - ISC-1717 to ISC-1723 (2026-12-26, issue #65): `pnpm test:web tests/editor/structuralMove.test.ts tests/editor/lists.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts` (129 passed, covering bullet/ordered/nested/quoted list moves with renumbering, heading section moves, fallback line move, mixed CRLF/LF preservation, single-step undo, atomic Raise/Lower Section, read-only guards, and menu/keyboard registration). Real Tauri debug window over CDP on `.docs/fast-authoring/sample/06-structural-move.md`: `Alt+Up` moved `2. Beta step` with its child above `Alpha step` and renumbered `1.`/`2.`, `Alt+Up` moved `## Second Section` above `## First Section`, and `Format > Lower Section` shifted `## First Section` and `### First Subsection` together to `###`/`####`; screenshots inspected in Live Preview and Source view.
 
