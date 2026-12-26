@@ -27,10 +27,11 @@ const DELIMITERS: Readonly<Record<string, readonly [open: string, close: string]
 }
 
 function posInCode(tree: ReturnType<typeof syntaxTree>, pos: number, bias: -1 | 1): boolean {
+  // Walk all the way to the root so nested Markdown trees inside ```` ```md ```` blocks still see
+  // their enclosing `FencedCode`.
   for (let node: SyntaxNode | null = tree.resolveInner(pos, bias); node; node = node.parent) {
     if (node.name === 'FencedCode' || node.name === 'CodeBlock') return true
     if (node.name === 'InlineCode' && node.from < pos && pos < node.to) return true
-    if (node.name === 'Document') break
   }
   return false
 }
