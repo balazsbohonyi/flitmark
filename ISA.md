@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1688/1701
+progress: 1691/1701
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3648,7 +3648,7 @@ Why: formatting a word took selecting it first even though the commands promised
 - [x] ISC-1690: Anti: selection delimiter wrapping never triggers inside fenced or indented code blocks, strictly inside inline code, for `$` when `editor.math` is off, in plain-source tabs, or in read-only views.
 - [x] ISC-1691: Word-at-caret formatting and selection delimiter wrapping each undo in one step. (after: ISC-1688, ISC-1689)
 - [x] ISC-1692: Anti: no new setting for word-at-caret formatting or selection delimiter wrapping. (after: ISC-1688, ISC-1689)
-- [ ] ISC-1693: The owner finds word-at-caret formatting and selection delimiter wrapping right in the real window. (after: ISC-1688, ISC-1689)
+- [x] ISC-1693: The owner finds word-at-caret formatting and selection delimiter wrapping right in the real window. (after: ISC-1688, ISC-1689)
 
 ### F42 · Exit blockquotes cleanly on empty Enter (issue #61)
 Why: pressing Enter on an empty list item exited the list, but pressing Enter on an empty blockquote line left the caret stuck inside the quote.
@@ -3657,7 +3657,7 @@ Why: pressing Enter on an empty list item exited the list, but pressing Enter on
 - [x] ISC-1695: Pressing Enter at the end of an empty nested blockquote line (`> > `, `>>`, or deeper) steps out one quote level at a time, matching nested lists.
 - [x] ISC-1696: Anti: pressing Enter on non-empty quote lines continues the quote, quoted lists keep their list-Enter behavior, and a `> ` line inside a fenced code block is never treated as a quote.
 - [x] ISC-1697: Read-only views ignore empty-quote Enter, and exiting or stepping out of a quote undoes in one step. (after: ISC-1694, ISC-1695)
-- [ ] ISC-1698: The owner finds blockquote Enter exit right in the real window. (after: ISC-1694, ISC-1695)
+- [x] ISC-1698: The owner finds blockquote Enter exit right in the real window. (after: ISC-1694, ISC-1695)
 
 ### F43 · Auto-close fenced code blocks and math blocks on Enter (issue #62)
 Why: typing an opening code fence or `$$` and pressing Enter left the rest of the document temporarily swallowed as code until closed manually.
@@ -3667,7 +3667,7 @@ Why: typing an opening code fence or `$$` and pressing Enter left the rest of th
 - [x] ISC-1701: Auto-closing a fence or `$$` block inside a blockquote or list item preserves its quote prefix and indentation on both the middle line and the closing fence line.
 - [x] ISC-1702: Anti: auto-close never inserts a closing fence when the block is already closed, on a closing fence line, inside an existing fenced or indented code block, in plain-source tabs, or in read-only views.
 - [x] ISC-1703: Auto-closing a fence or `$$` block undoes in one step, removing both the newline and the closing fence together. (after: ISC-1699, ISC-1700)
-- [ ] ISC-1704: The owner finds auto-closed code fences and math blocks right in the real window. (after: ISC-1699, ISC-1700)
+- [x] ISC-1704: The owner finds auto-closed code fences and math blocks right in the real window. (after: ISC-1699, ISC-1700)
 
 ### F44 · Keyboard task toggle and block format commands (issue #63)
 Why: toggling checkboxes required clicking with the mouse, and converting lines into tasks, lists or blockquotes had no keyboard command or Format menu entry.
@@ -4174,10 +4174,13 @@ Why: toggling checkboxes required clicking with the mouse, and converting lines 
 
 - ISC-1705 to ISC-1709 (2026-12-26, issue #63): `pnpm test:web tests/editor/blockFormat.test.ts tests/editor/commands.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/shell/menuBar.test.ts` (132 passed). All 10 tests in `blockFormat.test.ts` failed before implementation, and an initial indented-code check failed until `inCode` checked the first non-whitespace offset on the line. Real Tauri debug window over CDP verified `Ctrl+L`, `Ctrl+Shift+7`, `Ctrl+Shift+9` and the Format menu entries with shortcuts; screenshots inspected in Live Preview, open Format menu, and Source view. No change to `src/lib/settings.ts`.
 
+- ISC-1704 (2026-12-26, owner review, issue #62): owner tested auto-closed code fences and math blocks in the real window and confirmed everything worked as expected.
 - ISC-1699 to ISC-1703 (2026-12-26, issue #62): `pnpm test:web tests/editor/autoCloseFence.test.ts tests/editor/lists.test.ts tests/editor/blockquoteEnter.test.ts` (54 passed). Probe failed before `src/editor/autoCloseFence.ts` existed. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/03-autoclose-fences.md`: typing ```` ```ts ```` + Enter + code and `$$` + Enter + `E = mc^2` inserted matching closing fences with the caret between, keeping the table below rendered and drawing both the highlighted TypeScript block and KaTeX formula in Live Preview; screenshots inspected in Live Preview and Source view.
 
+- ISC-1698 (2026-12-26, owner review, issue #61): owner tested blockquote Enter exit in the real window and confirmed everything worked as expected.
 - ISC-1694 to ISC-1697 (2026-12-26, issue #61): `pnpm test:web tests/editor/blockquoteEnter.test.ts tests/editor/lists.test.ts` (49 passed). Three of four tests in `blockquoteEnter.test.ts` failed before the change. Real Tauri debug window over CDP caught CommonMark lazy continuation on nested step-out, fixed by emitting a separating blank outer-quote line (`>`) and collapsing it on immediate second Enter; screenshots inspected in Live Preview and Source view (`Back in outer` has one bar, `Outside quote` and `After callout` sit outside the quote/callout).
 
+- ISC-1693 (2026-12-26, owner review, issue #60): owner tested word-at-caret formatting and selection delimiter wrapping in the real window and confirmed everything worked as expected.
 - ISC-1688 to ISC-1692 (2026-12-26, issue #60): `pnpm test:web tests/editor/commands.test.ts tests/editor/wrapSelection.test.ts` (50 passed, including 100 random selection wraps with single-step undo and byte-isolation checks). Six new probes in `commands.test.ts` failed before the change. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/01-word-format-wrap.md`: Ctrl+B inside `alpha` wrapped it to `**alpha**`, double-clicking `beta` and typing `*` twice produced `**beta**` keeping `beta` selected, and Ctrl+Z reverted one layer at a time; screenshots inspected in Live Preview and Source view. No change to `src/lib/settings.ts`.
 
 - ISC-1623 (2026-12-24, issue #35): `pnpm test:web tests/editor/blocks.test.ts`. Three new deterministic tests (closing a fence above a table, closing/reopening a fence above every block kind, fence parity flip and HTML comment) failed on the previous `blocks/field.ts` and pass after, alongside 300 random edits with fences and the existing nearby-scan test.
