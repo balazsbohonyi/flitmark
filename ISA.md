@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1683/1695
+progress: 1688/1701
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1763,6 +1763,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1702 | bash | press Enter on already-closed fences/math, closing fences, inside code blocks, plain source, and read-only views | no duplicate closing fence inserted; read-only unchanged | pnpm test:web tests/editor/autoCloseFence.test.ts | literal | | |
 | ISC-1703 | bash | auto-close a fence and a `$$` block, then undo once | single undo removes both newline and closing fence | pnpm test:web tests/editor/autoCloseFence.test.ts | literal | | |
 | ISC-1704 | manual | type ```` ```ts ```` and `$$` + Enter in the real window | owner verdict | owner review | literal | | |
+| ISC-1705 | bash | run `toggleTask` on plain lines, bullet/numbered items, unchecked/checked tasks, and multi-line selections | plain -> `- [ ] `, list item -> adds `[ ] `, task flips 1 byte only | pnpm test:web tests/editor/blockFormat.test.ts | literal | | |
+| ISC-1706 | bash | run `toggleBulletList`, `toggleNumberedList` and `toggleBlockquote` on single lines, multi-line selections and mixed prefixes, twice each | toggles on/off cleanly and numbers sequentially | pnpm test:web tests/editor/blockFormat.test.ts | literal | | |
+| ISC-1707 | bash | run all four commands inside fenced/indented code blocks and read-only views, and undo each | code blocks and read-only unchanged; single undo restores prior text | pnpm test:web tests/editor/blockFormat.test.ts | literal | | |
+| ISC-1708 | bash | inspect command registry, default shortcuts and Format menu layout | all four commands registered with Mod+L, Mod+Shift+8, Mod+Shift+7, Mod+Shift+9 in Format menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts | literal | | |
+| ISC-1709 | bash | compare `src/lib/settings.ts` against base branch | no new setting added | git diff | literal | | |
+| ISC-1710 | manual | use Toggle Task and the block format shortcuts and Format menu in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3663,6 +3669,16 @@ Why: typing an opening code fence or `$$` and pressing Enter left the rest of th
 - [x] ISC-1703: Auto-closing a fence or `$$` block undoes in one step, removing both the newline and the closing fence together. (after: ISC-1699, ISC-1700)
 - [ ] ISC-1704: The owner finds auto-closed code fences and math blocks right in the real window. (after: ISC-1699, ISC-1700)
 
+### F44 · Keyboard task toggle and block format commands (issue #63)
+Why: toggling checkboxes required clicking with the mouse, and converting lines into tasks, lists or blockquotes had no keyboard command or Format menu entry.
+
+- [x] ISC-1705: Toggle Task (`Mod+L`) flips `- [ ]` and `- [x]`/`- [X]` as a 1-byte edit, adds `[ ] ` to plain bullet or numbered list items, and prepends `- [ ] ` to plain lines across single lines and multi-line selections.
+- [x] ISC-1706: Toggle Bullet List (`Mod+Shift+8`), Toggle Numbered List (`Mod+Shift+7`) and Toggle Blockquote (`Mod+Shift+9`) toggle their block prefixes across single lines and multi-line selections, numbering lines sequentially for ordered lists and converting existing list/task markers cleanly.
+- [x] ISC-1707: Anti: all four block format commands leave fenced and indented code blocks and read-only views untouched, and each undoes in one step. (after: ISC-1705, ISC-1706)
+- [x] ISC-1708: All four commands are registered in the command registry with their default shortcuts and appear in the Format menu, Command Palette and Keyboard Settings. (after: ISC-1705, ISC-1706)
+- [x] ISC-1709: Anti: no new setting for task toggle or block format commands. (after: ISC-1705, ISC-1706)
+- [ ] ISC-1710: The owner finds keyboard task toggle and block format commands right in the real window. (after: ISC-1705, ISC-1706, ISC-1708)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4147,6 +4163,7 @@ Why: typing an opening code fence or `$$` and pressing Enter left the rest of th
 - 2026-12-26 (issue #60, `progress` 1669/1678 to 1669/1684): refined: replaced the Phase 5 empty-caret rule (inserting an empty marker pair even on a word) with word-at-caret formatting (ISC-1688), matching the command descriptions already in `defaultCommands.ts`, and added selection delimiter wrapping for Markdown delimiters (ISC-1689 to ISC-1693) via `EditorView.inputHandler` with no new setting.
 - 2026-12-26 (issue #61, `progress` 1674/1684 to 1674/1689): added ISC-1694 to ISC-1698. Empty quote lines are recognized from `QuoteMark` syntax nodes on the current line so `> ` inside code blocks is ignored; nested quotes step out one level per Enter, matching nested lists.
 - 2026-12-26 (issue #62, `progress` 1678/1689 to 1678/1695): added ISC-1699 to ISC-1704. Always on with no new setting; `$$` follows `editor.math`, and single undo reverts the newline and closing fence together.
+- 2026-12-26 (issue #63, `progress` 1683/1695 to 1683/1701): added ISC-1705 to ISC-1710. Toggle Task uses `Mod+L` (Obsidian convention, 1-byte flip once a task) and the three block toggles ship with `Mod+Shift+8`, `Mod+Shift+7` and `Mod+Shift+9` in the Format menu.
 
 ## Learning
 
@@ -4154,6 +4171,8 @@ Why: typing an opening code fence or `$$` and pressing Enter left the rest of th
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1705 to ISC-1709 (2026-12-26, issue #63): `pnpm test:web tests/editor/blockFormat.test.ts tests/editor/commands.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/shell/menuBar.test.ts` (132 passed). All 10 tests in `blockFormat.test.ts` failed before implementation, and an initial indented-code check failed until `inCode` checked the first non-whitespace offset on the line. Real Tauri debug window over CDP verified `Ctrl+L`, `Ctrl+Shift+7`, `Ctrl+Shift+9` and the Format menu entries with shortcuts; screenshots inspected in Live Preview, open Format menu, and Source view. No change to `src/lib/settings.ts`.
 
 - ISC-1699 to ISC-1703 (2026-12-26, issue #62): `pnpm test:web tests/editor/autoCloseFence.test.ts tests/editor/lists.test.ts tests/editor/blockquoteEnter.test.ts` (54 passed). Probe failed before `src/editor/autoCloseFence.ts` existed. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/03-autoclose-fences.md`: typing ```` ```ts ```` + Enter + code and `$$` + Enter + `E = mc^2` inserted matching closing fences with the caret between, keeping the table below rendered and drawing both the highlighted TypeScript block and KaTeX formula in Live Preview; screenshots inspected in Live Preview and Source view.
 

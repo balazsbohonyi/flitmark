@@ -209,6 +209,11 @@ describe('ISC-1356: the eight menus', () => {
       '-',
       'Raise Heading',
       'Lower Heading',
+      '-',
+      'Toggle Task',
+      'Toggle Bullet List',
+      'Toggle Numbered List',
+      'Toggle Blockquote',
     ])
     expect(shape(menu(bar, 'Tools').items)).toEqual([
       'Command Palette...',
