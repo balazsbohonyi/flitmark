@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1697/1707
+progress: 1698/1707
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3693,7 +3693,7 @@ Why: pressing Tab inside a revealed Markdown table inserted a literal tab instea
 - [x] ISC-1713: Table cell navigation handles escaped pipes (`\|`), inline code pipes (`` `a|b` ``), empty cells (`| |` and `||`), tables without outer pipes, and tables nested inside list items. (after: ISC-1711)
 - [x] ISC-1714: Anti: outside a `Table` node, in plain-source tabs, or in read-only views, Tab and Shift+Tab fall through to their existing list, editor, or focus behavior. (after: ISC-1711)
 - [x] ISC-1715: Anti: Tab and Shift+Tab table navigation never modifies or reformats a single byte of the document. (after: ISC-1711)
-- [ ] ISC-1716: The owner finds Tab and Shift+Tab cell navigation in revealed GFM tables right in the real window. (after: ISC-1711, ISC-1712)
+- [x] ISC-1716: The owner finds Tab and Shift+Tab cell navigation in revealed GFM tables right in the real window. (after: ISC-1711, ISC-1712)
 
 ## Decisions
 
@@ -4189,6 +4189,7 @@ Why: pressing Tab inside a revealed Markdown table inserted a literal tab instea
 
 ## Verification
 
+- ISC-1716 (2026-12-26, owner review, issue #64): owner tested Tab and Shift+Tab cell navigation in revealed GFM tables in the real window and confirmed everything worked as expected.
 - ISC-1711 to ISC-1715 (2026-12-26, issue #64): `pnpm test:web tests/editor/tableNav.test.ts tests/editor/lists.test.ts` (50 passed, including a 100-table random property test traversing forward and back with zero byte mutations). Real Tauri debug window over CDP on `.docs/fast-authoring/sample/05-table-tab-nav.md`: clicked table header to reveal source, stepped through `Status` -> `Notes` -> `Live Preview` -> `Ready` with Tab and back to `Live Preview` with Shift+Tab (skipping the delimiter row, tab stayed clean with no unsaved dot), and verified Tab in Source view too; screenshots inspected.
 
 - ISC-1710 (2026-12-26, owner review, issue #63): owner tested keyboard task toggle and block format commands in the real window and confirmed everything worked as expected.
