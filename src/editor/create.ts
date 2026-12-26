@@ -19,6 +19,7 @@ import { listEditing } from './lists'
 import { hoverHints } from './hoverHints'
 import { textDrag } from './textDrag'
 import { smartPaste } from './paste'
+import { tableNav } from './tableNav'
 import { wrapSelection } from './wrapSelection'
 import { livePreview } from './livePreview'
 import { previewSlot, SOURCE_MODE_CLASS, sourceModeAttr } from './previewMode'
@@ -216,6 +217,7 @@ const withParser: Extension = [
   common,
   markdownSupport(),
   syntaxHighlighting(tokenHighlight),
+  tableNav(),
   listEditing(),
   wrapSelection(),
   smartPaste(),
@@ -293,6 +295,7 @@ function parsingExtensions(parser: boolean, needingIt: Extension): Extension {
         markdownSupport(),
         previewSlot(),
         parseBeforeJumps,
+        tableNav(),
         listEditing(),
         wrapSelection(),
         smartPaste(),
