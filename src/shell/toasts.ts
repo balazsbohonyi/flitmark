@@ -20,6 +20,11 @@ export function reportWarning(message: string): void {
   toast.warning(message, shownAs(message))
 }
 
+/** Brief subtle status notification for helpful automatic actions (e.g. rebased paste links). */
+export function reportInfo(message: string): void {
+  toast.info(message, { id: `${String(closings)}:${message}`, duration: 4000 })
+}
+
 /** How many times the toasts were closed. */
 let closings = 0
 

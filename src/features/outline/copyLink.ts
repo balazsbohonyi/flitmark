@@ -1,6 +1,8 @@
 import { activeDocument, describe, followerOfTab } from '@/documents/store'
 import { githubSlug, headingText, scanHeadings } from '@/editor/headingSlug'
 import { linkTarget } from '@/editor/imagePaste'
+import { recordInternalCopy } from '@/editor/rebasePaste'
+import { rootOf } from '@/features/tree/store'
 import { getHost } from '@/platform'
 import { reportError, reportWarning } from '@/shell/toasts'
 import { findPane } from '@/workbench/splitTree'
@@ -84,6 +86,10 @@ export async function copyHeadingLink(
   try {
     const host = await getHost()
     await host.writeClipboard(link)
+    if (options.relative === true && doc !== undefined && !doc.untitled) {
+      const root = rootOf(doc.path)
+      recordInternalCopy(root === undefined ? doc.path : `${root}/_`, link)
+    }
     return true
   } catch (error) {
     reportError(`Could not copy heading link: ${describe(error)}`)

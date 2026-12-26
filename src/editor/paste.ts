@@ -9,6 +9,7 @@ import { EditorView } from '@codemirror/view'
 import { looksLikeUrl } from './format'
 import { htmlToMarkdown } from './htmlToMarkdown'
 import { imageSink, insertImages, pastedImageFiles } from './imagePaste'
+import { pasteRebaseContext, rebaseMarkdownLinks, sourcePathForPaste } from './rebasePaste'
 
 /**
  * Pasting a picture (a screenshot, or files copied in Explorer) saves it next to the document and
@@ -122,6 +123,32 @@ export function smartPaste(): Extension {
         event.preventDefault()
         view.dispatch(linkSpec)
         return true
+      }
+      const rebaseCtx = view.state.facet(pasteRebaseContext)
+      if (
+        rebaseCtx !== null &&
+        text !== '' &&
+        view.state.selection.ranges.length === 1 &&
+        !inCodeForPaste(view.state, view.state.selection.main.from, view.state.selection.main.to)
+      ) {
+        const fromPath = sourcePathForPaste(text)
+        const toPath = rebaseCtx.path()
+        if (fromPath !== null && toPath !== '') {
+          const rebased = rebaseMarkdownLinks(text, fromPath, toPath)
+          if (rebased.count > 0) {
+            event.preventDefault()
+            const normalized = rebased.text.replace(/\r\n?/g, '\n')
+            const range = view.state.selection.main
+            view.dispatch({
+              changes: { from: range.from, to: range.to, insert: normalized },
+              selection: EditorSelection.cursor(range.from + normalized.length),
+              scrollIntoView: true,
+              userEvent: 'input.paste',
+            })
+            rebaseCtx.onRebased?.(rebased.count)
+            return true
+          }
+        }
       }
       const types = event.clipboardData?.types ?? []
       if (!types.includes('vscode-editor-data')) {

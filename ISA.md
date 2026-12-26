@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1751/1764
+progress: 1757/1770
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1832,6 +1832,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1771 | bash | test **Check Workspace Links** mode in `ReferencesPanel.vue` and `Check Workspace Links` command registration | groups broken links by file with reasons (`Missing file`, `Missing heading #...`), shows collapsible Orphan files section, opens clicked broken link at line and orphan file in tab | pnpm test:web tests/features/referencesHealth.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | pass | 2026-12-26 |
 | ISC-1772 | bash | verify zero new settings and all style/font/title/arch checks pass | `git diff src/lib/settings.ts` empty; `pnpm check`, `pnpm check:rust`, and invariant tests pass | pnpm check; pnpm check:rust; pnpm test:web tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | pass | 2026-12-26 |
 | ISC-1773 | manual | test Live Backlinks (`Follow active tab`) and Check Workspace Links (broken links + collapsible Orphans) in the real window across Dark, Light, and Monochrome themes | owner verdict | owner review | literal | | |
+| ISC-1774 | bash | run `rebaseMarkdownLinks` across sibling, parent, and nested folders covering inline links, images, reference definitions, HTML `<a>`/`<img>`, fragments, `:line`/`#L` suffixes, titles, angle/percent style, and CRLF | rewrites relative paths accurately while preserving fragments, line suffixes, titles, encoding style, and line endings | pnpm test:web tests/editor/rebasePaste.test.ts | literal | pass | 2026-12-26 |
+| ISC-1775 | bash | test `rebaseMarkdownLinks` on web URLs, `mailto:`, same-file `#anchor` links, fenced/indented code blocks, inline code, and same-folder pastes | leaves all non-relative, same-file `#anchor`, code-block, and same-folder text untouched (`count === 0`) | pnpm test:web tests/editor/rebasePaste.test.ts | literal | pass | 2026-12-26 |
+| ISC-1776 | bash | copy from one Markdown file and paste into another in a different folder in an `EditorView` with `sourceCopy` + `smartPaste` + `pasteRebaseContext` | rebases relative links in one undoable step (`Ctrl+Z` reverts whole paste) and triggers feedback callback only when `count > 0` | pnpm test:web tests/editor/rebasePaste.test.ts | literal | pass | 2026-12-26 |
+| ISC-1777 | bash | test `Paste as Plain Text` bypass, pasting inside code blocks, read-only views, and non-Markdown documents | pastes verbatim with zero rebasing in all four cases | pnpm test:web tests/editor/rebasePaste.test.ts | literal | pass | 2026-12-26 |
+| ISC-1778 | bash | verify zero new settings, zero Vue imports in `src/editor/`, and all arch/style/font/title checks pass | `git diff src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | pass | 2026-12-26 |
+| ISC-1779 | manual | copy a Markdown section with relative links and images from one folder and paste into another folder in the real window, verifying rebasing, toast feedback, single-step undo, and `Ctrl+Shift+V` verbatim paste | owner verdict | owner review | literal | pass | 2026-12-29 |
 
 ## Features
 
@@ -3840,6 +3846,16 @@ Why: users should be able to keep live backlinks for the active tab open as they
 - [x] ISC-1771: The References panel provides a **Check Workspace Links** view (also reachable via `Find > Check Workspace Links` and Command Palette) grouping broken links by file with clickable line navigation, plus a collapsible Orphan `.md` files section and refresh control. (after: ISC-1769)
 - [x] ISC-1772: Live Backlinks and Check Workspace Links add no new setting and pass all architecture, token, UI font, type scale, and no-native-title checks. (after: ISC-1770, ISC-1771)
 - [ ] ISC-1773: The owner finds Live Backlinks and Check Workspace Links right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1770, ISC-1771)
+
+### F54 · Rebase relative links and images on cross-folder paste (issue #80)
+Why: moving or copying Markdown prose between folders should keep its relative links and images working without manual path editing.
+
+- [x] ISC-1774: `rebaseMarkdownLinks` rebases relative file and image targets in Markdown links, images, reference definitions, and HTML `<img src>` / `<a href>` across sibling, parent, and nested folders while preserving `#fragments`, `:line`/`#L` suffixes, link titles, angle/percent conventions, and line endings.
+- [x] ISC-1775: `rebaseMarkdownLinks` leaves web/mail URLs, same-file `#anchor` links, links inside fenced/indented code blocks or inline code, and same-folder pastes completely untouched. (after: ISC-1774)
+- [x] ISC-1776: Internal copy/cut remembers the source file path alongside copied text; pasting into a saved Markdown document in a different folder rebases relative links in one undoable step and surfaces a subtle notification only when at least one link changed. (after: ISC-1774)
+- [x] ISC-1777: `Paste as Plain Text` (`Mod+Shift+V`) always pastes verbatim without rebasing, and read-only views, non-Markdown tabs, and pasting inside code blocks never rebase. (after: ISC-1776)
+- [x] ISC-1778: Cross-folder paste rebasing adds no new setting, keeps `src/editor/` free of Vue, and passes all architecture and style checks. (after: ISC-1776)
+- [x] ISC-1779: The owner finds cross-folder paste link rebasing right in the real window. (after: ISC-1776, ISC-1777)
 
 ## Decisions
 

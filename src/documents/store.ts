@@ -28,7 +28,7 @@ import type { Follower } from './follower'
 import { clearDocMeta, docMeta, patchDocMeta, removeDocMeta, setDocMeta } from './meta'
 import { isRefusal } from './refusal'
 import { suggestedFileName } from './suggest'
-import { reportError, reportWarning } from '@/shell/toasts'
+import { reportError, reportInfo, reportWarning } from '@/shell/toasts'
 
 /**
  * The open documents. Several tabs can show one document; the document lives until its last tab
@@ -299,7 +299,8 @@ function documentOptions(
     dropImage: async (path, stamp) => (await host.dropImage(id, path, stamp)).link,
     linkImage: async (path, stamp) => (await host.linkImage(id, path, stamp)).link,
     notify: (message, level) => {
-      if (level === 'warning') reportWarning(message)
+      if (level === 'info') reportInfo(message)
+      else if (level === 'warning') reportWarning(message)
       else reportError(message)
     },
     ...(untitledNumber === undefined ? {} : { untitledNumber }),
