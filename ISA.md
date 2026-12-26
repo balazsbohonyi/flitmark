@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1679/1689
+progress: 1680/1689
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3645,7 +3645,7 @@ Why: pressing Enter on an empty list item exited the list, but pressing Enter on
 - [x] ISC-1695: Pressing Enter at the end of an empty nested blockquote line (`> > `, `>>`, or deeper) steps out one quote level at a time, matching nested lists.
 - [x] ISC-1696: Anti: pressing Enter on non-empty quote lines continues the quote, quoted lists keep their list-Enter behavior, and a `> ` line inside a fenced code block is never treated as a quote.
 - [x] ISC-1697: Read-only views ignore empty-quote Enter, and exiting or stepping out of a quote undoes in one step. (after: ISC-1694, ISC-1695)
-- [ ] ISC-1698: The owner finds blockquote Enter exit right in the real window. (after: ISC-1694, ISC-1695)
+- [x] ISC-1698: The owner finds blockquote Enter exit right in the real window. (after: ISC-1694, ISC-1695)
 
 ## Decisions
 
@@ -4138,6 +4138,7 @@ Why: pressing Enter on an empty list item exited the list, but pressing Enter on
 
 ## Verification
 
+- ISC-1698 (2026-12-26, owner review, issue #61): owner tested blockquote Enter exit in the real window and confirmed everything worked as expected.
 - ISC-1694 to ISC-1697 (2026-12-26, issue #61): `pnpm test:web tests/editor/blockquoteEnter.test.ts tests/editor/lists.test.ts` (49 passed). Three of four tests in `blockquoteEnter.test.ts` failed before the change. Real Tauri debug window over CDP caught CommonMark lazy continuation on nested step-out, fixed by emitting a separating blank outer-quote line (`>`) and collapsing it on immediate second Enter; screenshots inspected in Live Preview and Source view (`Back in outer` has one bar, `Outside quote` and `After callout` sit outside the quote/callout).
 
 - ISC-1693 (2026-12-26, owner review, issue #60): owner tested word-at-caret formatting and selection delimiter wrapping in the real window and confirmed everything worked as expected.
