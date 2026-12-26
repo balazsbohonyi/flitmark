@@ -68,11 +68,20 @@ Some Markdown in the middle.
 
 </div>
 
-A block with an HTML table in it (not drawn in this version):
+A block with an HTML list in it (not drawn in this version):
 
 <div>
-<table><tr><td>cell</td></tr></table>
+<ul><li>item</li></ul>
 </div>
+
+## A table
+
+<table>
+  <caption>Themes</caption>
+  <tr><th colspan="2">Dark</th><th>Light</th></tr>
+  <tr><td rowspan="2">both rows</td><td align="right">1</td><td><kbd>L</kbd></td></tr>
+  <tr><td align="right">20</td><td><a href="https://example.com">a link</a></td></tr>
+</table>
 
 ## In a list
 

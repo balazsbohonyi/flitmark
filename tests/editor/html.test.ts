@@ -144,12 +144,14 @@ describe('what is drawn (ISC-1058)', () => {
     expect(INLINE_TAGS.has('u')).toBe(true)
   })
 
-  it('lists the layout tags, and keeps tables, lists and quotes out of this version', () => {
+  it('lists the layout tags, tables among them, and keeps lists and quotes out of this version', () => {
     for (const name of ['div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'center', 'picture'])
       expect(BLOCK_TAGS.has(name), name).toBe(true)
     for (const name of ['details', 'summary', 'figure', 'figcaption'])
       expect(BLOCK_TAGS.has(name), name).toBe(true)
-    for (const name of ['table', 'ul', 'ol', 'li', 'blockquote', 'pre', 'dl'])
+    for (const name of ['table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption'])
+      expect(BLOCK_TAGS.has(name), name).toBe(true)
+    for (const name of ['ul', 'ol', 'li', 'blockquote', 'pre', 'dl', 'col', 'colgroup'])
       expect(isSupportedTag(name), name).toBe(false)
     for (const name of ['br', 'hr', 'img', 'wbr']) expect(VOID_TAGS.has(name), name).toBe(true)
   })

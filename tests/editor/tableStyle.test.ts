@@ -135,7 +135,9 @@ describe('the height estimate against the rows drawn (ISC-804)', () => {
     // The table's own text is a fraction of the document's: `0.95em`.
     const text = size * Number.parseFloat(valuesOf('.cm-md-table', 'font-size').at(-1) ?? 'NaN')
     const body = pixels(valuesOf('.cm-md-table td', 'border-bottom').at(-1))
-    const top = pixels(valuesOf('.cm-md-table thead th', 'border-top').at(-1))
+    const top = pixels(
+      valuesOf('.cm-md-table:not(.cm-md-html-table) thead th', 'border-top').at(-1),
+    )
     const line = lineHeight * text
     const bodyPad = verticalEm(valuesOf('.cm-md-table td', 'padding').at(-1)) * text
     const headPad = verticalEm(valuesOf('.cm-md-table th', 'padding').at(-1)) * text
@@ -164,10 +166,22 @@ describe('the height estimate against the rows drawn (ISC-804)', () => {
 describe('the rounded corners (ISC-675)', () => {
   const RADIUS = 'var(--radius)'
   const corners: [string, string][] = [
-    ['.cm-md-table thead tr:first-child th:first-child', 'border-top-left-radius'],
-    ['.cm-md-table thead tr:first-child th:last-child', 'border-top-right-radius'],
-    ['.cm-md-table tbody tr:last-child td:first-child', 'border-bottom-left-radius'],
-    ['.cm-md-table tbody tr:last-child td:last-child', 'border-bottom-right-radius'],
+    [
+      '.cm-md-table:not(.cm-md-html-table) thead tr:first-child th:first-child',
+      'border-top-left-radius',
+    ],
+    [
+      '.cm-md-table:not(.cm-md-html-table) thead tr:first-child th:last-child',
+      'border-top-right-radius',
+    ],
+    [
+      '.cm-md-table:not(.cm-md-html-table) tbody tr:last-child td:first-child',
+      'border-bottom-left-radius',
+    ],
+    [
+      '.cm-md-table:not(.cm-md-html-table) tbody tr:last-child td:last-child',
+      'border-bottom-right-radius',
+    ],
   ]
 
   it('round the four outer corners with the radius token', () => {
@@ -184,10 +198,12 @@ describe('the rounded corners (ISC-675)', () => {
     expect(valuesOf('.cm-md-table th', 'border-bottom')).toEqual(['1px solid var(--border)'])
     expect(valuesOf('.cm-md-table td', 'border-bottom')).toEqual(['1px solid var(--border)'])
     expect(valuesOf('.cm-md-table th', 'border-right')).toEqual(['1px solid var(--border)'])
-    expect(valuesOf('.cm-md-table thead th', 'border-top')).toEqual(['1px solid var(--border)'])
-    expect(valuesOf('.cm-md-table tr > :first-child', 'border-left')).toEqual([
+    expect(valuesOf('.cm-md-table:not(.cm-md-html-table) thead th', 'border-top')).toEqual([
       '1px solid var(--border)',
     ])
+    expect(
+      valuesOf('.cm-md-table:not(.cm-md-html-table) tr > :first-child', 'border-left'),
+    ).toEqual(['1px solid var(--border)'])
   })
 
   it('apply to a table in a list item, which has the same table element and classes', () => {

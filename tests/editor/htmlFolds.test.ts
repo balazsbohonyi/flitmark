@@ -334,12 +334,12 @@ describe('what cannot be drawn stays source and shows its body (ISC-1614)', () =
     expect(text(view)).toContain('body')
   })
 
-  it('only the lines under the title when those hold a table', () => {
+  it('only the lines under the title when those hold a list', () => {
     const view = mount(
-      '<details open>\n<summary>T</summary>\n<table><tr><td>x</td></tr></table>\n\nbody\n\n</details>\n\nend',
+      '<details open>\n<summary>T</summary>\n<ul><li>x</li></ul>\n\nbody\n\n</details>\n\nend',
     )
     expect(titles(view)).toEqual(['T'])
-    expect(text(view)).toContain('<table>')
+    expect(text(view)).toContain('<ul>')
   })
 
   it('everything with editor.html off, and back with it on', async () => {

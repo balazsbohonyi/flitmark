@@ -76,7 +76,7 @@ const filling = new WeakMap<HTMLElement, () => void>()
 /** The table wrapper inside an indented table's outer element, which is what CodeMirror holds. */
 const wrapOf = new WeakMap<HTMLElement, HTMLElement>()
 /** What a body row has above and below its text, in px, its border included. */
-const CELL_PADDING = 17
+export const CELL_PADDING = 17
 /** The padding above and below a table, in px. */
 const TABLE_PADDING = 16
 /**

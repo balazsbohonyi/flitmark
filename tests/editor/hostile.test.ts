@@ -81,6 +81,24 @@ describe('the hostile fixture in the preview (ISC-1566)', () => {
     expectInert(view)
   })
 
+  it('draws its HTML table with its text alone, and no span or width without end (ISC-1649)', () => {
+    const view = mount(section('HTML table'))
+    const table = view.contentDOM.querySelector<HTMLElement>('table.cm-md-html-table')
+    expect(table?.textContent).toContain('A hostile table')
+    expect(table?.textContent).toContain('a script link in a cell')
+    expect(table?.textContent).not.toMatch(/ran/)
+    expect(table?.getAttribute('style')).toBeNull()
+    expect(table?.id).toBe('')
+    const cells = [...(table?.querySelectorAll('td') ?? [])]
+    expect(cells.map((cell) => [cell.colSpan, cell.rowSpan])).toEqual([
+      [100, 100],
+      [1, 1],
+    ])
+    expect(cells.map((cell) => cell.getAttribute('style'))).toEqual([null, null])
+    expect(table?.querySelector('img, [data-href]')).toBeNull()
+    expectInert(view)
+  })
+
   it('draws its SVG as one picture and puts no element of it in the page', () => {
     const view = mount(section('Standalone SVG'))
     expect(drawn(view.state).map((block) => block.split(' ')[0])).toEqual(['svg'])
