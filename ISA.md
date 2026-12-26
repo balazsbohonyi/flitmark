@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1685/1695
+progress: 1686/1695
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3661,7 +3661,7 @@ Why: typing an opening code fence or `$$` and pressing Enter left the rest of th
 - [x] ISC-1701: Auto-closing a fence or `$$` block inside a blockquote or list item preserves its quote prefix and indentation on both the middle line and the closing fence line.
 - [x] ISC-1702: Anti: auto-close never inserts a closing fence when the block is already closed, on a closing fence line, inside an existing fenced or indented code block, in plain-source tabs, or in read-only views.
 - [x] ISC-1703: Auto-closing a fence or `$$` block undoes in one step, removing both the newline and the closing fence together. (after: ISC-1699, ISC-1700)
-- [ ] ISC-1704: The owner finds auto-closed code fences and math blocks right in the real window. (after: ISC-1699, ISC-1700)
+- [x] ISC-1704: The owner finds auto-closed code fences and math blocks right in the real window. (after: ISC-1699, ISC-1700)
 
 ## Decisions
 
@@ -4155,6 +4155,7 @@ Why: typing an opening code fence or `$$` and pressing Enter left the rest of th
 
 ## Verification
 
+- ISC-1704 (2026-12-26, owner review, issue #62): owner tested auto-closed code fences and math blocks in the real window and confirmed everything worked as expected.
 - ISC-1699 to ISC-1703 (2026-12-26, issue #62): `pnpm test:web tests/editor/autoCloseFence.test.ts tests/editor/lists.test.ts tests/editor/blockquoteEnter.test.ts` (54 passed). Probe failed before `src/editor/autoCloseFence.ts` existed. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/03-autoclose-fences.md`: typing ```` ```ts ```` + Enter + code and `$$` + Enter + `E = mc^2` inserted matching closing fences with the caret between, keeping the table below rendered and drawing both the highlighted TypeScript block and KaTeX formula in Live Preview; screenshots inspected in Live Preview and Source view.
 
 - ISC-1698 (2026-12-26, owner review, issue #61): owner tested blockquote Enter exit in the real window and confirmed everything worked as expected.
