@@ -355,7 +355,7 @@ describe('the pointer cursor over a link while Ctrl is held (ISC-239)', () => {
     document.body.replaceChildren()
   })
 
-  it('turns on over a link with Ctrl (or Cmd) held, and never without', () => {
+  it('turns on over a link with Ctrl (or Cmd) held, with or without Shift, and never with Alt', () => {
     const view = mountedView()
     move(view, LINK_AT, {})
     expect(pointer(view)).toBe(false)
@@ -364,7 +364,9 @@ describe('the pointer cursor over a link while Ctrl is held (ISC-239)', () => {
     move(view, LINK_AT, { metaKey: true })
     expect(pointer(view)).toBe(true)
     move(view, LINK_AT, { ctrlKey: true, shiftKey: true })
-    expect(pointer(view)).toBe(false)
+    expect(pointer(view)).toBe(true)
+    move(view, LINK_AT, { metaKey: true, shiftKey: true })
+    expect(pointer(view)).toBe(true)
     move(view, LINK_AT, { ctrlKey: true, altKey: true })
     expect(pointer(view)).toBe(false)
     view.destroy()

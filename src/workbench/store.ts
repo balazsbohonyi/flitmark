@@ -531,6 +531,32 @@ export function splitActivePane(direction: Direction, shown?: TabRecord): void {
 }
 
 /**
+ * Returns an adjacent pane to open a linked document beside `sourceTabId`: reuses the right
+ * neighbor if one exists, or the left neighbor when `sourceTabId`'s pane is already rightmost,
+ * and splits to the right only when there is a single pane. `undo` removes a newly created empty
+ * split if opening fails, and is a no-op when an existing neighbor was reused.
+ */
+export function ensureAdjacentPane(
+  sourceTabId: TabId,
+): { readonly paneId: PaneId; undo(): void } | null {
+  const current = layout.value
+  const home = paneOfTab(current, sourceTabId) ?? findPane(current, current.activePane)
+  if (home === undefined) return null
+  const panes = panesOf(current)
+  const at = panes.findIndex((pane) => pane.id === home.id)
+  const neighbour = at < 0 ? undefined : (panes[at + 1] ?? panes[at - 1])
+  if (neighbour !== undefined) {
+    return {
+      paneId: neighbour.id,
+      undo(): void {
+        // Existing pane: nothing to tear down.
+      },
+    }
+  }
+  return splitPaneAtEdge(home.id, 'right')
+}
+
+/**
  * Opens a tab on `record` in a new pane to the right of the pane that holds `sourceId`. The new
  * pane becomes the active one; the source tab is not touched. Always a new pane, never one that is
  * already there.

@@ -21,7 +21,7 @@ import {
 } from '@/workbench/store'
 import type { PaneId, TabId } from '@/workbench/splitTree'
 import { docIdOf, isPanelTab } from '@/workbench/tabs'
-import { Document } from './document'
+import { Document, type FollowLinkOptions } from './document'
 import { BROKEN_HINT, missingHeadingHint, type LinkCheckResult } from '@/editor/brokenLinks'
 import { createLinkCompletionProvider } from './linkComplete'
 import type { Follower } from './follower'
@@ -148,13 +148,15 @@ export function activeDocument(): Document | undefined {
   return tab === null || tab === undefined ? undefined : documentOfTab(tab)
 }
 
-let linkFollower: ((tabId: TabId, href: string) => void) | undefined
+let linkFollower: ((tabId: TabId, href: string, options?: FollowLinkOptions) => void) | undefined
 
 /**
- * Who handles a Ctrl+click on a link. `links.ts` registers itself, which keeps this module free of
- * an import cycle; with no handler, a Ctrl+click does nothing.
+ * Who handles a Ctrl+click (or Ctrl+Shift+click) on a link. `links.ts` registers itself, which
+ * keeps this module free of an import cycle; with no handler, a follow click does nothing.
  */
-export function setLinkFollower(follow: ((tabId: TabId, href: string) => void) | undefined): void {
+export function setLinkFollower(
+  follow: ((tabId: TabId, href: string, options?: FollowLinkOptions) => void) | undefined,
+): void {
   linkFollower = follow
 }
 
@@ -264,7 +266,7 @@ function documentOptions(
     edited: (changes) => editListener?.(id, changes),
     assetUrl: (path) => host.assetUrl(path),
     imageBoundary: (path) => imageBoundaryOf(path),
-    followLink: (tabId, href) => linkFollower?.(tabId, href),
+    followLink: (tabId, href, options) => linkFollower?.(tabId, href, options),
     checkLinks: async (hrefs): Promise<readonly LinkCheckResult[]> => {
       const buffers = [...documents.values()]
         .filter((d) => d.dirty && !d.untitled)

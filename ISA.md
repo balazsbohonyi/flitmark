@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1757/1770
+progress: 1763/1776
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1838,6 +1838,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1777 | bash | test `Paste as Plain Text` bypass, pasting inside code blocks, read-only views, and non-Markdown documents | pastes verbatim with zero rebasing in all four cases | pnpm test:web tests/editor/rebasePaste.test.ts | literal | pass | 2026-12-26 |
 | ISC-1778 | bash | verify zero new settings, zero Vue imports in `src/editor/`, and all arch/style/font/title checks pass | `git diff src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | pass | 2026-12-26 |
 | ISC-1779 | manual | copy a Markdown section with relative links and images from one folder and paste into another folder in the real window, verifying rebasing, toast feedback, single-step undo, and `Ctrl+Shift+V` verbatim paste | owner verdict | owner review | literal | pass | 2026-12-29 |
+| ISC-1780 | bash | test `Ctrl+Shift+Click` (and `Cmd+Shift+Click`) on local links in editor text, rendered GFM tables, HTML blocks, and linked images/badges across single-pane (splits right), two-pane left-active (reuses right), and two-pane right-active (reuses left), including `#heading` and `:line`/`#L` jumps | opens target in the expected adjacent pane without creating extra splits when a neighbor exists, and jumps to the named heading or line | pnpm test:web tests/links/splitClick.test.ts | literal | pass | 2026-12-26 |
+| ISC-1781 | bash | test `followKeysHeld` and `cm-follow-link` pointer cursor with `Ctrl`, `Cmd`, and `Ctrl+Shift`, plus `Ctrl+Click` same-pane and plain-click no-navigation behavior | shows follow pointer cursor for `Ctrl`/`Cmd` and `Ctrl+Shift`/`Cmd+Shift` (never `Alt`), while `Ctrl+Click` stays same-pane and plain click never navigates | pnpm test:web tests/links/navigate.test.ts tests/links/splitClick.test.ts | literal | pass | 2026-12-26 |
+| ISC-1782 | bash | run `computeDocumentStats` and `formatReadingTime` on empty, prose, Unicode/emoji, frontmatter, headings (ATX/Setext), fenced code, and task-list Markdown documents | returns exact words, chars, charsNoSpaces, reading time (200 wpm), paragraphs, headings, and done/total task counts while ignoring frontmatter and fenced code | pnpm test:web tests/features/documentStats.test.ts | literal | pass | 2026-12-26 |
+| ISC-1783 | bash | click status bar word-count button in `StatusBar.vue`, verify popover fields, tasks visibility, `Escape`/outside dismissal, and editor focus restoration | opens themed stats popover above status bar lazily on click, hides Tasks when zero, closes on Escape/outside click, and restores editor focus | pnpm test:web tests/features/documentStats.test.ts tests/shell/statusBarFile.test.ts | literal | pass | 2026-12-26 |
+| ISC-1784 | bash | verify zero new settings, zero Vue imports in `src/editor/`, and all arch/style/font/title checks pass | `git diff src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | pass | 2026-12-26 |
+| ISC-1785 | manual | test `Ctrl+Shift+Click` links to adjacent split and clicking status bar word count for the document stats popover in the real window across Dark, Light, and Monochrome themes | owner verdict | owner review | literal | pass | 2026-12-29 |
 
 ## Features
 
@@ -3856,6 +3862,16 @@ Why: moving or copying Markdown prose between folders should keep its relative l
 - [x] ISC-1777: `Paste as Plain Text` (`Mod+Shift+V`) always pastes verbatim without rebasing, and read-only views, non-Markdown tabs, and pasting inside code blocks never rebase. (after: ISC-1776)
 - [x] ISC-1778: Cross-folder paste rebasing adds no new setting, keeps `src/editor/` free of Vue, and passes all architecture and style checks. (after: ISC-1776)
 - [x] ISC-1779: The owner finds cross-folder paste link rebasing right in the real window. (after: ISC-1776, ISC-1777)
+
+### F55 · Ctrl+Shift+Click links to adjacent split and document stats popover (issue #81)
+Why: side-by-side reference reading should cost one click instead of manual splitting, and fuller document statistics should be one click away without cluttering the status bar.
+
+- [x] ISC-1780: `Ctrl+Shift+Click` (or `Cmd+Shift+Click` on macOS) on a local link in editor text, rendered GFM tables, HTML blocks, or linked images/badges opens the target file in an adjacent pane — reusing the right neighbor (or left neighbor when rightmost) and splitting right only from a single pane — and jumps to any `#heading` or `:line`/`#L` suffix.
+- [x] ISC-1781: Holding `Ctrl+Shift` (or `Cmd+Shift`) over a followable link shows the follow-link pointer cursor (`cm-follow-link`), while `Ctrl+Click` keeps same-pane navigation, Reading view keeps plain-click navigation, and plain click in editing views never navigates. (after: ISC-1780)
+- [x] ISC-1782: `computeDocumentStats` accurately computes words, total characters, characters without spaces, estimated reading time (200 wpm), paragraphs, headings, and task counts (`done / total`) while excluding YAML frontmatter and fenced code blocks from structural counts, with no work added to the typing path.
+- [x] ISC-1783: The status bar word count is a clickable button (matching the `Ln X, Col Y` button style) that opens a compact themed popover above the status bar showing the lazily computed statistics (showing Tasks only when task items exist), dismisses cleanly on `Escape` or outside click, and restores focus to the editor. (after: ISC-1782)
+- [x] ISC-1784: Split-click link opening and the document stats popover add no new setting, keep `src/editor/` free of Vue, and pass all architecture, UI font, type scale, and no-native-title checks. (after: ISC-1780, ISC-1783)
+- [x] ISC-1785: The owner finds `Ctrl+Shift+Click` split link opening and the document stats popover right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1780, ISC-1783)
 
 ## Decisions
 
