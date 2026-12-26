@@ -120,7 +120,7 @@ describe('ISC-414: the Keyboard category is grouped', () => {
     expect(titlesIn('File')).toHaveLength(10)
     expect(titlesIn('Edit')).toHaveLength(6)
     expect(titlesIn('Find')).toHaveLength(5)
-    expect(titlesIn('Formatting')).toHaveLength(7)
+    expect(titlesIn('Formatting')).toHaveLength(11)
     expect(titlesIn('View')).toHaveLength(23)
     expect(titlesIn('Tabs & Navigation')).toHaveLength(15)
     expect(titlesIn('App')).toHaveLength(6)
@@ -136,9 +136,9 @@ describe('ISC-415: a group with nothing found has no heading', () => {
     await type('split')
     expect(headings()).toEqual(['Tabs & Navigation'])
     expect(rowIds().sort()).toEqual([COMMAND_IDS.splitDown, COMMAND_IDS.splitRight].sort())
-    // A word two groups share: they come in the fixed order, not A to Z (App would be first).
+    // A word several groups share: they come in the fixed order, not A to Z (App would be first).
     await type('toggle')
-    expect(headings()).toEqual(['View', 'App'])
+    expect(headings()).toEqual(['Formatting', 'View', 'App'])
     await type('ctrl+o')
     expect(headings()).toEqual(['File'])
   })
@@ -176,7 +176,7 @@ describe('ISC-416: the search finds by title, id, group and shortcut', () => {
     )
     await type('formatting')
     expect(headings()).toEqual(['Formatting'])
-    expect(rowIds()).toHaveLength(7)
+    expect(rowIds()).toHaveLength(11)
   })
 
   it('finds `ctrl+s` as Save and Save As, and leaves out Close All and the rest', async () => {
