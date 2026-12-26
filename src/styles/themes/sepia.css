@@ -97,6 +97,12 @@
   --syntax-type: oklch(0.45 0.055 195);
   --syntax-punctuation: #6f5a44;
   --syntax-invalid: #a83232;
+  /* GitHub's callouts: the icon and the title of each, and the tint of its box. */
+  --callout-note: oklch(0.48 0.11 250);
+  --callout-tip: oklch(0.48 0.11 150);
+  --callout-important: oklch(0.47 0.13 315);
+  --callout-warning: oklch(0.5 0.1 70);
+  --callout-caution: #a83232;
   /* The series of a chart in a diagram (pie, bar, line, mind map branches), in the order Pele uses them. */
   --diagram-series-1: oklch(0.48 0.1 250);
   --diagram-series-2: oklch(0.52 0.12 55);

@@ -20,6 +20,7 @@ import {
   outermostList,
   quotePrefix,
 } from '../listLayout'
+import { calloutOf, type CalloutType } from '../callout'
 import { imageContext, resolveImageAddress, type ImageAddress } from './image'
 import { infoWidth } from './diagramEdit'
 import { buildHtmlModel, type HtmlNode } from './htmlModel'
@@ -141,6 +142,10 @@ export interface MathBlockItem {
   readonly marker: ItemMarker | null
   /** How many block quotes it is in. A block in a list item is in none. */
   readonly quotes: number
+  /** The type of the callout it is in, whose box it then carries on. */
+  readonly callout: CalloutType | null
+  /** True when that callout ends with it. */
+  readonly calloutEnd: boolean
   /** True when a list ends with this block and other content follows directly. */
   readonly listEnd: boolean
 }
@@ -450,6 +455,18 @@ function quotesOnly(node: SyntaxNode): number {
   return depth
 }
 
+/** The type of the callout `node` is in, however deep in its quotes, and whether it is the end of it. */
+function calloutAround(
+  state: EditorState,
+  node: SyntaxNode,
+): Pick<MathBlockItem, 'callout' | 'calloutEnd'> {
+  let top = node
+  while (top.parent !== null && top.parent.name !== 'Document') top = top.parent
+  const callout = calloutOf(state, top)?.type ?? null
+  const { doc } = state
+  return { callout, calloutEnd: callout !== null && doc.lineAt(node.to).to >= top.to }
+}
+
 /**
  * A display math block as a widget, or null when it stays source: math is off, the block has no
  * closing line, it is empty, or it sits where the widget could not keep what is around it (in a
@@ -497,6 +514,7 @@ function mathBlockItem(state: EditorState, node: SyntaxNode): MathBlockItem | nu
     shift: item === null ? '' : itemShift(doc, item).text,
     marker: item === null ? null : markerOf(doc, item, indent),
     quotes: atTop ? 0 : Math.max(quotes, 0),
+    ...(quotes > 0 ? calloutAround(state, node) : { callout: null, calloutEnd: false }),
     listEnd: list !== null && gapLine(doc, list) === doc.lineAt(to).number,
   }
 }

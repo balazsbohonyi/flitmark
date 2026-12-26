@@ -37,9 +37,25 @@ describe('blockquotes', () => {
     }
   })
 
-  it('leaves a marker with nothing after it, so the line keeps something to land on', () => {
-    const state = stateOf('> a\n>\n> b\n\nafter')
-    expect(rendered(state, scanAll(state))).toBe('a\n>\nb\n\nafter')
+  it('draws a line of marks alone as a blank line, at any depth and with blanks after it (ISC-1678)', () => {
+    const state = stateOf('> a\n>\n> > b\n> >  \n>>\n> > c\n\nafter')
+    expect(rendered(state, scanAll(state))).toBe('a\n\nb\n\n\nc\n\nafter')
+  })
+
+  it('shows the marks of a blank line with the caret on it, and no other (ISC-1678)', () => {
+    const text = '> a\n>\n> b\n>\n> c\n\nafter'
+    for (const caret of [4, 5]) {
+      const state = stateOf(text, caret)
+      expect(rendered(state, scanAll(state))).toBe('a\n>\nb\n\nc\n\nafter')
+    }
+  })
+
+  it('hides the marks in code too, and keeps the indentation of the code (ISC-1678)', () => {
+    const text = '> ```js\n> if (a)\n>     b()\n>\n> c()\n> ```\n\nafter'
+    const state = stateOf(text)
+    expect(rendered(state, scanAll(state))).toBe('```js\nif (a)\n    b()\n\nc()\n```\n\nafter')
+    const on = stateOf(text, text.indexOf('b()'))
+    expect(rendered(on, scanAll(on))).toContain('\n>     b()\n\n')
   })
 
   it('does not style a `>` in the middle of a paragraph', () => {

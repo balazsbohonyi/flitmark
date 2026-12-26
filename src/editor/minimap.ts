@@ -869,15 +869,22 @@ class Minimap {
     context.clearRect(0, 0, canvas.width, canvas.height)
     const state = this.view.state
     let color = ''
-    const fill = (token: string, x: number, y: number, width: number, height: number): void => {
+    const fill = (
+      token: string,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      strength = isPage(token) ? MARK_ALPHA : 1,
+    ): void => {
       const wanted = this.inkOf(token)
       if (wanted !== color) {
         context.fillStyle = wanted
         color = wanted
       }
-      if (isPage(token)) context.globalAlpha = MARK_ALPHA
+      context.globalAlpha = strength
       context.fillRect(x, y, width, height)
-      if (isPage(token)) context.globalAlpha = 1
+      context.globalAlpha = 1
     }
     const selected = finder(state.selection.ranges.filter((range) => !range.empty))
     const hits = finder(searchHitsOf(state))
@@ -898,10 +905,8 @@ class Minimap {
       },
       {
         fill,
-        tint: (token, y, width, height) => {
-          context.globalAlpha = BAND
-          fill(token, 0, y, width, height)
-          context.globalAlpha = 1
+        tint: (token, y, width, height, strength = BAND) => {
+          fill(token, 0, y, width, height, strength)
         },
         picture: (image, x, y, width, height) => {
           context.globalAlpha = MARK_ALPHA

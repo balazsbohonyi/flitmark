@@ -7,7 +7,7 @@
  */
 
 export interface ThemeGroupEntry {
-  readonly id: 'core' | 'sidebar' | 'chrome' | 'editor' | 'syntax' | 'source'
+  readonly id: 'core' | 'sidebar' | 'chrome' | 'editor' | 'syntax' | 'callouts' | 'source'
   readonly label: string
   readonly description?: string
 }
@@ -18,6 +18,7 @@ export const THEME_GROUPS = [
   { id: 'chrome', label: 'Chrome' },
   { id: 'editor', label: 'Editor' },
   { id: 'syntax', label: 'Syntax' },
+  { id: 'callouts', label: 'Callouts' },
   {
     id: 'source',
     label: 'Markdown source',
@@ -130,6 +131,13 @@ const NAMES: Readonly<Record<ThemeGroup, readonly string[]>> = {
     'syntax-type',
     'syntax-punctuation',
     'syntax-invalid',
+  ],
+  callouts: [
+    'callout-note',
+    'callout-tip',
+    'callout-important',
+    'callout-warning',
+    'callout-caution',
   ],
   source: [
     'source-heading',
@@ -244,6 +252,11 @@ export const CONTRAST_PAIRS: readonly (readonly [string, string, number])[] = [
   ['syntax-type', 'background', 4.5],
   ['syntax-punctuation', 'background', 4.5],
   ['syntax-invalid', 'background', 4.5],
+  ['callout-note', 'background', 4.5],
+  ['callout-tip', 'background', 4.5],
+  ['callout-important', 'background', 4.5],
+  ['callout-warning', 'background', 4.5],
+  ['callout-caution', 'background', 4.5],
   ['syntax-marker', 'background', 3],
   ['syntax-comment', 'background', 3],
   // A chart slice or bar is a graphic, so 3 is enough.

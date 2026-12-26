@@ -24,6 +24,7 @@ import { boxTheme } from './box'
 import { BreakWidget } from './htmlBreak'
 import { foldLayer } from './folds/field'
 import { BulletWidget } from './bullet'
+import { CalloutWidget } from './callout'
 import { CheckboxWidget } from './checkbox'
 import { PreviewWidget, RenderedWidget } from './blocks/diagramPanel'
 import { CopyWidget } from './codeCopy'
@@ -69,6 +70,10 @@ export function decorationsFor(items: readonly PreviewItem[]): DecorationSet {
       ranges.push((item.checked ? checkboxes.done : checkboxes.open).range(item.from, item.to))
     } else if (item.type === 'bullet') {
       ranges.push(bullet.range(item.from, item.to))
+    } else if (item.type === 'callout') {
+      ranges.push(
+        Decoration.replace({ widget: new CalloutWidget(item.callout) }).range(item.from, item.to),
+      )
     } else if (item.type === 'break') {
       ranges.push(lineBreak.range(item.from, item.to))
     } else if (item.type === 'swatch') {
@@ -122,8 +127,14 @@ export function decorationsFor(items: readonly PreviewItem[]): DecorationSet {
 export function hiddenFor(items: readonly PreviewItem[]): DecorationSet {
   const ranges: Range<Decoration>[] = []
   for (const item of items) {
-    // A bullet is one character the caret steps over, like hidden syntax; so is a drawn break.
-    if (item.type === 'hide' || item.type === 'bullet' || item.type === 'break')
+    // A bullet is one character the caret steps over, like hidden syntax; so are a drawn break and
+    // the title of a callout.
+    if (
+      item.type === 'hide' ||
+      item.type === 'bullet' ||
+      item.type === 'break' ||
+      item.type === 'callout'
+    )
       ranges.push(hide.range(item.from, item.to))
   }
   return Decoration.set(ranges, true)

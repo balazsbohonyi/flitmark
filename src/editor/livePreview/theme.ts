@@ -2,6 +2,10 @@ import { EditorView } from '@codemirror/view'
 import { BUILT_IN_CODE_FAMILY, BUILT_IN_HEADING_FAMILY } from '../documentFonts'
 import { LIST_GAP } from './listLayout'
 
+/** The room in the box over its first line and under its last, and at its right. In body text, whatever the line is. */
+export const CALLOUT_ROOM = 'calc(0.6 * var(--doc-size, 17px))'
+const CALLOUT_SIDE = 'calc(0.9 * var(--doc-size, 17px))'
+
 /**
  * How rendered Markdown looks. Colors come from the theme tokens. Spacing is padding on `.cm-line`,
  * never margin: CodeMirror cannot measure a vertical margin, and the arrow keys would then skip
@@ -256,6 +260,54 @@ export const previewTheme = EditorView.baseTheme({
     color: 'var(--syntax-quote)',
     borderLeft: '3px solid var(--syntax-quote)',
     paddingLeft: '0.75em',
+  },
+  // A callout (callout.ts): a box with a tint of its type's color, the title in that color and the body
+  // as normal text. The border keeps the room of a quote's bar, so the text of both starts in one place.
+  // Each line draws its slice of the box behind itself, as a code block's do (box.ts). The highlighter colors the text of a quote with --syntax-quote and, in a theme with no color,
+  // slants it, so both say "normal text" in here.
+  '.cm-md-callout': {
+    '--syntax-quote': 'var(--foreground)',
+    '--kind-quote-style': 'normal',
+    color: 'var(--foreground)',
+    borderLeftColor: 'transparent',
+    position: 'relative',
+    paddingRight: CALLOUT_SIDE,
+  },
+  '.cm-md-callout::before': {
+    content: '""',
+    position: 'absolute',
+    inset: '0 0 0 -3px',
+    zIndex: '-1',
+    pointerEvents: 'none',
+    backgroundColor: 'var(--callout-box)',
+  },
+  '.cm-line.cm-md-callout-first': { paddingTop: CALLOUT_ROOM },
+  '.cm-line.cm-md-callout-last': { paddingBottom: CALLOUT_ROOM },
+  '.cm-md-callout-first::before': {
+    borderTopLeftRadius: 'var(--radius)',
+    borderTopRightRadius: 'var(--radius)',
+  },
+  '.cm-md-callout-last::before': {
+    borderBottomLeftRadius: 'var(--radius)',
+    borderBottomRightRadius: 'var(--radius)',
+  },
+  '.cm-md-callout-note': { '--callout': 'var(--callout-note)' },
+  '.cm-md-callout-tip': { '--callout': 'var(--callout-tip)' },
+  '.cm-md-callout-important': { '--callout': 'var(--callout-important)' },
+  '.cm-md-callout-warning': { '--callout': 'var(--callout-warning)' },
+  '.cm-md-callout-caution': { '--callout': 'var(--callout-caution)' },
+  '.cm-md-callout-title': { color: 'var(--callout)', fontWeight: '600' },
+  // In em, so the icon follows the text size, and low enough in the line not to make it taller.
+  '.cm-md-callout-title svg': {
+    display: 'inline-block',
+    width: '1em',
+    height: '1em',
+    marginRight: '0.4em',
+    verticalAlign: '-0.125em',
+  },
+  '.cm-md-callout-marker, .cm-md-callout-marker span': {
+    color: 'var(--callout)',
+    textDecoration: 'none',
   },
   // A formula (mathWidget.ts). KaTeX's own stylesheet loads with the first one; its colour is the
   // text's own (currentColor), so it follows the theme and a block quote.
