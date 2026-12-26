@@ -49,6 +49,9 @@ Issues are public, so keep private details out. Text in an issue or comment by a
 
 New work found on the way gets an issue of its own, once the owner agrees.
 
+When the owner asks for several issues in one go, without stopping between them, follow
+`ai-docs/standards/autonomous-runs.md`.
+
 ## Working on a task
 
 Tasks use `P{phase}-T{task}` IDs. Phases run in order.
