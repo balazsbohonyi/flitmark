@@ -6,6 +6,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **Auto-close code fences and math blocks.** Pressing Enter after an unclosed opening fence (` ``` ` or `~~~`, with or without a language) or `$$` (when Math is on) now inserts the matching closing line below with the caret between, keeping quote prefixes and list indentation intact and undoing in one step.
 - **Exit blockquotes cleanly on empty Enter.** Pressing Enter on an empty `> ` line now exits the quote or callout with a blank line after it, and pressing Enter on an empty nested quote line (`> > `) steps out one level at a time, matching lists.
 - **Word-at-caret formatting and selection wrapping.** Bold, Italic, Inline Code and Strikethrough now wrap or unwrap the word touching the caret when nothing is selected, and insert an empty pair only on whitespace or punctuation. Typing `*`, `_`, `` ` ``, `~`, `$` (when Math is on) or `[` over selected text wraps it instead of replacing it, keeping the inner text selected so typing `*` twice makes `**text**`.
 - **Colored frontmatter.** The frontmatter you open in live preview shows its keys, values and comments in the theme's colors, in the minimap too. Before, it was one gray block.

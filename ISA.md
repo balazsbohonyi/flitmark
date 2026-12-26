@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1678/1689
+progress: 1683/1695
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1757,6 +1757,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1696 | bash | press Enter on non-empty quote lines, quoted list items, and `> ` inside fenced code | quote continues, quoted list keeps list behavior, code block untouched | pnpm test:web tests/editor/blockquoteEnter.test.ts | literal | | |
 | ISC-1697 | bash | press Enter on an empty quote line in a read-only document, and undo an exit in an editable one | read-only unchanged; single undo restores the empty quote line | pnpm test:web tests/editor/blockquoteEnter.test.ts | literal | | |
 | ISC-1698 | manual | exit plain quotes, nested quotes and callouts with Enter in the real window | owner verdict | owner review | literal | | |
+| ISC-1699 | bash | press Enter at end of unclosed ```` ``` ````, ```` ```ts ````, ```` ````md ````, `~~~py`, and ```` ```math ```` lines | matching closing fence inserted below with caret on blank line between | pnpm test:web tests/editor/autoCloseFence.test.ts | literal | | |
+| ISC-1700 | bash | press Enter at end of unclosed `$$` with `editor.math` on and off | closes with `$$` only when `editor.math` is on | pnpm test:web tests/editor/autoCloseFence.test.ts | literal | | |
+| ISC-1701 | bash | press Enter on unclosed fences inside blockquotes and list items | quote bars and indentation preserved on middle and closing lines | pnpm test:web tests/editor/autoCloseFence.test.ts | literal | | |
+| ISC-1702 | bash | press Enter on already-closed fences/math, closing fences, inside code blocks, plain source, and read-only views | no duplicate closing fence inserted; read-only unchanged | pnpm test:web tests/editor/autoCloseFence.test.ts | literal | | |
+| ISC-1703 | bash | auto-close a fence and a `$$` block, then undo once | single undo removes both newline and closing fence | pnpm test:web tests/editor/autoCloseFence.test.ts | literal | | |
+| ISC-1704 | manual | type ```` ```ts ```` and `$$` + Enter in the real window | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3647,6 +3653,16 @@ Why: pressing Enter on an empty list item exited the list, but pressing Enter on
 - [x] ISC-1697: Read-only views ignore empty-quote Enter, and exiting or stepping out of a quote undoes in one step. (after: ISC-1694, ISC-1695)
 - [ ] ISC-1698: The owner finds blockquote Enter exit right in the real window. (after: ISC-1694, ISC-1695)
 
+### F43 · Auto-close fenced code blocks and math blocks on Enter (issue #62)
+Why: typing an opening code fence or `$$` and pressing Enter left the rest of the document temporarily swallowed as code until closed manually.
+
+- [x] ISC-1699: Pressing Enter at the end of an unclosed opening fence line (```` ``` ```` or `~~~`, 3 or more characters, with optional info string including `math`) inserts a newline, places the caret on the empty line, and inserts a matching closing fence of the same character and length on the line below.
+- [x] ISC-1700: Pressing Enter at the end of an unclosed `$$` line inserts a closing `$$` line with the caret between when `editor.math` is on, and does not auto-close when `editor.math` is off.
+- [x] ISC-1701: Auto-closing a fence or `$$` block inside a blockquote or list item preserves its quote prefix and indentation on both the middle line and the closing fence line.
+- [x] ISC-1702: Anti: auto-close never inserts a closing fence when the block is already closed, on a closing fence line, inside an existing fenced or indented code block, in plain-source tabs, or in read-only views.
+- [x] ISC-1703: Auto-closing a fence or `$$` block undoes in one step, removing both the newline and the closing fence together. (after: ISC-1699, ISC-1700)
+- [ ] ISC-1704: The owner finds auto-closed code fences and math blocks right in the real window. (after: ISC-1699, ISC-1700)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4130,6 +4146,7 @@ Why: pressing Enter on an empty list item exited the list, but pressing Enter on
 - 2026-12-25 (issue #48, owner review): added ISC-1682 to ISC-1687. The list is one block widget at the end of the page with a read-only editor of its own in it, whose text is the definitions by number. Building its HTML by hand was the other way, and would have been a second renderer for tables, pictures, code and formulas, kept in step by hand; with an editor a footnote is drawn by what draws the page, and only what is in view of a long list is drawn. Unlike GitHub, a footnote nothing uses stays where it is, since hiding text is no job of a viewer.
 - 2026-12-26 (issue #60, `progress` 1669/1678 to 1669/1684): refined: replaced the Phase 5 empty-caret rule (inserting an empty marker pair even on a word) with word-at-caret formatting (ISC-1688), matching the command descriptions already in `defaultCommands.ts`, and added selection delimiter wrapping for Markdown delimiters (ISC-1689 to ISC-1693) via `EditorView.inputHandler` with no new setting.
 - 2026-12-26 (issue #61, `progress` 1674/1684 to 1674/1689): added ISC-1694 to ISC-1698. Empty quote lines are recognized from `QuoteMark` syntax nodes on the current line so `> ` inside code blocks is ignored; nested quotes step out one level per Enter, matching nested lists.
+- 2026-12-26 (issue #62, `progress` 1678/1689 to 1678/1695): added ISC-1699 to ISC-1704. Always on with no new setting; `$$` follows `editor.math`, and single undo reverts the newline and closing fence together.
 
 ## Learning
 
@@ -4137,6 +4154,8 @@ Why: pressing Enter on an empty list item exited the list, but pressing Enter on
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1699 to ISC-1703 (2026-12-26, issue #62): `pnpm test:web tests/editor/autoCloseFence.test.ts tests/editor/lists.test.ts tests/editor/blockquoteEnter.test.ts` (54 passed). Probe failed before `src/editor/autoCloseFence.ts` existed. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/03-autoclose-fences.md`: typing ```` ```ts ```` + Enter + code and `$$` + Enter + `E = mc^2` inserted matching closing fences with the caret between, keeping the table below rendered and drawing both the highlighted TypeScript block and KaTeX formula in Live Preview; screenshots inspected in Live Preview and Source view.
 
 - ISC-1694 to ISC-1697 (2026-12-26, issue #61): `pnpm test:web tests/editor/blockquoteEnter.test.ts tests/editor/lists.test.ts` (49 passed). Three of four tests in `blockquoteEnter.test.ts` failed before the change. Real Tauri debug window over CDP caught CommonMark lazy continuation on nested step-out, fixed by emitting a separating blank outer-quote line (`>`) and collapsing it on immediate second Enter; screenshots inspected in Live Preview and Source view (`Back in outer` has one bar, `Outside quote` and `After callout` sit outside the quote/callout).
 
