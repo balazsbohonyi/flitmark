@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
 import { headingText } from '@/editor/headingSlug'
+import { copyHeadingLink } from './copyLink'
 import { FALLBACK_VIEWPORT_HEIGHT, visibleWindow } from '@/features/tree/model'
 import { MAX_OUTLINE_HEADINGS } from '@/platform'
 import '@/styles/outline.css'
@@ -189,6 +196,19 @@ function onRowDoubleClick(index: number): void {
 const activeId = computed(() =>
   selectedHeading.value < 0 ? undefined : `outline-heading-${String(selectedHeading.value)}`,
 )
+
+const contextIndex = ref<number | null>(null)
+
+function onRowContextMenu(index: number): void {
+  selectedHeading.value = index
+  contextIndex.value = index
+}
+
+function copyLink(relative: boolean): void {
+  const index = contextIndex.value
+  if (index === null) return
+  void copyHeadingLink({ index, relative })
+}
 </script>
 
 <template>
@@ -204,52 +224,71 @@ const activeId = computed(() =>
     >
       {{ message }}
     </p>
-    <div
-      ref="scroller"
-      role="listbox"
-      aria-label="Headings"
-      data-outline-list
-      tabindex="0"
-      :aria-activedescendant="activeId"
-      class="group/outline min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none outline-none select-none"
-      :class="total === 0 ? 'hidden' : ''"
-      @scroll.passive="onScroll"
-      @keydown="onKeydown"
-    >
-      <div
-        class="relative w-full"
-        :style="{ height: `${String(total * ROW_HEIGHT)}px` }"
-      >
+    <ContextMenu>
+      <ContextMenuTrigger as-child>
         <div
-          v-for="{ heading, index, top } in shown"
-          :id="`outline-heading-${String(index)}`"
-          :key="index"
-          role="option"
-          data-outline-heading
-          :data-level="heading.level"
-          :data-line="heading.line"
-          :aria-selected="index === selectedHeading"
-          :aria-current="index === currentHeading ? 'true' : undefined"
-          class="absolute right-0 left-0 flex cursor-default items-center pr-3"
-          :class="[
-            index === selectedHeading
-              ? 'bg-sidebar-accent/60 text-sidebar-accent-foreground group-focus-within/outline:bg-sidebar-accent'
-              : 'hover:bg-sidebar-accent/50',
-            index === currentHeading ? 'shadow-[inset_2px_0_0_0_var(--primary)]' : '',
-            rowInk(heading.level, levels, index === selectedHeading),
-          ]"
-          :style="{
-            top: `${String(top)}px`,
-            height: `${String(ROW_HEIGHT)}px`,
-            ...rowStyle(heading.level, levels, bold),
-          }"
-          @click="onRowClick($event, index)"
-          @dblclick="onRowDoubleClick(index)"
+          ref="scroller"
+          role="listbox"
+          aria-label="Headings"
+          data-outline-list
+          tabindex="0"
+          :aria-activedescendant="activeId"
+          class="group/outline min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none outline-none select-none"
+          :class="total === 0 ? 'hidden' : ''"
+          @scroll.passive="onScroll"
+          @keydown="onKeydown"
         >
-          <span class="min-w-0 truncate">{{ shownText(heading.text) }}</span>
+          <div
+            class="relative w-full"
+            :style="{ height: `${String(total * ROW_HEIGHT)}px` }"
+          >
+            <div
+              v-for="{ heading, index, top } in shown"
+              :id="`outline-heading-${String(index)}`"
+              :key="index"
+              role="option"
+              data-outline-heading
+              :data-level="heading.level"
+              :data-line="heading.line"
+              :aria-selected="index === selectedHeading"
+              :aria-current="index === currentHeading ? 'true' : undefined"
+              class="absolute right-0 left-0 flex cursor-default items-center pr-3"
+              :class="[
+                index === selectedHeading
+                  ? 'bg-sidebar-accent/60 text-sidebar-accent-foreground group-focus-within/outline:bg-sidebar-accent'
+                  : 'hover:bg-sidebar-accent/50',
+                index === currentHeading ? 'shadow-[inset_2px_0_0_0_var(--primary)]' : '',
+                rowInk(heading.level, levels, index === selectedHeading),
+              ]"
+              :style="{
+                top: `${String(top)}px`,
+                height: `${String(ROW_HEIGHT)}px`,
+                ...rowStyle(heading.level, levels, bold),
+              }"
+              @click="onRowClick($event, index)"
+              @dblclick="onRowDoubleClick(index)"
+              @contextmenu="onRowContextMenu(index)"
+            >
+              <span class="min-w-0 truncate">{{ shownText(heading.text) }}</span>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent v-if="contextIndex !== null">
+        <ContextMenuItem
+          data-outline-copy-link
+          @select="copyLink(false)"
+        >
+          Copy Link to Heading
+        </ContextMenuItem>
+        <ContextMenuItem
+          data-outline-copy-relative-link
+          @select="copyLink(true)"
+        >
+          Copy Relative Link to Heading
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
     <p
       v-if="state.truncated"
       data-outline-note

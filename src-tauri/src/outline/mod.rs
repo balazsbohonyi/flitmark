@@ -19,6 +19,9 @@
 //! The page sends the text of a document with unsaved edits and a path for one without. The path
 //! is checked against the files and folders the user opened, like every other read.
 
+pub(crate) mod slug;
+pub(crate) mod workspace;
+
 use crate::documents::AppState;
 use crate::error::AppError;
 use crate::fs::{self, document::open_bytes};

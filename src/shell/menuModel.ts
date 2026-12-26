@@ -203,6 +203,11 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
     lines: [
       COMMAND_IDS.quickOpen,
       COMMAND_IDS.goToLine,
+      COMMAND_IDS.goToHeading,
+      COMMAND_IDS.goToWorkspaceHeading,
+      SEP,
+      COMMAND_IDS.copyHeadingLink,
+      COMMAND_IDS.copyRelativeHeadingLink,
       SEP,
       COMMAND_IDS.back,
       COMMAND_IDS.forward,

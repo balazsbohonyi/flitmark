@@ -6,7 +6,8 @@ import { menuOrigin } from '@/shell/menuState'
  * list that Switch Theme opens or the Go to line box (Ctrl+G). This module is all the rest of the
  * app knows of them; the pickers themselves load the first time one opens.
  */
-export type PaletteMode = 'files' | 'commands' | 'themes' | 'line'
+export type PaletteMode =
+  'files' | 'commands' | 'themes' | 'line' | 'fileHeadings' | 'workspaceHeadings'
 
 export const paletteMode = ref<PaletteMode | null>(null)
 
@@ -30,6 +31,8 @@ export const PALETTE_COMMAND_IDS: ReadonlySet<string> = new Set([
 export const PICKER_KEY_IDS: ReadonlySet<string> = new Set([
   ...PALETTE_COMMAND_IDS,
   'navigate.goToLine',
+  'navigate.goToHeading',
+  'navigate.goToWorkspaceHeading',
   'view.switchTheme',
 ])
 

@@ -18,7 +18,7 @@ import { parseIndexStatus } from './indexStatus'
 import { parseQuickOpenAnswer } from './quickOpen'
 import { parseReferencesFound } from './references'
 import { parseLinksOnRename, parseRewriteDone, parseRewritePlanned } from './rewrite'
-import { parseOutlineAnswer } from './outline'
+import { parseOutlineAnswer, parseWorkspaceHeadingsAnswer } from './outline'
 import { parseSearchBatch, parseSearchSummary } from './search'
 import { parseThemeEntries } from './themes'
 import { parseWindowGeometry } from './windowGeometry'
@@ -466,6 +466,11 @@ export const tauriHost: Host = {
   },
   async outlineScan(request) {
     return parseOutlineAnswer(await invoke<unknown>('outline_scan', { request }))
+  },
+  async workspaceHeadingsQuery(query, buffers, limit) {
+    return parseWorkspaceHeadingsAnswer(
+      await invoke<unknown>('workspace_headings_query', { query, buffers, limit }),
+    )
   },
   async writeClipboard(text) {
     await navigator.clipboard.writeText(text)

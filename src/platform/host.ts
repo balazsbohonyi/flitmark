@@ -6,7 +6,7 @@ import type { FileBranch, GitReport } from './git'
 import type { QuickOpenAnswer } from './quickOpen'
 import type { ReferencesFound } from './references'
 import type { RewriteBuffer, RewriteChange, RewriteDone, RewritePlanned } from './rewrite'
-import type { OutlineAnswer, OutlineRequest } from './outline'
+import type { OutlineAnswer, OutlineRequest, WorkspaceHeadingsAnswer } from './outline'
 import type { SearchBatch, SearchRequest, SearchSummary } from './search'
 import type { WindowGeometry } from './windowGeometry'
 import type {
@@ -681,6 +681,12 @@ export interface Host {
    * not open.
    */
   outlineScan(request: OutlineRequest): Promise<OutlineAnswer>
+  /** Searches headings across all Markdown files in open workspace folders (issue #75). */
+  workspaceHeadingsQuery(
+    query: string,
+    buffers: readonly RewriteBuffer[],
+    limit: number,
+  ): Promise<WorkspaceHeadingsAnswer>
   /** Puts text on the system clipboard. */
   writeClipboard(text: string): Promise<void>
   /**

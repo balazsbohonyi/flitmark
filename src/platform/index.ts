@@ -24,7 +24,13 @@ export type { FileBranch, GitEntry, GitReport, GitStatusName } from './git'
 export { NO_GIT } from './git'
 export { IDLE_INDEX } from './indexStatus'
 export type { Reference, ReferenceProblem, ReferencesFound } from './references'
-export type { OutlineAnswer, OutlineHeading, OutlineRequest } from './outline'
+export type {
+  OutlineAnswer,
+  OutlineHeading,
+  OutlineRequest,
+  WorkspaceHeadingItem,
+  WorkspaceHeadingsAnswer,
+} from './outline'
 export { MAX_OUTLINE_HEADINGS } from './outline'
 export type { SearchBatch, SearchHit, SearchRequest, SearchSummary } from './search'
 export { MAX_SEARCH_HITS } from './search'
