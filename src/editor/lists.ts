@@ -738,6 +738,17 @@ function itemLead(state: EditorState, pos: number): string | null {
   return null
 }
 
+/**
+ * Renumbers the ordered list containing the item starting on `lineNumber`, from that item down.
+ * Exported so structural list moves reuse the same numbering rules (ISC-1717).
+ */
+export function renumberListAt(state: EditorState, lineNumber: number): ChangeSpec[] {
+  if (lineNumber < 1 || lineNumber > state.doc.lines) return []
+  const item = itemOnLine(state, state.doc.line(lineNumber).from)
+  if (item === null || numberOf(state, item) === null) return []
+  return countOn(state, item, false)
+}
+
 /** The list keys, above CodeMirror's Markdown keymap. Only for documents with the parser. */
 export function listEditing(): Extension {
   return Prec.highest(

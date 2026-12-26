@@ -232,6 +232,64 @@ export function shiftHeading(
   return { changes, scrollIntoView: true, userEvent: 'input.format' }
 }
 
+/**
+ * Raises or lowers the ATX heading at the caret together with every descendant heading in its
+ * section (down to the next heading of equal or higher level, skipping code blocks) (ISC-1721).
+ * Atomic boundary: if any heading in the subtree would move past H1 or H6, returns null so the
+ * section hierarchy is never flattened.
+ */
+export function shiftSection(
+  state: EditorState,
+  direction: 'raise' | 'lower',
+): TransactionSpec | null {
+  if (state.readOnly || state.selection.ranges.length !== 1) return null
+  const startLine = state.doc.lineAt(state.selection.main.head).number
+  if (inCode(state, state.doc.line(startLine).from)) return null
+  const rootMatch = ATX.exec(state.doc.line(startLine).text)
+  if (rootMatch?.[2] === undefined) return null
+  const rootLevel = rootMatch[2].length
+
+  const headings: {
+    readonly from: number
+    readonly prefixEnd: number
+    readonly indent: string
+    readonly level: number
+  }[] = [
+    {
+      from: state.doc.line(startLine).from,
+      prefixEnd: state.doc.line(startLine).from + rootMatch[0].length,
+      indent: rootMatch[1] ?? '',
+      level: rootLevel,
+    },
+  ]
+
+  for (let n = startLine + 1; n <= state.doc.lines; n++) {
+    const line = state.doc.line(n)
+    if (inCode(state, line.from)) continue
+    const match = ATX.exec(line.text)
+    if (match?.[2] === undefined) continue
+    const level = match[2].length
+    if (level <= rootLevel) break
+    headings.push({
+      from: line.from,
+      prefixEnd: line.from + match[0].length,
+      indent: match[1] ?? '',
+      level,
+    })
+  }
+
+  if (direction === 'raise' && headings.some((h) => h.level <= 1)) return null
+  if (direction === 'lower' && headings.some((h) => h.level >= 6)) return null
+
+  const delta = direction === 'raise' ? -1 : 1
+  const changes: ChangeSpec[] = headings.map((h) => ({
+    from: h.from,
+    to: h.prefixEnd,
+    insert: `${h.indent}${'#'.repeat(h.level + delta)} `,
+  }))
+  return formatTransaction(state, changes)
+}
+
 const QUOTE_INDENT = /^((?:[ \t]*>[ \t]?)*)([ \t]*)/
 const TASK_PREFIX = /^((?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\](?:[ \t]|$))/
 const TASK_FULL = /^((?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\](?:[ \t]+|$))/

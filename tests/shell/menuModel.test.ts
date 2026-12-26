@@ -209,6 +209,8 @@ describe('ISC-1356: the eight menus', () => {
       '-',
       'Raise Heading',
       'Lower Heading',
+      'Raise Heading Subtree',
+      'Lower Heading Subtree',
       '-',
       'Toggle Task',
       'Toggle Bullet List',

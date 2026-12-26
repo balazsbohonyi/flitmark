@@ -211,6 +211,8 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
       SEP,
       COMMAND_IDS.headingUp,
       COMMAND_IDS.headingDown,
+      COMMAND_IDS.raiseSection,
+      COMMAND_IDS.lowerSection,
       SEP,
       COMMAND_IDS.toggleTask,
       COMMAND_IDS.toggleBulletList,

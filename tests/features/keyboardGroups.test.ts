@@ -120,7 +120,7 @@ describe('ISC-414: the Keyboard category is grouped', () => {
     expect(titlesIn('File')).toHaveLength(10)
     expect(titlesIn('Edit')).toHaveLength(6)
     expect(titlesIn('Find')).toHaveLength(5)
-    expect(titlesIn('Formatting')).toHaveLength(11)
+    expect(titlesIn('Formatting')).toHaveLength(13)
     expect(titlesIn('View')).toHaveLength(23)
     expect(titlesIn('Tabs & Navigation')).toHaveLength(15)
     expect(titlesIn('App')).toHaveLength(6)
@@ -176,7 +176,7 @@ describe('ISC-416: the search finds by title, id, group and shortcut', () => {
     )
     await type('formatting')
     expect(headings()).toEqual(['Formatting'])
-    expect(rowIds()).toHaveLength(11)
+    expect(rowIds()).toHaveLength(13)
   })
 
   it('finds `ctrl+s` as Save and Save As, and leaves out Close All and the rest', async () => {

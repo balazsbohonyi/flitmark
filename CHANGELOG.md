@@ -6,6 +6,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **Structural move up/down and section heading shifts.** `Alt+Up` and `Alt+Down` now move a list item together with its nested children (renumbering ordered lists) and move an ATX heading together with its full section, while keeping normal line moves everywhere else and preserving original line endings. Added **Raise Heading Subtree** and **Lower Heading Subtree** to the Format menu and Command Palette to shift a heading and all its descendant headings atomically.
 - **Tab navigation in Markdown tables.** Inside a revealed GFM table, pressing Tab or Shift+Tab now steps to the next or previous cell (skipping the `| --- |` delimiter row and selecting cell text) without inserting a tab or changing a byte of the table.
 - **Keyboard task toggle and block format commands.** Added Toggle Task (`Ctrl+L`) to flip `- [ ]` and `- [x]` in place or turn a list item or line into a task, plus Toggle Bullet List (`Ctrl+Shift+8`), Toggle Numbered List (`Ctrl+Shift+7`) and Toggle Blockquote (`Ctrl+Shift+9`) in the Format menu, Command Palette and Keyboard Settings.
 - **Auto-close code fences and math blocks.** Pressing Enter after an unclosed opening fence (` ``` ` or `~~~`, with or without a language) or `$$` (when Math is on) now inserts the matching closing line below with the caret between, keeping quote prefixes and list indentation intact and undoing in one step.
