@@ -17,7 +17,7 @@ import { parseFollowedLink, parseLinkInfo, parseLinkProblem } from './links'
 import { parseFileBranch, parseGitReport } from './git'
 import { parseIndexStatus } from './indexStatus'
 import { parseQuickOpenAnswer } from './quickOpen'
-import { parseReferencesFound } from './references'
+import { parseReferencesFound, parseWorkspaceLinkHealth } from './references'
 import { parseLinksOnRename, parseRewriteDone, parseRewritePlanned } from './rewrite'
 import { parseOutlineAnswer, parseWorkspaceHeadingsAnswer } from './outline'
 import { parseSearchBatch, parseSearchSummary } from './search'
@@ -484,6 +484,9 @@ export const tauriHost: Host = {
         buffers,
       }),
     )
+  },
+  async checkWorkspaceLinks(buffers) {
+    return parseWorkspaceLinkHealth(await invoke<unknown>('check_workspace_links', { buffers }))
   },
   async searchFolders(request, buffers, onBatch) {
     const channel = new Channel<unknown>()

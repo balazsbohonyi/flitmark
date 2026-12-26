@@ -12,7 +12,7 @@ import {
 import HoverHint from '@/components/HoverHint.vue'
 import RewriteBanner from '@/features/links/RewriteBanner.vue'
 import ReferencesPanel from '@/features/references/ReferencesPanel.vue'
-import { closeReferences, referencesState } from '@/features/references/store'
+import { closeReferences, hasReferencesContent, referencesState } from '@/features/references/store'
 import CopyBanner from '@/features/tree/CopyBanner.vue'
 import FileTree from '@/features/tree/FileTree.vue'
 import { workspaceRoots } from '@/features/tree/store'
@@ -161,7 +161,7 @@ function onKeydown(event: KeyboardEvent): void {
         class="flex shrink-0 items-center gap-1"
       >
         <HoverHint
-          v-if="sidebarPanel === 'references' && referencesState !== null"
+          v-if="sidebarPanel === 'references' && hasReferencesContent"
           text="Close references"
           side="bottom"
         >
@@ -183,7 +183,7 @@ function onKeydown(event: KeyboardEvent): void {
     <RewriteBanner />
     <SearchPanel v-if="sidebarPanel === 'search'" />
     <OutlinePanel v-else-if="sidebarPanel === 'outline'" />
-    <ReferencesPanel v-else-if="sidebarPanel === 'references' && referencesState !== null" />
+    <ReferencesPanel v-else-if="sidebarPanel === 'references' && hasReferencesContent" />
     <FileTree v-else-if="workspaceRoots.length > 0" />
     <div
       v-else

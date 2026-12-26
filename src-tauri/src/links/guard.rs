@@ -366,7 +366,7 @@ fn number(digits: &str) -> Option<u32> {
 }
 
 /// The first line of a fragment such as `L12` or `L12-L20`, as code hosts write them.
-fn fragment_line(fragment: &str) -> Option<Place> {
+pub(crate) fn fragment_line(fragment: &str) -> Option<Place> {
     let rest = fragment.strip_prefix(['L', 'l'])?;
     let first = match rest.split_once('-') {
         Some((first, end)) => {

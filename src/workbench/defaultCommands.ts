@@ -49,7 +49,7 @@ import { zoomBy, zoomTo } from '@/features/settings/zoom'
 import { showOutline } from '@/features/outline/store'
 import { canCopyActiveHeadingLink, copyHeadingLink } from '@/features/outline/copyLink'
 import { showSearch } from '@/features/search/store'
-import { focusTree, openFolderDialog } from '@/features/tree/store'
+import { focusTree, openFolderDialog, workspaceRoots } from '@/features/tree/store'
 import { ZOOM_DEFAULT } from '@/lib/zoom'
 import { getHost } from '@/platform'
 import { toggleMenu } from '@/shell/menuState'
@@ -78,6 +78,7 @@ import {
   isEditorFocused,
   openRenameHeading,
 } from '@/features/headingRename/store'
+import { checkWorkspaceLinks } from '@/features/references/store'
 import { activeTabId, findTabReferences, renameTab, tabMenuState, tabPath } from './tabMenu'
 
 export const COMMAND_IDS = {
@@ -92,6 +93,7 @@ export const COMMAND_IDS = {
   rename: 'file.rename',
   renameHeading: 'edit.renameHeading',
   findReferences: 'file.findReferences',
+  checkWorkspaceLinks: 'file.checkWorkspaceLinks',
   clearRecent: 'file.clearRecent',
   find: 'edit.find',
   replace: 'edit.replace',
@@ -765,6 +767,17 @@ export function registerDefaultCommands(): () => void {
       run: () => {
         const tab = activeTabId()
         return tab === null ? undefined : findTabReferences(tab)
+      },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.checkWorkspaceLinks,
+      group: 'File',
+      title: 'Check Workspace Links',
+      description:
+        'Scans open folders for broken file links, broken #anchor headings, and unlinked orphan Markdown files.',
+      enabled: () => workspaceRoots.value.length > 0,
+      run: async () => {
+        await checkWorkspaceLinks()
       },
     }),
     registerCommand({

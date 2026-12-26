@@ -5,7 +5,7 @@ import type { IndexStatus } from './indexStatus'
 import type { FileBranch, GitReport } from './git'
 import type { QuickOpenAnswer } from './quickOpen'
 import type { HeadingRenamePlan, HeadingRenameReport } from './headingRename'
-import type { ReferencesFound } from './references'
+import type { ReferencesFound, WorkspaceLinkHealth } from './references'
 import type { RewriteBuffer, RewriteChange, RewriteDone, RewritePlanned } from './rewrite'
 import type { OutlineAnswer, OutlineRequest, WorkspaceHeadingsAnswer } from './outline'
 import type { SearchBatch, SearchRequest, SearchSummary } from './search'
@@ -698,6 +698,11 @@ export interface Host {
     afterActiveText: string,
     buffers: readonly RewriteBuffer[],
   ): Promise<HeadingRenameReport>
+  /**
+   * Scans open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
+   * files, overlaying unsaved open `buffers`.
+   */
+  checkWorkspaceLinks(buffers: readonly RewriteBuffer[]): Promise<WorkspaceLinkHealth>
   /**
    * Searches the text of every file in the open folders. Hits arrive through `onBatch`, at most
    * every 50 ms, and the answer says how the search ended. A search with a higher id stops the one
