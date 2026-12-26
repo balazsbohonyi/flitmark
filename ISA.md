@@ -3,9 +3,9 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1669/1678
+progress: 1674/1684
 started: 2026-11-07T00:30:52Z
-updated: 2026-12-25T00:00:00Z
+updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
 principal_stated_goal_source: prompt
 principal_stated_goal_signal: 2
@@ -1746,6 +1746,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1685 | bash | click numbers on the page and in the list; Find a word and go to a line of a listed footnote | the footnote in view; the use in view | pnpm test:web tests/editor/footnoteList.test.ts; real window, real clicks | derived: reported-by-owner | |   |
 | ISC-1686 | bash | search a word that is in two footnotes | two marks, one active | pnpm test:web tests/editor/footnoteList.test.ts; real window | derived: reported-by-owner | |   |
 | ISC-1687 | bash | a sample with only these, driven over the DevTools port, with screenshots | every check passes | real window | derived: reported-by-owner | |   |
+| ISC-1688 | bash | run Bold, Italic, Inline Code and Strikethrough at start, middle and end of a word, on whitespace, punctuation, empty lines, and beside existing `*`/`_` emphasis spans | word wrapped and round-tripped; empty pair on whitespace/punctuation/span edges | pnpm test:web tests/editor/commands.test.ts | literal | | |
+| ISC-1689 | bash | type `*`, `_`, `` ` ``, `~`, `$` and `[` over selections in a Markdown view, including twice for `**` and `~~` | wrapped with inner text still selected | pnpm test:web tests/editor/wrapSelection.test.ts | literal | | |
+| ISC-1690 | bash | type delimiters over selections in fenced code, indented code, inside inline code, with `editor.math` off, in plain source, and in read-only views | selection replaced normally or read-only unchanged | pnpm test:web tests/editor/wrapSelection.test.ts | literal | | |
+| ISC-1691 | bash | wrap a word with format command and wrap a selection with a delimiter, then undo once | original text restored in one step | pnpm test:web tests/editor/commands.test.ts tests/editor/wrapSelection.test.ts | literal | | |
+| ISC-1692 | bash | compare `src/lib/settings.ts` against base branch | no new setting added | git diff | literal | | |
+| ISC-1693 | manual | try word-at-caret formatting and selection delimiter wrapping on the sample note | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3617,6 +3623,16 @@ Why: the owner wants the footnotes in reading view in order at the end of the pa
 - [x] ISC-1686: Find marks its matches in the list, and the one it is on. (after: ISC-1682)
 - [x] ISC-1687: In the real window, in Dark, Light and Monochrome and in both views, the changes the owner asked for after the review show as asked: callout boxes, blank quote lines, `<br>` in cells, `[1]` with no underline, small footnotes and the list. (after: ISC-1678, ISC-1679, ISC-1680, ISC-1681, ISC-1682)
 
+### F41 · Word-at-caret formatting and selection delimiter wrapping (issue #60)
+Why: formatting a word took selecting it first even though the commands promised word-at-caret formatting, and typing Markdown delimiters over a selection erased it.
+
+- [x] ISC-1688: Bold, Italic, Inline Code and Strikethrough wrap the word touching an empty caret (keeping the caret at its offset inside the word) and unwrap when already inside that format; on whitespace, punctuation or an empty line they insert an empty marker pair with the caret between, and leading or trailing emphasis underscores at the edge of an existing span are never wrapped.
+- [x] ISC-1689: Typing `*`, `_`, `` ` ``, `~`, `$` (when `editor.math` is on) or `[` (`[...]`) over a non-empty selection in a Markdown document wraps the selection and keeps the inner text selected, so typing `*` twice produces `**text**` and typing `~` twice produces `~~text~~`.
+- [x] ISC-1690: Anti: selection delimiter wrapping never triggers inside fenced or indented code blocks, strictly inside inline code, for `$` when `editor.math` is off, in plain-source tabs, or in read-only views.
+- [x] ISC-1691: Word-at-caret formatting and selection delimiter wrapping each undo in one step. (after: ISC-1688, ISC-1689)
+- [x] ISC-1692: Anti: no new setting for word-at-caret formatting or selection delimiter wrapping. (after: ISC-1688, ISC-1689)
+- [ ] ISC-1693: The owner finds word-at-caret formatting and selection delimiter wrapping right in the real window. (after: ISC-1688, ISC-1689)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4098,6 +4114,7 @@ Why: the owner wants the footnotes in reading view in order at the end of the pa
 - 2026-12-25 (issue #44, owner review): added ISC-1680. Other tags in a cell stay text as before; `<br>` is the one tag with no Markdown for it there.
 - 2026-12-25 (issue #48, owner review): added ISC-1681 and reworded ISC-1666. The brackets are part of the look and not of the label, so two numbers side by side need no room between them any more. A definition starts with `1.` and not `[1]`, as GitHub's list does.
 - 2026-12-25 (issue #48, owner review): added ISC-1682 to ISC-1687. The list is one block widget at the end of the page with a read-only editor of its own in it, whose text is the definitions by number. Building its HTML by hand was the other way, and would have been a second renderer for tables, pictures, code and formulas, kept in step by hand; with an editor a footnote is drawn by what draws the page, and only what is in view of a long list is drawn. Unlike GitHub, a footnote nothing uses stays where it is, since hiding text is no job of a viewer.
+- 2026-12-26 (issue #60, `progress` 1669/1678 to 1669/1684): refined: replaced the Phase 5 empty-caret rule (inserting an empty marker pair even on a word) with word-at-caret formatting (ISC-1688), matching the command descriptions already in `defaultCommands.ts`, and added selection delimiter wrapping for Markdown delimiters (ISC-1689 to ISC-1693) via `EditorView.inputHandler` with no new setting.
 
 ## Learning
 
@@ -4105,6 +4122,8 @@ Why: the owner wants the footnotes in reading view in order at the end of the pa
 - 2026-12-20 (P10-T2): **Conjectured:** git has no switch that turns off the filter programs a repository's own config names, so a status in such a repository starts them, and Phase 9.1 accepted that as a risk. **Refuted by:** a status with `filter.<name>.clean`, `process` and `required` set back by name through `GIT_CONFIG_COUNT` started none of them, while plain git did; the same review found a submodule's filters and the fetch of a missing object as two more ways in. **Learned:** a setting git reads from a repository's config can be beaten by name from the command line or the environment, even where no switch turns the whole kind off. **Criterion now:** every way a repository's config can start a program has a test whose control first shows plain git starting it (`tests` in `src-tauri/src/git/run.rs`).
 
 ## Verification
+
+- ISC-1688 to ISC-1692 (2026-12-26, issue #60): `pnpm test:web tests/editor/commands.test.ts tests/editor/wrapSelection.test.ts` (50 passed, including 100 random selection wraps with single-step undo and byte-isolation checks). Six new probes in `commands.test.ts` failed before the change. Real Tauri debug window over CDP on `.docs/fast-authoring/sample/01-word-format-wrap.md`: Ctrl+B inside `alpha` wrapped it to `**alpha**`, double-clicking `beta` and typing `*` twice produced `**beta**` keeping `beta` selected, and Ctrl+Z reverted one layer at a time; screenshots inspected in Live Preview and Source view. No change to `src/lib/settings.ts`.
 
 - ISC-1623 (2026-12-24, issue #35): `pnpm test:web tests/editor/blocks.test.ts`. Three new deterministic tests (closing a fence above a table, closing/reopening a fence above every block kind, fence parity flip and HTML comment) failed on the previous `blocks/field.ts` and pass after, alongside 300 random edits with fences and the existing nearby-scan test.
 - ISC-1619 (2026-12-24, issue #37): `pnpm perf settings-open`, release build, 5 runs after 2 warm-ups: 40.1 ms median (39.6 to 44.9), against 112.2 before (110.2 to 121.3). Opened again 10.7 ms against 46.4. The theme cards are in at 128.8 ms against 112.2.

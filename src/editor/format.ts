@@ -78,9 +78,28 @@ function unwrap(node: SyntaxNode, format: InlineFormat): ChangeSpec[] {
 }
 
 /**
- * Toggles an inline format on the selection. With text selected: off when the selection is that
- * format's text or sits inside it, on otherwise, and the same text stays selected. With only a
- * caret: off when the caret is inside the format, otherwise an empty pair with the caret between.
+ * The word touching `pos` with any leading or trailing emphasis underscores stripped so a caret
+ * right outside `__word__` or `_word_` does not wrap the markers (ISC-1688).
+ */
+function wordAtCaret(
+  state: EditorState,
+  pos: number,
+): { readonly from: number; readonly to: number } | null {
+  const word = state.wordAt(pos)
+  if (word === null) return null
+  const tree = treeTo(state, word.to)
+  let { from, to } = word
+  while (from < to && tree.resolveInner(from, 1).name === 'EmphasisMark') from++
+  while (to > from && tree.resolveInner(to, -1).name === 'EmphasisMark') to--
+  if (from >= to || pos < from || pos > to) return null
+  return { from, to }
+}
+
+/**
+ * Toggles an inline format on the selection or word at the caret. With text selected: off when the
+ * selection is that format's text or sits inside it, on otherwise, and the same text stays
+ * selected. With only a caret: off when strictly inside the format, wraps the word touching the
+ * caret when there is one, otherwise inserts an empty pair with the caret between.
  */
 export function toggleInline(state: EditorState, format: InlineFormat): TransactionSpec | null {
   if (state.readOnly) return null
@@ -98,6 +117,16 @@ export function toggleInline(state: EditorState, format: InlineFormat): Transact
       }
     }
     if (range.empty) {
+      const word = wordAtCaret(state, range.head)
+      if (word !== null) {
+        return {
+          changes: [
+            { from: word.from, insert: m },
+            { from: word.to, insert: m },
+          ],
+          range: EditorSelection.cursor(range.head + m.length),
+        }
+      }
       return {
         changes: { from: range.from, insert: m + m },
         range: EditorSelection.cursor(range.from + m.length),

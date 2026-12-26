@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { undo } from '@codemirror/commands'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { followerOfTab, openPath, resetDocuments } from '@/documents/store'
@@ -67,8 +68,23 @@ describe.each([
     expect(apply(`Some [[${m}word${m}]] here.`, toggle(format))).toBe('Some [[word]] here.')
   })
 
-  it('inserts an empty pair at a caret, with the caret between', () => {
-    expect(apply('Text |end', toggle(format))).toBe(`Text ${m}|${m}end`)
+  it('wraps and unwraps the word touching an empty caret (ISC-1688)', () => {
+    const cases: readonly [string, string][] = [
+      ['Text |end here', `Text ${m}|end${m} here`],
+      ['Text e|nd here', `Text ${m}e|nd${m} here`],
+      ['Text end| here', `Text ${m}end|${m} here`],
+    ]
+    for (const [start, wrapped] of cases) {
+      const on = apply(start, toggle(format))
+      expect(on).toBe(wrapped)
+      expect(apply(on, toggle(format))).toBe(start)
+    }
+  })
+
+  it('inserts an empty pair on whitespace, punctuation or an empty line (ISC-1688)', () => {
+    expect(apply('Text | end', toggle(format))).toBe(`Text ${m}|${m} end`)
+    expect(apply('Text .|', toggle(format))).toBe(`Text .${m}|${m}`)
+    expect(apply('|', toggle(format))).toBe(`${m}|${m}`)
   })
 
   it('starts a new pair at a caret right after a formatted span, instead of undoing it', () => {
@@ -88,9 +104,31 @@ describe('format edge cases', () => {
     expect(apply('**[[bold]]**', toggle(ITALIC))).toBe('***[[bold]]***')
   })
 
-  it('treats underscores as the same format', () => {
+  it('treats underscores as the same format and does not wrap emphasis underscores (ISC-1688)', () => {
     expect(apply('__b|old__', toggle(BOLD))).toBe('b|old')
     expect(apply('_it|al_', toggle(ITALIC))).toBe('it|al')
+    expect(apply('Some __word__| here.', toggle(BOLD))).toBe('Some __word__**|** here.')
+    expect(apply('Some |__word__ here.', toggle(BOLD))).toBe('Some **|**__word__ here.')
+    expect(apply('Some _wo|rd_ here.', toggle(BOLD))).toBe('Some _**wo|rd**_ here.')
+    expect(apply('Some foo|_bar here.', toggle(BOLD))).toBe('Some **foo|_bar** here.')
+  })
+
+  it('undoes word-at-caret formatting in one step (ISC-1691)', () => {
+    let state = createState('Some word here.').update({
+      selection: EditorSelection.cursor(7),
+    }).state
+    const spec = toggleInline(state, BOLD)
+    expect(spec).not.toBeNull()
+    if (spec !== null) state = state.update(spec).state
+    expect(state.doc.toString()).toBe('Some **word** here.')
+    expect(state.selection.main.head).toBe(9)
+    undo({
+      state,
+      dispatch: (tr) => {
+        state = tr.state
+      },
+    })
+    expect(state.doc.toString()).toBe('Some word here.')
   })
 
   it('does not take markers inside code as formatting', () => {

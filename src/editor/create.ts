@@ -19,6 +19,7 @@ import { listEditing } from './lists'
 import { hoverHints } from './hoverHints'
 import { textDrag } from './textDrag'
 import { smartPaste } from './paste'
+import { wrapSelection } from './wrapSelection'
 import { livePreview } from './livePreview'
 import { previewSlot, SOURCE_MODE_CLASS, sourceModeAttr } from './previewMode'
 import { readingSlot } from './readingView'
@@ -216,6 +217,7 @@ const withParser: Extension = [
   markdownSupport(),
   syntaxHighlighting(tokenHighlight),
   listEditing(),
+  wrapSelection(),
   smartPaste(),
 ]
 
@@ -287,7 +289,15 @@ const parsingSlot = new Compartment()
 /** Live preview rides with the parser, so a tab drawn as plain source gets neither. */
 function parsingExtensions(parser: boolean, needingIt: Extension): Extension {
   return parser
-    ? [markdownSupport(), previewSlot(), parseBeforeJumps, listEditing(), smartPaste(), needingIt]
+    ? [
+        markdownSupport(),
+        previewSlot(),
+        parseBeforeJumps,
+        listEditing(),
+        wrapSelection(),
+        smartPaste(),
+        needingIt,
+      ]
     : sourceModeAttr
 }
 
