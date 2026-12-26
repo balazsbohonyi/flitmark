@@ -75,6 +75,8 @@ export function autoCloseFenceSpec(
 
   const fenceStart = line.from + line.text.length - rest.length
   const tree = ensureSyntaxTree(state, line.to, 50) ?? syntaxTree(state)
+  // Walk all the way to the root so nested Markdown parse trees inside ```` ```md ```` blocks still
+  // see their enclosing outer `FencedCode`.
   for (let node: SyntaxNode | null = tree.resolveInner(fenceStart, 1); node; node = node.parent) {
     if (node.name === 'CodeBlock') return null
     if (kind === 'math' && (node.name === 'FencedCode' || node.name === 'MathBlock')) {
@@ -87,9 +89,7 @@ export function autoCloseFenceSpec(
       if (lastLine.number > line.number && isClosingFence(lastLine.text, fence)) {
         return null
       }
-      break
     }
-    if (node.name === 'Document') break
   }
 
   const prefix = `${bars}${indent}${markerSpace}`
