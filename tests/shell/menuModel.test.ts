@@ -147,6 +147,7 @@ describe('ISC-1356: the eight menus', () => {
       'Cut',
       'Copy',
       'Paste',
+      'Paste as Plain Text',
       '-',
       'Select All',
     ])

@@ -118,7 +118,7 @@ describe('ISC-414: the Keyboard category is grouped', () => {
     }
     expect(all.map((title) => title.length > 0)).not.toContain(false)
     expect(titlesIn('File')).toHaveLength(10)
-    expect(titlesIn('Edit')).toHaveLength(6)
+    expect(titlesIn('Edit')).toHaveLength(7)
     expect(titlesIn('Find')).toHaveLength(5)
     expect(titlesIn('Formatting')).toHaveLength(13)
     expect(titlesIn('View')).toHaveLength(23)
@@ -340,7 +340,7 @@ describe('ISC-1347 & F26 (ISC-1455..1457): the Edit commands on the Keyboard pag
     expect(row?.querySelector('[data-shortcut-button]')).toBeNull()
     expect(row?.textContent).toContain('Fixed: the editor handles this key itself.')
     await type('ctrl+v')
-    expect(rowIds()).toEqual([COMMAND_IDS.paste])
+    expect(rowIds()).toEqual([COMMAND_IDS.paste, COMMAND_IDS.pastePlain])
   })
 
   it('ISC-1455 & ISC-1456: shows the short fixed description inline and explains every command via a label tooltip with cursor-default', async () => {
