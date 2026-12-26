@@ -1,4 +1,4 @@
-import { activeDocument, describe, followerOfTab } from '@/documents/store'
+import { activeDocument, describe, documentOfTab, followerOfTab } from '@/documents/store'
 import { githubSlug, headingText, scanHeadings } from '@/editor/headingSlug'
 import { linkTarget } from '@/editor/imagePaste'
 import { recordInternalCopy } from '@/editor/rebasePaste'
@@ -66,6 +66,36 @@ export function headingForCopy(index?: number): ResolvedHeading | null {
 /** True when a heading link can be copied from the active tab (Markdown with a heading at/above caret). */
 export function canCopyActiveHeadingLink(): boolean {
   return headingForCopy() !== null
+}
+
+/**
+ * Copies a formatted link for a specific heading (used by the editor right-click context menu so
+ * it targets the clicked heading even in Reading view where there is no caret).
+ */
+export async function copyHeadingLinkFor(
+  tabId: string,
+  text: string,
+  slug: string,
+  relative = false,
+): Promise<boolean> {
+  const doc = documentOfTab(tabId)
+  let rel: string | undefined
+  if (relative && doc !== undefined) {
+    rel = doc.untitled ? doc.name : relativePathOf(doc.path)
+  }
+  const link = formatHeadingLink(text, slug, rel)
+  try {
+    const host = await getHost()
+    await host.writeClipboard(link)
+    if (relative && doc !== undefined && !doc.untitled) {
+      const root = rootOf(doc.path)
+      recordInternalCopy(root === undefined ? doc.path : `${root}/_`, link)
+    }
+    return true
+  } catch (error) {
+    reportError(`Could not copy heading link: ${describe(error)}`)
+    return false
+  }
 }
 
 /** Copies `[Heading](#slug)` or `[Heading](rel/path.md#slug)` to the system clipboard. */

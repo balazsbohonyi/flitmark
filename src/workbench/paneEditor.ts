@@ -1,6 +1,11 @@
 import type { Text } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { Follower } from '@/documents/follower'
+import {
+  inspectEditorContext,
+  toggleFoldAtHeader,
+  type EditorContextSnapshot,
+} from '@/editor/contextMenu'
 import { blankState, createView } from '@/editor/create'
 import { previewEffect } from '@/editor/previewMode'
 import { readingEffect } from '@/editor/readingView'
@@ -332,6 +337,38 @@ export class PaneEditor {
   focus(): void {
     if (this.#stopWaiting === null) this.#view?.focus()
     else this.#focusWanted = { from: document.activeElement }
+  }
+
+  /** Restores focus to Reading view content without resetting the browser's page selection. */
+  focusReading(): void {
+    this.#view?.contentDOM.focus({ preventScroll: true })
+  }
+
+  /** Plain context snapshot for the themed right-click menu at viewport coords `(x, y)`. */
+  contextAt(
+    x: number,
+    y: number,
+    target: EventTarget | null,
+    isMarkdown: boolean,
+  ): EditorContextSnapshot | null {
+    const view = this.#view
+    if (view === undefined || this.#stopWaiting !== null) return null
+    return inspectEditorContext(view, x, y, target, isMarkdown)
+  }
+
+  /** Moves the caret to `pos` in editable views (used before context-menu heading rename). */
+  placeCaretAt(pos: number): void {
+    const view = this.#view
+    if (view === undefined || view.state.readOnly) return
+    const clamped = Math.max(0, Math.min(view.state.doc.length, pos))
+    view.dispatch({ selection: { anchor: clamped } })
+  }
+
+  /** Toggles folding for the heading section or fenced code block starting at `headerFrom`. */
+  toggleFoldAt(headerFrom: number): boolean {
+    const view = this.#view
+    if (view === undefined) return false
+    return toggleFoldAtHeader(view, headerFrom)
   }
 
   /**

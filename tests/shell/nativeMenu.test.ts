@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { nextTick, type App } from 'vue'
 import { tooltipApp } from '../helpers/tooltips'
 import { openPath, resetDocuments } from '@/documents/store'
@@ -18,6 +18,7 @@ import { clearCommands } from '@/workbench/commands'
 import { registerDefaultCommands } from '@/workbench/defaultCommands'
 import { resetSidebar } from '@/workbench/sidebar'
 import { resetWorkbench, tabInfo } from '@/workbench/store'
+import EditorHost from '@/workbench/EditorHost.vue'
 import TabStrip from '@/workbench/TabStrip.vue'
 
 class FakeObserver {
@@ -26,6 +27,12 @@ class FakeObserver {
   disconnect = (): undefined => undefined
 }
 Object.assign(globalThis, { ResizeObserver: FakeObserver })
+
+beforeAll(() => {
+  const empty = { length: 0, item: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() }
+  Range.prototype.getClientRects = () => empty
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
+})
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 async function flush(): Promise<void> {
@@ -122,6 +129,31 @@ describe('where the browser menu is cancelled (ISC-251)', () => {
 })
 
 describe("the app's own menus still open", () => {
+  it('a right-click on an editor opens the themed editor context menu with the block installed, and cancels the browser menu itself', async () => {
+    setHost(
+      createMockHost({ files: { '/work/a.md': '# Title\n\nSome text.\n' }, roots: ['/work'] }),
+    )
+    await restoreWorkspace([])
+    await flush()
+    const id = await openPath('/work/a.md')
+    const root = document.createElement('div')
+    document.body.append(root)
+    const app = tooltipApp(EditorHost, { tabId: id, active: true, view: 'live', rendered: false })
+    app.mount(root)
+    mounted = { app, root }
+    await flush()
+    const content = root.querySelector('.cm-content')
+    if (content === null) throw new Error('no editor drawn')
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })
+    content.dispatchEvent(event)
+    // The block leaves the editor trigger to Reka's ContextMenu, which cancels the native menu once open.
+    expect(event.defaultPrevented).toBe(false)
+    await flush()
+    expect(event.defaultPrevented).toBe(true)
+    expect(document.body.querySelector('[data-editor-context-menu]')).not.toBeNull()
+    expect(document.body.querySelector('[data-editor-menu-item="select-all"]')).not.toBeNull()
+  })
+
   it('a right-click on a tab opens the tab menu with the block installed, and the menu cancels the browser one itself', async () => {
     setHost(createMockHost({ files: { '/work/a.md': 'a\n' }, roots: ['/work'] }))
     await restoreWorkspace([])
