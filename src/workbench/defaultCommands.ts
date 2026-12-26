@@ -13,6 +13,14 @@ import {
   toggleNumberedList,
   toggleTask,
 } from '@/editor/format'
+import {
+  foldAllSections,
+  foldAtCaret,
+  hasSectionFolding,
+  toggleFoldAtCaret,
+  unfoldAllSections,
+  unfoldAtCaret,
+} from '@/editor/sectionFold'
 import { openAbout } from '@/features/about/state'
 import { clearRecent } from '@/documents/recent'
 import {
@@ -113,6 +121,11 @@ export const COMMAND_IDS = {
   toggleHtml: 'view.toggleHtml',
   toggleContentWidth: 'view.toggleContentWidth',
   toggleAutoReveal: 'view.toggleAutoReveal',
+  fold: 'view.fold',
+  unfold: 'view.unfold',
+  toggleFold: 'view.toggleFold',
+  foldAll: 'view.foldAll',
+  unfoldAll: 'view.unfoldAll',
   switchTheme: 'view.switchTheme',
   zoomIn: 'view.zoomIn',
   zoomOut: 'view.zoomOut',
@@ -164,6 +177,12 @@ function formatActive(make: (state: EditorState) => TransactionSpec | null): () 
 }
 
 const hasTab = (): boolean => activeTab() !== null
+
+const canFoldActive = (): boolean => {
+  const tab = activeTab()
+  const follower = tab === null ? undefined : followerOfTab(tab)
+  return follower !== undefined && hasSectionFolding(follower.state)
+}
 
 /** The format commands, with the shortcuts the owner chose (Phase 5 decisions). */
 const FORMATS = [
@@ -615,6 +634,51 @@ export function registerDefaultCommands(): () => void {
       run: async () => {
         await flipSetting('workspace.autoReveal')
       },
+    }),
+    registerCommand({
+      id: COMMAND_IDS.fold,
+      group: 'View',
+      title: 'Fold Section',
+      menuTitle: 'Fold',
+      description: 'Collapses the heading section or fenced code block at the caret.',
+      keybinding: 'Mod+Shift+[',
+      enabled: canFoldActive,
+      run: formatActive(foldAtCaret),
+    }),
+    registerCommand({
+      id: COMMAND_IDS.unfold,
+      group: 'View',
+      title: 'Unfold Section',
+      menuTitle: 'Unfold',
+      description: 'Expands the collapsed heading section or fenced code block at the caret.',
+      keybinding: 'Mod+Shift+]',
+      enabled: canFoldActive,
+      run: formatActive(unfoldAtCaret),
+    }),
+    registerCommand({
+      id: COMMAND_IDS.toggleFold,
+      group: 'View',
+      title: 'Toggle Fold',
+      description: 'Toggles folding on the heading section or fenced code block at the caret.',
+      enabled: canFoldActive,
+      run: formatActive(toggleFoldAtCaret),
+    }),
+    registerCommand({
+      id: COMMAND_IDS.foldAll,
+      group: 'View',
+      title: 'Fold All',
+      description:
+        'Collapses every foldable heading section and fenced code block in the document.',
+      enabled: canFoldActive,
+      run: formatActive(foldAllSections),
+    }),
+    registerCommand({
+      id: COMMAND_IDS.unfoldAll,
+      group: 'View',
+      title: 'Unfold All',
+      description: 'Expands every collapsed heading section and fenced code block in the document.',
+      enabled: canFoldActive,
+      run: formatActive(unfoldAllSections),
     }),
     registerCommand({
       id: COMMAND_IDS.zoomIn,
