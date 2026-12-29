@@ -1,6 +1,12 @@
 import { Text } from '@codemirror/state'
-import { scanHeadings } from '@/editor/headingSlug'
-import { MAX_OUTLINE_HEADINGS, type OutlineAnswer } from './outline'
+import { githubSlug, headingText, scanHeadings } from '@/editor/headingSlug'
+import { rankByFuzzy } from '@/lib/fuzzy'
+import {
+  MAX_OUTLINE_HEADINGS,
+  type OutlineAnswer,
+  type WorkspaceHeadingItem,
+  type WorkspaceHeadingsAnswer,
+} from './outline'
 
 /**
  * The browser mock's outline: the editor's own heading scan, which the parity table
@@ -16,5 +22,48 @@ export function mockOutline(id: number, text: string): OutlineAnswer {
     headings: found
       .slice(0, MAX_OUTLINE_HEADINGS)
       .map((heading) => ({ level: heading.level, line: heading.line, text: heading.text })),
+  }
+}
+
+/** Browser mock for `workspace_headings_query` across open roots. */
+export function mockWorkspaceHeadings(
+  files: readonly { readonly path: string; readonly rel: string; readonly text: string }[],
+  query: string,
+  limit: number,
+): WorkspaceHeadingsAnswer {
+  const all: Omit<WorkspaceHeadingItem, 'matches'>[] = []
+  for (const file of files) {
+    const doc = Text.of(file.text.split(/\r\n?|\n/))
+    const seen = new Map<string, number>()
+    for (const heading of scanHeadings(doc)) {
+      const rendered = headingText(heading.text)
+      const base = githubSlug(rendered)
+      const count = seen.get(base) ?? 0
+      seen.set(base, count + 1)
+      if (rendered === '') continue
+      all.push({
+        path: file.path,
+        rel: file.rel,
+        line: heading.line,
+        level: heading.level,
+        text: rendered,
+        slug: count === 0 ? base : `${base}-${String(count)}`,
+      })
+    }
+  }
+  const trimmed = query.trim()
+  if (trimmed === '') {
+    const sorted = [...all].sort((a, b) => a.rel.localeCompare(b.rel) || a.line - b.line)
+    return {
+      items: sorted.slice(0, limit).map((item) => ({ ...item, matches: [] })),
+      total: sorted.length,
+      truncated: false,
+    }
+  }
+  const ranked = rankByFuzzy(all, trimmed, (item) => item.text)
+  return {
+    items: ranked.slice(0, limit).map(({ item, hit }) => ({ ...item, matches: hit.matches })),
+    total: ranked.length,
+    truncated: false,
   }
 }

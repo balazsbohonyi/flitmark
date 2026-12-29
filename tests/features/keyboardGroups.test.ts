@@ -122,7 +122,7 @@ describe('ISC-414: the Keyboard category is grouped', () => {
     expect(titlesIn('Find')).toHaveLength(5)
     expect(titlesIn('Formatting')).toHaveLength(13)
     expect(titlesIn('View')).toHaveLength(28)
-    expect(titlesIn('Tabs & Navigation')).toHaveLength(15)
+    expect(titlesIn('Tabs & Navigation')).toHaveLength(19)
     expect(titlesIn('App')).toHaveLength(6)
     const ids = rowIds()
     expect(ids).toHaveLength(listCommands().length)

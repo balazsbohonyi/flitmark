@@ -4,6 +4,8 @@ import { themeChoices } from '@/features/themes/store'
 import { detectPlatform } from '@/workbench/keybinding'
 import { rankByFuzzy } from '@/lib/fuzzy'
 import type { QuickOpenItem } from '@/platform/quickOpen'
+import type { WorkspaceHeadingItem } from '@/platform/outline'
+import type { ResolvedHeading } from '@/features/outline/copyLink'
 import { PALETTE_COMMAND_IDS } from './state'
 
 /** A line in a picker. `labelHits` and `detailHits` are the letters to mark, as UTF-16 offsets. */
@@ -19,6 +21,12 @@ export interface PickRow {
   readonly state: boolean | null
   /** What a row of the file picker stands for, drawn as an icon before its name. */
   readonly icon: 'file' | 'folder' | null
+  /** Optional heading level badge (`H1`..`H6`) for heading rows. */
+  readonly badge?: string
+  /** Optional 1-based line number for heading jumps. */
+  readonly line?: number
+  /** Optional full file path for workspace heading jumps. */
+  readonly path?: string
 }
 
 /** A file result as a line: its name first, then the folder it is in. */
@@ -83,6 +91,43 @@ export function themeRows(query: string): PickRow[] {
   return rankByFuzzy([...choices], query, (theme) => theme.label).map(({ item, hit }) =>
     row(item.value, item.label, hit.matches),
   )
+}
+
+/** Headings of the active Markdown file filtered by `query`, for `@` in Ctrl+P. */
+export function fileHeadingRows(headings: readonly ResolvedHeading[], query: string): PickRow[] {
+  const row = (heading: ResolvedHeading, hits: readonly number[]): PickRow => ({
+    key: `line:${String(heading.line)}:${heading.slug}`,
+    label: heading.text === '' ? '(empty heading)' : heading.text,
+    labelHits: hits,
+    detail: `Line ${String(heading.line)}`,
+    detailHits: [],
+    disabled: false,
+    state: null,
+    icon: null,
+    badge: `H${String(heading.level)}`,
+    line: heading.line,
+  })
+  if (query.trim() === '') return headings.map((heading) => row(heading, []))
+  return rankByFuzzy([...headings], query, (heading) => heading.text).map(({ item, hit }) =>
+    row(item, hit.matches),
+  )
+}
+
+/** A workspace heading result from Rust, for `#` in Ctrl+P. */
+export function workspaceHeadingRow(item: WorkspaceHeadingItem): PickRow {
+  return {
+    key: `${item.path}:${String(item.line)}:${item.slug}`,
+    label: item.text,
+    labelHits: item.matches,
+    detail: `${item.rel}:${String(item.line)}`,
+    detailHits: [],
+    disabled: false,
+    state: null,
+    icon: null,
+    badge: `H${String(item.level)}`,
+    line: item.line,
+    path: item.path,
+  }
 }
 
 /** A run of text that is marked or not. */

@@ -39,7 +39,7 @@ import { applyEdits, isScannable, mockEdits, mockReferences, movedPath } from '.
 import type { Reference } from './references'
 import type { RewriteChange, RewriteDone, RewritePlanned, TextChange } from './rewrite'
 import { mockFilters, mockMatcher, mockSearchText } from './mockSearch'
-import { mockOutline } from './mockOutline'
+import { mockOutline, mockWorkspaceHeadings } from './mockOutline'
 import { MAX_SEARCH_HITS, type SearchSummary } from './search'
 
 /**
@@ -1691,6 +1691,24 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
       const refused = mockRefusal(request.path ?? '', file)
       if (refused !== null) return Promise.reject(refused)
       return Promise.resolve(mockOutline(request.id, file))
+    },
+    workspaceHeadingsQuery(query, buffers, limit) {
+      const held = new Map<string, string>()
+      for (const buffer of buffers) {
+        const doc = open.get(buffer.id)
+        if (doc !== undefined) held.set(pathKey(doc.path), buffer.text)
+      }
+      const list: { path: string; rel: string; text: string }[] = []
+      const multi = roots.length > 1
+      for (const file of files.paths()) {
+        if (!insideRoot(file) || !isScannable(file)) continue
+        const root = roots.find((r) => pathKey(file).startsWith(`${pathKey(r)}/`))
+        const stripped = root === undefined ? file : file.slice(root.length + 1)
+        const rootName = root?.split('/').at(-1) ?? ''
+        const rel = multi && rootName !== '' ? `${rootName}/${stripped}` : stripped
+        list.push({ path: file, rel, text: held.get(pathKey(file)) ?? files.read(file) ?? '' })
+      }
+      return Promise.resolve(mockWorkspaceHeadings(list, query, limit))
     },
     writeClipboard(text) {
       clipboard.push(text)

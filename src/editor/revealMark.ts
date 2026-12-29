@@ -1,5 +1,5 @@
 import { StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
-import { Decoration, EditorView } from '@codemirror/view'
+import { Decoration, EditorView, keymap } from '@codemirror/view'
 import { searchMarksField, searchMarksVisible } from './searchMarks'
 
 /**
@@ -14,6 +14,8 @@ export interface RevealedRange {
   readonly to: number
   /** A folder search's jump: its mark shows only while the search's marks do. */
   readonly search?: true
+  /** Whether pressing Escape in the editor clears this mark (used by heading jumps). */
+  readonly dismissOnEscape?: true
 }
 
 /** Marks a range, or with null takes the mark away. */
@@ -41,10 +43,22 @@ export function revealedRange(state: EditorState): RevealedRange | null {
   return state.field(field, false) ?? null
 }
 
+const dismissRevealKey = keymap.of([
+  {
+    key: 'Escape',
+    run: (view) => {
+      if (revealedRange(view.state)?.dismissOnEscape !== true) return false
+      view.dispatch({ effects: revealMarkEffect.of(null) })
+      return true
+    },
+  },
+])
+
 export function revealMark(): Extension {
   return [
     field,
     searchMarksField,
+    dismissRevealKey,
     EditorView.decorations.compute([field, searchMarksField], (state) => {
       const range = state.field(field)
       if (range === null || range.from >= range.to) return Decoration.none
