@@ -163,10 +163,19 @@ describe('ISC-1347: the Edit commands are in the registry', () => {
   it('has six fixed-key commands plus rebindable Paste as Plain Text in the Edit group', () => {
     const edit = listCommands().filter((command) => command.group === 'Edit')
     expect(edit.map((command) => command.id).sort()).toEqual(
-      [...EDIT, COMMAND_IDS.pastePlain].sort(),
+      [...EDIT, COMMAND_IDS.pastePlain, COMMAND_IDS.renameHeading].sort(),
     )
     expect(edit.map((command) => command.title).sort()).toEqual(
-      ['Copy', 'Cut', 'Paste', 'Paste as Plain Text', 'Redo', 'Select All', 'Undo'].sort(),
+      [
+        'Copy',
+        'Cut',
+        'Paste',
+        'Paste as Plain Text',
+        'Redo',
+        'Rename Heading...',
+        'Select All',
+        'Undo',
+      ].sort(),
     )
     expect(Object.fromEntries(EDIT.map((id) => [id, shortcutLabel(id, 'other')]))).toEqual({
       'edit.undo': 'Ctrl+Z',
