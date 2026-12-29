@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1763/1776
+progress: 1770/1783
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1844,6 +1844,13 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1783 | bash | click status bar word-count button in `StatusBar.vue`, verify popover fields, tasks visibility, `Escape`/outside dismissal, and editor focus restoration | opens themed stats popover above status bar lazily on click, hides Tasks when zero, closes on Escape/outside click, and restores editor focus | pnpm test:web tests/features/documentStats.test.ts tests/shell/statusBarFile.test.ts | literal | pass | 2026-12-26 |
 | ISC-1784 | bash | verify zero new settings, zero Vue imports in `src/editor/`, and all arch/style/font/title checks pass | `git diff src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | pass | 2026-12-26 |
 | ISC-1785 | manual | test `Ctrl+Shift+Click` links to adjacent split and clicking status bar word count for the document stats popover in the real window across Dark, Light, and Monochrome themes | owner verdict | owner review | literal | pass | 2026-12-29 |
+| ISC-1786 | bash | test `inspectEditorContext` on links (text, GFM table, HTML block, linked image; local vs external), Markdown headings (ATX & Setext, foldable/folded, Reading view), foldable code fences, and selection preservation vs caret placement | returns plain JSON-serializable `EditorContextSnapshot` with accurate hit targets and preserves existing selections when right-clicked inside | pnpm test:web tests/editor/contextMenu.test.ts | literal | pass | 2026-12-27 |
+| ISC-1787 | bash | right-click inside `EditorHost.vue` across link, heading, code fence, plain text, empty selection, and read-only states | opens themed `ContextMenu` with expected context-aware top items, Edit section with live shortcut labels, and accurate disabled states | pnpm test:web tests/features/editorContextMenu.test.ts | literal | pass | 2026-12-27 |
+| ISC-1788 | bash | verify `Format` submenu presence and contents across editable Markdown, Reading view, read-only Markdown, and non-Markdown tabs | shows `Format` submenu with all 9 formatting commands and live shortcuts only on editable Markdown tabs | pnpm test:web tests/features/editorContextMenu.test.ts | literal | pass | 2026-12-27 |
+| ISC-1789 | bash | right-click in Reading view on plain text, links, headings, and code fences | shows only read-only subset (`Copy`, `Select All`, plus applicable link/heading copy/fold and code-block fold items) and hides `Cut`, `Paste`, `Paste as Plain Text`, `Rename Heading...`, and `Format` | pnpm test:web tests/features/editorContextMenu.test.ts | literal | pass | 2026-12-27 |
+| ISC-1790 | bash | verify focus restoration on menu dismiss and WebView2 native menu blocking across editor, inputs, chrome, and app triggers | dismissing editor context menu restores editor focus cleanly; browser native menu stays blocked everywhere while editor/tab/tree app menus open | pnpm test:web tests/features/editorContextMenu.test.ts tests/shell/nativeMenu.test.ts | literal | pass | 2026-12-27 |
+| ISC-1791 | bash | verify zero new settings, zero Vue in `src/editor/`, all checks (`pnpm check`, `pnpm check:rust`), and release speed gates (`open-1mb` < 100 ms, `typing-1mb` p95 < 16 ms) | `git diff main -- src/lib/settings.ts` empty; all checks pass; release `open-1mb` < 100 ms and `typing-1mb` p95 < 16 ms | pnpm check; pnpm check:rust; pnpm perf open-1mb typing-1mb --runs 3 | literal | pass | 2026-12-27 |
+| ISC-1792 | manual | test themed editor right-click context menu on links, headings, code blocks, and prose in Live Preview, Source, and Reading view across Dark, Light, and Monochrome themes in the real window | owner verdict | owner review | literal | pass | 2026-12-29 |
 
 ## Features
 
@@ -2755,7 +2762,7 @@ Why: an everyday editor starts, keeps and manages files without sending you to E
 - [x] ISC-1102: Anti: a `keybindings.json` that still names the removed command id binds nothing, is reported as not a command, and leaves the other entries working.
 - [x] ISC-1103: The owner finds F12 and Toggle Developer Tools doing the same thing in the real window.
 - [x] ISC-250: A tab with unsaved changes shows its dot centred exactly where the close button's X appears, in the same 20 px slot, and the tab's label does not change width when the pointer enters the tab.
-- [x] ISC-251: The browser's right-click menu (Inspect, Cut, Copy, Paste) never appears anywhere in the app, editor text and text boxes included; the tab menu and the file tree menu still open.
+- [x] ISC-251: The browser's right-click menu (Inspect, Cut, Copy, Paste) never appears anywhere in the app, editor text and text boxes included; the tab menu, the file tree menu, and (since issue #82) the themed editor context menu still open.
 - [x] ISC-252: Renaming `A/a.md` to `A/b.md` rewrites only the links that lead to `A/a.md`: a link to `B/a.md` is left alone, whether it sits in a file at the root, in `A` or in `B`.
 - [x] ISC-253: The scans behind rename, move and References read only Markdown files (md, markdown, mdown, mkd, mdx, any case) and never enter a `node_modules` folder (since Phase 7.1, none of the built-in excluded folders of ISC-282); Quick Open lists every file outside those folders.
 - [x] ISC-254: With the sidebar tree focused: Up/Down move the selected row without opening it, Right expands a folder or steps into its first child, Left collapses or steps to the parent, Home and End go to the first and last row, Enter toggles a folder or opens a file and moves focus into it, Space opens a file and keeps focus in the tree; a modified arrow (Alt, Ctrl, Meta) is left to the global shortcuts.
@@ -3872,6 +3879,17 @@ Why: side-by-side reference reading should cost one click instead of manual spli
 - [x] ISC-1783: The status bar word count is a clickable button (matching the `Ln X, Col Y` button style) that opens a compact themed popover above the status bar showing the lazily computed statistics (showing Tasks only when task items exist), dismisses cleanly on `Escape` or outside click, and restores focus to the editor. (after: ISC-1782)
 - [x] ISC-1784: Split-click link opening and the document stats popover add no new setting, keep `src/editor/` free of Vue, and pass all architecture, UI font, type scale, and no-native-title checks. (after: ISC-1780, ISC-1783)
 - [x] ISC-1785: The owner finds `Ctrl+Shift+Click` split link opening and the document stats popover right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1780, ISC-1783)
+
+### F56 · Themed editor right-click context menu (issue #82)
+Why: WebView2's native browser menu is blocked across the app (`ISC-251`), so an in-app themed editor context menu gives fast mouse access to editing, formatting, link, heading, and folding actions without bringing back the browser menu.
+
+- [x] ISC-1786: `inspectEditorContext` produces a plain JSON-serializable `EditorContextSnapshot` (never exposing CodeMirror objects to Vue) identifying clicked links (editor text, GFM tables, HTML blocks, linked images; local vs external), Markdown headings (ATX and Setext, including Reading view, with foldable and folded state), and foldable code fences, while preserving an existing selection when right-clicking inside it and placing the caret at the click point otherwise.
+- [x] ISC-1787: Right-clicking inside an editor pane opens Flitmark's themed `ContextMenu` with context-aware top items (link, heading, or code fence) and an Edit section (`Cut`, `Copy`, `Paste`, `Paste as Plain Text`, `Select All`) displaying live shortcut labels and accurate disabled states for empty selection and read-only tabs. (after: ISC-1786)
+- [x] ISC-1788: The `Format` submenu (`Bold`, `Italic`, `Inline Code`, `Strikethrough`, `Insert Link`, `Toggle Task`, `Toggle Bullet List`, `Toggle Numbered List`, `Toggle Blockquote`) with live shortcut labels appears only on editable Markdown tabs and is hidden in Reading view, read-only tabs, and non-Markdown files. (after: ISC-1787)
+- [x] ISC-1789: In Reading view, the editor context menu shows the read-only subset (`Copy`, `Select All`, plus applicable link, heading copy/fold, and code-block fold items) and hides `Cut`, `Paste`, `Paste as Plain Text`, `Rename Heading...`, and `Format`. (after: ISC-1787)
+- [x] ISC-1790: Dismissing the editor context menu restores focus cleanly to the editor, and WebView2's native browser context menu remains blocked everywhere in the app (`ISC-251`). (after: ISC-1787)
+- [x] ISC-1791: Themed editor right-click context menu adds no new setting, keeps `src/editor/` free of Vue, passes all architecture and style checks, and holds the release `open-1mb` (< 100 ms, `ISC-5`) and `typing-1mb` p95 (< 16 ms, `ISC-7`) speed gates. (after: ISC-1787, ISC-1790)
+- [x] ISC-1792: The owner finds the themed editor right-click context menu right in the real window across Live Preview, Source, and Reading view in Dark, Light, and Monochrome themes. (after: ISC-1787, ISC-1789, ISC-1790)
 
 ## Decisions
 
