@@ -367,6 +367,8 @@ export interface MockHostOptions {
   readonly pickFolder?: () => string | null
   /** What the program dialog returns each time it is shown. Default: null, as if cancelled. */
   readonly pickExecutable?: () => string | null
+  /** What the folder filter picker returns each time it is shown. Default: null, as if cancelled. */
+  readonly selectFolder?: (initialDir?: string) => string | null
   /** Workspace roots the host already has, as if the last run left them. */
   readonly roots?: readonly string[]
   /**
@@ -2234,6 +2236,9 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     },
     pickExecutable() {
       return Promise.resolve(options.pickExecutable?.() ?? null)
+    },
+    selectFolder(initialDir) {
+      return Promise.resolve(options.selectFolder?.(initialDir) ?? null)
     },
     openFile(path, rememberIt): Promise<OpenedFile> {
       const raw = files.read(path)

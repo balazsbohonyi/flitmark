@@ -277,6 +277,11 @@ export interface Host {
    */
   pickExecutable(): Promise<string | null>
   /**
+   * Shows the system folder picker (optionally starting in `initialDir`) and returns the chosen
+   * path as text, or null when cancelled. Grants no workspace access.
+   */
+  selectFolder(initialDir?: string): Promise<string | null>
+  /**
    * Opens a file the user chose. Opening the same file again returns the same document id.
    * `remember` puts the file on the Open Recent list, for a file the user chose to open; a
    * restored session does not pass it. Rejects with `binary-file` or `too-large` for a file that is

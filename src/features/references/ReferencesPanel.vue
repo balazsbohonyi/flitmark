@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { HeartPulse, Link2, LocateFixed, RefreshCw, Search, X } from '@lucide/vue'
-import { computed, onBeforeUnmount, watch } from 'vue'
+import {
+  Folder,
+  FolderOpen,
+  HeartPulse,
+  Link2,
+  LocateFixed,
+  RefreshCw,
+  Search,
+  X,
+} from '@lucide/vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
 import {
   Select,
@@ -11,9 +20,17 @@ import {
 } from '@/components/ui/select'
 import { baseName } from '@/features/tree/model'
 import { workspaceRoots } from '@/features/tree/store'
-import type { BrokenWorkspaceLink, Reference } from '@/platform'
+import { getHost, type BrokenWorkspaceLink, type Reference } from '@/platform'
+import { reportError } from '@/shell/toasts'
 import { activeTabId, relativePathOf, tabPath } from '@/workbench/tabMenu'
-import { foldersInWorkspace, isUnderFolder, isUnderWorkspace, matchesWildcard } from './filter'
+import {
+  isUnderFolder,
+  isUnderWorkspace,
+  joinWorkspacePath,
+  matchesWildcard,
+  relativeInsideWorkspace,
+  splitFolderInput,
+} from './filter'
 import {
   checkWorkspaceLinks,
   followActiveTab,
@@ -40,7 +57,7 @@ const health = computed(() => linkHealthState.value)
 const healthTab = computed(() => linkHealthTab.value)
 
 const ALL_WORKSPACES = 'all'
-const ALL_FOLDERS = '__all__'
+const MAX_FOLDER_SUGGESTIONS = 50
 
 const activeSavedPath = computed(() => {
   const tab = activeTabId()
@@ -70,20 +87,114 @@ const workspaceOptions = computed(() =>
   })),
 )
 
-const availableFolders = computed(() => {
+const folderInputEl = ref<HTMLInputElement | null>(null)
+const folderOpen = ref(false)
+const folderSuggestions = ref<readonly string[]>([])
+const folderActiveIndex = ref(0)
+let folderListToken = 0
+
+async function refreshFolderSuggestions(): Promise<void> {
   const root = healthWorkspaceFilter.value
-  const current = health.value
-  if (root === ALL_WORKSPACES || current?.phase !== 'done') return []
-  const allPaths = [...current.health.broken.map((item) => item.path), ...current.health.orphans]
-  return foldersInWorkspace(allPaths, root)
+  if (root === ALL_WORKSPACES) {
+    folderSuggestions.value = []
+    return
+  }
+  const token = ++folderListToken
+  const { parent, prefix } = splitFolderInput(healthFolderFilter.value)
+  const dirPath = joinWorkspacePath(root, parent)
+  try {
+    const host = await getHost()
+    const entries = await host.listDir(dirPath)
+    if (token !== folderListToken) return
+    const lowerPrefix = prefix.toLowerCase()
+    const matches = entries
+      .filter(
+        (entry) =>
+          entry.kind === 'folder' &&
+          (lowerPrefix === '' || entry.name.toLowerCase().startsWith(lowerPrefix)),
+      )
+      .map((entry) => (parent === '' ? entry.name : `${parent}/${entry.name}`))
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+      .slice(0, MAX_FOLDER_SUGGESTIONS)
+    folderSuggestions.value = matches
+    folderActiveIndex.value = 0
+  } catch {
+    if (token === folderListToken) folderSuggestions.value = []
+  }
+}
+
+watch(healthFolderFilter, () => {
+  if (folderOpen.value) void refreshFolderSuggestions()
 })
 
-const folderSelectValue = computed({
-  get: () => (healthFolderFilter.value === '' ? ALL_FOLDERS : healthFolderFilter.value),
-  set: (value: string) => {
-    healthFolderFilter.value = value === ALL_FOLDERS ? '' : value
-  },
-})
+function onFolderFocus(): void {
+  folderOpen.value = true
+  void refreshFolderSuggestions()
+}
+
+function onFolderBlur(): void {
+  folderOpen.value = false
+}
+
+function selectFolderSuggestion(relFolder: string): void {
+  healthFolderFilter.value = `${relFolder}/`
+  folderOpen.value = true
+  void refreshFolderSuggestions()
+  folderInputEl.value?.focus()
+}
+
+function onFolderKeydown(event: KeyboardEvent): void {
+  const list = folderSuggestions.value
+  if (event.key === 'Escape') {
+    if (folderOpen.value) {
+      event.preventDefault()
+      event.stopPropagation()
+      folderOpen.value = false
+    }
+    return
+  }
+  if (!folderOpen.value || list.length === 0) return
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    folderActiveIndex.value = (folderActiveIndex.value + 1) % list.length
+    return
+  }
+  if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    folderActiveIndex.value = (folderActiveIndex.value - 1 + list.length) % list.length
+    return
+  }
+  if (event.key === 'Enter' || event.key === 'Tab') {
+    const picked = list[folderActiveIndex.value]
+    if (picked !== undefined) {
+      event.preventDefault()
+      selectFolderSuggestion(picked)
+    }
+  }
+}
+
+async function browseWorkspaceFolder(): Promise<void> {
+  const root = healthWorkspaceFilter.value
+  if (root === ALL_WORKSPACES) return
+  try {
+    const host = await getHost()
+    const startDir =
+      healthFolderFilter.value.trim() === ''
+        ? root
+        : joinWorkspacePath(root, healthFolderFilter.value)
+    const picked = await host.selectFolder(startDir)
+    if (picked === null) return
+    const rel = relativeInsideWorkspace(picked, root)
+    if (rel === null) {
+      reportError('Selected folder is outside the chosen workspace.')
+      return
+    }
+    healthFolderFilter.value = rel
+    folderOpen.value = false
+  } catch (error) {
+    reportError(error instanceof Error ? error.message : String(error))
+  }
+}
 
 interface Group {
   readonly path: string
@@ -437,30 +548,92 @@ const healthSummary = computed(() => {
             </SelectContent>
           </Select>
 
-          <Select
+          <div
             v-if="healthWorkspaceFilter !== ALL_WORKSPACES"
-            v-model="folderSelectValue"
-            :disabled="availableFolders.length === 0"
+            class="relative"
           >
-            <SelectTrigger
-              size="sm"
-              class="w-full text-xs"
-              aria-label="Filter by folder"
-              data-health-folder
-            >
-              <SelectValue placeholder="All Folders" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem :value="ALL_FOLDERS">All Folders</SelectItem>
-              <SelectItem
-                v-for="folder in availableFolders"
-                :key="folder"
-                :value="folder"
+            <div class="relative flex items-center">
+              <Folder
+                class="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
+                :stroke-width="1.5"
+              />
+              <input
+                ref="folderInputEl"
+                v-model="healthFolderFilter"
+                type="text"
+                role="combobox"
+                aria-label="Filter by folder"
+                aria-autocomplete="list"
+                :aria-expanded="folderOpen && folderSuggestions.length > 0"
+                placeholder="Folder path (e.g. docs/)"
+                data-health-folder
+                class="h-7 w-full rounded-md border border-input bg-transparent pl-7 text-xs text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                :class="healthFolderFilter !== '' ? 'pr-12' : 'pr-7'"
+                @focus="onFolderFocus"
+                @blur="onFolderBlur"
+                @keydown="onFolderKeydown"
+              />
+              <button
+                v-if="healthFolderFilter !== ''"
+                type="button"
+                aria-label="Clear folder filter"
+                data-health-folder-clear
+                class="absolute right-6 flex size-5 cursor-default items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                @mousedown.prevent
+                @click="healthFolderFilter = ''"
               >
-                {{ folder }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+                <X
+                  class="size-3"
+                  :stroke-width="1.75"
+                />
+              </button>
+              <HoverHint text="Browse folder">
+                <button
+                  type="button"
+                  aria-label="Browse folder"
+                  data-health-folder-browse
+                  class="absolute right-1 flex size-5 cursor-default items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  @mousedown.prevent
+                  @click="browseWorkspaceFolder"
+                >
+                  <FolderOpen
+                    class="size-3.5"
+                    :stroke-width="1.75"
+                  />
+                </button>
+              </HoverHint>
+            </div>
+
+            <div
+              v-if="folderOpen && folderSuggestions.length > 0"
+              role="listbox"
+              aria-label="Folder suggestions"
+              data-health-folder-suggestions
+              class="absolute right-0 left-0 z-50 mt-1 max-h-48 overflow-y-auto rounded-md border border-border bg-popover p-1 text-xs text-popover-foreground shadow-md"
+            >
+              <button
+                v-for="(folder, idx) in folderSuggestions"
+                :key="folder"
+                type="button"
+                role="option"
+                :aria-selected="idx === folderActiveIndex"
+                :data-folder-suggestion="folder"
+                class="flex w-full cursor-default items-center gap-1.5 rounded-sm px-2 py-1 text-left"
+                :class="
+                  idx === folderActiveIndex
+                    ? 'bg-accent text-accent-foreground'
+                    : 'hover:bg-accent hover:text-accent-foreground'
+                "
+                @mousedown.prevent="selectFolderSuggestion(folder)"
+              >
+                <Folder
+                  class="size-3 shrink-0 text-muted-foreground"
+                  :stroke-width="1.5"
+                />
+                <span class="truncate">{{ folder }}/</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="relative flex items-center">
@@ -514,9 +687,9 @@ const healthSummary = computed(() => {
           <span>Broken Links</span>
           <span
             data-health-count="broken"
-            class="tabular-nums text-muted-foreground"
+            class="rounded-full bg-muted px-1.5 py-px text-[length:var(--text-micro)] leading-none tabular-nums text-muted-foreground"
           >
-            ({{ filteredBroken.length }})
+            {{ filteredBroken.length }}
           </span>
         </button>
         <button
@@ -535,9 +708,9 @@ const healthSummary = computed(() => {
           <span>Orphan Files</span>
           <span
             data-health-count="orphans"
-            class="tabular-nums text-muted-foreground"
+            class="rounded-full bg-muted px-1.5 py-px text-[length:var(--text-micro)] leading-none tabular-nums text-muted-foreground"
           >
-            ({{ orphanRows.length }})
+            {{ orphanRows.length }}
           </span>
         </button>
       </div>

@@ -59,6 +59,32 @@ export function isUnderFolder(path: string, root: string, relFolder: string): bo
 }
 
 /**
+ * Splits a user-typed relative folder input (e.g. `docs/ap` or `docs/`) into the parent directory
+ * whose direct children should be listed and the case-insensitive name prefix to match.
+ */
+export function splitFolderInput(raw: string): {
+  readonly parent: string
+  readonly prefix: string
+} {
+  const normalized = raw.replaceAll('\\', '/').replace(/^\/+/, '')
+  const slash = normalized.lastIndexOf('/')
+  if (slash === -1) return { parent: '', prefix: normalized }
+  return {
+    parent: normalized.slice(0, slash),
+    prefix: normalized.slice(slash + 1),
+  }
+}
+
+/** Joins a workspace root path and a relative POSIX folder path using the root's separator style. */
+export function joinWorkspacePath(root: string, rel: string): string {
+  const cleanRel = rel.replaceAll('\\', '/').replace(/^\/+|\/+$/g, '')
+  if (cleanRel === '') return root
+  const sep = root.includes('\\') ? '\\' : '/'
+  const cleanRoot = root.replace(/[\\/]+$/, '')
+  return `${cleanRoot}${sep}${cleanRel.replaceAll('/', sep)}`
+}
+
+/**
  * Collects every unique relative folder path inside `root` that contains at least one file in
  * `paths` (including intermediate ancestor folders), sorted alphabetically.
  */

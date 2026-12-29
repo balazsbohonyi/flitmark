@@ -7,7 +7,9 @@ import {
   foldersInWorkspace,
   isUnderFolder,
   isUnderWorkspace,
+  joinWorkspacePath,
   matchesWildcard,
+  splitFolderInput,
 } from '@/features/references/filter'
 import {
   checkWorkspaceLinks,
@@ -56,6 +58,12 @@ describe('ISC-1796: wildcard and workspace/folder filtering helpers', () => {
         'C:/ws1',
       ),
     ).toEqual(['docs', 'docs/sub'])
+    expect(splitFolderInput('')).toEqual({ parent: '', prefix: '' })
+    expect(splitFolderInput('docs')).toEqual({ parent: '', prefix: 'docs' })
+    expect(splitFolderInput('docs/')).toEqual({ parent: 'docs', prefix: '' })
+    expect(splitFolderInput('docs\\sub\\ap')).toEqual({ parent: 'docs/sub', prefix: 'ap' })
+    expect(joinWorkspacePath('C:\\ws1', 'docs/sub')).toBe('C:\\ws1\\docs\\sub')
+    expect(joinWorkspacePath('/ws1', 'docs/sub')).toBe('/ws1/docs/sub')
   })
 })
 
@@ -165,8 +173,8 @@ describe('ISC-1770, ISC-1771, ISC-1793..1796: Live Backlinks and Link Health UI'
     app.mount(root)
     try {
       await nextTick()
-      expect(root.querySelector('[data-health-count="broken"]')?.textContent?.trim()).toBe('(3)')
-      expect(root.querySelector('[data-health-count="orphans"]')?.textContent?.trim()).toBe('(3)')
+      expect(root.querySelector('[data-health-count="broken"]')?.textContent?.trim()).toBe('3')
+      expect(root.querySelector('[data-health-count="orphans"]')?.textContent?.trim()).toBe('3')
 
       const brokenRows = [...root.querySelectorAll<HTMLButtonElement>('[data-broken-link]')]
       expect(brokenRows.length).toBe(3)
@@ -186,14 +194,24 @@ describe('ISC-1770, ISC-1771, ISC-1793..1796: Live Backlinks and Link Health UI'
       // Filter by workspace C:/ws2 -> 1 broken link and 2 orphans (orphan2.md + notes/broken.md).
       healthWorkspaceFilter.value = 'C:/ws2'
       await nextTick()
-      expect(root.querySelector('[data-health-count="broken"]')?.textContent?.trim()).toBe('(1)')
-      expect(root.querySelector('[data-health-count="orphans"]')?.textContent?.trim()).toBe('(2)')
+      expect(root.querySelector('[data-health-count="broken"]')?.textContent?.trim()).toBe('1')
+      expect(root.querySelector('[data-health-count="orphans"]')?.textContent?.trim()).toBe('2')
+
+      // Focusing the folder input suggests direct child folders of C:/ws2 (via listDir).
+      const folderInput = root.querySelector<HTMLInputElement>('[data-health-folder]')
+      expect(folderInput).not.toBeNull()
+      folderInput?.dispatchEvent(new FocusEvent('focus'))
+      await settle()
+      const suggestions = [...root.querySelectorAll<HTMLElement>('[data-folder-suggestion]')].map(
+        (el) => el.dataset.folderSuggestion,
+      )
+      expect(suggestions).toContain('notes')
 
       // Filter by folder `notes` inside C:/ws2 -> 1 broken link, 1 orphan (notes/broken.md).
       healthFolderFilter.value = 'notes'
       await nextTick()
-      expect(root.querySelector('[data-health-count="broken"]')?.textContent?.trim()).toBe('(1)')
-      expect(root.querySelector('[data-health-count="orphans"]')?.textContent?.trim()).toBe('(1)')
+      expect(root.querySelector('[data-health-count="broken"]')?.textContent?.trim()).toBe('1')
+      expect(root.querySelector('[data-health-count="orphans"]')?.textContent?.trim()).toBe('1')
 
       // Reset workspace/folder and test wildcard search on Broken Links sub-tab.
       healthWorkspaceFilter.value = 'all'
