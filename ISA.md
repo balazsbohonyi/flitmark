@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1714/1723
+progress: 1721/1731
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1791,6 +1791,14 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1730 | bash | inspect command registry, Edit menu and Keyboard settings | `Paste as Plain Text` registered as `Mod+Shift+V` in Edit group and Edit menu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
 | ISC-1731 | bash | compare `src/lib/settings.ts` and `src-tauri/` against base branch | no new setting and no new Rust clipboard code | git diff | literal | | |
 | ISC-1732 | manual | copy rich HTML from a browser/GitHub and paste with Ctrl+V and Ctrl+Shift+V in the real window | owner verdict | owner review | literal | | |
+| ISC-1733 | bash | fold and unfold ATX headings, Setext headings, nested headings, and fenced code blocks (` ``` ` and `~~~`), including trailing blank lines and empty sections | heading hides through end of section before next equal/higher heading; code block hides opening through closing fence; empty sections stay unfoldable | pnpm test:web tests/editor/sectionFold.test.ts | literal | | |
+| ISC-1734 | bash | compare document text and dirty state before and after folding, unfolding, Fold All and Unfold All | document bytes strictly identical, zero docChanged transactions | pnpm test:web tests/editor/sectionFold.test.ts | derived: byte-exact | critical | |
+| ISC-1735 | bash | fold a heading and a code block in Live Preview, toggle to Source view, Reading view, and back to Live Preview | closed folds persist across view toggles and toggle cleanly in all three views | pnpm test:web tests/editor/sectionFold.test.ts | literal | | |
+| ISC-1736 | bash | fold a heading containing a target line or subheading, then move selection into the hidden range (simulating Search, Go to Line, Outline, and Link jumps) | enclosing fold opens automatically and target line is visible | pnpm test:web tests/editor/sectionFold.test.ts | literal | | |
+| ISC-1737 | bash | compute minimap `foldHeights` and sticky-heading `shownOutline` with a folded heading section and folded code block | minimap collapses folded lines to zero height and sticky headings hides headings inside closed folds | pnpm test:web tests/editor/sectionFold.test.ts | literal | | |
+| ISC-1738 | bash | mount an editor with headings and code blocks and inspect fold toggle buttons and folded pill widgets | subtle toggle button renders on foldable heading and fence lines with `data-hint` (no native `title`), and folded spans show a clickable collapsed pill | pnpm test:web tests/editor/sectionFold.test.ts; node scripts/check-arch.mjs no-hard-coded-colors | literal | | |
+| ISC-1739 | bash | inspect command registry, View menu layout, and Keyboard settings | `Fold` (`Mod+Shift+[`), `Unfold` (`Mod+Shift+]`), `Toggle Fold`, `Fold All`, and `Unfold All` registered in View group and View menu Folding submenu | pnpm test:web tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | | |
+| ISC-1740 | manual | fold and unfold headings and code blocks via hover chevrons, pills, shortcuts and View menu in Live Preview, Reading view, and Source view across Dark, Light, and Monochrome | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3735,6 +3743,18 @@ Why: pasting formatted prose from browsers and GitHub lost links, emphasis, code
 - [x] ISC-1731: Anti: no new setting and no new Rust clipboard code for HTML paste; `Edit > Paste` keeps using `readClipboardText()`. (after: ISC-1725, ISC-1729)
 - [x] ISC-1732: The owner finds HTML-to-Markdown paste and Paste as Plain Text right in the real window. (after: ISC-1725, ISC-1729)
 
+### F48 · Ephemeral heading and code-block folding (issue #74)
+Why: long specs and documentation files need view-only collapsing of heading sections and fenced code blocks without touching a byte on disk.
+
+- [x] ISC-1733: ATX headings, Setext headings, nested headings, and fenced code blocks (` ``` ` / `~~~`) fold from the end of their header line through the end of their section or closing fence (skipping empty sections, frontmatter, and `#` inside code blocks), and unfold cleanly.
+- [x] ISC-1734: Anti: heading and code-block folding is strictly ephemeral and never modifies document bytes or marks a document dirty. (after: ISC-1733)
+- [x] ISC-1735: Heading and code-block folds work in Live Preview, Reading view, and Source view and persist when toggling between views in the same tab. (after: ISC-1733)
+- [x] ISC-1736: Moving selection into a closed heading or code-block fold (via Find, Go to Line, Outline, or Link navigation) opens the enclosing fold automatically so the target line is visible. (after: ISC-1733)
+- [x] ISC-1737: Minimap heights and Sticky Headings respect closed heading and code-block folds (shrinking folded spans in the minimap and omitting headings inside closed folds from the sticky stack). (after: ISC-1733)
+- [x] ISC-1738: Foldable headings and opening code fences show a subtle hover chevron toggle (always visible when folded, using design tokens and `data-hint`) and folded blocks show a clickable collapsed indicator pill. (after: ISC-1733)
+- [x] ISC-1739: `Fold` (`Mod+Shift+[`), `Unfold` (`Mod+Shift+]`), `Toggle Fold`, `Fold All`, and `Unfold All` are registered in the View group, appear in the View menu's Folding submenu, Command Palette, and Keyboard Settings, with no new setting added. (after: ISC-1733)
+- [ ] ISC-1740: The owner finds heading and code-block folding right in the real window across Live Preview, Reading view, and Source view in Dark, Light, and Monochrome themes. (after: ISC-1733, ISC-1738, ISC-1739)
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -5354,6 +5374,7 @@ Why: pasting formatted prose from browsers and GitHub lost links, emphasis, code
 - ISC-1681 (2026-12-25, issue #48, owner review): `pnpm test:web tests/editor/footnotes.test.ts`. What the real app shows is with ISC-1687.
 - ISC-1682 to ISC-1686 (2026-12-25, issue #48, owner review): `pnpm test:web tests/editor/footnoteList.test.ts tests/editor/minimapPreview.test.ts`.
 - ISC-1687 (2026-12-25, issues #42, #43, #44, #48, owner review): in the real app over the DevTools port, in Dark, Light and Monochrome, in Live Preview and reading view: no `>` on blank lines, up and down through nested blank lines row by row with no line changing its height, `<br>` breaking a cell, `[n]` with no underline, footnotes at 14.45 px beside 17 px text, the list in order below its line, and real clicks from a number to the list, on to a footnote used in a footnote, and back. In Dark also: Go to Line and Find into the list, a wide table and a picture in it, a tab switch, a narrower pane, a linked Live Preview beside reading, an edit from the other pane, and a 1 MB file with 5,344 footnotes, whose longest task was 127 ms, on a jump to the end.
+- ISC-1733 to ISC-1739 (2026-12-26, issue #74): `pnpm test:web tests/editor/sectionFold.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts tests/workbench/keybinding.test.ts tests/lib/fileTemplate.test.ts`. Verified in the release app over the DevTools port on `01-heading-code-folding.md` in Live Preview, Source view and Reading view across Dark, Light and Monochrome themes (chevron fold click, clean tab, persistence across views, pill click unfold). Release speed gates (Windows 11, 3 runs): `open-1mb` 72.1 ms median (limit 100 ms), `typing-1mb` 12.7 ms p95 (limit 16 ms). ISC-1740 waits for the owner.
 
 ## Remaining Work
 

@@ -179,6 +179,7 @@ describe('ISC-1356: the eight menus', () => {
       'Reveal Active File',
       '-',
       'Rendering >',
+      'Folding >',
       '-',
       'Zoom In',
       'Zoom Out',

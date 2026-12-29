@@ -8,6 +8,7 @@ import { frontmatterEnd } from './livePreview/frontmatter'
 import { blockField } from './livePreview/blocks/field'
 import { frontmatterRowShown } from './livePreview/blocks/frontmatterRow'
 import { closedFolds } from './livePreview/folds/field'
+import { closedSectionFolds } from './sectionFold'
 import { footnotesHidden } from './livePreview/footnoteList'
 import { SvgBlockWidget } from './livePreview/blocks/svgBlock'
 import { FrontmatterWidget, ImageWidget, type BlockWidget } from './livePreview/blocks/widgets'
@@ -46,11 +47,29 @@ export function blocksIn(
  */
 export function foldHeights(state: EditorState): BlockHeight[] {
   const { doc } = state
-  return closedFolds(state).flatMap(({ at, from, to, title }): BlockHeight[] => {
-    const last = doc.lineAt(to).number
-    const first = title === null ? doc.lineAt(from).number + 1 : doc.lineAt(at).number
-    return first > last ? [] : [{ first, last, height: title?.estimatedHeight ?? 0 }]
-  })
+  const raw: BlockHeight[] = [
+    ...closedFolds(state).flatMap(({ at, from, to, title }): BlockHeight[] => {
+      const last = doc.lineAt(to).number
+      const first = title === null ? doc.lineAt(from).number + 1 : doc.lineAt(at).number
+      return first > last ? [] : [{ first, last, height: title?.estimatedHeight ?? 0 }]
+    }),
+    ...closedSectionFolds(state).flatMap(({ from, to }): BlockHeight[] => {
+      const first = doc.lineAt(from).number + 1
+      const last = doc.lineAt(to).number
+      return first > last ? [] : [{ first, last, height: 0 }]
+    }),
+  ]
+  if (raw.length <= 1) return raw
+  raw.sort((a, b) => a.first - b.first || b.last - a.last)
+  const out: BlockHeight[] = []
+  let covered = 0
+  for (const item of raw) {
+    if (item.last <= covered) continue
+    const first = Math.max(item.first, covered + 1)
+    out.push({ first, last: item.last, height: first === item.first ? item.height : 0 })
+    covered = item.last
+  }
+  return out
 }
 
 /**

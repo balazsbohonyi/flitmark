@@ -14,6 +14,7 @@ import { findSupport } from './find'
 import { matchTicks, placedHitsField } from './matchTicks'
 import { revealMark } from './revealMark'
 import { scrollHold } from './scrollHold'
+import { sectionFolding } from './sectionFold'
 import { tokenHighlight } from './highlight'
 import { listEditing } from './lists'
 import { hoverHints } from './hoverHints'
@@ -217,6 +218,7 @@ const common: Extension = [
 const withParser: Extension = [
   common,
   markdownSupport(),
+  sectionFolding(),
   syntaxHighlighting(tokenHighlight),
   tableNav(),
   listEditing(),
@@ -295,6 +297,7 @@ function parsingExtensions(parser: boolean, needingIt: Extension): Extension {
   return parser
     ? [
         markdownSupport(),
+        sectionFolding(),
         previewSlot(),
         parseBeforeJumps,
         tableNav(),

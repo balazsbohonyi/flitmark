@@ -89,6 +89,20 @@ describe('matching', () => {
     expect(matchesKey(split, { ...event, code: 'Digit8' }, 'other')).toBe(false)
   })
 
+  it('matches brackets and backslash by position when Shift changes what they type', () => {
+    const fold = parseKeybinding('Mod+Shift+[')
+    const unfold = parseKeybinding('Mod+Shift+]')
+    const toggle = parseKeybinding('Mod+Shift+\\')
+    const foldEvent = { ...press('{', { ctrlKey: true, shiftKey: true }), code: 'BracketLeft' }
+    const unfoldEvent = { ...press('}', { ctrlKey: true, shiftKey: true }), code: 'BracketRight' }
+    const toggleEvent = { ...press('|', { ctrlKey: true, shiftKey: true }), code: 'Backslash' }
+    expect(matchesKey(fold, foldEvent, 'other')).toBe(true)
+    expect(matchesKey(unfold, unfoldEvent, 'other')).toBe(true)
+    expect(matchesKey(toggle, toggleEvent, 'other')).toBe(true)
+    expect(matchesKey(fold, unfoldEvent, 'other')).toBe(false)
+    expect(matchesKey(toggle, foldEvent, 'other')).toBe(false)
+  })
+
   it('does not take AltGr, which Windows reports as Ctrl and Alt together, for an Alt shortcut', () => {
     const split = parseKeybinding('Alt+Shift+2')
     const altGr = {
