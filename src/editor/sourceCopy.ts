@@ -1,6 +1,7 @@
 import type { EditorState, Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { joinWithEndings, type Endings } from '@/lib/endings'
+import { recordInternalCopy } from './rebasePaste'
 
 /** One run of text a copy takes from the document, as CodeMirror's copy handler picks them. */
 interface Piece {
@@ -45,8 +46,11 @@ export function withSourceEndings(state: EditorState, endings: Endings, text: st
  * it is copied; this adds the original line endings, which live with the document and not in the
  * state a view shows.
  */
-export function sourceCopy(endings: () => Endings): Extension {
-  return EditorView.clipboardOutputFilter.of((text, state) =>
-    withSourceEndings(state, endings(), text),
-  )
+export function sourceCopy(endings: () => Endings, getPath?: () => string): Extension {
+  return EditorView.clipboardOutputFilter.of((text, state) => {
+    const out = withSourceEndings(state, endings(), text)
+    const path = getPath?.() ?? ''
+    if (path !== '') recordInternalCopy(path, out)
+    return out
+  })
 }

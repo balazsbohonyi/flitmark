@@ -33,6 +33,7 @@ import { landingAfterFrontmatter } from '@/editor/livePreview/frontmatter'
 import { brokenLinks, LinkStatus, linkStatus, type LinkCheckResult } from '@/editor/brokenLinks'
 import { linkNavigation } from '@/editor/links'
 import { linkCompletionSource, type LinkCompletionProvider } from '@/editor/linkComplete'
+import { pasteRebaseContext } from '@/editor/rebasePaste'
 import { renameEdits } from './draftLinks'
 import { isLargeFile } from './largeFile'
 import { endingsOf, lineEndingsFor } from '@/editor/lineEndings'
@@ -127,8 +128,8 @@ export interface DocumentOptions {
   readonly dropImage?: (path: string, stamp: string) => Promise<string>
   /** The same for a picture of the workspace, dragged from the sidebar. */
   readonly linkImage?: (path: string, stamp: string) => Promise<string>
-  /** Shows the user a message about something that did not work: a warning for a refusal, an error for a failure. */
-  readonly notify?: (message: string, level: 'warning' | 'error') => void
+  /** Shows the user a message about something that happened: info for subtle notices, warning for refusals, error for failures. */
+  readonly notify?: (message: string, level: 'info' | 'warning' | 'error') => void
   /** Puts text on the clipboard, for the copy button of code blocks. Without it, no button is drawn. */
   readonly copyText?: (text: string) => Promise<void>
   /** The preview panel of Mermaid diagrams. Without it, no panel, no preview button, and the expand control does nothing. */
@@ -265,6 +266,15 @@ export class Document implements FollowerHost {
       this.#options.completeLinks === undefined
         ? []
         : linkCompletionSource.of(this.#options.completeLinks),
+      pasteRebaseContext.of({
+        path: () => this.path,
+        onRebased: (count) => {
+          this.#options.notify?.(
+            `Rebased ${String(count)} relative ${count === 1 ? 'link' : 'links'}`,
+            'info',
+          )
+        },
+      }),
     ]
   }
 
@@ -300,7 +310,10 @@ export class Document implements FollowerHost {
           needingParser: this.#needingParser(),
           extensions: [
             followerSync(link),
-            sourceCopy(() => link.endings()),
+            sourceCopy(
+              () => link.endings(),
+              () => this.path,
+            ),
             readOnlyFacet(this.readOnly),
             fullWidthFor(() => this.name),
             this.#colorable && this.#options.parser === false
