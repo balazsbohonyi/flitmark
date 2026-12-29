@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { EditorView } from '@codemirror/view'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createApp, nextTick, type App } from 'vue'
 import { followerOfTab, openInActivePane, resetDocuments } from '@/documents/store'
+import { revealedRange } from '@/editor/revealMark'
 import PaletteHost from '@/features/palette/PaletteHost.vue'
 import { closePalette, paletteMode, togglePalette } from '@/features/palette/state'
 import { resetTree, restoreWorkspace } from '@/features/tree/store'
@@ -13,6 +15,12 @@ import { findPane } from '@/workbench/splitTree'
 import { resetWorkbench, workbenchLayout } from '@/workbench/store'
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 10))
+
+beforeAll(() => {
+  const empty = { length: 0, item: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() }
+  Range.prototype.getClientRects = () => empty
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
+})
 
 let host: MockHost
 let app: App | undefined
@@ -155,5 +163,31 @@ describe('ISC-1743 & ISC-1744: @, #, >, : prefixes in Ctrl+P and live heading pr
     const pane = findPane(workbenchLayout.value, workbenchLayout.value.activePane)!
     const follower = followerOfTab(pane.activeTab!)!
     expect(follower.state.doc.lineAt(follower.state.selection.main.head).number).toBe(2)
+  })
+
+  it('clears the heading jump highlight when pressing Escape in the editor', async () => {
+    const tab = await openInActivePane('/ws/guide.md')
+    const follower = followerOfTab(tab)!
+    const parent = document.createElement('div')
+    document.body.append(parent)
+    const view = new EditorView({ state: follower.state, parent })
+    follower.show(view)
+    try {
+      await mountPalette('fileHeadings')
+      await typeQuery('Config')
+      key('Enter')
+      await nextTick()
+      await settle()
+      expect(revealedRange(view.state)).not.toBeNull()
+
+      view.contentDOM.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+      expect(revealedRange(view.state)).toBeNull()
+    } finally {
+      follower.park()
+      view.destroy()
+      parent.remove()
+    }
   })
 })

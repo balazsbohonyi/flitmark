@@ -109,14 +109,22 @@ fn score_text(text: &str, query: &str) -> Option<(i32, Vec<usize>)> {
 
 fn rel_for(path: &Path, roots: &[PathBuf]) -> String {
     let multi = roots.len() > 1;
+    let mut best: Option<&PathBuf> = None;
     for root in roots {
-        if let Ok(stripped) = path.strip_prefix(root) {
-            let rel = stripped.to_string_lossy().replace('\\', "/");
-            if multi && let Some(name) = root.file_name() {
-                return format!("{}/{rel}", name.to_string_lossy());
-            }
-            return rel;
+        if path.strip_prefix(root).is_ok()
+            && best.is_none_or(|b| root.as_os_str().len() > b.as_os_str().len())
+        {
+            best = Some(root);
         }
+    }
+    if let Some(root) = best
+        && let Ok(stripped) = path.strip_prefix(root)
+    {
+        let rel = stripped.to_string_lossy().replace('\\', "/");
+        if multi && let Some(name) = root.file_name() {
+            return format!("{}/{rel}", name.to_string_lossy());
+        }
+        return rel;
     }
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())

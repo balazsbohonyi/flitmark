@@ -29,7 +29,9 @@ export function startHeadingJump(): HeadingJump | null {
     moved = true
     follower.dispatch(jumpSpec(follower.state, target))
     const line = follower.state.doc.lineAt(positionOf(follower.state.doc, target))
-    follower.dispatch({ effects: revealMarkEffect.of({ from: line.from, to: line.to }) })
+    follower.dispatch({
+      effects: revealMarkEffect.of({ from: line.from, to: line.to, dismissOnEscape: true }),
+    })
   }
 
   return {
