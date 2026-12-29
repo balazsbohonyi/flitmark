@@ -23,6 +23,7 @@ import { workspaceRoots } from '@/features/tree/store'
 import { getHost, type BrokenWorkspaceLink, type Reference } from '@/platform'
 import { reportError } from '@/shell/toasts'
 import { activeTabId, relativePathOf, tabPath } from '@/workbench/tabMenu'
+import { tabRecord } from '@/workbench/store'
 import {
   isUnderFolder,
   isUnderWorkspace,
@@ -62,6 +63,12 @@ const MAX_FOLDER_SUGGESTIONS = 50
 const activeSavedPath = computed(() => {
   const tab = activeTabId()
   return tab === null ? null : tabPath(tab)
+})
+
+const activeTabIsNonMarkdown = computed(() => {
+  const tab = activeTabId()
+  if (tab === null) return false
+  return tabRecord(tab)?.kind !== 'markdown'
 })
 
 // Reset workspace filter if the selected root was removed from the workspace.
@@ -436,76 +443,87 @@ const healthSummary = computed(() => {
 
     <!-- Backlinks view -->
     <template v-if="mode === 'backlinks'">
-      <div class="shrink-0 border-b border-sidebar-border px-3 py-2">
-        <HoverHint
-          v-if="state !== null"
-          :text="state.target"
-        >
-          <div class="truncate font-medium">Links to {{ baseName(state.target) }}</div>
-        </HoverHint>
-        <div
-          v-else
-          class="truncate font-medium"
-        >
-          Backlinks
-        </div>
-        <div
-          data-references-summary
-          class="mt-0.5 text-xs"
-          :class="state?.phase === 'failed' ? 'text-destructive' : 'text-muted-foreground'"
-        >
-          {{ summary }}
-        </div>
+      <div
+        v-if="activeTabIsNonMarkdown"
+        data-backlinks-non-markdown
+        class="px-3 py-4 text-xs text-muted-foreground"
+      >
+        Backlinks are available for Markdown files only.
       </div>
-      <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none">
-        <div
-          v-for="group in groups"
-          :key="group.path"
-          data-references-file
-        >
-          <HoverHint :text="group.path">
-            <div class="flex items-baseline gap-2 px-3 pt-2 pb-0.5 select-none">
-              <span class="shrink-0 font-medium">{{ group.name }}</span>
-              <span class="min-w-0 truncate text-xs text-muted-foreground">{{ group.where }}</span>
-            </div>
-          </HoverHint>
-          <button
-            v-for="reference in group.items"
-            :key="`${String(reference.line)}:${String(reference.column)}`"
-            type="button"
-            data-reference
-            :data-line="reference.line"
-            class="flex w-full cursor-default items-baseline gap-2 py-0.5 pr-3 pl-6 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
-            @click="openReference(reference)"
+      <template v-else>
+        <div class="shrink-0 border-b border-sidebar-border px-3 py-2">
+          <HoverHint
+            v-if="state !== null"
+            :text="state.target"
           >
-            <span
-              data-reference-line
-              class="min-w-16 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-            >
-              Line {{ reference.line }}:
-            </span>
-            <span class="min-w-0 truncate">{{ reference.text }}</span>
-          </button>
+            <div class="truncate font-medium">Links to {{ baseName(state.target) }}</div>
+          </HoverHint>
+          <div
+            v-else
+            class="truncate font-medium"
+          >
+            Backlinks
+          </div>
+          <div
+            data-references-summary
+            class="mt-0.5 text-xs"
+            :class="state?.phase === 'failed' ? 'text-destructive' : 'text-muted-foreground'"
+          >
+            {{ summary }}
+          </div>
         </div>
-        <p
-          v-if="state?.phase === 'done' && state.found.truncated"
-          data-references-truncated
-          class="px-3 py-2 text-xs text-muted-foreground"
-        >
-          Only the first links are listed; there are more.
-        </p>
-        <HoverHint
-          v-if="state?.phase === 'done' && state.found.skipped.length > 0"
-          :text="state.found.skipped.map((item) => `${item.path}: ${item.reason}`).join('\n')"
-        >
+        <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none">
+          <div
+            v-for="group in groups"
+            :key="group.path"
+            data-references-file
+          >
+            <HoverHint :text="group.path">
+              <div class="flex items-baseline gap-2 px-3 pt-2 pb-0.5 select-none">
+                <span class="shrink-0 font-medium">{{ group.name }}</span>
+                <span class="min-w-0 truncate text-xs text-muted-foreground">{{
+                  group.where
+                }}</span>
+              </div>
+            </HoverHint>
+            <button
+              v-for="reference in group.items"
+              :key="`${String(reference.line)}:${String(reference.column)}`"
+              type="button"
+              data-reference
+              :data-line="reference.line"
+              class="flex w-full cursor-default items-baseline gap-2 py-0.5 pr-3 pl-6 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
+              @click="openReference(reference)"
+            >
+              <span
+                data-reference-line
+                class="min-w-16 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"
+              >
+                Line {{ reference.line }}:
+              </span>
+              <span class="min-w-0 truncate">{{ reference.text }}</span>
+            </button>
+          </div>
           <p
-            data-references-skipped
+            v-if="state?.phase === 'done' && state.found.truncated"
+            data-references-truncated
             class="px-3 py-2 text-xs text-muted-foreground"
           >
-            {{ plural(state.found.skipped.length, 'file', 'files') }} could not be checked.
+            Only the first links are listed; there are more.
           </p>
-        </HoverHint>
-      </div>
+          <HoverHint
+            v-if="state?.phase === 'done' && state.found.skipped.length > 0"
+            :text="state.found.skipped.map((item) => `${item.path}: ${item.reason}`).join('\n')"
+          >
+            <p
+              data-references-skipped
+              class="px-3 py-2 text-xs text-muted-foreground"
+            >
+              {{ plural(state.found.skipped.length, 'file', 'files') }} could not be checked.
+            </p>
+          </HoverHint>
+        </div>
+      </template>
     </template>
 
     <!-- Workspace Link Health view -->

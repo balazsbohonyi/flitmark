@@ -156,6 +156,21 @@ describe('ISC-1770, ISC-1771, ISC-1793..1796: Live Backlinks and Link Health UI'
       await settle()
       expect(referencesMode.value).toBe('health')
       expect(linkHealthState.value?.phase).toBe('done')
+
+      // Switching back to Backlinks on a non-Markdown file shows a Markdown-only explanation.
+      const root = document.createElement('div')
+      document.body.append(root)
+      const app = tooltipApp(ReferencesPanel)
+      app.mount(root)
+      try {
+        root.querySelector<HTMLButtonElement>('[data-references-mode="backlinks"]')?.click()
+        await nextTick()
+        expect(root.querySelector('[data-backlinks-non-markdown]')?.textContent).toContain(
+          'Markdown files only',
+        )
+      } finally {
+        app.unmount()
+      }
     } finally {
       stop()
     }
