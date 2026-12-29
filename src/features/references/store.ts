@@ -10,6 +10,7 @@ import {
 } from '@/platform'
 import { reportError } from '@/shell/toasts'
 import { showSidebar, sidebarPanel } from '@/workbench/sidebar'
+import { tabRecord } from '@/workbench/store'
 import { activeTabId, tabPath } from '@/workbench/tabMenu'
 
 /**
@@ -19,6 +20,7 @@ import { activeTabId, tabPath } from '@/workbench/tabMenu'
  */
 
 export type ReferencesMode = 'backlinks' | 'health'
+export type LinkHealthTab = 'broken' | 'orphans'
 
 /** What the backlinks view shows, or null when no search has been made. */
 export type ReferencesState =
@@ -54,6 +56,10 @@ function saveFollowPreference(value: boolean): void {
 }
 
 export const referencesMode = shallowRef<ReferencesMode>('backlinks')
+export const linkHealthTab = shallowRef<LinkHealthTab>('broken')
+export const healthWorkspaceFilter = ref<string>('all')
+export const healthFolderFilter = ref<string>('')
+export const healthSearchQuery = ref<string>('')
 export const followActiveTab = ref<boolean>(loadFollowPreference())
 export const referencesState = shallowRef<ReferencesState | null>(null)
 export const linkHealthState = shallowRef<LinkHealthState | null>(null)
@@ -66,6 +72,7 @@ export const hasReferencesContent = computed(
 /** Sequence counters drop stale in-flight replies when a newer request supersedes them. */
 let latestRefs = 0
 let latestHealth = 0
+let pendingExplicitBacklinks = false
 
 /**
  * Lists every link to `path`, and shows the Backlinks view of the References panel.
@@ -79,6 +86,7 @@ export async function findFileReferences(
   const mine = ++latestRefs
   if (options.reveal !== false) {
     referencesMode.value = 'backlinks'
+    pendingExplicitBacklinks = true
     showSidebar('references')
   }
   if (!options.silent || referencesState.value?.target !== path) {
@@ -141,9 +149,16 @@ export function toggleFollowActiveTab(): void {
   setFollowActiveTab(!followActiveTab.value)
 }
 
+/** True when the active tab is a saved Markdown document. */
+function isActiveTabMarkdown(): boolean {
+  const tab = activeTabId()
+  return tab !== null && tabRecord(tab)?.kind === 'markdown' && tabPath(tab) !== null
+}
+
 /**
  * Watches active tab switches and debounced document edits while Follow active tab is on and the
- * Backlinks view is shown. Returns the cleanup function.
+ * Backlinks view is shown. Also auto-switches to Link Health when entering References while the
+ * active tab is not a Markdown document (issue #92). Returns the cleanup function.
  */
 export function watchLiveBacklinks(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -180,6 +195,30 @@ export function watchLiveBacklinks(): () => void {
     }, LIVE_BACKLINKS_DEBOUNCE_MS)
   }
 
+  // When switching to the References panel on a non-Markdown (or empty) tab, auto-switch to Link
+  // Health so the user sees actionable workspace link status right away.
+  const stopPanel = watch(
+    () => sidebarPanel.value,
+    (panel, prev) => {
+      if (panel !== 'references') return
+      const explicit = pendingExplicitBacklinks
+      pendingExplicitBacklinks = false
+      if (!isActiveTabMarkdown()) {
+        const shouldAutoHealth = prev === undefined ? referencesState.value === null : !explicit
+        if (shouldAutoHealth) {
+          if (referencesMode.value !== 'health') setReferencesMode('health')
+          else if (linkHealthState.value === null) void checkWorkspaceLinks()
+        }
+        return
+      }
+      if (referencesMode.value === 'backlinks' && referencesState.value === null) {
+        const path = activeFilePath()
+        if (path !== null) void findFileReferences(path, { reveal: false })
+      }
+    },
+    { immediate: true },
+  )
+
   const stopTab = watch(
     () =>
       [activeFilePath(), followActiveTab.value, sidebarPanel.value, referencesMode.value] as const,
@@ -197,6 +236,7 @@ export function watchLiveBacklinks(): () => void {
 
   return () => {
     clearTimeout(timer)
+    stopPanel()
     stopTab()
     stopDocs()
   }
@@ -247,7 +287,12 @@ async function openLocation(path: string, lineNumber: number, column: number): P
 export function resetReferences(): void {
   latestRefs += 1
   latestHealth += 1
+  pendingExplicitBacklinks = false
   referencesMode.value = 'backlinks'
+  linkHealthTab.value = 'broken'
+  healthWorkspaceFilter.value = 'all'
+  healthFolderFilter.value = ''
+  healthSearchQuery.value = ''
   followActiveTab.value = false
   saveFollowPreference(false)
   referencesState.value = null

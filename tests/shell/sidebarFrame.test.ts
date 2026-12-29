@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, type App } from 'vue'
-import { referencesState, resetReferences } from '@/features/references/store'
+import { resetReferences } from '@/features/references/store'
 import { setHost } from '@/platform'
 import { createMockHost } from '@/platform/mock'
 import SidebarFrame from '@/shell/SidebarFrame.vue'
@@ -18,7 +18,6 @@ import {
   setSidebarWidth,
   showSidebar,
   sidebarMinimum,
-  sidebarPanel,
   sidebarWidth,
 } from '@/workbench/sidebar'
 import { tooltipApp } from '../helpers/tooltips'
@@ -134,25 +133,12 @@ describe('single-title sidebar heading (ISC-1432)', () => {
     expect(titleText()).toBe('Outline')
     expect(root?.querySelector('[aria-label="Close references"]')).toBeNull()
 
-    referencesState.value = { phase: 'searching', target: '/work/a.md' }
     showSidebar('references')
     await settle()
     expect(titleText()).toBe('References')
-    const closeBtn = root?.querySelector<HTMLButtonElement>('[aria-label="Close references"]')
-    expect(closeBtn).not.toBeNull()
-    expect(closeBtn?.hasAttribute('title')).toBe(false)
-  })
-
-  it('closes References when its heading close button is clicked', async () => {
-    referencesState.value = { phase: 'searching', target: '/work/a.md' }
-    showSidebar('references')
-    await settle()
-
-    root?.querySelector<HTMLButtonElement>('[aria-label="Close references"]')?.click()
-    await settle()
-    expect(referencesState.value).toBeNull()
-    expect(sidebarPanel.value).toBe('folders')
-    expect(titleText()).toBe('Folders')
+    // References is permanent in the activity bar, so no close button is rendered (ISC-1793).
+    expect(root?.querySelector('[aria-label="Close references"]')).toBeNull()
+    expect(root?.querySelector('[data-references]')).not.toBeNull()
   })
 })
 

@@ -138,6 +138,7 @@ describe('vertical activity strip presence and items (ISC-1429)', () => {
       'folders',
       'search',
       'outline',
+      'references',
     ])
 
     toggleSidebar()
@@ -149,15 +150,17 @@ describe('vertical activity strip presence and items (ISC-1429)', () => {
       'folders',
       'search',
       'outline',
+      'references',
     ])
   })
 
-  it('shows the temporary References icon only while referencesState is active', async () => {
+  it('keeps the References icon permanently visible in the activity bar (ISC-1793)', async () => {
     const root = await mountShell()
     expect(tabButtons(root).map((b) => b.dataset.sidebarTab)).toEqual([
       'folders',
       'search',
       'outline',
+      'references',
     ])
 
     referencesState.value = { phase: 'searching', target: '/work/a.md' }
@@ -175,6 +178,7 @@ describe('vertical activity strip presence and items (ISC-1429)', () => {
       'folders',
       'search',
       'outline',
+      'references',
     ])
   })
 })

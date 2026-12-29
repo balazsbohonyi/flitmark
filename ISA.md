@@ -3,9 +3,9 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1770/1783
+progress: 1775/1789
 started: 2026-11-07T00:30:52Z
-updated: 2026-12-26T00:00:00Z
+updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
 principal_stated_goal_source: prompt
 principal_stated_goal_signal: 2
@@ -1851,6 +1851,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1790 | bash | verify focus restoration on menu dismiss and WebView2 native menu blocking across editor, inputs, chrome, and app triggers | dismissing editor context menu restores editor focus cleanly; browser native menu stays blocked everywhere while editor/tab/tree app menus open | pnpm test:web tests/features/editorContextMenu.test.ts tests/shell/nativeMenu.test.ts | literal | pass | 2026-12-27 |
 | ISC-1791 | bash | verify zero new settings, zero Vue in `src/editor/`, all checks (`pnpm check`, `pnpm check:rust`), and release speed gates (`open-1mb` < 100 ms, `typing-1mb` p95 < 16 ms) | `git diff main -- src/lib/settings.ts` empty; all checks pass; release `open-1mb` < 100 ms and `typing-1mb` p95 < 16 ms | pnpm check; pnpm check:rust; pnpm perf open-1mb typing-1mb --runs 3 | literal | pass | 2026-12-27 |
 | ISC-1792 | manual | test themed editor right-click context menu on links, headings, code blocks, and prose in Live Preview, Source, and Reading view across Dark, Light, and Monochrome themes in the real window | owner verdict | owner review | literal | pass | 2026-12-29 |
+| ISC-1793 | bash | mount `ActivityBar.vue` and `SidebarFrame.vue` with no active references and switch to References on non-Markdown vs Markdown tabs | References icon is always visible in the activity strip, no `×` close button is rendered, and switching to References on a non-Markdown or empty tab auto-switches to Link Health | pnpm test:web tests/shell/activityBar.test.ts tests/shell/sidebarFrame.test.ts tests/features/referencesHealth.test.ts | literal | | |
+| ISC-1794 | bash | inspect `ReferencesPanel.vue` mode tabs and Follow active tab button | Backlinks and Link Health tabs render with icons, and the Follow active tab toggle uses a clear target icon with `bg-primary text-primary-foreground` when active | pnpm test:web tests/features/referencesHealth.test.ts tests/styles/colorPairs.test.ts | literal | | |
+| ISC-1795 | bash | test Link Health sub-tabs (`Broken Links` and `Orphan Files`) with counts in `ReferencesPanel.vue` | renders separate `Broken Links` and `Orphan Files` sub-tabs with live counts so Orphan Files stays reachable regardless of broken link list length | pnpm test:web tests/features/referencesHealth.test.ts | literal | | |
+| ISC-1796 | bash | test `matchesWildcard`, `foldersInWorkspace`, and Link Health workspace/folder/wildcard filters in `ReferencesPanel.vue` | filters broken links and orphan files by workspace root, in-workspace folder, and `*`/`?` wildcards (never treating regex metacharacters as regex) | pnpm test:web tests/features/referencesHealth.test.ts | literal | | |
+| ISC-1797 | bash | verify zero new settings and all arch/color-pair/font/type-scale/no-native-title checks pass | `git diff main -- src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/colorPairs.test.ts tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | | |
+| ISC-1798 | manual | verify always-visible References sidebar tab, Backlinks/Link Health tabs with icons, Broken Links/Orphan Files sub-tabs, workspace/folder selectors, and wildcard search in the real window across Dark, Light, and Monochrome themes | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3890,6 +3896,16 @@ Why: WebView2's native browser menu is blocked across the app (`ISC-251`), so an
 - [x] ISC-1790: Dismissing the editor context menu restores focus cleanly to the editor, and WebView2's native browser context menu remains blocked everywhere in the app (`ISC-251`). (after: ISC-1787)
 - [x] ISC-1791: Themed editor right-click context menu adds no new setting, keeps `src/editor/` free of Vue, passes all architecture and style checks, and holds the release `open-1mb` (< 100 ms, `ISC-5`) and `typing-1mb` p95 (< 16 ms, `ISC-7`) speed gates. (after: ISC-1787, ISC-1790)
 - [x] ISC-1792: The owner finds the themed editor right-click context menu right in the real window across Live Preview, Source, and Reading view in Dark, Light, and Monochrome themes. (after: ISC-1787, ISC-1789, ISC-1790)
+
+### F57 · References & Link Health UI redesign (issue #92)
+Why: References and Link Health should be permanently one click away in the sidebar, keep Orphan Files accessible even alongside hundreds of broken links, and let users narrow Link Health results by workspace, in-workspace folder, and wildcard file search.
+
+- [x] ISC-1793: The References icon is permanently visible in the vertical activity strip alongside Folders, Search, and Outline, `SidebarFrame` renders `ReferencesPanel` without a close `×` button, and opening References on a non-Markdown or empty tab automatically switches to Link Health.
+- [x] ISC-1794: `ReferencesPanel` renders **Backlinks** and **Link Health** tabs with icons and uses a clear target icon (`LocateFixed`) with primary background styling (`bg-primary text-primary-foreground`) for the active **Follow active tab** button. (after: ISC-1793)
+- [x] ISC-1795: Link Health splits results into two sub-tabs (**Broken Links** and **Orphan Files**) with live counts so Orphan Files stays immediately accessible even when there are hundreds of broken links. (after: ISC-1793)
+- [x] ISC-1796: Link Health provides a **Workspace** selector (`All Workspaces` + each open root), an **in-workspace Folder** selector populated strictly from folders inside the chosen workspace, and an always-visible **wildcard search input** (`*` and `?`, non-regex) that filters the active list. (after: ISC-1795)
+- [x] ISC-1797: The References & Link Health UI redesign adds no new setting and passes all architecture, color-pair, UI font, type scale, and no-native-title checks. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
+- [ ] ISC-1798: The owner finds the redesigned References & Link Health UI right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
 
 ## Decisions
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { X } from '@lucide/vue'
 import {
   computed,
   defineAsyncComponent,
@@ -9,10 +8,8 @@ import {
   ref,
   watch,
 } from 'vue'
-import HoverHint from '@/components/HoverHint.vue'
 import RewriteBanner from '@/features/links/RewriteBanner.vue'
 import ReferencesPanel from '@/features/references/ReferencesPanel.vue'
-import { closeReferences, hasReferencesContent, referencesState } from '@/features/references/store'
 import CopyBanner from '@/features/tree/CopyBanner.vue'
 import FileTree from '@/features/tree/FileTree.vue'
 import { workspaceRoots } from '@/features/tree/store'
@@ -122,8 +119,8 @@ onBeforeUnmount(() => {
   setSidebarMinimum(null)
 })
 
-// The heading title and actions change when the active panel or References state changes.
-watch([sidebarPanel, referencesState], () => {
+// The heading title changes when the active panel changes.
+watch(sidebarPanel, () => {
   void nextTick(measure)
 })
 
@@ -159,31 +156,13 @@ function onKeydown(event: KeyboardEvent): void {
       <div
         data-sidebar-actions
         class="flex shrink-0 items-center gap-1"
-      >
-        <HoverHint
-          v-if="sidebarPanel === 'references' && hasReferencesContent"
-          text="Close references"
-          side="bottom"
-        >
-          <button
-            type="button"
-            aria-label="Close references"
-            class="flex size-5 cursor-default items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-            @click="closeReferences"
-          >
-            <X
-              class="size-3.5"
-              :stroke-width="1.5"
-            />
-          </button>
-        </HoverHint>
-      </div>
+      />
     </div>
     <CopyBanner />
     <RewriteBanner />
     <SearchPanel v-if="sidebarPanel === 'search'" />
     <OutlinePanel v-else-if="sidebarPanel === 'outline'" />
-    <ReferencesPanel v-else-if="sidebarPanel === 'references' && hasReferencesContent" />
+    <ReferencesPanel v-else-if="sidebarPanel === 'references'" />
     <FileTree v-else-if="workspaceRoots.length > 0" />
     <div
       v-else
