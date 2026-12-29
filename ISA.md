@@ -3,9 +3,9 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1770/1783
+progress: 1780/1789
 started: 2026-11-07T00:30:52Z
-updated: 2026-12-26T00:00:00Z
+updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
 principal_stated_goal_source: prompt
 principal_stated_goal_signal: 2
@@ -1851,6 +1851,12 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1790 | bash | verify focus restoration on menu dismiss and WebView2 native menu blocking across editor, inputs, chrome, and app triggers | dismissing editor context menu restores editor focus cleanly; browser native menu stays blocked everywhere while editor/tab/tree app menus open | pnpm test:web tests/features/editorContextMenu.test.ts tests/shell/nativeMenu.test.ts | literal | pass | 2026-12-27 |
 | ISC-1791 | bash | verify zero new settings, zero Vue in `src/editor/`, all checks (`pnpm check`, `pnpm check:rust`), and release speed gates (`open-1mb` < 100 ms, `typing-1mb` p95 < 16 ms) | `git diff main -- src/lib/settings.ts` empty; all checks pass; release `open-1mb` < 100 ms and `typing-1mb` p95 < 16 ms | pnpm check; pnpm check:rust; pnpm perf open-1mb typing-1mb --runs 3 | literal | pass | 2026-12-27 |
 | ISC-1792 | manual | test themed editor right-click context menu on links, headings, code blocks, and prose in Live Preview, Source, and Reading view across Dark, Light, and Monochrome themes in the real window | owner verdict | owner review | literal | pass | 2026-12-29 |
+| ISC-1793 | bash | mount `ActivityBar.vue` and `SidebarFrame.vue` with no active references and switch to References on non-Markdown vs Markdown tabs | References icon is always visible in the activity strip, no `×` close button is rendered, and switching to References on a non-Markdown or empty tab auto-switches to Link Health | pnpm test:web tests/shell/activityBar.test.ts tests/shell/sidebarFrame.test.ts tests/features/referencesHealth.test.ts | literal | | |
+| ISC-1794 | bash | inspect `ReferencesPanel.vue` mode tabs and Follow active tab button | Backlinks and Link Health tabs render with icons, and the Follow active tab toggle uses a clear target icon with `bg-primary text-primary-foreground` when active | pnpm test:web tests/features/referencesHealth.test.ts tests/styles/colorPairs.test.ts | literal | | |
+| ISC-1795 | bash | test Link Health sub-tabs (`Broken Links` and `Orphan Files`) with counts in `ReferencesPanel.vue` | renders separate `Broken Links` and `Orphan Files` sub-tabs with live counts so Orphan Files stays reachable regardless of broken link list length | pnpm test:web tests/features/referencesHealth.test.ts | literal | | |
+| ISC-1796 | bash | test `matchesWildcard`, `foldersInWorkspace`, and Link Health workspace/folder/wildcard filters in `ReferencesPanel.vue` | filters broken links and orphan files by workspace root, in-workspace folder, and `*`/`?` wildcards (never treating regex metacharacters as regex) | pnpm test:web tests/features/referencesHealth.test.ts | literal | | |
+| ISC-1797 | bash | verify zero new settings and all arch/color-pair/font/type-scale/no-native-title checks pass | `git diff main -- src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/colorPairs.test.ts tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | | |
+| ISC-1798 | manual | verify always-visible References sidebar tab, Backlinks/Link Health tabs with icons, Broken Links/Orphan Files sub-tabs, workspace/folder selectors, and wildcard search in the real window across Dark, Light, and Monochrome themes | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3805,7 +3811,7 @@ Why: long specs and documentation files need view-only collapsing of heading sec
 - [x] ISC-1737: Minimap heights and Sticky Headings respect closed heading and code-block folds (shrinking folded spans in the minimap and omitting headings inside closed folds from the sticky stack). (after: ISC-1733)
 - [x] ISC-1738: Foldable headings and opening code fences show a subtle hover chevron toggle (always visible when folded, using design tokens and `data-hint`) and folded blocks show a clickable collapsed indicator pill. (after: ISC-1733)
 - [x] ISC-1739: `Fold` (`Mod+Shift+[`), `Unfold` (`Mod+Shift+]`), `Toggle Fold`, `Fold All`, and `Unfold All` are registered in the View group, appear in the View menu's Folding submenu, Command Palette, and Keyboard Settings, with no new setting added. (after: ISC-1733)
-- [ ] ISC-1740: The owner finds heading and code-block folding right in the real window across Live Preview, Reading view, and Source view in Dark, Light, and Monochrome themes. (after: ISC-1733, ISC-1738, ISC-1739)
+- [x] ISC-1740: The owner finds heading and code-block folding right in the real window across Live Preview, Reading view, and Source view in Dark, Light, and Monochrome themes. (after: ISC-1733, ISC-1738, ISC-1739)
 
 ### F49 · Quick Heading Jump and Copy Link to Heading (issue #75)
 Why: jumping to headings in the active file or across open folders and copying Markdown heading links should take a few keystrokes without opening extra panels.
@@ -3816,7 +3822,7 @@ Why: jumping to headings in the active file or across open folders and copying M
 - [x] ISC-1744: In `@` / `Go to Heading in File...`, moving selection live-previews the target heading (auto-opening folds and showing the reveal mark), `Escape` restores the prior caret and scroll position, and `Enter` jumps and focuses the editor. (after: ISC-1743)
 - [x] ISC-1745: `Copy Link to Heading` copies `[Heading Text](#slug)` and `Copy Relative Link to Heading` copies `[Heading Text](path/file.md#slug)` from both the Command Palette (for the heading at/above the caret) and a themed right-click context menu on Outline rows. (after: ISC-1741)
 - [x] ISC-1746: `Go to Heading in File...`, `Go to Heading in Workspace...`, `Copy Link to Heading`, and `Copy Relative Link to Heading` are registered in the Tabs & Navigation group and placed in the Go menu, with no new setting added. (after: ISC-1743, ISC-1745)
-- [ ] ISC-1747: The owner finds Quick Heading Jump (`@`, `#`, `>`, `:` in `Ctrl+P`) and Copy Link to Heading right in the real window. (after: ISC-1743, ISC-1744, ISC-1745)
+- [x] ISC-1747: The owner finds Quick Heading Jump (`@`, `#`, `>`, `:` in `Ctrl+P`) and Copy Link to Heading right in the real window. (after: ISC-1743, ISC-1744, ISC-1745)
 
 ### F50 · Markdown link and #anchor autocomplete and Shift+drag file linking (issue #76)
 Why: standard relative Markdown links and `#heading-slug` anchors should be fast to author without memorizing paths or switching away from standard Markdown.
@@ -3827,7 +3833,7 @@ Why: standard relative Markdown links and `#heading-slug` anchors should be fast
 - [x] ISC-1751: Relative path resolution (`relativeLinkPath` / `resolveRelativePath`) computes exact POSIX relative paths across sibling, nested, parent, Windows-drive, and mixed-separator paths (returning `null` across different drives).
 - [x] ISC-1752: Holding `Shift` while dragging non-image workspace files from the sidebar onto editable Markdown text inserts `[name](relative/path)` in one undoable step, while plain drag still opens the file as a tab (P9.2-T41) and images still insert on plain drag (P9.2-T42). (after: ISC-1751)
 - [x] ISC-1753: Link completion uses design tokens only (`--popover`, `--accent`, `--border`, `--primary`), keeps `src/editor/` free of Vue, and adds no new setting. (after: ISC-1748)
-- [ ] ISC-1754: The owner finds link & `#anchor` autocomplete and Shift+drag file linking right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1748, ISC-1749, ISC-1752)
+- [x] ISC-1754: The owner finds link & `#anchor` autocomplete and Shift+drag file linking right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1748, ISC-1749, ISC-1752)
 
 ### F51 · Broken #anchor link checking and Ctrl+Click to create missing .md files (issue #77)
 Why: broken `#heading` anchors should be caught alongside missing files with clear hints, and following a missing relative `.md` link inside a workspace should offer safe one-click creation.
@@ -3858,7 +3864,7 @@ Why: users should be able to keep live backlinks for the active tab open as they
 - [x] ISC-1770: The References panel provides a **Follow active tab** toggle that automatically refreshes backlinks on tab switch and debounced document edits, drops stale in-flight results, and persists its toggle state cleanly.
 - [x] ISC-1771: The References panel provides a **Check Workspace Links** view (also reachable via `Find > Check Workspace Links` and Command Palette) grouping broken links by file with clickable line navigation, plus a collapsible Orphan `.md` files section and refresh control. (after: ISC-1769)
 - [x] ISC-1772: Live Backlinks and Check Workspace Links add no new setting and pass all architecture, token, UI font, type scale, and no-native-title checks. (after: ISC-1770, ISC-1771)
-- [ ] ISC-1773: The owner finds Live Backlinks and Check Workspace Links right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1770, ISC-1771)
+- [x] ISC-1773: The owner finds Live Backlinks and Check Workspace Links right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1770, ISC-1771)
 
 ### F54 · Rebase relative links and images on cross-folder paste (issue #80)
 Why: moving or copying Markdown prose between folders should keep its relative links and images working without manual path editing.
@@ -3890,6 +3896,16 @@ Why: WebView2's native browser menu is blocked across the app (`ISC-251`), so an
 - [x] ISC-1790: Dismissing the editor context menu restores focus cleanly to the editor, and WebView2's native browser context menu remains blocked everywhere in the app (`ISC-251`). (after: ISC-1787)
 - [x] ISC-1791: Themed editor right-click context menu adds no new setting, keeps `src/editor/` free of Vue, passes all architecture and style checks, and holds the release `open-1mb` (< 100 ms, `ISC-5`) and `typing-1mb` p95 (< 16 ms, `ISC-7`) speed gates. (after: ISC-1787, ISC-1790)
 - [x] ISC-1792: The owner finds the themed editor right-click context menu right in the real window across Live Preview, Source, and Reading view in Dark, Light, and Monochrome themes. (after: ISC-1787, ISC-1789, ISC-1790)
+
+### F57 · References & Link Health UI redesign (issue #92)
+Why: References and Link Health should be permanently one click away in the sidebar, keep Orphan Files accessible even alongside hundreds of broken links, and let users narrow Link Health results by workspace, in-workspace folder, and wildcard file search.
+
+- [x] ISC-1793: The References icon is permanently visible in the vertical activity strip alongside Folders, Search, and Outline, `SidebarFrame` renders `ReferencesPanel` without a close `×` button, and opening References on a non-Markdown or empty tab automatically switches to Link Health.
+- [x] ISC-1794: `ReferencesPanel` renders **Backlinks** and **Link Health** tabs with icons and uses a clear target icon (`LocateFixed`) with primary background styling (`bg-primary text-primary-foreground`) for the active **Follow active tab** button. (after: ISC-1793)
+- [x] ISC-1795: Link Health splits results into two sub-tabs (**Broken Links** and **Orphan Files**) with live counts so Orphan Files stays immediately accessible even when there are hundreds of broken links. (after: ISC-1793)
+- [x] ISC-1796: Link Health provides a **Workspace** selector (`All Workspaces` + each open root), an **in-workspace Folder** selector populated strictly from folders inside the chosen workspace, and an always-visible **wildcard search input** (`*` and `?`, non-regex) that filters the active list. (after: ISC-1795)
+- [x] ISC-1797: The References & Link Health UI redesign adds no new setting and passes all architecture, color-pair, UI font, type scale, and no-native-title checks. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
+- [x] ISC-1798: The owner finds the redesigned References & Link Health UI right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
 
 ## Decisions
 

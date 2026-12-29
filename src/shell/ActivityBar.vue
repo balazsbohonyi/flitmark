@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Folder, Link2, ListTree, Search } from '@lucide/vue'
-import { computed, type Component } from 'vue'
+import type { Component } from 'vue'
 import HoverHint from '@/components/HoverHint.vue'
-import { referencesState } from '@/features/references/store'
 import {
   showSidebar,
   sidebarPanel,
@@ -17,21 +16,12 @@ interface ActivityItem {
   readonly icon: Component
 }
 
-const PERMANENT_ITEMS: readonly ActivityItem[] = [
+const items: readonly ActivityItem[] = [
   { id: 'folders', label: 'Folders', icon: Folder },
   { id: 'search', label: 'Search', icon: Search },
   { id: 'outline', label: 'Outline', icon: ListTree },
+  { id: 'references', label: 'References', icon: Link2 },
 ]
-
-const REFERENCES_ITEM: ActivityItem = {
-  id: 'references',
-  label: 'References',
-  icon: Link2,
-}
-
-const items = computed<readonly ActivityItem[]>(() =>
-  referencesState.value === null ? PERMANENT_ITEMS : [...PERMANENT_ITEMS, REFERENCES_ITEM],
-)
 
 // Lucide has no bold variants, so the line weight carries the active state (no left bar).
 const ACTIVE_STROKE = 2

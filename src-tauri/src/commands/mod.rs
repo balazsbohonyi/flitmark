@@ -104,6 +104,31 @@ pub(crate) async fn pick_executable(
     Ok(picked.map(|path| display_path(&path)))
 }
 
+/// Shows the system's folder picker dialog (optionally starting inside `initial_dir`) and returns
+/// the chosen path as text, or nothing when cancelled. Unlike `open_folder`, it grants no new
+/// workspace access: it is only used for in-workspace folder filtering.
+#[tauri::command]
+pub(crate) async fn select_folder(
+    window: tauri::WebviewWindow,
+    initial_dir: Option<String>,
+) -> Result<Option<String>, AppError> {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut dialog = rfd::FileDialog::new()
+            .set_parent(&window)
+            .set_title("Select Folder");
+        if let Some(dir) = initial_dir {
+            let path = std::path::PathBuf::from(dir);
+            if path.is_dir() {
+                dialog = dialog.set_directory(path);
+            }
+        }
+        dialog.pick_folder()
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))?;
+    Ok(picked.map(|path| display_path(&path)))
+}
+
 /// Opens a file and returns its document frame: header, line endings and text with a plain newline as its only break.
 #[tauri::command]
 pub(crate) async fn open_file(

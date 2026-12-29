@@ -544,6 +544,9 @@ export const tauriHost: Host = {
   async pickExecutable() {
     return invoke<string | null>('pick_executable')
   },
+  async selectFolder(initialDir) {
+    return invoke<string | null>('select_folder', initialDir === undefined ? {} : { initialDir })
+  },
   async openFile(path, remember) {
     return openedFromFrame(
       decodeFrame(await invoke<ArrayBuffer>('open_file', { path, remember: remember === true })),
