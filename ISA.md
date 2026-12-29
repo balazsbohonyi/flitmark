@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1775/1789
+progress: 1780/1789
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3811,7 +3811,7 @@ Why: long specs and documentation files need view-only collapsing of heading sec
 - [x] ISC-1737: Minimap heights and Sticky Headings respect closed heading and code-block folds (shrinking folded spans in the minimap and omitting headings inside closed folds from the sticky stack). (after: ISC-1733)
 - [x] ISC-1738: Foldable headings and opening code fences show a subtle hover chevron toggle (always visible when folded, using design tokens and `data-hint`) and folded blocks show a clickable collapsed indicator pill. (after: ISC-1733)
 - [x] ISC-1739: `Fold` (`Mod+Shift+[`), `Unfold` (`Mod+Shift+]`), `Toggle Fold`, `Fold All`, and `Unfold All` are registered in the View group, appear in the View menu's Folding submenu, Command Palette, and Keyboard Settings, with no new setting added. (after: ISC-1733)
-- [ ] ISC-1740: The owner finds heading and code-block folding right in the real window across Live Preview, Reading view, and Source view in Dark, Light, and Monochrome themes. (after: ISC-1733, ISC-1738, ISC-1739)
+- [x] ISC-1740: The owner finds heading and code-block folding right in the real window across Live Preview, Reading view, and Source view in Dark, Light, and Monochrome themes. (after: ISC-1733, ISC-1738, ISC-1739)
 
 ### F49 · Quick Heading Jump and Copy Link to Heading (issue #75)
 Why: jumping to headings in the active file or across open folders and copying Markdown heading links should take a few keystrokes without opening extra panels.
@@ -3822,7 +3822,7 @@ Why: jumping to headings in the active file or across open folders and copying M
 - [x] ISC-1744: In `@` / `Go to Heading in File...`, moving selection live-previews the target heading (auto-opening folds and showing the reveal mark), `Escape` restores the prior caret and scroll position, and `Enter` jumps and focuses the editor. (after: ISC-1743)
 - [x] ISC-1745: `Copy Link to Heading` copies `[Heading Text](#slug)` and `Copy Relative Link to Heading` copies `[Heading Text](path/file.md#slug)` from both the Command Palette (for the heading at/above the caret) and a themed right-click context menu on Outline rows. (after: ISC-1741)
 - [x] ISC-1746: `Go to Heading in File...`, `Go to Heading in Workspace...`, `Copy Link to Heading`, and `Copy Relative Link to Heading` are registered in the Tabs & Navigation group and placed in the Go menu, with no new setting added. (after: ISC-1743, ISC-1745)
-- [ ] ISC-1747: The owner finds Quick Heading Jump (`@`, `#`, `>`, `:` in `Ctrl+P`) and Copy Link to Heading right in the real window. (after: ISC-1743, ISC-1744, ISC-1745)
+- [x] ISC-1747: The owner finds Quick Heading Jump (`@`, `#`, `>`, `:` in `Ctrl+P`) and Copy Link to Heading right in the real window. (after: ISC-1743, ISC-1744, ISC-1745)
 
 ### F50 · Markdown link and #anchor autocomplete and Shift+drag file linking (issue #76)
 Why: standard relative Markdown links and `#heading-slug` anchors should be fast to author without memorizing paths or switching away from standard Markdown.
@@ -3833,7 +3833,7 @@ Why: standard relative Markdown links and `#heading-slug` anchors should be fast
 - [x] ISC-1751: Relative path resolution (`relativeLinkPath` / `resolveRelativePath`) computes exact POSIX relative paths across sibling, nested, parent, Windows-drive, and mixed-separator paths (returning `null` across different drives).
 - [x] ISC-1752: Holding `Shift` while dragging non-image workspace files from the sidebar onto editable Markdown text inserts `[name](relative/path)` in one undoable step, while plain drag still opens the file as a tab (P9.2-T41) and images still insert on plain drag (P9.2-T42). (after: ISC-1751)
 - [x] ISC-1753: Link completion uses design tokens only (`--popover`, `--accent`, `--border`, `--primary`), keeps `src/editor/` free of Vue, and adds no new setting. (after: ISC-1748)
-- [ ] ISC-1754: The owner finds link & `#anchor` autocomplete and Shift+drag file linking right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1748, ISC-1749, ISC-1752)
+- [x] ISC-1754: The owner finds link & `#anchor` autocomplete and Shift+drag file linking right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1748, ISC-1749, ISC-1752)
 
 ### F51 · Broken #anchor link checking and Ctrl+Click to create missing .md files (issue #77)
 Why: broken `#heading` anchors should be caught alongside missing files with clear hints, and following a missing relative `.md` link inside a workspace should offer safe one-click creation.
@@ -3864,7 +3864,7 @@ Why: users should be able to keep live backlinks for the active tab open as they
 - [x] ISC-1770: The References panel provides a **Follow active tab** toggle that automatically refreshes backlinks on tab switch and debounced document edits, drops stale in-flight results, and persists its toggle state cleanly.
 - [x] ISC-1771: The References panel provides a **Check Workspace Links** view (also reachable via `Find > Check Workspace Links` and Command Palette) grouping broken links by file with clickable line navigation, plus a collapsible Orphan `.md` files section and refresh control. (after: ISC-1769)
 - [x] ISC-1772: Live Backlinks and Check Workspace Links add no new setting and pass all architecture, token, UI font, type scale, and no-native-title checks. (after: ISC-1770, ISC-1771)
-- [ ] ISC-1773: The owner finds Live Backlinks and Check Workspace Links right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1770, ISC-1771)
+- [x] ISC-1773: The owner finds Live Backlinks and Check Workspace Links right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1770, ISC-1771)
 
 ### F54 · Rebase relative links and images on cross-folder paste (issue #80)
 Why: moving or copying Markdown prose between folders should keep its relative links and images working without manual path editing.
@@ -3905,7 +3905,7 @@ Why: References and Link Health should be permanently one click away in the side
 - [x] ISC-1795: Link Health splits results into two sub-tabs (**Broken Links** and **Orphan Files**) with live counts so Orphan Files stays immediately accessible even when there are hundreds of broken links. (after: ISC-1793)
 - [x] ISC-1796: Link Health provides a **Workspace** selector (`All Workspaces` + each open root), an **in-workspace Folder** selector populated strictly from folders inside the chosen workspace, and an always-visible **wildcard search input** (`*` and `?`, non-regex) that filters the active list. (after: ISC-1795)
 - [x] ISC-1797: The References & Link Health UI redesign adds no new setting and passes all architecture, color-pair, UI font, type scale, and no-native-title checks. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
-- [ ] ISC-1798: The owner finds the redesigned References & Link Health UI right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
+- [x] ISC-1798: The owner finds the redesigned References & Link Health UI right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
 
 ## Decisions
 
