@@ -1643,17 +1643,40 @@ pub(crate) async fn outline_scan(
         .map_err(|error| AppError::Task(error.to_string()))?
 }
 
-/// Searches headings across all Markdown files in open workspace folders (issue #75).
+/// Holds the unsaved text of open Markdown documents for the heading searches of one palette
+/// opening, which `session` names.
+#[tauri::command]
+pub(crate) async fn workspace_headings_begin(
+    state: State<'_, Arc<AppState>>,
+    session: u64,
+    buffers: Vec<links::flow::Buffer>,
+) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        outline::workspace::begin(&state, session, &buffers);
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))
+}
+
+/// The palette that began `session` closed: its unsaved text is forgotten.
+#[tauri::command]
+pub(crate) fn workspace_headings_end(state: State<'_, Arc<AppState>>, session: u64) {
+    state.index().headings().end(session);
+}
+
+/// Searches the headings of all Markdown files in open workspace folders, from the heading index. A
+/// newer search stops the one before.
 #[tauri::command]
 pub(crate) async fn workspace_headings_query(
     state: State<'_, Arc<AppState>>,
     query: String,
-    buffers: Vec<links::flow::Buffer>,
     limit: usize,
 ) -> Result<outline::workspace::WorkspaceHeadingsAnswer, AppError> {
     let state = state.inner().clone();
+    let search = state.index().headings().begin_search();
     tauri::async_runtime::spawn_blocking(move || {
-        outline::workspace::query(&state, &query, &buffers, limit)
+        outline::workspace::query(&state, search, &query, limit)
     })
     .await
     .map_err(|error| AppError::Task(error.to_string()))

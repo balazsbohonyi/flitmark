@@ -401,6 +401,7 @@ pub(crate) fn apply_for(
             }
             Ok(_) => match atomic::write_atomic_with(&path, &out, |_| Ok(())) {
                 Ok(()) => {
+                    index.headings().wrote(&path);
                     report.files_written += 1;
                     report.links_updated += count;
                 }

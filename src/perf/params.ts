@@ -23,10 +23,14 @@ export interface PerfParams {
   journal: number
   /** typing-linked-pair: 0 leaves the partner out; 2 ends the link at once; 3 aligns the partner, then ends the link (default 1, linked). */
   pair: number
-  /** crash-restore: 1 builds the session and reports it (the harness then kills the app), 2 restores it and reports what came back. */
+  /** heading-first-query: 1 reads the workspace. crash-restore: 1 builds the session and reports it (the harness then kills the app), 2 restores it and reports what came back. */
   phase: number
   /** Where the harness generated the 100,000-file workspace (`scripts/perf.ts`); empty when it did not. */
   bigWorkspace: string
+  /** Where the harness generated the workspace of 50,000 headings; empty when it did not. */
+  headingWorkspace: string
+  /** heading-query: rounds of the whole query list that are timed, after one that is dropped. */
+  rounds: number
 }
 
 export const DEFAULT_PARAMS: PerfParams = {
@@ -46,6 +50,8 @@ export const DEFAULT_PARAMS: PerfParams = {
   pair: 1,
   phase: 0,
   bigWorkspace: '',
+  headingWorkspace: '',
+  rounds: 12,
 }
 
 /** What a scenario hands back. The harness computes every statistic from these raw numbers. */

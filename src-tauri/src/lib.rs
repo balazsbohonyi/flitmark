@@ -119,9 +119,9 @@ pub fn run() {
             let _ = running.set(app.handle().clone());
             let dir = paths::data_dir_from_env(|| app.path().app_data_dir().ok());
             // Before the page asks for its roots, so a cache file is there to answer from.
-            app.state::<Arc<AppState>>()
-                .index()
-                .set_cache_dir(dir.join("index"));
+            let state = app.state::<Arc<AppState>>();
+            state.index().set_cache_dir(dir.join("index"));
+            state.index().headings().set_dir(dir.join("headings"));
             app.state::<Arc<AppState>>()
                 .drafts()
                 .set_root(dir.join("drafts"));
@@ -286,6 +286,8 @@ pub fn run() {
         commands::search_folders,
         commands::search_cancel,
         commands::outline_scan,
+        commands::workspace_headings_begin,
+        commands::workspace_headings_end,
         commands::workspace_headings_query,
         commands::rewrite_move,
         commands::quick_open_query,
@@ -315,6 +317,7 @@ pub fn run() {
         commands::perf::perf_grant_root,
         commands::perf::perf_index_idle,
         commands::perf::perf_index_state,
+        commands::perf::perf_headings_idle,
         commands::perf::perf_index_reconcile,
         commands::perf::perf_index_flush,
         commands::perf::perf_allow_directory,
@@ -414,6 +417,8 @@ pub fn run() {
         commands::search_folders,
         commands::search_cancel,
         commands::outline_scan,
+        commands::workspace_headings_begin,
+        commands::workspace_headings_end,
         commands::workspace_headings_query,
         commands::rewrite_move,
         commands::quick_open_query,
@@ -448,6 +453,7 @@ pub fn run() {
                 && let Some(state) = app.try_state::<Arc<AppState>>()
             {
                 state.index().flush_cache();
+                state.index().headings().flush();
             }
         });
 }

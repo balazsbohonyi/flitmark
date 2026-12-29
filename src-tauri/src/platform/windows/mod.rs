@@ -90,6 +90,16 @@ impl Platform for Native {
         true
     }
 
+    fn lower_thread_priority(&self) {
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+        };
+        // A thread that keeps its priority only works a little more eagerly than it should.
+        // SAFETY: the handle is the calling thread's own pseudo handle, which is always valid and
+        // needs no closing.
+        let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
+    }
+
     fn file_is_busy(&self, error: &std::io::Error) -> bool {
         // 32 and 33 are the sharing and lock violations. Access denied joins them because a file
         // that is being swapped for a new one answers that way for a moment.

@@ -27,6 +27,8 @@ export interface PickRow {
   readonly line?: number
   /** Optional full file path for workspace heading jumps. */
   readonly path?: string
+  /** Optional anchor of the heading, for workspace heading jumps. */
+  readonly slug?: string
 }
 
 /** A file result as a line: its name first, then the folder it is in. */
@@ -127,6 +129,7 @@ export function workspaceHeadingRow(item: WorkspaceHeadingItem): PickRow {
     badge: `H${String(item.level)}`,
     line: item.line,
     path: item.path,
+    slug: item.slug,
   }
 }
 

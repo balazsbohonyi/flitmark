@@ -262,6 +262,9 @@ pub(crate) fn finish(state: &AppState, token: u64, buffers: &[Buffer]) -> Result
 
     let moved = ops::carry_out(state, &pending.source, &pending.target)?;
     let report = rewrite::apply(&plan);
+    for path in &report.written {
+        state.index().headings().wrote(path);
+    }
 
     let written: HashSet<String> = report
         .written

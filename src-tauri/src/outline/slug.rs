@@ -411,11 +411,17 @@ pub(crate) fn heading_anchors(text: &str) -> Vec<HeadingAnchor> {
     anchors_of(&headings)
 }
 
+/// The slugs a `#fragment` may name: as written, without the prefix GitHub puts in its pages, and the
+/// same in lower case.
+pub(crate) fn wanted_slug(fragment: &str) -> (&str, String) {
+    let wanted = fragment.strip_prefix("user-content-").unwrap_or(fragment);
+    (wanted, wanted.to_lowercase())
+}
+
 /// True when `fragment` matches any heading anchor in `anchors` (exact, `user-content-` stripped,
 /// or case-insensitive fallback, matching `findAnchor` in `headingSlug.ts`).
 pub(crate) fn has_anchor(anchors: &[HeadingAnchor], fragment: &str) -> bool {
-    let wanted = fragment.strip_prefix("user-content-").unwrap_or(fragment);
-    let lower = wanted.to_lowercase();
+    let (wanted, lower) = wanted_slug(fragment);
     anchors.iter().any(|a| a.slug == wanted || a.slug == lower)
 }
 

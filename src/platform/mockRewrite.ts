@@ -131,6 +131,11 @@ export function isScannable(path: string): boolean {
   return /\.(md|markdown|txt|html?)$/i.test(path)
 }
 
+/** True when the path is a Markdown file, by the extensions of Rust's `fs::kind`. */
+export function isMarkdown(path: string): boolean {
+  return /\.(md|markdown|mdown|mkd|mdx)$/i.test(path)
+}
+
 /** Where `path` is after `from` moved to `to`. */
 export function movedPath(path: string, from: string, to: string): string {
   const key = pathKey(from).replace(/\/$/, '')

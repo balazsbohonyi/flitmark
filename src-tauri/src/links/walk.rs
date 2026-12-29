@@ -197,7 +197,12 @@ pub(crate) fn scan_file(path: &Path) -> std::io::Result<Scan> {
 /// The bytes of a file, or `None` when its first bytes say it is binary, in which case the rest is
 /// never read.
 pub(crate) fn read_unless_binary(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
-    let mut file = File::open(path)?;
+    rest_unless_binary(&mut File::open(path)?)
+}
+
+/// [`read_unless_binary`] for a file that is open already, so its size and time can be asked for
+/// with the bytes.
+pub(crate) fn rest_unless_binary(file: &mut File) -> std::io::Result<Option<Vec<u8>>> {
     let mut bytes = Vec::new();
     file.by_ref().take(SNIFF as u64).read_to_end(&mut bytes)?;
     if looks_binary(&bytes) {

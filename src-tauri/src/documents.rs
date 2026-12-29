@@ -687,6 +687,9 @@ pub(crate) fn save_document_with(
         current.known_hash = entry.known_hash;
         current.reported_hash = entry.reported_hash;
     }
+    if saved.is_ok() {
+        state.index().headings().wrote(&entry.path);
+    }
     saved
 }
 

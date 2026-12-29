@@ -2,7 +2,8 @@
 //! file, its links or a word starts from a list Flitmark already has instead of a walk of the disk.
 //!
 //! An entry is a file's path (relative to its root), kind, size and modified time. Contents are not
-//! indexed. Folders on the built-in exclusion list (`crate::fs::exclude`) are never entered, and
+//! held here; the headings of the Markdown files are, in [`crate::workspace::headings`]. Folders on
+//! the built-in exclusion list (`crate::fs::exclude`) are never entered, and
 //! links, junctions and mount points are not followed (the walk is `links::walk`'s).
 //!
 //! **Roots.** Each root keeps its own list, sorted by path. A file under two nested roots is held
@@ -51,6 +52,7 @@ use crate::access::display_path;
 use crate::fs::exclude::{has_excluded_folder, is_excluded_dir};
 use crate::fs::kind::{FileKind, kind_of};
 use crate::links::walk::{SKIPPED, Scope, walk_entries};
+use crate::workspace::headings::{HeadingIndex, Stamp};
 use serde::Serialize;
 use std::cell::Cell;
 use std::cmp::Ordering;
@@ -344,7 +346,7 @@ pub(crate) fn abs_of(root: &Path, rel: &str) -> PathBuf {
     path
 }
 
-fn millis(time: SystemTime) -> i64 {
+pub(crate) fn millis(time: SystemTime) -> i64 {
     time.duration_since(UNIX_EPOCH).map_or(0, |since| {
         i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
     })
@@ -464,6 +466,9 @@ struct Shared {
     watching: Mutex<Option<watch::Watching>>,
     /// False in tests that must not start a real watcher.
     watch_enabled: AtomicBool,
+    /// The headings of the Markdown files listed here. It hears of every change with `roots`
+    /// locked, so it takes them in the order they happened.
+    headings: HeadingIndex,
     /// How many walks the worker has finished and how long it has spent walking, for the perf
     /// harness, which has to show that typing happened while Rust was really reading.
     #[cfg(feature = "perf")]
@@ -933,6 +938,7 @@ impl Shared {
             // what is in it, so a list that was loaded from the cache stays as it is.
             if walked.unreadable > 0 && walked.entries.is_empty() && root.phase == Phase::Loaded {
                 root.unreadable = walked.unreadable;
+                self.headings.unreadable(&root.path);
                 return;
             }
             let mut entries = walked.entries;
@@ -952,7 +958,22 @@ impl Shared {
             root.dirty = true;
         }
         self.replay(id);
+        self.list_headings(id);
         self.emit(true);
+    }
+
+    /// Tells the heading index which Markdown files a root holds, after a scan.
+    fn list_headings(&self, id: u64) {
+        let st = self.read();
+        let Some(root) = st.list.iter().find(|root| root.id == id) else {
+            return;
+        };
+        if root.unreadable > 0 && root.entries.is_empty() {
+            self.headings.unreadable(&root.path);
+        } else {
+            let files = markdown_of(&root.path, &root.entries);
+            self.headings.listed(&root.path, files, true);
+        }
     }
 
     /// Reads every path that changed while a walk ran, until none is left.
@@ -1065,6 +1086,18 @@ impl Shared {
             if journal {
                 root.note(rel, structural);
             }
+            let path = abs_of(&root.path, rel);
+            match &fresh {
+                Fresh::Ignore => {}
+                Fresh::File(entry) if entry.kind == FileKind::Markdown => {
+                    self.headings.touched(&path, stamp_of(entry));
+                }
+                Fresh::Gone | Fresh::File(_) => self.headings.removed(&path),
+                Fresh::Folder(entries) => {
+                    let files = markdown_of(&root.path, entries);
+                    self.headings.listed(&path, files, false);
+                }
+            }
             // A first index in progress is not in order; the walk and the journal will cover this.
             if !root.sorted {
                 return;
@@ -1124,6 +1157,7 @@ impl Shared {
 
     /// Moves what is held under `from` to `to`, with no read of the disk when the files are known.
     fn moved(self: &Arc<Self>, from: &Path, to: &Path) {
+        self.headings.moved(from, to);
         let taken = self.take_tree(from);
         let Some(landing) = self.locate(to) else {
             return;
@@ -1164,6 +1198,10 @@ impl Shared {
                 root.note(&landing.rel, true);
                 if !root.sorted {
                     continue;
+                }
+                // A file that was not Markdown under its old name has headings to be read now.
+                for (path, stamp) in markdown_of(&root.path, &list) {
+                    self.headings.offered(&path, stamp);
                 }
                 for entry in list {
                     if total >= cap {
@@ -1277,6 +1315,10 @@ impl Shared {
 
     /// What the watcher gathered: read each path, or, when events may have been lost, each root.
     fn on_batch(self: &Arc<Self>, batch: watch::Batch) {
+        // A scan, and a folder that is read whole, go by size and time. A file that was reported may
+        // have changed and kept both, so its headings are read again whichever way it goes on.
+        self.headings
+            .reread(batch.paths.keys().map(PathBuf::as_path));
         if batch.rescan || batch.events >= BURST {
             let ids: Vec<u64> = {
                 let st = self.read();
@@ -1318,6 +1360,22 @@ impl Shared {
             self.changed(path, *structural);
         }
     }
+}
+
+fn stamp_of(entry: &FileEntry) -> Stamp {
+    Stamp {
+        size: entry.size,
+        modified: entry.modified,
+    }
+}
+
+/// The Markdown files among `entries`, as the heading index takes them.
+fn markdown_of(root: &Path, entries: &[FileEntry]) -> Vec<(PathBuf, Stamp)> {
+    entries
+        .iter()
+        .filter(|entry| entry.kind == FileKind::Markdown)
+        .map(|entry| (abs_of(root, &entry.rel), stamp_of(entry)))
+        .collect()
 }
 
 /// Where a path is in the index.
@@ -1380,6 +1438,7 @@ impl WorkspaceIndex {
                 queue: Mutex::new(None),
                 watching: Mutex::new(None),
                 watch_enabled: AtomicBool::new(true),
+                headings: HeadingIndex::new(ignore_case),
                 #[cfg(feature = "perf")]
                 walk_stats: Mutex::new(WalkStats::default()),
             }),
@@ -1389,6 +1448,11 @@ impl WorkspaceIndex {
     /// Where the cache files go. Without it the index lives in memory only.
     pub(crate) fn set_cache_dir(&self, dir: PathBuf) {
         *lock(&self.shared.cache_dir) = Some(dir);
+    }
+
+    /// The headings of the Markdown files listed here.
+    pub(crate) fn headings(&self) -> &HeadingIndex {
+        &self.shared.headings
     }
 
     /// Hands `read` the files of every root, and whether any root was cut at the file limit. The
@@ -1501,6 +1565,7 @@ impl WorkspaceIndex {
         }
         let id = root.id;
         st.list.push(root);
+        shared.headings.add_root(path);
         drop(st);
         shared.schedule_save();
         Some(id)
@@ -1521,6 +1586,7 @@ impl WorkspaceIndex {
             };
             let root = st.list.remove(pos);
             root.cancel.store(true, Atomic::Relaxed);
+            shared.headings.remove_root(&root.path);
             let outer = st.list.iter().any(|other| {
                 below(&root.shown, &other.shown, shared.ignore_case)
                     .is_some_and(|rel| !rel.is_empty())
@@ -1706,6 +1772,20 @@ impl WorkspaceIndex {
             .find(|root| self.shared.key(&root.shown) == self.shared.key(&shown))
             .map(|root| root.entries.clone())
             .unwrap_or_default()
+    }
+
+    /// What the watcher does when it hears of these paths; `true` for one that was made, removed or
+    /// renamed. `events` is how many it counted.
+    #[cfg(test)]
+    pub(crate) fn report(&self, paths: &[(&Path, bool)], events: usize) {
+        self.feed(watch::Batch {
+            paths: paths
+                .iter()
+                .map(|&(path, structural)| (path.to_path_buf(), structural))
+                .collect(),
+            events,
+            rescan: false,
+        });
     }
 
     #[cfg(test)]

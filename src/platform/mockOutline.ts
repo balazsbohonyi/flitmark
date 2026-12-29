@@ -25,12 +25,20 @@ export function mockOutline(id: number, text: string): OutlineAnswer {
   }
 }
 
-/** Browser mock for `workspace_headings_query` across open roots. */
+/** Browser mock for `workspace_headings_query` across open roots, over the files read so far. */
 export function mockWorkspaceHeadings(
-  files: readonly { readonly path: string; readonly rel: string; readonly text: string }[],
+  listed: readonly { readonly path: string; readonly rel: string; readonly text: string }[],
+  unread: number,
   query: string,
   limit: number,
 ): WorkspaceHeadingsAnswer {
+  const files = listed.slice(0, Math.max(0, listed.length - unread))
+  const progress = {
+    truncated: false,
+    reading: unread > 0,
+    filesRead: files.length,
+    files: listed.length,
+  }
   const all: Omit<WorkspaceHeadingItem, 'matches'>[] = []
   for (const file of files) {
     const doc = Text.of(file.text.split(/\r\n?|\n/))
@@ -57,13 +65,13 @@ export function mockWorkspaceHeadings(
     return {
       items: sorted.slice(0, limit).map((item) => ({ ...item, matches: [] })),
       total: sorted.length,
-      truncated: false,
+      ...progress,
     }
   }
   const ranked = rankByFuzzy(all, trimmed, (item) => item.text)
   return {
     items: ranked.slice(0, limit).map(({ item, hit }) => ({ ...item, matches: hit.matches })),
     total: ranked.length,
-    truncated: false,
+    ...progress,
   }
 }

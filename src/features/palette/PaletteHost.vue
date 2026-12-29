@@ -1,13 +1,23 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import { describe, followerOfTab, openInActivePane } from '@/documents/store'
 import { indexStatus } from '@/features/index/status'
-import { dirtyBuffers } from '@/features/links/rewrite'
+import { dirtyMarkdownBuffers } from '@/features/links/rewrite'
 import { activeDocumentHeadings, type ResolvedHeading } from '@/features/outline/copyLink'
 import { parseLineTarget } from '@/editor/goToLine'
+import { headingAnchors } from '@/editor/headingSlug'
 import { getHost } from '@/platform'
 import type { QuickOpenAnswer } from '@/platform/quickOpen'
-import type { WorkspaceHeadingsAnswer } from '@/platform/outline'
+import type { WorkspaceHeadingItem, WorkspaceHeadingsAnswer } from '@/platform/outline'
 import { commandForEvent, runCommand } from '@/workbench/commands'
 import { refreshDevtools } from '@/workbench/devtools'
 import { focusActiveEditor } from '@/workbench/focus'
@@ -37,13 +47,15 @@ const { mode } = defineProps<{ mode: PaletteMode }>()
 
 const LIMIT = 50
 const PAGE = 8
+/** How often the list is asked for again while headings are being read. */
+const REFRESH_MS = 250
 
 const input = useTemplateRef<HTMLInputElement>('input')
 const list = useTemplateRef<HTMLElement>('list')
 const query = ref('')
 const selected = ref(0)
 const answer = ref<QuickOpenAnswer | null>(null)
-const workspaceHeadings = ref<WorkspaceHeadingsAnswer | null>(null)
+const workspaceHeadings = shallowRef<WorkspaceHeadingsAnswer | null>(null)
 const failure = ref<string | null>(null)
 const platform = detectPlatform()
 
@@ -160,12 +172,20 @@ function lineSummary(): string {
   return typed === '' || parseLineTarget(typed) !== null ? range : `Not a line number. ${range}`
 }
 
+const spelled = (count: number): string => count.toLocaleString('en')
+
+/** How far the headings of the workspace were read. */
+function readingNote(found: WorkspaceHeadingsAnswer): string {
+  if (found.files === 0) return 'Reading headings...'
+  return `Reading headings, ${spelled(found.filesRead)} of ${spelled(found.files)} files`
+}
+
 const summary = computed(() => {
   const active = effectiveMode.value
   if (active === 'line') return lineSummary()
   if (failure.value !== null) return failure.value
   if (searching.value)
-    return active === 'workspaceHeadings' ? 'Scanning headings...' : 'Reading the folders...'
+    return active === 'workspaceHeadings' ? 'Reading headings...' : 'Reading the folders...'
   if (rows.value.length === 0) {
     if (active === 'commands') return 'No command matches'
     if (active === 'themes') return 'No theme matches'
@@ -174,7 +194,10 @@ const summary = computed(() => {
         ? 'This document has no headings'
         : 'No heading matches'
     }
-    if (active === 'workspaceHeadings') return 'No workspace heading matches'
+    if (active === 'workspaceHeadings') {
+      const found = workspaceHeadings.value
+      return found?.reading === true ? readingNote(found) : 'No workspace heading matches'
+    }
     if (answer.value !== null && answer.value.indexed === 0) return 'The open folders have no files'
     return 'No file or folder matches'
   }
@@ -194,9 +217,13 @@ const footer = computed(() => {
     const shown = workspaceHeadings.value.items.length
     const parts: string[] = []
     if (workspaceHeadings.value.total > shown)
-      parts.push(`${shown} of ${workspaceHeadings.value.total} headings`)
-    if (workspaceHeadings.value.truncated) parts.push('only the first headings were scanned')
-    return parts.join(', ')
+      parts.push(`${shown} of ${spelled(workspaceHeadings.value.total)} headings`)
+    if (workspaceHeadings.value.truncated)
+      parts.push('Some headings are left out, there are too many')
+    // With no rows the line above the footer says it.
+    if (workspaceHeadings.value.reading && shown > 0)
+      parts.push(readingNote(workspaceHeadings.value))
+    return parts.join('. ')
   }
   return ''
 })
@@ -219,20 +246,78 @@ async function searchFiles(keep?: string): Promise<void> {
   }
 }
 
-/** Asks Rust for headings matching `subQuery` across open workspace folders. */
-async function searchWorkspaceHeadings(): Promise<void> {
+/** Names this opening of the picker for Rust, which holds the unsaved text it was sent under it. */
+const session = Date.now()
+let begun: Promise<void> | null = null
+let refresh: ReturnType<typeof setTimeout> | undefined
+
+/** Sends the unsaved text, once. No document can change while the picker is open. */
+async function beginHeadings(): Promise<void> {
+  const host = await getHost()
+  await host.workspaceHeadingsBegin(session, dirtyMarkdownBuffers())
+}
+
+const isSame = (a: WorkspaceHeadingItem, b: WorkspaceHeadingItem): boolean =>
+  workspaceHeadingRow(a).key === workspaceHeadingRow(b).key
+
+/**
+ * The answer with `item` still in it. Better matches can push the selected row past the end of the
+ * list, and Enter must not open another one then: the row stays where it is. When the list holds
+ * every match and not this one, its heading is gone.
+ */
+function withItem(
+  found: WorkspaceHeadingsAnswer,
+  item: WorkspaceHeadingItem,
+  at: number,
+): WorkspaceHeadingsAnswer {
+  const { items, total } = found
+  if (total <= items.length || items.some((other) => isSame(other, item))) return found
+  return { ...found, items: [...items.slice(0, at), item, ...items.slice(at, -1)] }
+}
+
+/**
+ * Asks Rust for headings matching `subQuery` across open workspace folders, and again while there
+ * are more to be read. A refresh keeps the row that is selected when its answer comes.
+ */
+async function searchWorkspaceHeadings(isRefresh = false): Promise<void> {
   const mine = ++sequence
+  clearTimeout(refresh)
   try {
+    begun ??= beginHeadings()
+    await begun
     const host = await getHost()
-    const result = await host.workspaceHeadingsQuery(subQuery.value, dirtyBuffers(), LIMIT)
     if (mine !== sequence) return
-    workspaceHeadings.value = result
+    const result = await host.workspaceHeadingsQuery(subQuery.value, LIMIT)
+    if (mine !== sequence) return
+    const at = selected.value
+    const kept = isRefresh ? workspaceHeadings.value?.items[at] : undefined
+    workspaceHeadings.value = kept === undefined ? result : withItem(result, kept, at)
     failure.value = null
-    selected.value = 0
+    selected.value = Math.max(
+      0,
+      kept === undefined
+        ? 0
+        : workspaceHeadings.value.items.findIndex((item) => isSame(item, kept)),
+    )
+    if (result.reading) refresh = setTimeout(() => void searchWorkspaceHeadings(true), REFRESH_MS)
   } catch (error) {
-    if (mine === sequence) failure.value = `Could not search headings: ${describe(error)}`
+    if (mine !== sequence) return
+    begun = null
+    failure.value = `Could not search headings: ${describe(error)}`
   }
 }
+
+onUnmounted(() => {
+  // An answer still on its way is for nobody.
+  sequence++
+  clearTimeout(refresh)
+  void begun
+    ?.then(getHost)
+    .then((host) => host.workspaceHeadingsEnd(session))
+    .catch((error: unknown) => {
+      console.error('The heading search did not end', error)
+    })
+})
 
 onMounted(() => {
   input.value?.focus()
@@ -250,6 +335,10 @@ watch(indexStatus, (now, before) => {
   if (effectiveMode.value === 'files' && (now.indexing || before.indexing)) {
     void searchFiles(rows.value[selected.value]?.key)
   }
+  // The folders were read again, which may have found files with other headings.
+  if (effectiveMode.value === 'workspaceHeadings' && before.indexing && !now.indexing) {
+    void searchWorkspaceHeadings(true)
+  }
 })
 
 function previewSelectedHeading(): void {
@@ -258,29 +347,27 @@ function previewSelectedHeading(): void {
   if (row?.line !== undefined) ensureHeadingJump()?.preview(row.line)
 }
 
-watch(effectiveMode, (next, prev) => {
+/** What a change of mode sets up and takes down. The search for the new mode comes after it. */
+function changeMode(next: PaletteMode, prev: PaletteMode): void {
   failure.value = null
-  selected.value = 0
+  // Whatever the mode before asked for is no longer wanted.
+  sequence++
+  clearTimeout(refresh)
   if (prev === 'line' && next !== 'line') clearLineJump()
   if (prev === 'fileHeadings' && next !== 'fileHeadings') clearHeadingJump()
   if (next === 'commands') void refreshDevtools()
   if (next === 'fileHeadings') {
     fileHeadings.value = activeDocumentHeadings()
     ensureHeadingJump()
-    previewSelectedHeading()
   } else if (next === 'workspaceHeadings') {
     workspaceHeadings.value = null
-    void searchWorkspaceHeadings()
-  } else if (next === 'files') {
-    void searchFiles()
-  } else if (next === 'line') {
-    ensureLineJump()?.show(subQuery.value)
   }
-})
+}
 
-watch(query, () => {
+// One watcher for both, so a prefix that changes the mode asks once and not twice.
+watch([effectiveMode, query], ([active], [prev]) => {
   selected.value = 0
-  const active = effectiveMode.value
+  if (active !== prev) changeMode(active, prev)
   if (active === 'files') void searchFiles()
   else if (active === 'workspaceHeadings') void searchWorkspaceHeadings()
   else if (active === 'line') ensureLineJump()?.show(subQuery.value)
@@ -340,12 +427,13 @@ async function accept(at: number): Promise<void> {
       focusActiveEditor()
     } else if (active === 'workspaceHeadings' && row.path !== undefined) {
       const tab = await openInActivePane(row.path)
-      if (row.line !== undefined) {
-        const follower = followerOfTab(tab)
-        if (follower !== undefined) {
-          const doc = follower.state.doc
-          follower.reveal(doc.line(Math.min(Math.max(row.line, 1), doc.lines)).from)
-        }
+      const follower = followerOfTab(tab)
+      if (follower !== undefined) {
+        // The file may have changed since its headings were read: its anchor finds the heading then.
+        const doc = follower.state.doc
+        const anchor = headingAnchors(doc).find((heading) => heading.slug === row.slug)
+        const line = Math.min(Math.max(row.line ?? 1, 1), doc.lines)
+        follower.reveal(anchor?.from ?? doc.line(line).from)
       }
       focusActiveEditor()
     } else if (active === 'themes') await changeSettingFromCommand('theme', row.key)
