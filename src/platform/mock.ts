@@ -44,7 +44,7 @@ import { draftLinkUses, rewriteDraftLinks } from '@/documents/draftLinks'
 import { joinRaw, MockFiles, mockHash, pathKey, splitRaw } from './mockFiles'
 import { mockQuickOpen } from './mockQuickOpen'
 import { applyEdits, isScannable, mockEdits, mockReferences, movedPath } from './mockRewrite'
-import type { Reference } from './references'
+import type { BrokenWorkspaceLink, Reference, WorkspaceLinkHealth } from './references'
 import type { RewriteChange, RewriteDone, RewritePlanned, TextChange } from './rewrite'
 import { mockFilters, mockMatcher, mockSearchText } from './mockSearch'
 import { mockOutline, mockWorkspaceHeadings } from './mockOutline'
@@ -1877,6 +1877,96 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
         }
       }
       return Promise.resolve({ openEdits, filesWritten, linksUpdated, failed: [] })
+    },
+    checkWorkspaceLinks(buffers): Promise<WorkspaceLinkHealth> {
+      const held = new Map<string, string>()
+      for (const buffer of buffers) {
+        const doc = open.get(buffer.id)
+        if (doc !== undefined) held.set(pathKey(doc.path), buffer.text)
+      }
+      const mdFiles = [...files.paths()]
+        .filter((p) => insideRoot(p) && /\.(md|markdown|mdown|mkd|mkdn|mdx)$/i.test(p))
+        .sort()
+      const mdKeys = new Set(mdFiles.map(pathKey))
+      const textByKey = new Map<string, string>()
+      const anchorsByKey = new Map<string, Set<string>>()
+      for (const file of mdFiles) {
+        const key = pathKey(file)
+        const text = held.get(key) ?? files.read(file) ?? ''
+        textByKey.set(key, text)
+        const parsed = Text.of(text.split(/\r\n|\r|\n/))
+        anchorsByKey.set(key, new Set(headingAnchors(parsed).map((a) => a.slug)))
+      }
+      const linkedTargets = new Set<string>()
+      const broken: BrokenWorkspaceLink[] = []
+      const re = /(?<!!)\[[^\]]*\]\(([^)\s]+)\)/g
+      for (const file of mdFiles) {
+        const sourceKey = pathKey(file)
+        const text = textByKey.get(sourceKey) ?? ''
+        const lines = text.split('\n')
+        let inFence = false
+        for (let i = 0; i < lines.length; i++) {
+          const ln = lines[i] ?? ''
+          if (/^\s*(?:```|~~~)/.test(ln)) {
+            inFence = !inFence
+            continue
+          }
+          if (inFence) continue
+          re.lastIndex = 0
+          for (const m of ln.matchAll(re)) {
+            const raw = (m[1] ?? '').replace(/^<(.*)>$/, '$1')
+            const col = (m.index ?? 0) + m[0].indexOf(raw)
+            const info = mockDescribeLink(files, file, raw)
+            if (info.kind === 'missing') {
+              broken.push({
+                path: file,
+                line: i + 1,
+                column: col,
+                target: raw,
+                kind: 'missing-file',
+                reason: 'Missing file',
+              })
+            } else if (info.kind === 'anchor') {
+              const slugs = anchorsByKey.get(sourceKey)
+              const bare = info.fragment.replace(/^user-content-/, '').toLowerCase()
+              if (info.fragment !== '' && !slugs?.has(bare)) {
+                broken.push({
+                  path: file,
+                  line: i + 1,
+                  column: col,
+                  target: raw,
+                  kind: 'missing-heading',
+                  reason: `Missing heading #${info.fragment}`,
+                })
+              }
+            } else if (info.kind === 'markdown') {
+              const tKey = pathKey(info.path)
+              if (tKey !== sourceKey && mdKeys.has(tKey)) linkedTargets.add(tKey)
+              if (info.fragment !== null && info.fragment !== '') {
+                const slugs = anchorsByKey.get(tKey)
+                const bare = info.fragment.replace(/^user-content-/, '').toLowerCase()
+                if (!slugs?.has(bare) && mockLine(raw).line === null) {
+                  broken.push({
+                    path: file,
+                    line: i + 1,
+                    column: col,
+                    target: raw,
+                    kind: 'missing-heading',
+                    reason: `Missing heading #${info.fragment}`,
+                  })
+                }
+              }
+            }
+          }
+        }
+      }
+      const orphans = mdFiles.filter((f) => !linkedTargets.has(pathKey(f)))
+      return Promise.resolve({
+        broken,
+        orphans,
+        scannedFiles: mdFiles.length,
+        truncated: false,
+      })
     },
     async searchFolders(request, buffers, onBatch) {
       searchCurrent = request.id

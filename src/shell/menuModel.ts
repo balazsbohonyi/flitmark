@@ -163,6 +163,7 @@ export const MENU_LAYOUT: readonly MenuLayout[] = [
       SEP,
       COMMAND_IDS.findInFolders,
       COMMAND_IDS.findReferences,
+      COMMAND_IDS.checkWorkspaceLinks,
     ],
   },
   {

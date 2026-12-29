@@ -1561,6 +1561,19 @@ pub(crate) async fn apply_heading_rename(
     .map_err(|error| AppError::Task(error.to_string()))?
 }
 
+/// Scans open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
+/// files, overlaying unsaved open `buffers`.
+#[tauri::command]
+pub(crate) async fn check_workspace_links(
+    state: State<'_, Arc<AppState>>,
+    buffers: Vec<links::flow::Buffer>,
+) -> Result<links::health::WorkspaceLinkHealth, AppError> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || links::health::check_workspace(&state, &buffers))
+        .await
+        .map_err(|error| AppError::Task(error.to_string()))?
+}
+
 /// Searches the text of every file in the open folders for `request.query`. Hits stream to
 /// `on_batch` at most every 50 ms; the answer says how the search ended. A search with a higher id
 /// stops this one, and [`search_cancel`] stops it too. `buffers` are the open documents with edits

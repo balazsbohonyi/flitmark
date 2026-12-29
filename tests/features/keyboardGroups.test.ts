@@ -117,7 +117,7 @@ describe('ISC-414: the Keyboard category is grouped', () => {
       all.push(...titles)
     }
     expect(all.map((title) => title.length > 0)).not.toContain(false)
-    expect(titlesIn('File')).toHaveLength(10)
+    expect(titlesIn('File')).toHaveLength(11)
     expect(titlesIn('Edit')).toHaveLength(8)
     expect(titlesIn('Find')).toHaveLength(5)
     expect(titlesIn('Formatting')).toHaveLength(13)

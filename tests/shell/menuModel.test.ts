@@ -161,6 +161,7 @@ describe('ISC-1356: the eight menus', () => {
       '-',
       'Search in Folders...',
       'Find File References',
+      'Check Workspace Links',
     ])
     expect(shape(menu(bar, 'View').items)).toEqual([
       'Sidebar',

@@ -84,3 +84,52 @@ export function parseReferencesFound(value: unknown): ReferencesFound {
     truncated: found.truncated,
   }
 }
+
+export type BrokenLinkKind = 'missing-file' | 'missing-heading'
+
+/** One broken file or `#anchor` link in a workspace Markdown file. */
+export interface BrokenWorkspaceLink {
+  readonly path: string
+  readonly line: number
+  readonly column: number
+  readonly target: string
+  readonly kind: BrokenLinkKind
+  readonly reason: string
+}
+
+/** Result of scanning open workspace roots for link health. */
+export interface WorkspaceLinkHealth {
+  readonly broken: readonly BrokenWorkspaceLink[]
+  readonly orphans: readonly string[]
+  readonly scannedFiles: number
+  readonly truncated: boolean
+}
+
+/** Checks the answer of `check_workspace_links`. */
+export function parseWorkspaceLinkHealth(value: unknown): WorkspaceLinkHealth {
+  const obj = record(value)
+  if (typeof obj.truncated !== 'boolean') throw new Error('truncated is not a flag')
+  return {
+    broken: list(obj, 'broken').map((item) => {
+      const entry = record(item)
+      const kind = text(entry, 'kind')
+      if (kind !== 'missing-file' && kind !== 'missing-heading') {
+        throw new Error(`unknown broken link kind ${kind}`)
+      }
+      return {
+        path: text(entry, 'path'),
+        line: count(entry, 'line', 1),
+        column: count(entry, 'column', 0),
+        target: text(entry, 'target'),
+        kind,
+        reason: text(entry, 'reason'),
+      }
+    }),
+    orphans: list(obj, 'orphans').map((item) => {
+      if (typeof item !== 'string') throw new Error('orphan path is not text')
+      return item
+    }),
+    scannedFiles: count(obj, 'scannedFiles', 0),
+    truncated: obj.truncated,
+  }
+}

@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1747/1759
+progress: 1751/1764
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1827,6 +1827,11 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1766 | bash | test Rename Heading modal pre-fill, link count preview, confirm rewrite (single-step undo, regardless of `links.onRename`), and text-only toggle | rewrites heading + same-file + workspace links atomically in one undoable step when checked; renames heading text only when unchecked | pnpm test:web tests/features/headingRename.test.ts | literal | pass | 2026-12-26 |
 | ISC-1767 | bash | verify zero new settings and all style/font/title/arch checks pass | `git diff src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | pass | 2026-12-26 |
 | ISC-1768 | manual | press `F2` on headings in Live Preview and Source view in a multi-file workspace, verify modal preview, atomic link updates, single-step undo, and `F2` file rename elsewhere | owner verdict | owner review | literal | pass | 2026-12-29 |
+| ISC-1769 | bash | run Rust `check_workspace_links` over a workspace containing valid links, broken file links, broken same-file & cross-file `#anchors`, `#L12` line suffixes, dirty open buffers, and unlinked orphan `.md` files | reports exact broken file links, broken `#anchor` links (respecting `#L` and dirty buffers), and orphan `.md` files with zero incoming links | cargo test --manifest-path src-tauri/Cargo.toml link_health | literal | pass | 2026-12-26 |
+| ISC-1770 | bash | test **Follow active tab** toggle in `references/store.ts` across tab switches, debounced edits, stale-reply dropping, and persistence | live backlinks automatically track active file tab and debounced edits, drop out-of-order replies, and persist toggle state | pnpm test:web tests/features/referencesHealth.test.ts | literal | pass | 2026-12-26 |
+| ISC-1771 | bash | test **Check Workspace Links** mode in `ReferencesPanel.vue` and `Check Workspace Links` command registration | groups broken links by file with reasons (`Missing file`, `Missing heading #...`), shows collapsible Orphan files section, opens clicked broken link at line and orphan file in tab | pnpm test:web tests/features/referencesHealth.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts | literal | pass | 2026-12-26 |
+| ISC-1772 | bash | verify zero new settings and all style/font/title/arch checks pass | `git diff src/lib/settings.ts` empty; `pnpm check`, `pnpm check:rust`, and invariant tests pass | pnpm check; pnpm check:rust; pnpm test:web tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | pass | 2026-12-26 |
+| ISC-1773 | manual | test Live Backlinks (`Follow active tab`) and Check Workspace Links (broken links + collapsible Orphans) in the real window across Dark, Light, and Monochrome themes | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3826,6 +3831,15 @@ Why: renaming a Markdown heading should safely update every `#slug` link pointin
 - [x] ISC-1766: The Rename Heading prompt pre-fills the heading text, previews matching link counts, updates heading and matching links atomically on confirm regardless of `links.onRename` (undoable in one step for open tabs), and supports a text-only toggle. (after: ISC-1763, ISC-1765)
 - [x] ISC-1767: Heading rename adds no new setting and passes all architecture, token, UI font, type scale, and no-native-title checks. (after: ISC-1765, ISC-1766)
 - [x] ISC-1768: The owner finds `F2` heading rename refactoring right in the real window across Live Preview and Source view on a multi-file workspace. (after: ISC-1765, ISC-1766)
+
+### F53 · Live Backlinks in References and Check Workspace Links (issue #79)
+Why: users should be able to keep live backlinks for the active tab open as they navigate, and run a workspace-wide link health check for broken files, broken `#anchors`, and orphan notes inside the same References panel.
+
+- [x] ISC-1769: Rust's workspace link health scanner (`check_workspace_links`) scans open workspace roots (using the workspace index and dirty buffer overlays) and reports broken file links, broken same-file and cross-file `#anchor` links (keeping `#L12` line suffixes valid), and orphan `.md` files with zero incoming links.
+- [x] ISC-1770: The References panel provides a **Follow active tab** toggle that automatically refreshes backlinks on tab switch and debounced document edits, drops stale in-flight results, and persists its toggle state cleanly.
+- [x] ISC-1771: The References panel provides a **Check Workspace Links** view (also reachable via `Find > Check Workspace Links` and Command Palette) grouping broken links by file with clickable line navigation, plus a collapsible Orphan `.md` files section and refresh control. (after: ISC-1769)
+- [x] ISC-1772: Live Backlinks and Check Workspace Links add no new setting and pass all architecture, token, UI font, type scale, and no-native-title checks. (after: ISC-1770, ISC-1771)
+- [ ] ISC-1773: The owner finds Live Backlinks and Check Workspace Links right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1770, ISC-1771)
 
 ## Decisions
 

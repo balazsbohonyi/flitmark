@@ -29,7 +29,14 @@ export type {
   OpenHeadingEdit,
   Utf16Edit,
 } from './headingRename'
-export type { Reference, ReferenceProblem, ReferencesFound } from './references'
+export type {
+  BrokenLinkKind,
+  BrokenWorkspaceLink,
+  Reference,
+  ReferenceProblem,
+  ReferencesFound,
+  WorkspaceLinkHealth,
+} from './references'
 export type {
   OutlineAnswer,
   OutlineHeading,
