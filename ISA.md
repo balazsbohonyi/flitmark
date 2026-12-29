@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1739/1752
+progress: 1740/1752
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-26T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1819,7 +1819,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1758 | bash | confirm `Create` on a missing relative `.md` link (including nested folder `sub/arch.md`) | creates parent directories and `.md` file inside root, opens it in a tab, and clears broken status | cargo test --manifest-path src-tauri/Cargo.toml create_missing_md; pnpm test:web tests/links/createMissingMd.test.ts | literal | pass | 2026-12-26 |
 | ISC-1759 | bash | attempt guarded creation for paths outside open workspace roots, UNC/network paths, absolute paths, device names, and non-Markdown files (`.txt`, `.exe`, `.bat`) | every unsafe or non-Markdown target is refused without creating files or folders | cargo test --manifest-path src-tauri/Cargo.toml create_missing_md; pnpm test:web tests/links/createMissingMd.test.ts | literal | pass | 2026-12-26 |
 | ISC-1760 | bash | run release `pnpm perf open-1mb typing-1mb --runs 3` and verify `git diff src/lib/settings.ts` is empty | open-1mb median < 100 ms (ISC-5), typing-1mb p95 < 16 ms (ISC-7), zero new settings | pnpm perf open-1mb typing-1mb --runs 3 | literal | pass | 2026-12-26 |
-| ISC-1761 | manual | check broken `#anchor` hints and `Ctrl+Click` create-missing-`.md` banner in Live Preview, Source, and Reading view | owner verdict | owner review | literal | | |
+| ISC-1761 | manual | check broken `#anchor` hints and `Ctrl+Click` create-missing-`.md` banner in Live Preview, Source, and Reading view | owner verdict | owner review | literal | pass | 2026-12-29 |
 
 ## Features
 
@@ -3807,7 +3807,7 @@ Why: broken `#heading` anchors should be caught alongside missing files with cle
 - [x] ISC-1758: Confirming `Create` creates any missing parent folders inside the workspace root, creates and grants the new `.md` file through a guarded Rust command, opens it in a tab, and clears the broken-link mark. (after: ISC-1757)
 - [x] ISC-1759: Guarded creation refuses targets outside open workspace roots, UNC/network paths, absolute paths, Windows device names, symlink escapes, and non-Markdown extensions, falling back to the existing warning/refusal without touching disk. (after: ISC-1757)
 - [x] ISC-1760: Release speed stays within ISC-5 (`open-1mb` < 100 ms) and ISC-7 (`typing-1mb` p95 < 16 ms), and no new setting is added. (after: ISC-1755, ISC-1756, ISC-1758)
-- [ ] ISC-1761: The owner finds broken `#anchor` checking and `Ctrl+Click` missing-`.md` creation right in the real window across Live Preview, Source, and Reading view. (after: ISC-1755, ISC-1756, ISC-1758)
+- [x] ISC-1761: The owner finds broken `#anchor` checking and `Ctrl+Click` missing-`.md` creation right in the real window across Live Preview, Source, and Reading view. (after: ISC-1755, ISC-1756, ISC-1758)
 
 ## Decisions
 
