@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { GitBranch } from '@lucide/vue'
-import { computed, onBeforeUnmount } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { formatReadingTime, type DocumentStats } from '@/editor/textStats'
 import { indexCutNote, indexStatus } from '@/features/index/status'
 import { zoomNote } from '@/features/settings/zoom'
-import { fileStatus, watchFileStatus } from '@/features/status/fileStatus'
+import { activeDocumentStats, fileStatus, watchFileStatus } from '@/features/status/fileStatus'
 import { gitBranch, watchGitBranch } from '@/features/status/gitBranch'
 import { runCommand } from '@/workbench/commands'
 import { COMMAND_IDS } from '@/workbench/defaultCommands'
 import { findCount } from '@/workbench/find'
+import { focusActiveEditor } from '@/workbench/focus'
 
 // The zoom level for a moment after it changes; else the match count of the find bar for the
 // focused pane, when one is open; else the note about a folder too big to index whole. Things that
@@ -32,17 +35,42 @@ const position = computed(() => {
   return `${at} (${counted(picked.chars, 'char')}, ${counted(picked.lines, 'line')})`
 })
 
-/** The items after the position, in the order they show; those with nothing to say are left out. */
+const wordsText = computed(() => {
+  const words = fileStatus.value?.words
+  return words === null || words === undefined ? '' : counted(words, 'word')
+})
+
+/** The static items after the word count, in order; those with nothing to say are left out. */
 const facts = computed(() => {
   const file = fileStatus.value
   if (file === null) return []
   return [
-    { name: 'words', text: file.words === null ? '' : counted(file.words, 'word') },
     { name: 'eol', text: file.eol },
     { name: 'encoding', text: file.encoding },
     { name: 'language', text: file.language },
   ].filter((fact) => fact.text !== '')
 })
+
+const statsOpen = ref(false)
+const stats = shallowRef<DocumentStats | null>(null)
+
+watch(statsOpen, (open) => {
+  stats.value = open ? activeDocumentStats() : null
+})
+
+watch(
+  () => fileStatus.value?.words ?? null,
+  (words) => {
+    if (words === null && statsOpen.value) statsOpen.value = false
+  },
+)
+
+function restoreEditorFocus(event: Event): void {
+  event.preventDefault()
+  focusActiveEditor()
+}
+
+const number = (value: number): string => value.toLocaleString('en-US')
 </script>
 
 <template>
@@ -113,6 +141,101 @@ const facts = computed(() => {
       >
         {{ position }}
       </button>
+      <Popover
+        v-if="wordsText !== ''"
+        v-model:open="statsOpen"
+      >
+        <PopoverTrigger as-child>
+          <button
+            type="button"
+            class="shrink-0 cursor-pointer rounded-sm tabular-nums outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+            data-status-item="words"
+            @mousedown.prevent
+          >
+            {{ wordsText }}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          v-if="stats !== null"
+          side="top"
+          align="end"
+          :side-offset="8"
+          class="w-60 p-3 text-xs select-none"
+          data-stats-popover
+          @close-auto-focus="restoreEditorFocus"
+        >
+          <div class="mb-2 font-medium text-foreground">Document Statistics</div>
+          <dl class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted-foreground">Words</dt>
+              <dd
+                class="font-medium text-foreground tabular-nums"
+                data-stat="words"
+              >
+                {{ number(stats.words) }}
+              </dd>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted-foreground">Characters</dt>
+              <dd
+                class="font-medium text-foreground tabular-nums"
+                data-stat="chars"
+              >
+                {{ number(stats.chars) }}
+              </dd>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted-foreground">Characters (no spaces)</dt>
+              <dd
+                class="font-medium text-foreground tabular-nums"
+                data-stat="chars-no-spaces"
+              >
+                {{ number(stats.charsNoSpaces) }}
+              </dd>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted-foreground">Reading time</dt>
+              <dd
+                class="font-medium text-foreground tabular-nums"
+                data-stat="reading-time"
+              >
+                {{ formatReadingTime(stats.words) }}
+              </dd>
+            </div>
+            <div class="my-1 border-t border-border/60" />
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted-foreground">Paragraphs</dt>
+              <dd
+                class="font-medium text-foreground tabular-nums"
+                data-stat="paragraphs"
+              >
+                {{ number(stats.paragraphs) }}
+              </dd>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <dt class="text-muted-foreground">Headings</dt>
+              <dd
+                class="font-medium text-foreground tabular-nums"
+                data-stat="headings"
+              >
+                {{ number(stats.headings) }}
+              </dd>
+            </div>
+            <div
+              v-if="stats.tasks.total > 0"
+              class="flex items-center justify-between gap-4"
+            >
+              <dt class="text-muted-foreground">Tasks</dt>
+              <dd
+                class="font-medium text-foreground tabular-nums"
+                data-stat="tasks"
+              >
+                {{ `${number(stats.tasks.done)} / ${number(stats.tasks.total)}` }}
+              </dd>
+            </div>
+          </dl>
+        </PopoverContent>
+      </Popover>
       <span
         v-for="fact in facts"
         :key="fact.name"

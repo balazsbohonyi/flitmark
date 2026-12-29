@@ -93,6 +93,12 @@ function smallestChange(
   return { from, to: endBefore, insert: after.slice(from, endAfter) }
 }
 
+/** Options carried when following a link from a document tab. */
+export interface FollowLinkOptions {
+  /** Open the target in an adjacent split pane instead of the current pane. */
+  readonly split?: boolean
+}
+
 export interface DocumentOptions {
   /** False gives views plain source, with no Markdown parser, as for a file above the size cutoff. */
   readonly parser?: boolean
@@ -106,8 +112,8 @@ export interface DocumentOptions {
   readonly touched?: () => void
   /** Called with every change of the text, whoever made it, before `touched`. */
   readonly edited?: (changes: ChangeSet) => void
-  /** Called on Ctrl+click on a link in a tab of this document, with the target as written. */
-  readonly followLink?: (tabId: string, href: string) => void
+  /** Called on Ctrl+click (or Ctrl+Shift+click) on a link in a tab of this document, with the target as written. */
+  readonly followLink?: (tabId: string, href: string, options?: FollowLinkOptions) => void
   /** The number in the name of an untitled document, which has no path. */
   readonly untitledNumber?: number
   /**
@@ -396,12 +402,12 @@ export class Document implements FollowerHost {
     return host === undefined ? [] : diagramPanelSupport(host)
   }
 
-  /** Ctrl+click on a link in this tab. Without a `followLink` option, links are only text. */
+  /** Ctrl+click (or Ctrl+Shift+click) on a link in this tab. Without a `followLink` option, links are only text. */
   #linkSupport(tabId: string): Extension {
     const follow = this.#options.followLink
     if (follow === undefined) return []
     return linkNavigation((hit) => {
-      if (hit.place === undefined) follow(tabId, hit.href)
+      if (hit.place === undefined) follow(tabId, hit.href, hit.split ? { split: true } : undefined)
       else this.#followers.get(tabId)?.reveal(hit.place)
     })
   }

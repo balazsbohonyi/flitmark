@@ -6,7 +6,7 @@
  * Ctrl+click on a link follows it the way a Markdown link is followed.
  */
 import type { WidgetType, EditorView } from '@codemirror/view'
-import { isFollowGesture, linkFollower } from '../../links'
+import { isFollowGesture, isSplitFollowGesture, linkFollower } from '../../links'
 import { isReading } from '../../readingView'
 import type { HtmlNode } from './htmlModel'
 import { edgeClasses, tableParts, tableRows, type HtmlElementNode } from './htmlTable'
@@ -188,14 +188,20 @@ export class HtmlBlockWidget extends BlockWidget {
       const link = target?.closest<HTMLElement>('[data-href]')
       const follow = view.state.facet(linkFollower)
       const reading = isReading(view.state)
+      const split = isSplitFollowGesture(event)
       if (
         link !== null &&
         link !== undefined &&
         follow !== null &&
-        (isFollowGesture(event) || reading)
+        (split || isFollowGesture(event) || reading)
       ) {
         event.preventDefault()
-        follow({ from: start, to: start + this.source.length, href: link.dataset.href ?? '' })
+        follow({
+          from: start,
+          to: start + this.source.length,
+          href: link.dataset.href ?? '',
+          ...(split ? { split: true } : {}),
+        })
         return
       }
       event.preventDefault()

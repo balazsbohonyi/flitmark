@@ -17,6 +17,8 @@ export interface LinkHit {
   readonly href: string
   /** Where in the same document it leads, for a footnote, which has no address. */
   readonly place?: number
+  /** True when the user held Shift with Ctrl/Cmd to open the target in an adjacent split. */
+  readonly split?: boolean
 }
 
 /** Nodes that carry their own address, so a URL inside them is not a bare URL. */
@@ -98,9 +100,14 @@ export function inlineLinksIn(state: EditorState, from: number, to: number): Lin
   return hits
 }
 
-/** True for the gesture that follows a link: Ctrl+click, or Cmd+click on macOS. Never a plain click. */
+/** True for the gesture that follows a link in the same pane: Ctrl+click, or Cmd+click on macOS. */
 export function isFollowGesture(event: MouseEvent): boolean {
   return event.button === 0 && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+}
+
+/** True for the gesture that follows a link into an adjacent split: Ctrl+Shift+click (Cmd+Shift+click on macOS). */
+export function isSplitFollowGesture(event: MouseEvent): boolean {
+  return event.button === 0 && (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey
 }
 
 /** True for a click of the main button with no key held. */
@@ -108,28 +115,31 @@ function isPlainClick(event: MouseEvent): boolean {
   return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
 }
 
-/** True while the keys of the follow gesture are held: Ctrl (Cmd on macOS), and not Alt or Shift. */
+/** True while the keys of a follow gesture are held: Ctrl (Cmd on macOS), with or without Shift, never Alt. */
 export function followKeysHeld(event: {
   readonly ctrlKey: boolean
   readonly metaKey: boolean
   readonly altKey: boolean
   readonly shiftKey: boolean
 }): boolean {
-  return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+  return (event.ctrlKey || event.metaKey) && !event.altKey
 }
 
 /**
  * Follows the link at `pos` for a press on a widget, which CodeMirror's own handlers never see: with
- * Ctrl (Cmd) held, or in reading view with no key. False when the press means something else.
+ * Ctrl (Cmd) held (and optional Shift for an adjacent split), or in reading view with no key. False
+ * when the press means something else.
  */
 export function followPress(view: EditorView, event: MouseEvent, pos: number): boolean {
   const follow = view.state.facet(linkFollower)
   if (follow === null) return false
-  if (!isFollowGesture(event) && !(isReading(view.state) && isPlainClick(event))) return false
+  const split = isSplitFollowGesture(event)
+  if (!split && !isFollowGesture(event) && !(isReading(view.state) && isPlainClick(event)))
+    return false
   const hit = linkAt(view.state, pos)
   if (hit === null) return false
   event.preventDefault()
-  follow(hit)
+  follow(split ? { ...hit, split: true } : hit)
   return true
 }
 
@@ -266,13 +276,14 @@ export function linkNavigation(follow: (hit: LinkHit) => void): Extension {
     linkFollower.of(follow),
     EditorView.domEventHandlers({
       mousedown(event, view) {
-        if (!isFollowGesture(event)) return false
+        const split = isSplitFollowGesture(event)
+        if (!split && !isFollowGesture(event)) return false
         const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
         if (pos === null) return false
         const hit = linkAt(view.state, pos)
         if (hit === null) return false
         event.preventDefault()
-        follow(hit)
+        follow(split ? { ...hit, split: true } : hit)
         return true
       },
       // Reading view follows a link on a plain click, once the press has not made a selection.

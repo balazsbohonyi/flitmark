@@ -4,7 +4,7 @@ import { documentOfTab, watchDocuments } from '@/documents/store'
 import type { Document } from '@/documents/document'
 import { languageNameForFile } from '@/editor/codeLanguages'
 import { columnAt } from '@/editor/goToLine'
-import { textStats } from '@/editor/textStats'
+import { computeDocumentStats, textStats, type DocumentStats } from '@/editor/textStats'
 import { CR, CRLF, LF, type EndingCode, type Endings } from '@/lib/endings'
 import type { OpenedFile } from '@/platform'
 import { findPane } from '@/workbench/splitTree'
@@ -87,6 +87,16 @@ function target(): Target | null {
   const doc = tab === null ? undefined : documentOfTab(tab)
   if (tab === null || doc === undefined) return null
   return { doc, state: doc.followerFor(tab).state }
+}
+
+/**
+ * Full statistics for the active Markdown document, computed lazily on demand when the user opens
+ * the status bar stats popover so typing stays unaffected. Returns null for non-Markdown tabs.
+ */
+export function activeDocumentStats(): DocumentStats | null {
+  const shown = target()
+  if (shown?.doc.kind !== 'markdown') return null
+  return computeDocumentStats(shown.state.doc)
 }
 
 /** What the counts on show were made from. */

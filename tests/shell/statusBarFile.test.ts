@@ -205,7 +205,7 @@ describe('the ending, the encoding and the language (ISC-772)', () => {
     expect(item('eol')).toBe(eol)
     expect(item('encoding')).toBe('UTF-8')
     expect(item('language')).toBe(language)
-    expect(document.querySelectorAll('footer button')).toHaveLength(1)
+    expect(document.querySelectorAll('footer button')).toHaveLength(language === 'Markdown' ? 2 : 1)
   })
 
   it('drops Mixed once the odd ending is gone', async () => {

@@ -3,6 +3,8 @@ import { positionOf } from '@/editor/goToLine'
 import { findAnchor } from '@/editor/headingSlug'
 import { getHost } from '@/platform'
 import type { TabId } from '@/workbench/splitTree'
+import { ensureAdjacentPane, openTabFor } from '@/workbench/store'
+import type { FollowLinkOptions } from './document'
 import {
   describe,
   documentOfTab,
@@ -29,6 +31,8 @@ export interface PendingLink {
   readonly href: string
   /** The file as Rust resolved it, for the question. */
   readonly path: string
+  /** Open the newly created document in an adjacent split when triggered by Ctrl+Shift+Click. */
+  readonly split?: boolean
 }
 
 /** The open question, shown as a banner in the pane of `tabId`. One at a time. */
@@ -62,9 +66,16 @@ function jumpToPlace(tabId: TabId, fragment: string, line: number | null, column
 
 /**
  * Follows `href`, written in the document of `tabId`. `confirmed` is the user's yes for a file
- * that opens in its default app; without it, such a file raises `pendingLink` instead.
+ * that opens in its default app; without it, such a file raises `pendingLink` instead. When
+ * `options.split` is true, local document targets open in an adjacent pane (reusing an existing
+ * neighbor or splitting right from a single pane).
  */
-export async function followLinkFrom(tabId: TabId, href: string, confirmed = false): Promise<void> {
+export async function followLinkFrom(
+  tabId: TabId,
+  href: string,
+  confirmed = false,
+  options?: FollowLinkOptions,
+): Promise<void> {
   const doc = documentOfTab(tabId)
   if (doc === undefined) return
   const host = await getHost()
@@ -85,7 +96,14 @@ export async function followLinkFrom(tabId: TabId, href: string, confirmed = fal
       case 'not-found': {
         const creatable = await host.canCreateMissingLink(doc.id, href).catch(() => null)
         if (creatable !== null) {
-          pendingLink.value = { kind: 'create', tabId, docId: doc.id, href, path: creatable }
+          pendingLink.value = {
+            kind: 'create',
+            tabId,
+            docId: doc.id,
+            href,
+            path: creatable,
+            ...(options?.split ? { split: true } : {}),
+          }
           return
         }
         reportWarning(`Link target not found: ${href}`)
@@ -98,13 +116,33 @@ export async function followLinkFrom(tabId: TabId, href: string, confirmed = fal
     }
   }
   switch (followed.kind) {
-    case 'anchor':
+    case 'anchor': {
+      if (options?.split === true) {
+        const target = ensureAdjacentPane(tabId)
+        if (target !== null) {
+          let opened: TabId | null
+          if (doc.path !== '') {
+            opened = await openPath(doc.path, target.paneId).catch((error: unknown) => {
+              target.undo()
+              reportError(`Could not open ${doc.path}: ${describe(error)}`)
+              return null
+            })
+          } else {
+            opened = openTabFor({ kind: doc.kind, docId: doc.id }, target.paneId)
+          }
+          if (opened !== null) jumpToFragment(opened, followed.fragment)
+          return
+        }
+      }
       jumpToFragment(tabId, followed.fragment)
       return
+    }
     case 'opened':
       return
     case 'document': {
-      const opened = await openPath(followed.path).catch((error: unknown) => {
+      const target = options?.split === true ? ensureAdjacentPane(tabId) : null
+      const opened = await openPath(followed.path, target?.paneId).catch((error: unknown) => {
+        target?.undo()
         reportError(`Could not open ${followed.path}: ${describe(error)}`)
         return null
       })
@@ -130,7 +168,13 @@ export async function resolvePendingLink(choice: 'open' | 'create' | 'cancel'): 
       const host = await getHost()
       const created = await host.createMissingLink(pending.docId, pending.href)
       invalidateDocumentLinks(pending.docId, pending.href)
-      await openPath(created)
+      const target = pending.split === true ? ensureAdjacentPane(pending.tabId) : null
+      try {
+        await openPath(created, target?.paneId)
+      } catch (error) {
+        target?.undo()
+        throw error
+      }
     } catch (error) {
       reportError(`Could not create ${pending.href}: ${describe(error)}`)
     }
@@ -139,8 +183,8 @@ export async function resolvePendingLink(choice: 'open' | 'create' | 'cancel'): 
   await followLinkFrom(pending.tabId, pending.href, true)
 }
 
-setLinkFollower((tabId, href) => {
-  followLinkFrom(tabId, href).catch((error: unknown) => {
+setLinkFollower((tabId, href, options) => {
+  followLinkFrom(tabId, href, false, options).catch((error: unknown) => {
     reportError(`Could not follow the link: ${describe(error)}`)
   })
 })
