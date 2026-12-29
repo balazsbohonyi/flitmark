@@ -136,7 +136,7 @@ describe('the default commands', () => {
       [COMMAND_IDS.toggleContentWidth]: 'Alt+Shift+W',
       [COMMAND_IDS.fold]: 'Ctrl+Shift+[',
       [COMMAND_IDS.unfold]: 'Ctrl+Shift+]',
-      [COMMAND_IDS.toggleFold]: undefined,
+      [COMMAND_IDS.toggleFold]: 'Ctrl+Shift+\\',
       [COMMAND_IDS.foldAll]: undefined,
       [COMMAND_IDS.unfoldAll]: undefined,
       [COMMAND_IDS.zoomIn]: 'Ctrl+=',

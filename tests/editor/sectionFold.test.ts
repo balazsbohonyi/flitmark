@@ -237,4 +237,26 @@ describe('sectionFold: ISC-1738 (DOM chevron toggle and collapsed pill widgets)'
       parent.remove()
     }
   })
+
+  it('keeps a folded code block closed on keyboard/pointer cursor moves while still unfolding on programmatic jumps', () => {
+    let state = createState(SAMPLE, [], { preview: true })
+    // Fold the fenced code block on line 12 (```ts .. ``` on line 16).
+    state = apply(state, sectionFoldAtPos(state, state.doc.line(12).from, false))
+    expect(isSectionFoldedAtLine(state, 12)).toBe(true)
+
+    // Landing right after the fold (entry.to) or moving via keyboard/pointer stays folded.
+    const foldEnd = state.doc.line(16).to
+    state = state.update({ selection: { anchor: foldEnd }, userEvent: 'select.keyboard' }).state
+    expect(isSectionFoldedAtLine(state, 12)).toBe(true)
+
+    state = state.update({
+      selection: { anchor: state.doc.line(13).from },
+      userEvent: 'select.pointer',
+    }).state
+    expect(isSectionFoldedAtLine(state, 12)).toBe(true)
+
+    // Programmatic jump (Find / Go to Line / Outline) into the hidden body auto-opens it.
+    state = state.update({ selection: { anchor: state.doc.line(13).from } }).state
+    expect(isSectionFoldedAtLine(state, 12)).toBe(false)
+  })
 })

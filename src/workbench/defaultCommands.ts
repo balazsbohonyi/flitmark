@@ -660,6 +660,7 @@ export function registerDefaultCommands(): () => void {
       group: 'View',
       title: 'Toggle Fold',
       description: 'Toggles folding on the heading section or fenced code block at the caret.',
+      keybinding: 'Mod+Shift+\\',
       enabled: canFoldActive,
       run: formatActive(toggleFoldAtCaret),
     }),

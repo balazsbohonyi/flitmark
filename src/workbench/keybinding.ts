@@ -81,6 +81,7 @@ function eventKey(event: KeyInput): string {
   if (/^Digit[0-9]$/.test(event.code)) return event.code.slice(5)
   if (event.code === 'BracketLeft') return '['
   if (event.code === 'BracketRight') return ']'
+  if (event.code === 'Backslash') return '\\'
   if (event.key === ' ') return 'Space'
   if (event.key.length === 1) return event.key.toLowerCase()
   return event.key

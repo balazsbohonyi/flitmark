@@ -382,6 +382,12 @@ function toEntry(doc: Text, region: FoldableRegion): ClosedEntry {
 
 const chevronDownIcon = (): SVGElement => icon([{ d: 'm6 9 6 6 6-6' }])
 const chevronRightIcon = (): SVGElement => icon([{ d: 'm9 18 6-6-6-6' }])
+const ellipsisIcon = (): SVGElement =>
+  icon([
+    { tag: 'circle', cx: '12', cy: '12', r: '1' },
+    { tag: 'circle', cx: '19', cy: '12', r: '1' },
+    { tag: 'circle', cx: '5', cy: '12', r: '1' },
+  ])
 
 /** Clickable pill rendered at the end of a folded heading or opening code fence. */
 class SectionFoldPillWidget extends WidgetType {
@@ -413,7 +419,7 @@ class SectionFoldPillWidget extends WidgetType {
     pill.setAttribute('aria-label', `Unfold (${label})`)
     pill.dataset.hint = `Unfold (${label})`
     pill.dataset.foldPill = this.kind
-    pill.textContent = '···'
+    pill.append(ellipsisIcon())
     pill.addEventListener('mousedown', (event) => {
       event.preventDefault()
     })
@@ -519,10 +525,10 @@ function buildState(entries: readonly ClosedEntry[]): SectionFoldState {
   }
 }
 
-/** True when any selection range lands strictly inside the hidden body `(entry.from, entry.to]`. */
+/** True when any selection range lands strictly inside the hidden body `(entry.from, entry.to)`. */
 function selectionInside(state: EditorState, entry: ClosedEntry): boolean {
   return state.selection.ranges.some((range) => {
-    if (range.empty) return range.head > entry.from && range.head <= entry.to
+    if (range.empty) return range.head > entry.from && range.head < entry.to
     return range.to > entry.from && range.from < entry.to
   })
 }
@@ -575,9 +581,15 @@ const sectionFoldField = StateField.define<SectionFoldState>({
       }
     }
 
-    // Auto-open any closed fold whose hidden body receives the selection (Find, Go to Line,
-    // Outline, Link jumps), unless this transaction explicitly folded something.
-    if (tr.selection !== undefined && effects.length === 0 && entries.length > 0) {
+    // Auto-open any closed fold whose hidden body receives a programmatic jump (Find, Go to Line,
+    // Outline, Link jumps), while keeping folds closed during ordinary pointer/keyboard cursor moves.
+    if (
+      tr.selection !== undefined &&
+      effects.length === 0 &&
+      entries.length > 0 &&
+      !tr.isUserEvent('select.pointer') &&
+      !tr.isUserEvent('select.keyboard')
+    ) {
       const kept = entries.filter((entry) => !selectionInside(tr.state, entry))
       if (kept.length !== entries.length) {
         entries = kept
@@ -588,7 +600,12 @@ const sectionFoldField = StateField.define<SectionFoldState>({
     if (!changed) return value
     return buildState(entries)
   },
-  provide: (field) => [EditorView.decorations.from(field, (value) => value.decorations)],
+  provide: (field) => [
+    EditorView.decorations.from(field, (value) => value.decorations),
+    EditorView.atomicRanges.of(
+      (view) => view.state.field(field, false)?.decorations ?? Decoration.none,
+    ),
+  ],
 })
 
 /** Viewport-only plugin that adds hover chevrons to foldable headings and opening code fences. */
@@ -656,7 +673,8 @@ const sectionFoldTheme = EditorView.baseTheme({
   '.cm-md-fold-toggle': {
     position: 'absolute',
     left: '-1.2rem',
-    top: '50%',
+    // Align with the first line's vertical center even when a heading wraps onto 2+ lines.
+    top: 'calc(var(--doc-line-height, 1.6) * 0.5em)',
     transform: 'translateY(-50%)',
     display: 'inline-flex',
     alignItems: 'center',
@@ -669,6 +687,9 @@ const sectionFoldTheme = EditorView.baseTheme({
     opacity: '0',
     userSelect: 'none',
     transition: 'opacity 120ms ease, color 120ms ease, background-color 120ms ease',
+  },
+  '.cm-md-box-first > .cm-md-fold-toggle': {
+    top: 'calc(var(--box-gap, 0.55em) + var(--box-pad, 0.3em) + 0.75em)',
   },
   '.cm-md-foldable-line:hover > .cm-md-fold-toggle, .cm-md-fold-toggle:hover, .cm-md-fold-toggle-closed':
     {
@@ -684,24 +705,52 @@ const sectionFoldTheme = EditorView.baseTheme({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: '0.45em',
-    padding: '0 0.45em',
+    padding: '0 0.35em',
     borderRadius: 'var(--radius-sm, 0.25rem)',
     border: '1px solid var(--border)',
     backgroundColor: 'var(--muted)',
     color: 'var(--muted-foreground)',
-    fontSize: '0.75em',
     height: '1.35em',
     verticalAlign: 'middle',
     cursor: 'pointer',
     userSelect: 'none',
+    transition: 'color 120ms ease, background-color 120ms ease, border-color 120ms ease',
   },
   '.cm-md-fold-pill:hover': {
     color: 'var(--foreground)',
     backgroundColor: 'var(--accent)',
   },
-  '.cm-md-fold-code-closed': {
-    borderBottomLeftRadius: 'var(--radius-md, 0.375rem)',
-    borderBottomRightRadius: 'var(--radius-md, 0.375rem)',
+  // Folded code block in Live Preview / Reading view: complete all four rounded borders and
+  // show the ellipsis icon vertically centered on the right in place of the copy icon, with
+  // chrome appearing only on hover.
+  '.cm-line.cm-md-box.cm-md-fold-code-closed': {
+    paddingBottom: 'calc(var(--box-gap, 0.55em) + var(--box-pad, 0.3em))',
+  },
+  '.cm-line.cm-md-box.cm-md-fold-code-closed::before': {
+    bottom: 'var(--box-gap, 0.55em)',
+    borderBottom: '1px solid var(--box-border, var(--syntax-code-border))',
+    borderBottomLeftRadius: 'var(--box-radius, calc(var(--radius) * 2))',
+    borderBottomRightRadius: 'var(--box-radius, calc(var(--radius) * 2))',
+  },
+  '.cm-md-box.cm-md-fold-code-closed .cm-md-copy': {
+    display: 'none',
+  },
+  '.cm-md-box.cm-md-fold-code-closed .cm-md-fold-pill': {
+    position: 'absolute',
+    right: '0.45em',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    height: '1.65rem',
+    width: '1.65rem',
+    padding: '0',
+    marginLeft: '0',
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
+  },
+  '.cm-md-box.cm-md-fold-code-closed .cm-md-fold-pill:hover': {
+    borderColor: 'var(--border)',
+    backgroundColor: 'var(--accent)',
+    color: 'var(--foreground)',
   },
 })
 
