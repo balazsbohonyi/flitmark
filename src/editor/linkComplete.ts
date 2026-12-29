@@ -344,7 +344,9 @@ class LinkCompleteController {
       dom.setAttribute('role', 'listbox')
       dom.setAttribute('aria-label', 'Link suggestions')
       dom.dataset.linkComplete = ''
-      this.#view.dom.append(dom)
+      // Mount on document.body (outside .cm-editor's `isolation: isolate`) so the popup paints
+      // above adjacent and lower split panes' tab strips.
+      this.#view.dom.ownerDocument.body.append(dom)
       this.#dom = dom
     }
     renderPopupRows(this.#view, this.#dom, state)
@@ -458,54 +460,7 @@ const completeKeys = Prec.highest(
   ]),
 )
 
-const completeTheme = EditorView.baseTheme({
-  '.cm-link-complete': {
-    position: 'fixed',
-    zIndex: '260',
-    minWidth: '14rem',
-    maxWidth: '28rem',
-    maxHeight: '14rem',
-    overflowY: 'auto',
-    padding: '0.25rem 0',
-    borderRadius: 'var(--radius-md, 0.375rem)',
-    border: '1px solid var(--border)',
-    backgroundColor: 'var(--popover)',
-    color: 'var(--popover-foreground)',
-    fontSize: '0.85em',
-    boxShadow: 'var(--shadow-md)',
-  },
-  '.cm-link-complete-row': {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '0.5rem',
-    padding: '0.25rem 0.625rem',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-  },
-  '.cm-link-complete-active': {
-    backgroundColor: 'var(--accent)',
-    color: 'var(--accent-foreground)',
-  },
-  '.cm-link-complete-badge': {
-    flexShrink: '0',
-    fontSize: '0.75em',
-    fontVariantNumeric: 'tabular-nums',
-    color: 'var(--primary)',
-  },
-  '.cm-link-complete-label': {
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  '.cm-link-complete-detail': {
-    marginLeft: 'auto',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    fontSize: '0.85em',
-    color: 'var(--muted-foreground)',
-  },
-})
-
 /** Extension providing Markdown link and `#anchor` autocomplete. */
 export function linkComplete(): Extension {
-  return [popupField, completePlugin, completeKeys, completeTheme]
+  return [popupField, completePlugin, completeKeys]
 }

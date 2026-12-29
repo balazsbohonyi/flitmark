@@ -112,7 +112,8 @@ describe('ISC-1748..1750: Markdown link and #anchor autocomplete', () => {
       })
       await settle()
       expect(provider).toHaveBeenCalledTimes(1)
-      expect(view.dom.querySelectorAll('[data-link-complete-row]').length).toBe(2)
+      expect(document.querySelector('[data-link-complete]')?.parentElement).toBe(document.body)
+      expect(document.querySelectorAll('[data-link-complete-row]').length).toBe(2)
 
       // ArrowDown selects second row, Enter inserts `docs/guide.md` in one undoable step
       view.contentDOM.dispatchEvent(
@@ -120,7 +121,7 @@ describe('ISC-1748..1750: Markdown link and #anchor autocomplete', () => {
       )
       view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
       expect(view.state.doc.toString()).toBe('Read [link](docs/guide.md)')
-      expect(view.dom.querySelector('[data-link-complete]')).toBeNull()
+      expect(document.querySelector('[data-link-complete]')).toBeNull()
 
       // Single undo reverts completion
       undo(view)
@@ -132,14 +133,16 @@ describe('ISC-1748..1750: Markdown link and #anchor autocomplete', () => {
         selection: { anchor: pos + 1 },
       })
       await settle()
-      expect(view.dom.querySelectorAll('[data-link-complete-row]').length).toBe(2)
+      expect(document.querySelector('[data-link-complete]')?.parentElement).toBe(document.body)
+      expect(document.querySelectorAll('[data-link-complete-row]').length).toBe(2)
       view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      expect(view.dom.querySelector('[data-link-complete]')).toBeNull()
+      expect(document.querySelector('[data-link-complete]')).toBeNull()
 
       // Manual Ctrl+Space re-opens even after dismissal
       expect(startLinkCompletion(view)).toBe(true)
       await settle()
-      expect(view.dom.querySelectorAll('[data-link-complete-row]').length).toBe(2)
+      expect(document.querySelector('[data-link-complete]')?.parentElement).toBe(document.body)
+      expect(document.querySelectorAll('[data-link-complete-row]').length).toBe(2)
     } finally {
       view.destroy()
       parent.remove()
@@ -165,7 +168,7 @@ describe('ISC-1748..1750: Markdown link and #anchor autocomplete', () => {
       })
       await settle()
       expect(provider).toHaveBeenCalledTimes(1)
-      expect(view.dom.querySelectorAll('[data-link-complete-row]').length).toBe(1)
+      expect(document.querySelectorAll('[data-link-complete-row]').length).toBe(1)
     } finally {
       view.destroy()
       parent.remove()
