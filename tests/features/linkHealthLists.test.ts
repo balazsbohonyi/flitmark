@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { nextTick, type App } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { SLOW_HINT_DELAY } from '@/components/hintDelay'
 import { resetDocuments } from '@/documents/store'
 import ReferencesPanel from '@/features/references/ReferencesPanel.vue'
 import { rowsInView, rowTops } from '@/features/references/rowWindow'
@@ -122,6 +123,18 @@ describe('ISC-1835 to ISC-1837: Broken Links and Orphan Files with thousands of 
     expect(all('[data-references] *').length).toBeLessThan(500)
     expect(all('[data-row]').length).toBeLessThan(60)
     expect(text(root.querySelector('[data-health-count="orphans"]'))).toBe('10000')
+  })
+
+  it('ISC-1845: tells the full path of an orphan file on hover', async () => {
+    linkHealthTab.value = 'orphans'
+    await nextTick()
+    const row = all('[data-orphan-file]')[3]
+    row?.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }))
+    row?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+    await new Promise((resolve) => setTimeout(resolve, SLOW_HINT_DELAY + 50))
+    await nextTick()
+    expect(text(document.body.querySelector('[data-hover-hint]'))).toContain(orphans[3])
+    expect(root.querySelector('[title]')).toBeNull()
   })
 
   it('shows each file above its own links, also in the middle of the list', async () => {

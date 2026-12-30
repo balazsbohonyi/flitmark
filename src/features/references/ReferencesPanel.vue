@@ -12,6 +12,7 @@ import {
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import BusyBar from '@/components/BusyBar.vue'
 import HoverHint from '@/components/HoverHint.vue'
+import { SLOW_HINT_DELAY } from '@/components/hintDelay'
 import {
   Select,
   SelectContent,
@@ -854,17 +855,23 @@ const healthSummary = computed(() => {
         :key-of="orphanKey"
       >
         <template #default="{ row }">
-          <button
-            type="button"
-            data-orphan-file
-            class="flex h-full w-full cursor-default items-baseline gap-2 px-3 py-1 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
-            @click="openOrphanFile(row)"
+          <HoverHint
+            :text="row"
+            side="right"
+            :delay-duration="SLOW_HINT_DELAY"
           >
-            <span class="min-w-0 truncate font-medium">{{ nameOf(row) }}</span>
-            <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
-              whereOf(row)
-            }}</span>
-          </button>
+            <button
+              type="button"
+              data-orphan-file
+              class="flex h-full w-full cursor-default items-baseline gap-2 px-3 py-1 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
+              @click="openOrphanFile(row)"
+            >
+              <span class="min-w-0 truncate font-medium">{{ nameOf(row) }}</span>
+              <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
+                whereOf(row)
+              }}</span>
+            </button>
+          </HoverHint>
         </template>
         <template #after>
           <p

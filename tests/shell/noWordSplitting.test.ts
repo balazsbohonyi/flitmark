@@ -24,7 +24,10 @@ describe('words in hints and dialogs (ISC-235)', () => {
   })
 
   it('the hint box and the editor hint wrap by word, cutting only a word too long for the line', () => {
-    expect(readFileSync(join(SRC, 'components/HoverHint.vue'), 'utf8')).toMatch(/\bbreak-words\b/)
+    const hint = readFileSync(join(SRC, 'components/HoverHint.vue'), 'utf8')
+    expect(hint).toMatch(/\bbreak-words\b/)
+    // Without this the box, a flex row, lets a long path run out of it (ISC-1845).
+    expect(hint).toContain('<span class="min-w-0">{{ text }}</span>')
     expect(readFileSync(join(SRC, 'styles/tokens.css'), 'utf8')).toMatch(
       /\.editor-hint\s*\{[^}]*overflow-wrap:\s*break-word/s,
     )
