@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1815/1824
+progress: 1823/1833
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1892,6 +1892,15 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1831 | bash | the settings schema and both checks | no diff in the settings; both checks exit 0 | git diff main -- src/lib/settings.ts; pnpm check; pnpm check:rust | literal | | |
 | ISC-1833 | bash | time from the last edit to its list; search again with nothing changed and with one line moved | p95 under 1.2 s; the shown list is kept, then replaced | pnpm perf typing-backlinks-follow; pnpm test:web tests/features/references.test.ts | literal | | |
 | ISC-1832 | manual | follow the active tab while typing, switch tabs, check the workspace twice | owner verdict | owner review | literal | | |
+| ISC-1834 | bash | in the release app, a workspace of 10,000 files that nothing links to, with 2,000 broken links: open each section three times, type a filter and clear it | each is painted in under 50 ms | the app driven over the DevTools port | derived: owner request |  |  |
+| ISC-1835 | bash | 10,000 orphan files and 2,000 broken links; the rows drawn at the top, in the middle and at the end; the badges and the summary | under 60 rows at a time, each file above its own links, the last row is reached, the numbers are of the whole lists | pnpm test:web tests/features/linkHealthLists.test.ts | derived: owner request |  |  |
+| ISC-1836 | bash | far down the list: change the filter, change the section, check again, check again with far fewer left | at the top, at the top, the same place, the end of the shorter list | pnpm test:web tests/features/linkHealthLists.test.ts; the app driven over the DevTools port | derived: owner request |  |  |
+| ISC-1837 | bash | focus a row and scroll it far away and back; in the release app press Tab past the last drawn row | the row keeps the focus and its place in the order; Tab goes on row by row | pnpm test:web tests/features/linkHealthLists.test.ts; the app driven over the DevTools port | derived: owner request |  |  |
+| ISC-1838 | bash | in the release app at UI font sizes 11, 13 and 16: the row heights, text that is cut from below, a picture beside the one of the build before | the heights of 13 px stay, no text is cut from below | the app driven over the DevTools port, screenshots | derived: owner request |  |  |
+| ISC-1839 | manual | scroll, filter and open files from both sections on a large workspace | owner verdict | owner review | literal |  |  |
+| ISC-1840 | bash | in the release app, with the owner's fonts and at four window sizes, click broken links in notes that are closed, open and on screen, near the end of the note and below long text | the line of the link is whole on screen, below the sticky headings, every time | pnpm test:web tests/editor/holdJump.test.ts; the app driven over the DevTools port | derived: owner report |  |  |
+| ISC-1841 | bash | add and remove a workspace folder with References on screen, behind the folders, and with an answer still on its way | no list, count or filter of the folders before; the view is worked out again once it shows | pnpm test:web tests/features/referencesFolders.test.ts; the app driven over the DevTools port | derived: owner report |  |  |
+| ISC-1842 | bash | hold back the answer of a link check and of a Backlinks search; search again while typing; count the steps Rust tells | a progress bar and "3,200 of 6,000 files" until the answer is there; neither for the search that follows the typing; one step per file | pnpm test:web tests/features/referencesFolders.test.ts; pnpm test:rust headings::newer; a screenshot of the release app | derived: owner request |  |  |
 
 ## Features
 
@@ -3985,6 +3994,19 @@ Why: both read every Markdown file each time, even when nothing changed, and wit
 - [x] ISC-1833: With **Follow active tab** on, the list of a note with 500 links to it is right within 1.2 s of the last edit at p95, and a search that finds the same draws nothing again.
 - [x] ISC-1832: The owner finds Backlinks and Check Workspace Links fast and right in the real window on a large workspace.
 
+### F60 · Long lists in Link Health
+Why: every broken link and orphan file was drawn at once, so with 10,000 orphan files the window stood still for a third of a second each time the section was opened.
+
+- [x] ISC-1834: Opening Broken Links or Orphan Files, and each change of the filter, is painted in under 50 ms with 10,000 orphan files and 2,000 broken links.
+- [x] ISC-1835: Both sections draw only the rows on screen and a few around them; every row can be reached, and the counts and the summary are of the whole lists.
+- [x] ISC-1836: Another section or filter starts at the top of its list, a new check of the same folders keeps the list and the place in it, and no scroll position shows an empty list.
+- [x] ISC-1837: The row with the keyboard focus keeps it when it is scrolled away, and Tab goes on past the rows drawn.
+- [x] ISC-1838: Anti: the rows look as they did, and their fixed heights cut no text from below at UI font sizes 11 to 16.
+- [ ] ISC-1839: The owner finds Broken Links and Orphan Files fast and right in the real window on a large workspace.
+- [x] ISC-1840: A jump to a line of a note (a broken link, a backlink, a search hit, a heading) ends with the line in view and not under the sticky headings, also in a note that was closed and near its end.
+- [x] ISC-1841: When a workspace folder is added or removed, Backlinks and Link Health drop what they listed before, and are worked out again without being asked once they are on screen.
+- [x] ISC-1842: While the links are checked or searched for longer than a moment, a progress bar moves in the References panel and the line above it says how many of the files are done.
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4484,6 +4506,13 @@ Why: both read every Markdown file each time, even when nothing changed, and wit
 - 2026-12-30 (issue #95): accepted difference. A file another program has locked is answered from the stored links while its size and time stay the same. A full read lists it as skipped. (Corrected with issue #95 in the real window: Backlinks still lists a locked file as skipped when it links to the note, since the text of its lines has to be read.) Markdown files outside the open folders that links lead to are still read by each link check.
 - 2026-12-30 (issue #95): the 1.2 s of ISC-1833 were set after measuring. The usual time is 0.57 s, 0.4 s of it the wait for a pause. About one edit in twenty waits one more pause (0.97 s); what restarts the wait then was not looked into.
 - 2026-12-30 (issue #95): refined: ISC-281 again. Beside the headings, the heading index and its saved files now hold the links of Markdown files: target, heading, line and column. The text around a link is not kept.
+- 2026-12-30 (owner request, `progress` 1815/1824 to 1820/1830): added ISC-1834 to ISC-1839. Measured first (release, Windows, Ryzen 7 8840HS, 10,000 orphan files and 2,000 broken links): opening Orphan Files took 252 ms and Broken Links 204 ms, with 30,041 and 11,641 elements in the panel. Rust lists at most 2,000 broken links and every orphan file.
+- 2026-12-30 (owner request): the rows of both lists have fixed heights, those they had at the UI font size of 13 px (30, 46 and 28 px). At 16 px they were up to 5 px taller before. Two rows on each side of the focused one stay drawn too: with only the rows on screen, fast presses of Tab left the list, and the nearest row may be a file name, which takes no focus.
+- 2026-12-30 (owner request): the last answer stays in the lists and the counts while the links are checked again. The lists were emptied for that time before, and a browser scrolls an emptied list back to its top; jsdom does not, so only the release app showed it.
+- 2026-12-30 (owner request): Backlinks still draws all its rows, at most 2,000. The owner asked about the two sections of Link Health only.
+- 2026-12-30 (owner report, `progress` 1820/1830 to 1823/1833): added ISC-1840 to ISC-1842. A jump was worked out once, right after the tab was shown. The headings of the sticky stack come a moment later and lay over the line, and the page could still grow by about 50 px, so a jump near its end stopped short. `holdJump` makes the jump again when either changes, for a second at most, and lets go when the reader scrolls, presses or types.
+- 2026-12-30 (owner report): refined: ISC-1836 kept the last answer during every check. It keeps it only while the workspace has the same folders; after a change the lists are empty until the new answer is there.
+- 2026-12-30 (owner request): the progress bar of the References panel is the one of the folder search. The count of files is in the line above it: the first check of a folder of 6,000 files never read before takes 12 s. Rust tells of a step at most every 100 ms, so a check that has its links stored says little or nothing.
 - 2026-12-30 (issue #95): refined: ISC-1815 said the link check takes stored headings when they match the size and time of the file it read. It now takes them, with the stored links, when they match what the disk says of the file, and does not read it. ISC-1811 and ISC-1829 are two limits: 500,000 headings and 500,000 links.
 - 2026-12-29 (issue #94): a refresh that pushes the selected row past the 50 shown keeps that row in its place and leaves out the last one, so Enter never opens a row that was not selected.
 
@@ -5632,6 +5661,12 @@ Why: both read every Markdown file each time, even when nothing changed, and wit
 - ISC-1831 (2026-12-30, issue #95): no diff in `src/lib/settings.ts`; `pnpm check` and `pnpm check:rust` exit 0.
 - Issue #95 in the real window (2026-12-30, release build, own data folder, 10,001 files, driven over the DevTools port): 500 links on screen 335 to 385 ms after Shift+F12, the list following the tab and an unsaved link, a link another program added and one it took out, the link check twice (245 to 267 ms) and after a missing file came, a relaunch with a file changed meanwhile, and a heading rename counted from the stored links. The first `#` after a launch, 14 times: ten in 16 to 34 ms, three in 304 to 322 ms where the script typed within 0.2 s of the page starting, and one in 486 ms that is not explained. While a workspace is read for the first time a search reads the files that are not read yet itself, as before: one on 10,001 files written a moment earlier took 12.4 s. ISC-1832 waits for the owner.
 - ISC-1818 and ISC-1832 (2026-12-30, owner): accepted after going through the hand tests of both in the real window, on a workspace of 10,001 files.
+- ISC-1834 (2026-12-30, Windows, Ryzen 7 8840HS, release, medians of 3, driven over the DevTools port): opening Orphan Files 4 ms (was 252), Broken Links 7 ms (was 204); typing a filter 29 and 32 ms (was 61 and 58), clearing it 4 and 6 ms (was 272 and 156); the slowest of all was 37 ms.
+- ISC-1835 to ISC-1837 (2026-12-30): `tests/features/linkHealthLists.test.ts`; its seven tests of the panel all fail on the panel before. In the release app: rows fill the list after a switch from Backlinks, a refresh far down Orphan Files leaves the scroll position as it was, 120 presses of Tab and 60 of Shift+Tab reach the right row in both lists, past the file names of Broken Links, the focused row outlives a scroll of 34,000 px, the end shows the last orphan file, and a click opens it.
+- ISC-1838 (2026-12-30): in the release app rows are 30, 46 and 28 px at UI font sizes 11, 13 and 16, and no text is cut from below; at 13 px the picture of both lists is the same, pixel for pixel, as that of the build before, in the dark, light and monochrome themes, also with a row focused and one hovered.
+- ISC-1840 (2026-12-30): `tests/editor/holdJump.test.ts`. In the release app with the owner's fonts, 96 clicks on broken links at four window sizes, in short notes and in long ones with headings, tables and pictures: the line was hidden or cut 9 times before, never after, in two runs.
+- ISC-1841 (2026-12-30): `tests/features/referencesFolders.test.ts`; six of its parts were broken on purpose, one at a time, and a test caught each. In the release app a folder was swapped for one of 6,000 files never read before: nothing of the old folder shows, and the answer comes after 12 s.
+- ISC-1842 (2026-12-30): the same test file, `headings::newer`, and the release app during that check: the bar moved and the count went from 2,163 to 5,977 of 6,000 files.
 
 ## Remaining Work
 

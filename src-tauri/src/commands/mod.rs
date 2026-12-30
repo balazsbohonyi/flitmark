@@ -1535,21 +1535,44 @@ pub(crate) async fn rewrite_plan(
     .map_err(|error| AppError::Task(error.to_string()))?
 }
 
+/// How often a page hears how far a search is.
+const READING_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// Tells the page how far a search is, a few times a second. One that is over by then says nothing.
+fn tell_reading(channel: Channel<links::listed::Reading>) -> impl FnMut(links::listed::Reading) {
+    let mut last = std::time::Instant::now();
+    move |reading| {
+        if last.elapsed() >= READING_EVERY {
+            last = std::time::Instant::now();
+            // A page that has gone away has nobody to tell.
+            let _ = channel.send(reading);
+        }
+    }
+}
+
 /// Every link in the open folders that leads to `path`, by file and line. `buffers` are the open
 /// documents with edits not yet saved: their text is read instead of the file's. A search with a
-/// higher number stops this one, which then answers with nothing.
+/// higher number stops this one, which then answers with nothing. `on_progress` hears how many files
+/// it went through.
 #[tauri::command]
 pub(crate) async fn find_references(
     state: State<'_, Arc<AppState>>,
     path: String,
     buffers: Vec<links::flow::Buffer>,
     search: u64,
+    on_progress: Channel<links::listed::Reading>,
 ) -> Result<Option<links::references::Found>, AppError> {
     let state = state.inner().clone();
     // Here and not in the blocking work, so an older one still waiting for a thread is stopped too.
     state.backlinks().ask(search);
     tauri::async_runtime::spawn_blocking(move || {
-        links::references::find_for(&state, std::path::Path::new(&path), &buffers, search)
+        links::references::find_for(
+            &state,
+            std::path::Path::new(&path),
+            &buffers,
+            search,
+            tell_reading(on_progress),
+        )
     })
     .await
     .map_err(|error| AppError::Task(error.to_string()))?
@@ -1592,18 +1615,19 @@ pub(crate) async fn apply_heading_rename(
 
 /// Scans open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
 /// files, overlaying unsaved open `buffers`. A check with a higher number stops this one, which then
-/// answers with nothing.
+/// answers with nothing. `on_progress` hears how many files it went through.
 #[tauri::command]
 pub(crate) async fn check_workspace_links(
     state: State<'_, Arc<AppState>>,
     buffers: Vec<links::flow::Buffer>,
     check: u64,
+    on_progress: Channel<links::listed::Reading>,
 ) -> Result<Option<links::health::WorkspaceLinkHealth>, AppError> {
     let state = state.inner().clone();
     state.link_checks().ask(check);
     tauri::async_runtime::spawn_blocking(move || {
         let stop = || state.link_checks().is_past(check);
-        links::health::check_workspace(&state, &buffers, stop)
+        links::health::check_workspace(&state, &buffers, stop, tell_reading(on_progress))
     })
     .await
     .map_err(|error| AppError::Task(error.to_string()))?

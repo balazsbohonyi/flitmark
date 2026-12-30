@@ -17,7 +17,12 @@ import { parseFollowedLink, parseLinkInfo, parseLinkProblem } from './links'
 import { parseFileBranch, parseGitReport } from './git'
 import { parseIndexStatus } from './indexStatus'
 import { parseQuickOpenAnswer } from './quickOpen'
-import { parseReferencesFound, parseWorkspaceLinkHealth } from './references'
+import {
+  parseFilesRead,
+  parseReferencesFound,
+  parseWorkspaceLinkHealth,
+  type FilesRead,
+} from './references'
 import { parseLinksOnRename, parseRewriteDone, parseRewritePlanned } from './rewrite'
 import { parseOutlineAnswer, parseWorkspaceHeadingsAnswer } from './outline'
 import { parseSearchBatch, parseSearchSummary } from './search'
@@ -51,6 +56,20 @@ function deleteChannel(onProgress: (progress: DeleteProgress) => void): Channel<
     } catch (error) {
       // A step that does not parse is dropped; the next one replaces it.
       console.error('Bad delete progress', error)
+    }
+  }
+  return channel
+}
+
+/** The channel Rust says on how many files a search went through. */
+function readingChannel(onProgress?: (step: FilesRead) => void): Channel<unknown> {
+  const channel = new Channel<unknown>()
+  channel.onmessage = (value) => {
+    try {
+      onProgress?.(parseFilesRead(value))
+    } catch (error) {
+      // A step that does not parse is dropped; the next one replaces it.
+      console.error('Bad search progress', error)
     }
   }
   return channel
@@ -468,8 +487,13 @@ export const tauriHost: Host = {
   async showFolder(path) {
     await invoke('show_folder', { path })
   },
-  async findReferences(path, buffers, search) {
-    const found = await invoke<unknown>('find_references', { path, buffers, search })
+  async findReferences(path, buffers, search, onProgress) {
+    const found = await invoke<unknown>('find_references', {
+      path,
+      buffers,
+      search,
+      onProgress: readingChannel(onProgress),
+    })
     return found === null ? null : parseReferencesFound(found)
   },
   async planHeadingRename(id, line, buffers) {
@@ -487,8 +511,12 @@ export const tauriHost: Host = {
       }),
     )
   },
-  async checkWorkspaceLinks(buffers, check) {
-    const health = await invoke<unknown>('check_workspace_links', { buffers, check })
+  async checkWorkspaceLinks(buffers, check, onProgress) {
+    const health = await invoke<unknown>('check_workspace_links', {
+      buffers,
+      check,
+      onProgress: readingChannel(onProgress),
+    })
     return health === null ? null : parseWorkspaceLinkHealth(health)
   },
   async searchFolders(request, buffers, onBatch) {

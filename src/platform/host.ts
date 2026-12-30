@@ -5,7 +5,7 @@ import type { IndexStatus } from './indexStatus'
 import type { FileBranch, GitReport } from './git'
 import type { QuickOpenAnswer } from './quickOpen'
 import type { HeadingRenamePlan, HeadingRenameReport } from './headingRename'
-import type { ReferencesFound, WorkspaceLinkHealth } from './references'
+import type { FilesRead, ReferencesFound, WorkspaceLinkHealth } from './references'
 import type { RewriteBuffer, RewriteChange, RewriteDone, RewritePlanned } from './rewrite'
 import type { OutlineAnswer, OutlineRequest, WorkspaceHeadingsAnswer } from './outline'
 import type { SearchBatch, SearchRequest, SearchSummary } from './search'
@@ -690,11 +690,13 @@ export interface Host {
    * Every link in the open folders that leads to `path`, by file and line, read with the rule a
    * rename uses. `buffers` are the open documents with unsaved edits: their text is read instead of
    * the file's. A call with a higher `search` number stops this one, which then answers null.
+   * `onProgress` hears a few times a second how many files it went through.
    */
   findReferences(
     path: string,
     buffers: readonly RewriteBuffer[],
     search: number,
+    onProgress?: (step: FilesRead) => void,
   ): Promise<ReferencesFound | null>
   /** Counts `#slug` links pointing at the heading on `line` (1-based) in document `id`. */
   planHeadingRename(
@@ -715,11 +717,12 @@ export interface Host {
   /**
    * Scans open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
    * files, overlaying unsaved open `buffers`. A call with a higher `check` number stops this one,
-   * which then answers null.
+   * which then answers null. `onProgress` hears a few times a second how many files it went through.
    */
   checkWorkspaceLinks(
     buffers: readonly RewriteBuffer[],
     check: number,
+    onProgress?: (step: FilesRead) => void,
   ): Promise<WorkspaceLinkHealth | null>
   /**
    * Searches the text of every file in the open folders. Hits arrive through `onBatch`, at most

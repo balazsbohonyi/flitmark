@@ -32,6 +32,7 @@ export type {
 export type {
   BrokenLinkKind,
   BrokenWorkspaceLink,
+  FilesRead,
   Reference,
   ReferenceProblem,
   ReferencesFound,

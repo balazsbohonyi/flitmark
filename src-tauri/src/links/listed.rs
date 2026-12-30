@@ -9,6 +9,7 @@ use super::rewrite::place_key;
 use super::walk::{Scope, walk_indexed};
 use crate::workspace::headings::{Stamp, Stored};
 use crate::workspace::index::WorkspaceIndex;
+use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -27,6 +28,13 @@ pub(crate) struct Listed {
     pub(crate) path: PathBuf,
     /// What is held for the file as it is on the disk now.
     pub(crate) stored: Option<Stored>,
+}
+
+/// How far a search is: it has gone through `read` of `files`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub(crate) struct Reading {
+    pub(crate) read: usize,
+    pub(crate) files: usize,
 }
 
 /// The newest search of one kind. The page numbers its searches, and a search goes on only while no
