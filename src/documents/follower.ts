@@ -9,6 +9,7 @@ import {
 } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { loadCodeLanguages } from '@/editor/codeLanguages'
+import { holdJump } from '@/editor/holdJump'
 import {
   PARSE_AHEAD,
   parsedChars,
@@ -235,6 +236,7 @@ export class Follower implements FollowerLink {
       const pos = Math.min(this.#revealOnShow, view.state.doc.length)
       this.#revealOnShow = null
       view.dispatch({ effects: EditorView.scrollIntoView(pos, { y: 'start' }) })
+      this.#hold(view, pos)
       return
     }
     // The pane's one view keeps its scroll offset across `setState`, so without this a tab opens
@@ -257,6 +259,14 @@ export class Follower implements FollowerLink {
   /** A position to scroll to the top of the view when this state is next shown. */
   #revealOnShow: number | null = null
 
+  /** Ends the hold on the last jump, which keeps its place while the page settles. */
+  #letGo: (() => void) | null = null
+
+  #hold(view: EditorView, pos: number): void {
+    this.#letGo?.()
+    this.#letGo = holdJump(view, pos)
+  }
+
   /**
    * Puts the caret at `pos` and scrolls it to the top of the view. A follower no view shows keeps
    * the scroll for when it is shown, so a jump into a tab that is about to open still lands.
@@ -276,6 +286,7 @@ export class Follower implements FollowerLink {
         selection,
         effects: [EditorView.scrollIntoView(at, { y: 'start' }), mark],
       })
+      this.#hold(this.#view, at)
       return
     }
     // No view draws it yet, so the parsing waits until one is about to.
@@ -315,6 +326,8 @@ export class Follower implements FollowerLink {
   /** Takes the state back from its view, which is about to show something else. */
   park(): void {
     if (this.#view === null) return
+    this.#letGo?.()
+    this.#letGo = null
     this.#scroll = this.#view.scrollSnapshot()
     this.#seen = this.#view.viewport.to
     this.#onScreen = linesOnScreen(this.#view)
