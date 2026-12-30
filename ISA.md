@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1827/1836
+progress: 1836/1836
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3202,7 +3202,7 @@ Why: a diagram written as text is seen as a diagram where it is written, and can
 - [x] ISC-1615: On the preview minimap the lines of a closed split fold take the height of its title. (after: ISC-1608)
 - [x] ISC-1616: A heading that a closed fold hides is never a sticky heading. (after: ISC-1608)
 - [x] ISC-1617: An edit reads only the blocks around it for folds, and after any edit the folds are those a fresh read of the text finds. (after: ISC-1606)
-- [ ] ISC-1618: The owner finds split folds right in the real window. (after: ISC-1608)
+- [x] ISC-1618: The owner finds split folds right in the real window. (after: ISC-1608)
 
 ### F18 · Reading view and linked tabs
 Why: a note can be read as a page, not only edited, and the same note can be edited in one pane while it is read in the other, the two scrolling together.
@@ -3675,7 +3675,7 @@ Why: project docs lean on `> [!NOTE]` and its kin, and a reader should see here 
 - [x] ISC-1630: Anti: the marker of a callout is never styled or followed as a link. (after: ISC-1624)
 - [x] ISC-1631: A display formula in a callout carries on the callout's box and the normal text color, and follows a change of the type above it. (after: ISC-1626)
 - [x] ISC-1632: The minimap paints a callout's title in the callout's color and its body as normal text. (after: ISC-1625)
-- [ ] ISC-1633: The owner finds callouts right in the real window, in every theme. (after: ISC-1628)
+- [x] ISC-1633: The owner finds callouts right in the real window, in every theme. (after: ISC-1628)
 
 ### F34 · Nested quote bars
 Why: a reply to a quote has to be told apart from the quote, as on GitHub.
@@ -3685,7 +3685,7 @@ Why: a reply to a quote has to be told apart from the quote, as on GitHub.
 - [x] ISC-1636: A quote in a callout shows its own bar in the quote color, inside the callout's box. (after: ISC-1634, ISC-1626)
 - [x] ISC-1637: The bars of one quote stand in one straight line down its text, headings, code and formulas. (after: ISC-1634)
 - [x] ISC-1638: The minimap draws the bars of a quote and starts its text after them. (after: ISC-1634)
-- [ ] ISC-1639: The owner finds nested quotes right in the real window. (after: ISC-1637)
+- [x] ISC-1639: The owner finds nested quotes right in the real window. (after: ISC-1637)
 
 ### F35 · Links and pictures in tables, and linked pictures
 Why: a README's tables of links and badges have to work as they do on GitHub, without opening the source first.
@@ -3695,7 +3695,7 @@ Why: a README's tables of links and badges have to work as they do on GitHub, wi
 - [x] ISC-1642: A picture inside a link follows the link on Ctrl+click and on a plain click in reading view; a plain click in live preview still selects it.
 - [x] ISC-1643: Pictures in the cells of a Markdown table are drawn, `![]()` and `<img>` alike, no wider than the table's room, and drawn anew when the document's folder changes. (after: ISC-180)
 - [x] ISC-1644: Anti: a picture in a table cell never loads an address a picture in body text may not. (after: ISC-1643, ISC-180)
-- [ ] ISC-1645: The owner finds links and pictures in tables right in the real window. (after: ISC-1643)
+- [x] ISC-1645: The owner finds links and pictures in tables right in the real window. (after: ISC-1643)
 
 ### F36 · HTML tables
 Why: a README's picture gallery is often an HTML table, Flitmark's own included, and as source it hides the pictures.
@@ -3705,7 +3705,7 @@ Why: a README's picture gallery is often an HTML table, Flitmark's own included,
 - [x] ISC-1648: An HTML table with a blank line inside it, or with a list, a quote or a code block in a cell, stays source, no part of it is drawn alone, and with `editor.html` off every HTML table stays source. (after: ISC-1646)
 - [x] ISC-1649: Anti: an HTML table never puts a script, a handler, a style, class or id of the document, or an address refused elsewhere on the page, and a huge span or width cannot stretch it without end. (after: ISC-1646)
 - [x] ISC-1650: The table in `README.md` is drawn with its six pictures, and the minimap shows a drawn HTML table as it does any HTML block, a box with its pictures. (after: ISC-1647)
-- [ ] ISC-1651: The owner finds HTML tables right in the real window. (after: ISC-1646, ISC-1647)
+- [x] ISC-1651: The owner finds HTML tables right in the real window. (after: ISC-1646, ISC-1647)
 
 ### F37 · Images in list items
 Why: step-by-step guides put a screenshot under each numbered step, and there the picture was the one block that stayed source.
@@ -3715,7 +3715,7 @@ Why: step-by-step guides put a screenshot under each numbered step, and there th
 - [x] ISC-1654: Selecting, resizing and deleting an image in a list item work as elsewhere; the `<img>` tag a resize writes is drawn in its place, and the item's other lines keep their Markdown. (after: ISC-1652, ISC-1653)
 - [x] ISC-1655: An image in a list inside a quote stays source, and an HTML block in a list item that is more than `<img>` tags is drawn as before. (after: ISC-1652)
 - [x] ISC-1656: The minimap shows an image under a list item as a thumbnail at the item's indent. (after: ISC-1652)
-- [ ] ISC-1657: The owner finds images in lists right in the real window. (after: ISC-1652, ISC-1653, ISC-1654)
+- [x] ISC-1657: The owner finds images in lists right in the real window. (after: ISC-1652, ISC-1653, ISC-1654)
 
 ### F38 · Reference-style images
 Why: long READMEs keep their badge addresses in one place, and those badges were the ones that stayed source.
@@ -3726,7 +3726,7 @@ Why: long READMEs keep their badge addresses in one place, and those badges were
 - [x] ISC-1661: A reference image is selected, deleted and followed like any other and has no resize handle. (after: ISC-1658)
 - [x] ISC-1662: Anti: a definition never lets an image load an address that `![](…)` may not. (after: ISC-1658, ISC-180)
 - [x] ISC-1663: Definitions are read once and then only where an edit reaches, and a document with no reference never has them read; a 1 MB document full of references and definitions types within 16 ms p95. (after: ISC-1660)
-- [ ] ISC-1664: The owner finds reference images right in the real window. (after: ISC-1658, ISC-1660)
+- [x] ISC-1664: The owner finds reference images right in the real window. (after: ISC-1658, ISC-1660)
 
 ### F39: Footnotes
 Why: A footnote looked like a link that leads nowhere, and its definition like ordinary text.
@@ -3739,7 +3739,7 @@ Why: A footnote looked like a link that leads nowhere, and its definition like o
 - [x] ISC-1670: Following a number goes from a reference to its definition and from a definition to its first use, with Ctrl+click in live preview and a plain click in reading view, in table cells too, and Back returns. (after: ISC-1666, ISC-1643)
 - [x] ISC-1671: Anti: renaming a file never changes a footnote, and Find File References does not list one as a link definition. (after: ISC-1665)
 - [x] ISC-1672: Footnotes are read once and then only where an edit reaches, a document with none never pays, and a 1 MB document full of them types within 16 ms p95. (after: ISC-1666, ISC-1663)
-- [ ] ISC-1673: The owner finds footnotes right in the real window. (after: ISC-1666, ISC-1670)
+- [x] ISC-1673: The owner finds footnotes right in the real window. (after: ISC-1666, ISC-1670)
 
 ### F40: Colored frontmatter
 Why: An open frontmatter was one gray block, so a wrong key or a stray comment did not stand out.
@@ -3747,7 +3747,7 @@ Why: An open frontmatter was one gray block, so a wrong key or a stray comment d
 - [x] ISC-1674: The keys, values, numbers and comments of a frontmatter are told apart from its text alone, with lists, maps on a line, quotes and text blocks over several lines, for any text at all and without waiting for a language to load. (after: ISC-1505)
 - [x] ISC-1675: The frontmatter open in live preview shows its keys, values and comments in the theme's syntax colors, on the page and in the minimap, and follows typing; the closed row, reading view and Source view look as before. (after: ISC-1674, ISC-1411)
 - [x] ISC-1676: Anti: no new setting and no new theme color for it. (after: ISC-1675)
-- [ ] ISC-1677: The owner finds the colored frontmatter right in the real window. (after: ISC-1675)
+- [x] ISC-1677: The owner finds the colored frontmatter right in the real window. (after: ISC-1675)
 
 ### Callouts and quotes after the owner's review (issue #42)
 Why: the owner saw a `>` on every blank line of a quote, and wants callouts to look like Obsidian's boxes and not like quotes with a colored bar
@@ -4522,6 +4522,7 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - 2026-12-30 (a failed CI run on PR #101, `progress` 1823/1833 to 1824/1834): added ISC-1843. Windows moves and deletes no folder that has an open file in it, and the background reader of the heading index (issue #94, not released) had files open: a rename during the first read of a folder was refused with "Access is denied". The reader now stops for a rename, a move and a delete. It stops as a whole and not only for that folder, which is simpler and costs nothing but a later answer; a long delete holds it back until it ends.
 - 2026-12-30 (owner request, `progress` 1824/1834 to 1826/1835): added ISC-1844 and closed ISC-1839. A long file name was cut hard at the edge of the sidebar, and in Search it pushed the number of hits out of sight. The folder still gives way first, so a name that fits looks as before; a cut name hides its folder, which the hover hint tells.
 - 2026-12-30 (owner request, `progress` 1826/1835 to 1827/1836): added ISC-1845, since two long names in Orphan Files could look the same once they were cut. The hint opens to the right and waits as long as that of the file tree: these rows are clicked too, and a hint above a row would cover the one before it.
+- 2026-12-30 (owner, `progress` 1827/1836 to 1836/1836): closed ISC-1618, ISC-1633, ISC-1639, ISC-1645, ISC-1651, ISC-1657, ISC-1664, ISC-1673 and ISC-1677. They waited for the owner's verdict only, and the owner had looked at all nine before without it being written down.
 - 2026-12-30 (issue #95): refined: ISC-1815 said the link check takes stored headings when they match the size and time of the file it read. It now takes them, with the stored links, when they match what the disk says of the file, and does not read it. ISC-1811 and ISC-1829 are two limits: 500,000 headings and 500,000 links.
 - 2026-12-29 (issue #94): a refresh that pushes the selected row past the 50 shown keeps that row in its place and leaves out the last one, so Enter never opens a row that was not selected.
 
@@ -5680,6 +5681,7 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - ISC-1839 (2026-12-30, owner): accepted after trying the lists in the release app.
 - ISC-1844 (2026-12-30): in the release app, eight files with long, middling and short names, at sidebar widths of 200, 280 and 460 px: all four lists failed at every width before; at UI font sizes 11, 13 and 16 all 36 looks pass now. Beside the build before, ordinary names differ in at most 12 pixels per picture: the last edge of the folder, which was clipped and is now drawn.
 - ISC-1845 (2026-12-30): `tests/features/linkHealthLists.test.ts`. In the release app with 10,000 orphan files: the hint tells the full path beside the sidebar and covers no row; it goes when the list scrolls, when the pointer leaves and on a click, which opens the file; 60 presses of Tab reach row 60 with one hint at most; the list opens in 25 ms at most. A path of 160 letters ran 112 px out of the box of the hint, in all four lists; it wraps inside it now.
+- ISC-1618, ISC-1633, ISC-1639, ISC-1645, ISC-1651, ISC-1657, ISC-1664, ISC-1673 and ISC-1677 (2026-12-30, owner): accepted; the owner checked them in the real window earlier.
 
 ## Remaining Work
 
