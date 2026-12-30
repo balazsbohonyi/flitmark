@@ -9,7 +9,7 @@ How to build and run Flitmark from source on Windows. For what the app does, see
 | Windows                   | 11                           |                                          |
 | Node.js                   | 22.18 or newer (24 in CI)    | `engines` in `package.json`              |
 | pnpm                      | 10.30.3                      | `packageManager` in `package.json`       |
-| Rust                      | 1.90 or newer, MSVC, stable  | `rust-version` in `src-tauri/Cargo.toml` |
+| Rust                      | 1.91 or newer, MSVC, stable  | `rust-version` in `src-tauri/Cargo.toml` |
 | Microsoft C++ Build Tools | Desktop development with C++ |                                          |
 | WebView2 runtime          | any, and Windows 11 has it   |                                          |
 
