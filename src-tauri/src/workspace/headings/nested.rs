@@ -51,12 +51,12 @@ fn a_folder_opened_inside_an_excluded_one_is_still_to_be_read() {
     index.headings().settle();
     index.register_only(&inner);
     assert!(
-        index.headings().ask("b").reading,
+        index.headings().ask("pkg/b").reading,
         "nobody looked in there yet"
     );
     index.reconcile_now(&inner);
     index.headings().settle();
-    let answer = index.headings().ask("b");
+    let answer = index.headings().ask("pkg/b");
     assert_eq!((answer.total, answer.reading), (1, false));
 }
 
