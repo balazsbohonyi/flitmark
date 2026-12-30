@@ -196,17 +196,23 @@ describe('beside sticky headings', () => {
     await openFile('/work/a.md')
     await openOutline()
     await pause()
-    // An answer takes a moment, as it does from the app; the mock's own comes at once.
+    // The answer waits until both had the time to ask; the mock's own comes at once.
+    let answerNow = (): void => undefined
+    const held = new Promise<void>((resolve) => {
+      answerNow = resolve
+    })
     const counted = host.outlineScan.bind(host)
     host.outlineScan = async (request) => {
       const answer = counted(request)
-      await sleep(50)
+      await held
       return answer
     }
     asked = []
     activeFollower().dispatch({ changes: { from: 0, insert: '# New\n\n' } })
     await pause()
     expect(asked).toHaveLength(1)
+    answerNow()
+    await until(() => texts()[0] === 'New')
     expect(texts()[0]).toBe('New')
   })
 })

@@ -197,7 +197,7 @@ impl World {
                 "links to {target:?} {when} {history:#?}"
             );
         }
-        let checked = |index| check(&self.roots, index, ignore_case(), &open, &|| false);
+        let checked = |index| check(&self.roots, index, ignore_case(), &open, &|| false, |_| {});
         assert_eq!(
             checked(Some(&self.index)),
             checked(None),

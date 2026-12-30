@@ -90,7 +90,9 @@ fn past_the_links_that_fit_the_files_are_read_and_the_answers_stay_the_same() {
         counting_reads(|| find(&roots, index, &target, ignore_case(), &[]).expect("searched"))
     };
     let checked = |index| {
-        counting_reads(|| check(&roots, index, ignore_case(), &[], &|| false).expect("checked"))
+        counting_reads(|| {
+            check(&roots, index, ignore_case(), &[], &|| false, |_| {}).expect("checked")
+        })
     };
     let all = (search(None).1, checked(None).1);
     assert_eq!(

@@ -58,7 +58,8 @@ function onOpenChange(next: boolean): void {
       :side="side"
       :class="cn('break-words whitespace-pre-line', contentClass)"
     >
-      {{ text }}
+      <!-- The box is a flex row, where a long path keeps its width unless it may shrink. -->
+      <span class="min-w-0">{{ text }}</span>
     </TooltipContent>
   </Tooltip>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CaseSensitive, Ellipsis, Regex, Square, WholeWord } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BusyBar from '@/components/BusyBar.vue'
 import HoverHint from '@/components/HoverHint.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -438,15 +439,11 @@ const activeId = computed(() =>
           </Button>
         </HoverHint>
       </div>
-      <div
+      <BusyBar
         v-if="state.phase === 'searching'"
         data-search-progress
-        role="progressbar"
-        aria-label="Searching"
-        class="search-progress absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"
-      >
-        <div class="search-progress-bar h-full w-1/3 bg-primary" />
-      </div>
+        label="Searching"
+      />
     </div>
     <div
       ref="scroller"
@@ -478,7 +475,7 @@ const activeId = computed(() =>
               class="absolute right-0 left-0 flex items-center gap-2 px-3"
               :style="{ top: `${String(top)}px`, height: `${String(ROW_HEIGHT)}px` }"
             >
-              <span class="shrink-0 font-medium">{{ baseName(row.path) }}</span>
+              <span class="min-w-0 truncate font-medium">{{ baseName(row.path) }}</span>
               <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
                 whereOf(row.path)
               }}</span>
@@ -538,25 +535,3 @@ const activeId = computed(() =>
     </div>
   </section>
 </template>
-
-<style scoped>
-.search-progress-bar {
-  animation: search-progress 1.1s ease-in-out infinite;
-}
-@keyframes search-progress {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
-}
-/* No motion asked for: a still bar says the same thing. */
-@media (prefers-reduced-motion: reduce) {
-  .search-progress-bar {
-    animation: none;
-    width: 100%;
-    opacity: 0.5;
-  }
-}
-</style>

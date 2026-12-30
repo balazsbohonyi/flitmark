@@ -78,7 +78,7 @@ use std::fs::{File, Metadata};
 use std::ops::Bound;
 use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering as Atomic};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, RwLock, RwLockWriteGuard};
 use std::time::{Duration, Instant};
 
 /// Headings held across all files. The files past it are held short, and a search says so.
@@ -643,6 +643,9 @@ struct Shared {
     /// Held while saved files are written or deleted, so a root removed during a write cannot leave
     /// its file behind. Always taken before `state`.
     io: Mutex<()>,
+    /// Shared by the workers while each has a file open, and taken whole by [`HeadingIndex::pause`].
+    /// A worker takes it before `state` and never while it holds another lock.
+    reading: RwLock<()>,
     /// The search that may go on; any other stops.
     newest: AtomicU64,
 }
@@ -722,7 +725,9 @@ impl Shared {
                 self.work.notify_all();
             }
             Job::Read { key, ticket, name } => {
+                let open = self.reading.read().unwrap_or_else(PoisonError::into_inner);
                 self.read(&key, ticket, &name.path);
+                drop(open);
                 let mut st = self.lock();
                 st.active -= 1;
                 let quiet = st.active == 0 && st.queue.is_empty();
@@ -1005,6 +1010,7 @@ impl HeadingIndex {
                 }),
                 work: Condvar::new(),
                 io: Mutex::new(()),
+                reading: RwLock::new(()),
                 newest: AtomicU64::new(0),
             }),
         }
@@ -1248,6 +1254,15 @@ impl HeadingIndex {
             st.want(&key);
         }
         self.shared.ring(st);
+    }
+
+    /// Waits for the files the workers are reading right now, and keeps them from opening another
+    /// while the answer is held. Windows moves and deletes no folder that has an open file in it.
+    pub(crate) fn pause(&self) -> RwLockWriteGuard<'_, ()> {
+        self.shared
+            .reading
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     // ---- what Flitmark wrote -----------------------------------------------------------

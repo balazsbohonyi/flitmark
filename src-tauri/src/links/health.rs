@@ -8,7 +8,7 @@
 
 use super::flow::Buffer;
 use super::guard::{self, FileKind};
-use super::listed::{self, Listed};
+use super::listed::{self, Listed, Reading};
 use super::packed::Links;
 use super::rewrite::{LinkBase, place_key};
 use super::walk::{Class, read_unless_binary};
@@ -103,11 +103,13 @@ fn resolve_relative_path(source_file: &Path, rel_path: &str) -> Option<PathBuf> 
 }
 
 /// Scans all open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
-/// files. Open unsaved `buffers` override disk text. `None` when `stop` said so.
+/// files. Open unsaved `buffers` override disk text. `None` when `stop` said so. `on_file` hears how
+/// far it is before each file.
 pub(crate) fn check_workspace(
     state: &AppState,
     buffers: &[Buffer],
     stop: impl Fn() -> bool + Sync,
+    on_file: impl FnMut(Reading),
 ) -> Result<Option<WorkspaceLinkHealth>, AppError> {
     let ignore_case = state.access().ignore_case();
     let roots: Vec<PathBuf> = state
@@ -129,6 +131,7 @@ pub(crate) fn check_workspace(
         ignore_case,
         &open,
         &stop,
+        on_file,
     ))
 }
 
@@ -139,6 +142,7 @@ pub(crate) fn check(
     ignore_case: bool,
     open: &[(PathBuf, String)],
     stop: &(impl Fn() -> bool + Sync),
+    mut on_file: impl FnMut(Reading),
 ) -> Option<WorkspaceLinkHealth> {
     let open_text: HashMap<String, &str> = open
         .iter()
@@ -149,10 +153,12 @@ pub(crate) fn check(
     let files = listed::list(roots, index, ignore_case, stop)?;
     let mut sources: Vec<Source> = Vec::with_capacity(files.len());
     let mut workspace_anchors: HashMap<String, Arc<Heads>> = HashMap::with_capacity(files.len());
-    for file in files {
+    let total = files.len();
+    for (read, file) in files.into_iter().enumerate() {
         if stop() {
             return None;
         }
+        on_file(Reading { read, files: total });
         let parts = match open_text.get(&file.key) {
             Some(text) => Some(parts_of(text)),
             None => parts_in(&file),
@@ -341,7 +347,7 @@ mod tests {
         state.access().grant_root(&root).expect("grant root");
 
         let check = |buffers: &[Buffer]| {
-            let checked = check_workspace(&state, buffers, || false).expect("health");
+            let checked = check_workspace(&state, buffers, || false, |_| {}).expect("health");
             checked.expect("nothing stops it")
         };
         let health = check(&[]);

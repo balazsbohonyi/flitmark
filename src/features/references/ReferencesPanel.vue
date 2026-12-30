@@ -10,7 +10,9 @@ import {
   X,
 } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import BusyBar from '@/components/BusyBar.vue'
 import HoverHint from '@/components/HoverHint.vue'
+import { SLOW_HINT_DELAY } from '@/components/hintDelay'
 import {
   Select,
   SelectContent,
@@ -20,7 +22,13 @@ import {
 } from '@/components/ui/select'
 import { baseName } from '@/features/tree/model'
 import { workspaceRoots } from '@/features/tree/store'
-import { getHost, type BrokenWorkspaceLink, type Reference } from '@/platform'
+import {
+  getHost,
+  type BrokenWorkspaceLink,
+  type FilesRead,
+  type Reference,
+  type WorkspaceLinkHealth,
+} from '@/platform'
 import { reportError } from '@/shell/toasts'
 import { activeTabId, relativePathOf, tabPath } from '@/workbench/tabMenu'
 import { tabRecord } from '@/workbench/store'
@@ -49,12 +57,19 @@ import {
   toggleFollowActiveTab,
   watchLiveBacklinks,
 } from './store'
+import VirtualRows from './VirtualRows.vue'
 
 onBeforeUnmount(watchLiveBacklinks())
 
 const mode = computed(() => referencesMode.value)
 const state = computed(() => referencesState.value)
 const health = computed(() => linkHealthState.value)
+/** What the lists show: the last answer stays while the links are checked again, and its place too. */
+const report = computed<WorkspaceLinkHealth | null>(() => {
+  const current = health.value
+  if (current?.phase === 'scanning') return current.last
+  return current?.phase === 'done' ? current.health : null
+})
 const healthTab = computed(() => linkHealthTab.value)
 
 const ALL_WORKSPACES = 'all'
@@ -69,17 +84,6 @@ const activeTabIsNonMarkdown = computed(() => {
   const tab = activeTabId()
   if (tab === null) return false
   return tabRecord(tab)?.kind !== 'markdown'
-})
-
-// Reset workspace filter if the selected root was removed from the workspace.
-watch(workspaceRoots, (roots) => {
-  if (
-    healthWorkspaceFilter.value !== ALL_WORKSPACES &&
-    !roots.includes(healthWorkspaceFilter.value)
-  ) {
-    healthWorkspaceFilter.value = ALL_WORKSPACES
-    healthFolderFilter.value = ''
-  }
 })
 
 // Reset folder filter whenever the workspace selection changes.
@@ -210,11 +214,32 @@ interface Group {
   readonly items: readonly Reference[]
 }
 
-interface BrokenGroup {
-  readonly path: string
-  readonly name: string
-  readonly where: string
-  readonly items: readonly BrokenWorkspaceLink[]
+/** A row of Broken Links: a file, with its broken links in the rows after it. */
+type BrokenRow =
+  | { readonly kind: 'file'; readonly path: string }
+  | { readonly kind: 'link'; readonly link: BrokenWorkspaceLink }
+
+/** Row heights in px. The rows are drawn by `VirtualRows`, so none may grow with its text. */
+const BROKEN_FILE_HEIGHT = 30
+const BROKEN_LINK_HEIGHT = 46
+const ORPHAN_HEIGHT = 28
+
+const brokenRowHeight = (row: BrokenRow): number =>
+  row.kind === 'file' ? BROKEN_FILE_HEIGHT : BROKEN_LINK_HEIGHT
+const brokenRowKey = (row: BrokenRow): string =>
+  row.kind === 'file'
+    ? row.path
+    : `${row.link.path}:${String(row.link.line)}:${String(row.link.column)}:${row.link.target}`
+const orphanHeight = (): number => ORPHAN_HEIGHT
+const orphanKey = (path: string): string => path
+
+/** A file's name and the folder it is in, for the rows on screen. */
+function nameOf(path: string): string {
+  return baseName(relativePathOf(path))
+}
+function whereOf(path: string): string {
+  const relative = relativePathOf(path)
+  return relative.slice(0, relative.length - baseName(relative).length)
 }
 
 /** The references by file, in the order Rust listed them. */
@@ -246,10 +271,8 @@ function matchesScope(path: string): boolean {
 }
 
 const filteredBroken = computed<readonly BrokenWorkspaceLink[]>(() => {
-  const current = health.value
-  if (current?.phase !== 'done') return []
   const query = healthSearchQuery.value
-  return current.health.broken.filter((item) => {
+  return (report.value?.broken ?? []).filter((item) => {
     if (!matchesScope(item.path)) return false
     if (query.trim() === '') return true
     const relative = relativePathOf(item.path)
@@ -257,36 +280,42 @@ const filteredBroken = computed<readonly BrokenWorkspaceLink[]>(() => {
   })
 })
 
-const brokenGroups = computed<BrokenGroup[]>(() => {
+/** The broken links by file, in the order Rust listed them. */
+const brokenByFile = computed(() => {
   const byFile = new Map<string, BrokenWorkspaceLink[]>()
   for (const item of filteredBroken.value) {
-    const list = byFile.get(item.path) ?? []
-    list.push(item)
-    byFile.set(item.path, list)
+    const list = byFile.get(item.path)
+    if (list === undefined) byFile.set(item.path, [item])
+    else list.push(item)
   }
-  return [...byFile].map(([path, items]) => {
-    const relative = relativePathOf(path)
-    const name = baseName(relative)
-    return { path, name, where: relative.slice(0, relative.length - name.length), items }
+  return byFile
+})
+
+const brokenRows = computed<BrokenRow[]>(() =>
+  [...brokenByFile.value].flatMap(([path, links]) => [
+    { kind: 'file' as const, path },
+    ...links.map((link) => ({ kind: 'link' as const, link })),
+  ]),
+)
+
+const orphanPaths = computed<readonly string[]>(() => {
+  const query = healthSearchQuery.value
+  return (report.value?.orphans ?? []).filter((path) => {
+    if (!matchesScope(path)) return false
+    if (query.trim() === '') return true
+    return matchesWildcard(relativePathOf(path), query)
   })
 })
 
-const orphanRows = computed(() => {
-  const current = health.value
-  if (current?.phase !== 'done') return []
-  const query = healthSearchQuery.value
-  return current.health.orphans
-    .filter((path) => {
-      if (!matchesScope(path)) return false
-      if (query.trim() === '') return true
-      return matchesWildcard(relativePathOf(path), query)
-    })
-    .map((path) => {
-      const relative = relativePathOf(path)
-      const name = baseName(relative)
-      return { path, name, where: relative.slice(0, relative.length - name.length) }
-    })
-})
+/** Another section or filter is another list: it is drawn anew, from its top. */
+const healthListKey = computed(() =>
+  JSON.stringify([
+    healthTab.value,
+    healthWorkspaceFilter.value,
+    healthFolderFilter.value,
+    healthSearchQuery.value,
+  ]),
+)
 
 const hasActiveFilter = computed(
   () =>
@@ -299,6 +328,12 @@ function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`
 }
 
+/** What a search says while it works, with how far it is once Rust tells. */
+function working(what: string, step: FilesRead | undefined): string {
+  if (step === undefined) return `${what}...`
+  return `${what}, ${step.read.toLocaleString('en')} of ${step.files.toLocaleString('en')} files`
+}
+
 const summary = computed(() => {
   const current = state.value
   if (current === null) {
@@ -306,7 +341,7 @@ const summary = computed(() => {
       ? 'No saved file active.'
       : 'Select a file to inspect backlinks.'
   }
-  if (current.phase === 'searching') return 'Searching...'
+  if (current.phase === 'searching') return working('Searching', current.step)
   if (current.phase === 'failed') return current.message
   const { references, files } = current.found
   if (references.length === 0) return 'No file links to this one.'
@@ -316,10 +351,10 @@ const summary = computed(() => {
 const healthSummary = computed(() => {
   const current = health.value
   if (current === null) return 'Run a workspace scan to check links.'
-  if (current.phase === 'scanning') return 'Checking workspace links...'
+  if (current.phase === 'scanning') return working('Checking', current.step)
   if (current.phase === 'failed') return current.message
   const brokenCount = filteredBroken.value.length
-  const orphanCount = orphanRows.value.length
+  const orphanCount = orphanPaths.value.length
   if (brokenCount === 0 && orphanCount === 0) {
     return hasActiveFilter.value
       ? 'No results match the current filter.'
@@ -328,7 +363,7 @@ const healthSummary = computed(() => {
   const parts: string[] = []
   if (brokenCount > 0) {
     parts.push(
-      `${plural(brokenCount, 'broken link', 'broken links')} in ${plural(brokenGroups.value.length, 'file', 'files')}`,
+      `${plural(brokenCount, 'broken link', 'broken links')} in ${plural(brokenByFile.value.size, 'file', 'files')}`,
     )
   } else {
     parts.push('No broken links')
@@ -451,7 +486,7 @@ const healthSummary = computed(() => {
         Backlinks are available for Markdown files only.
       </div>
       <template v-else>
-        <div class="shrink-0 border-b border-sidebar-border px-3 py-2">
+        <div class="relative shrink-0 border-b border-sidebar-border px-3 py-2">
           <HoverHint
             v-if="state !== null"
             :text="state.target"
@@ -471,6 +506,12 @@ const healthSummary = computed(() => {
           >
             {{ summary }}
           </div>
+          <BusyBar
+            v-if="state?.phase === 'searching'"
+            data-references-progress
+            label="Searching for links"
+            late
+          />
         </div>
         <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none">
           <div
@@ -480,8 +521,8 @@ const healthSummary = computed(() => {
           >
             <HoverHint :text="group.path">
               <div class="flex items-baseline gap-2 px-3 pt-2 pb-0.5 select-none">
-                <span class="shrink-0 font-medium">{{ group.name }}</span>
-                <span class="min-w-0 truncate text-xs text-muted-foreground">{{
+                <span class="min-w-0 truncate font-medium">{{ group.name }}</span>
+                <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
                   group.where
                 }}</span>
               </div>
@@ -528,7 +569,7 @@ const healthSummary = computed(() => {
 
     <!-- Workspace Link Health view -->
     <template v-else>
-      <div class="shrink-0 border-b border-sidebar-border px-3 py-2">
+      <div class="relative shrink-0 border-b border-sidebar-border px-3 py-2">
         <div class="truncate font-medium">Workspace Links</div>
         <div
           data-link-health-summary
@@ -537,6 +578,12 @@ const healthSummary = computed(() => {
         >
           {{ healthSummary }}
         </div>
+        <BusyBar
+          v-if="health?.phase === 'scanning'"
+          data-link-health-progress
+          label="Checking workspace links"
+          late
+        />
       </div>
 
       <!-- Workspace + in-workspace Folder + wildcard search filters -->
@@ -704,6 +751,7 @@ const healthSummary = computed(() => {
         >
           <span>Broken Links</span>
           <span
+            v-if="report !== null"
             data-health-count="broken"
             class="rounded-full bg-muted px-1.5 py-px text-[length:var(--text-micro)] leading-none tabular-nums text-muted-foreground"
           >
@@ -725,50 +773,61 @@ const healthSummary = computed(() => {
         >
           <span>Orphan Files</span>
           <span
+            v-if="report !== null"
             data-health-count="orphans"
             class="rounded-full bg-muted px-1.5 py-px text-[length:var(--text-micro)] leading-none tabular-nums text-muted-foreground"
           >
-            {{ orphanRows.length }}
+            {{ orphanPaths.length }}
           </span>
         </button>
       </div>
 
-      <!-- Scrollable active sub-tab list -->
-      <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-none">
-        <template v-if="healthTab === 'broken'">
-          <div
-            v-for="group in brokenGroups"
-            :key="group.path"
-            data-broken-file
+      <!-- The list of the active sub-tab: only the rows on screen exist -->
+      <VirtualRows
+        v-if="healthTab === 'broken'"
+        :key="healthListKey"
+        :rows="brokenRows"
+        :height-of="brokenRowHeight"
+        :key-of="brokenRowKey"
+      >
+        <template #default="{ row }">
+          <HoverHint
+            v-if="row.kind === 'file'"
+            :text="row.path"
           >
-            <HoverHint :text="group.path">
-              <div class="flex items-baseline gap-2 px-3 pt-2 pb-0.5 select-none">
-                <span class="shrink-0 font-medium">{{ group.name }}</span>
-                <span class="min-w-0 truncate text-xs text-muted-foreground">{{
-                  group.where
-                }}</span>
-              </div>
-            </HoverHint>
-            <button
-              v-for="item in group.items"
-              :key="`${String(item.line)}:${String(item.column)}:${item.target}`"
-              type="button"
-              data-broken-link
-              :data-line="item.line"
-              class="flex w-full cursor-default flex-col gap-0.5 py-1 pr-3 pl-5 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
-              @click="openBrokenLink(item)"
+            <div
+              data-broken-file
+              class="flex h-full items-baseline gap-2 px-3 pt-2 select-none"
             >
-              <div class="flex items-baseline gap-2">
-                <span class="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                  Line {{ item.line }}:
-                </span>
-                <span class="min-w-0 truncate">{{ item.target }}</span>
-              </div>
-              <span class="truncate text-xs text-destructive">{{ item.reason }}</span>
-            </button>
-          </div>
+              <span class="min-w-0 truncate font-medium">{{ nameOf(row.path) }}</span>
+              <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
+                whereOf(row.path)
+              }}</span>
+            </div>
+          </HoverHint>
+          <button
+            v-else
+            type="button"
+            data-broken-link
+            :data-line="row.link.line"
+            class="flex h-full w-full cursor-default flex-col py-1 pr-3 pl-5 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
+            @click="openBrokenLink(row.link)"
+          >
+            <span class="flex w-full shrink-0 items-baseline gap-2">
+              <span class="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                Line {{ row.link.line }}:
+              </span>
+              <span class="min-w-0 truncate">{{ row.link.target }}</span>
+            </span>
+            <span
+              class="mt-px w-full shrink-0 truncate text-xs leading-[1.125rem] text-destructive"
+              >{{ row.link.reason }}</span
+            >
+          </button>
+        </template>
+        <template #after>
           <p
-            v-if="health?.phase === 'done' && brokenGroups.length === 0"
+            v-if="report !== null && brokenRows.length === 0"
             data-broken-empty
             class="px-3 py-3 text-xs text-muted-foreground"
           >
@@ -779,27 +838,44 @@ const healthSummary = computed(() => {
             }}
           </p>
           <p
-            v-if="health?.phase === 'done' && health.health.truncated"
+            v-if="report?.truncated === true"
+            data-broken-truncated
             class="px-3 py-2 text-xs text-muted-foreground"
           >
             Only the first broken links are listed; there are more.
           </p>
         </template>
+      </VirtualRows>
 
-        <template v-else>
-          <button
-            v-for="row in orphanRows"
-            :key="row.path"
-            type="button"
-            data-orphan-file
-            class="flex w-full cursor-default items-baseline gap-2 py-1 pr-3 pl-3 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
-            @click="openOrphanFile(row.path)"
+      <VirtualRows
+        v-else
+        :key="healthListKey"
+        :rows="orphanPaths"
+        :height-of="orphanHeight"
+        :key-of="orphanKey"
+      >
+        <template #default="{ row }">
+          <HoverHint
+            :text="row"
+            side="right"
+            :delay-duration="SLOW_HINT_DELAY"
           >
-            <span class="shrink-0 font-medium">{{ row.name }}</span>
-            <span class="min-w-0 truncate text-xs text-muted-foreground">{{ row.where }}</span>
-          </button>
+            <button
+              type="button"
+              data-orphan-file
+              class="flex h-full w-full cursor-default items-baseline gap-2 px-3 py-1 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
+              @click="openOrphanFile(row)"
+            >
+              <span class="min-w-0 truncate font-medium">{{ nameOf(row) }}</span>
+              <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
+                whereOf(row)
+              }}</span>
+            </button>
+          </HoverHint>
+        </template>
+        <template #after>
           <p
-            v-if="health?.phase === 'done' && orphanRows.length === 0"
+            v-if="report !== null && orphanPaths.length === 0"
             data-orphans-empty
             class="px-3 py-3 text-xs text-muted-foreground"
           >
@@ -810,7 +886,7 @@ const healthSummary = computed(() => {
             }}
           </p>
         </template>
-      </div>
+      </VirtualRows>
     </template>
   </section>
 </template>

@@ -10,7 +10,7 @@
 //! are not read. A file that has one is, so its lines and columns come from the text as it is.
 
 use super::flow::{Buffer, Problem};
-use super::listed::{self, Listed};
+use super::listed::{self, Listed, Reading};
 use super::rewrite::{Wanted, place_key};
 use super::scan::{self, Link};
 use super::walk::{Class, Scan, read_unless_binary, scan_bytes};
@@ -107,7 +107,7 @@ fn skip(found: &mut Found, path: &Path, reason: String) {
 
 /// Every link under `roots` that leads to `target`. `open` is the text of the documents that are
 /// open with unsaved edits, by the file they are showing; it is read instead of the file. `None`
-/// when `stop` said so.
+/// when `stop` said so. `on_file` hears how far it is before each file.
 pub(crate) fn find_until(
     roots: &[PathBuf],
     index: Option<&WorkspaceIndex>,
@@ -115,6 +115,7 @@ pub(crate) fn find_until(
     ignore_case: bool,
     open: &[(PathBuf, String)],
     stop: impl Fn() -> bool + Sync,
+    mut on_file: impl FnMut(Reading),
 ) -> Result<Option<Found>, AppError> {
     let unsupported = || "its encoding is not one Flitmark writes".to_owned();
     let wanted =
@@ -127,13 +128,15 @@ pub(crate) fn find_until(
         return Ok(None);
     };
     let mut found = Found::default();
-    for Listed { key, path, stored } in &files {
+    let total = files.len();
+    for (read, Listed { key, path, stored }) in files.iter().enumerate() {
         if found.truncated {
             break;
         }
         if stop() {
             return Ok(None);
         }
+        on_file(Reading { read, files: total });
         if let Some(text) = held.get(key) {
             found.scanned += 1;
             let links = scan::scan(text);
@@ -198,7 +201,7 @@ pub(crate) fn find(
     ignore_case: bool,
     open: &[(PathBuf, String)],
 ) -> Result<Found, AppError> {
-    let found = find_until(roots, index, target, ignore_case, open, || false)?;
+    let found = find_until(roots, index, target, ignore_case, open, || false, |_| {})?;
     Ok(found.expect("nothing stops it"))
 }
 
@@ -211,6 +214,7 @@ pub(crate) fn find_for(
     path: &Path,
     buffers: &[Buffer],
     search: u64,
+    on_file: impl FnMut(Reading),
 ) -> Result<Option<Found>, AppError> {
     let target = state.access().check(path)?;
     let roots = {
@@ -243,6 +247,7 @@ pub(crate) fn find_for(
         state.ignore_case(),
         &open,
         || state.backlinks().is_past(search),
+        on_file,
     )
 }
 
@@ -586,7 +591,7 @@ mod tests {
         state.access().grant_root(&b).expect("granted");
 
         // A file in the first workspace: only that workspace's links.
-        let found = find_for(&state, &a.join("t.md"), &[], 0).expect("found");
+        let found = find_for(&state, &a.join("t.md"), &[], 0, |_| {}).expect("found");
         let found = found.expect("nothing stops it");
         assert_eq!(found.references.len(), 1, "{found:?}");
         assert!(found.references[0].path.ends_with("x.md"));
@@ -596,7 +601,7 @@ mod tests {
             .access()
             .grant_file(&base.join("c/o.md"))
             .expect("granted");
-        let found = find_for(&state, &base.join("c/o.md"), &[], 0).expect("found");
+        let found = find_for(&state, &base.join("c/o.md"), &[], 0, |_| {}).expect("found");
         let found = found.expect("nothing stops it");
         assert_eq!(found.references.len(), 2, "{found:?}");
     }

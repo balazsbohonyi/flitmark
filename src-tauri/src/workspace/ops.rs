@@ -337,7 +337,10 @@ pub(crate) fn carry_out(
     source: &Resolved,
     target: &Path,
 ) -> Result<Moved, AppError> {
-    match fs::rename(&source.path, target) {
+    let paused = state.index().headings().pause();
+    let renamed = fs::rename(&source.path, target);
+    drop(paused);
+    match renamed {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::CrossesDevices => {
             return Err(AppError::Invalid(
@@ -409,6 +412,7 @@ pub(crate) fn delete_entries(
         return Err(AppError::Invalid("another delete is still running".into()));
     };
     let (targets, mut done) = delete_targets(state, paths)?;
+    let paused = state.index().headings().pause();
     let report = bin::run(
         platform,
         &targets,
@@ -416,6 +420,7 @@ pub(crate) fn delete_entries(
         Arc::clone(&turn.cancel),
         progress,
     );
+    drop(paused);
     record(state, &targets, report, &mut done);
     Ok(done)
 }
@@ -432,7 +437,9 @@ pub(crate) fn delete_permanently(
         return Err(AppError::Invalid("another delete is still running".into()));
     };
     let (targets, mut done) = delete_targets(state, paths)?;
+    let paused = state.index().headings().pause();
     let report = purge::run(platform, &targets, &turn.cancel, progress);
+    drop(paused);
     // A folder that stayed may have lost some of its files.
     for target in targets.iter().filter(|target| is_taken(target)) {
         state.index().changed(target);
@@ -715,7 +722,10 @@ fn copy_one(
                     Ok(Some(why)) => return fail(why.message(&target)),
                     Err(error) => return fail(error.to_string()),
                 }
-                if let Err(error) = platform.move_to_trash(&target) {
+                let paused = state.index().headings().pause();
+                let trashed = platform.move_to_trash(&target);
+                drop(paused);
+                if let Err(error) = trashed {
                     return fail(format!(
                         "the old one could not be recycled: {}",
                         plain_text(&error.to_string())

@@ -46,7 +46,7 @@ const input = useTemplateRef('input')
 - Keep shallow structures at root level, outside deep reactive objects.
 - Keep props stable: pass `:active="tab.id === activeId"` so only affected rows update.
 - Computeds returning objects hand back the old value when nothing changed, after running the full computation.
-- Virtualize the file tree and search results, and keep row components thin.
+- Virtualize every list that can grow with the workspace (file tree, search results, broken links, orphan files), and keep row components thin.
 - Lazy-load palette, settings and search with `defineAsyncComponent`.
 - Prove any speed fix with `app.config.performance` and the DevTools Performance panel.
 

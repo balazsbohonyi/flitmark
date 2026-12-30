@@ -85,7 +85,7 @@ const ALLOWED: readonly { file: string; line: string; why: string }[] = [
     line: 'size-1.5 rounded-full bg-primary',
     why: 'a dot',
   },
-  { file: 'features/search/SearchPanel.vue', line: 'search-progress-bar', why: 'a progress bar' },
+  { file: 'components/BusyBar.vue', line: 'busy-bar', why: 'a progress bar' },
   { file: 'shell/StatusBar.vue', line: 'block h-full bg-primary', why: 'the indexing bar' },
   { file: 'workbench/ParseProgress.vue', line: 'bg-primary h-full', why: 'a progress bar' },
   {

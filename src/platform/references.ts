@@ -61,6 +61,18 @@ function list(object: Record<string, unknown>, field: string): unknown[] {
   return value as unknown[]
 }
 
+/** How far a search or a check is: it has gone through `read` of `files` files. */
+export interface FilesRead {
+  readonly read: number
+  readonly files: number
+}
+
+/** Checks a step that `find_references` or `check_workspace_links` tells of. */
+export function parseFilesRead(value: unknown): FilesRead {
+  const step = record(value)
+  return { read: count(step, 'read', 0), files: count(step, 'files', 0) }
+}
+
 /** Checks the answer of `find_references`. */
 export function parseReferencesFound(value: unknown): ReferencesFound {
   const found = record(value)

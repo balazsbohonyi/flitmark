@@ -8,7 +8,7 @@ use crate::links::walk::counting_reads;
 use std::path::Path;
 
 fn check(state: &AppState, buffers: &[Buffer]) -> WorkspaceLinkHealth {
-    let checked = check_workspace(state, buffers, || false).expect("checked");
+    let checked = check_workspace(state, buffers, || false, |_| {}).expect("checked");
     checked.expect("nothing stops it")
 }
 
