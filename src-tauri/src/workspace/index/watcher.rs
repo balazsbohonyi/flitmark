@@ -162,8 +162,12 @@ fn a_folder_made_deleted_or_renamed_from_outside_is_read_as_a_whole() {
     put(&root, "made/deeper/two.md", "x");
     // One is deleted.
     std::fs::remove_dir_all(abs_of(&root, "gone")).expect("removed");
-    // One is renamed.
-    std::fs::rename(abs_of(&root, "old"), abs_of(&root, "new")).expect("renamed");
+    // One is renamed. Windows refuses that while a file in it is open, and the headings of its files
+    // are being read in the background.
+    {
+        let _still = index.headings().pause();
+        std::fs::rename(abs_of(&root, "old"), abs_of(&root, "new")).expect("renamed");
+    }
     index.feed(batch_of(
         &[
             (abs_of(&root, "made"), true),
