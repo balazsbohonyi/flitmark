@@ -233,12 +233,46 @@ pub(crate) fn place_key(path: &Path, ignore_case: bool) -> Option<String> {
 
 /// A file whose incoming links are wanted. It resolves a link the way [`plan`] does, so Find File
 /// References and a rename can never disagree about what links to a file.
-pub(crate) struct Wanted(Abs);
+#[derive(Debug)]
+pub(crate) struct Wanted {
+    at: Abs,
+    /// Its last name, as it is and in lower case.
+    name: String,
+    lower: String,
+}
 
 impl Wanted {
     /// `None` for a path that is not absolute.
     pub(crate) fn of(path: &Path) -> Option<Self> {
-        Abs::of(path).map(Self)
+        Abs::of(path).map(|at| {
+            let name = at.parts.last().cloned().unwrap_or_default();
+            Self {
+                lower: name.to_lowercase(),
+                name,
+                at,
+            }
+        })
+    }
+
+    /// False when the last name in a link already says that it leads elsewhere, as it does for most.
+    /// A link that ends in a separator, `.` or `..` can still come back to the file.
+    fn may_be(&self, link_path: &str, ignore_case: bool) -> bool {
+        let last = link_path.rsplit(['/', '\\']).next().unwrap_or_default();
+        matches!(last, "" | "." | "..")
+            || last == self.name
+            || (ignore_case && last.to_lowercase() == self.lower)
+    }
+
+    /// True when a link among `link_paths`, written in the file at `file`, leads to this target.
+    pub(crate) fn is_linked_from<'a>(
+        &self,
+        file: &Path,
+        link_paths: impl IntoIterator<Item = &'a str>,
+        ignore_case: bool,
+    ) -> bool {
+        link_paths
+            .into_iter()
+            .any(|path| self.resolves_to(file, path, ignore_case))
     }
 
     /// The links among `links`, written in the file at `file`, that lead to this target.
@@ -254,18 +288,71 @@ impl Wanted {
         links
             .iter()
             .filter(|link| {
-                dir.join_link(&link.path)
-                    .is_some_and(|reached| reached.same_as(&self.0, ignore_case))
+                self.may_be(&link.path, ignore_case)
+                    && dir
+                        .join_link(&link.path)
+                        .is_some_and(|reached| reached.same_as(&self.at, ignore_case))
             })
             .collect()
     }
 
     /// True when `link_path`, written inside `file`, resolves to this target.
     pub(crate) fn resolves_to(&self, file: &Path, link_path: &str, ignore_case: bool) -> bool {
-        Abs::of(file)
-            .map(|f| f.parent())
-            .and_then(|dir| dir.join_link(link_path))
-            .is_some_and(|reached| reached.same_as(&self.0, ignore_case))
+        self.may_be(link_path, ignore_case)
+            && Abs::of(file)
+                .map(|f| f.parent())
+                .and_then(|dir| dir.join_link(link_path))
+                .is_some_and(|reached| reached.same_as(&self.at, ignore_case))
+    }
+}
+
+/// The folder of a file, for telling where the links in it lead without a list of names for each.
+#[derive(Debug)]
+pub(crate) struct LinkBase {
+    folder: String,
+    /// Where the names begin.
+    names: usize,
+}
+
+impl LinkBase {
+    /// `None` for a path that is not absolute.
+    pub(crate) fn of(file: &Path) -> Option<Self> {
+        let folder = Abs::of(file)?.parent();
+        Some(Self {
+            names: folder.prefix.len() + std::path::MAIN_SEPARATOR.len_utf8(),
+            folder: folder.to_path().to_string_lossy().into_owned(),
+        })
+    }
+
+    /// Where a link written `link_path` leads, or `None` when it climbs too far. In lower case where
+    /// `ignore_case` says so, it is the [`place_key`] of that place.
+    pub(crate) fn place(&self, link_path: &str) -> Option<String> {
+        let mut place = String::with_capacity(self.folder.len() + link_path.len() + 1);
+        place.push_str(&self.folder);
+        for segment in link_path.split(['/', '\\']) {
+            match segment {
+                "" | "." => {}
+                ".." => {
+                    if place.len() <= self.names {
+                        return None;
+                    }
+                    let end = place.rfind(std::path::MAIN_SEPARATOR).unwrap_or_default();
+                    place.truncate(end.max(self.names));
+                }
+                name => {
+                    if place.len() > self.names {
+                        place.push(std::path::MAIN_SEPARATOR);
+                    }
+                    place.push_str(name);
+                }
+            }
+        }
+        Some(place)
+    }
+
+    /// The [`place_key`] of where a link leads.
+    pub(crate) fn key(&self, link_path: &str, ignore_case: bool) -> Option<String> {
+        self.place(link_path).map(|place| fold(&place, ignore_case))
     }
 }
 
@@ -547,6 +634,56 @@ mod tests {
     use std::fs;
 
     // ---- pure cases: strings in, strings out --------------------------------------------
+
+    #[test]
+    fn a_place_as_text_is_the_place_as_names() {
+        let mut seed = 0xDEAD_BEEF_u64;
+        let mut below = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            usize::try_from(seed % n as u64).expect("small")
+        };
+        let names = ["a", "B.md", "É ς", "..", "..", ".", "", "ΑΣ.md", "c."];
+        let mut files = vec![
+            "C:\\x.md",
+            "C:\\Dir\\x.md",
+            "\\\\?\\C:\\Dir\\sub\\x.md",
+            "\\\\srv\\Share\\Dir\\x.md",
+            "/x.md",
+            "/Dir/x.md",
+            "/Dir/sub/x.md",
+        ];
+        // The full paths of the system the test runs on.
+        files.retain(|file| Path::new(file).is_absolute());
+        assert!(files.len() >= 3);
+        for _ in 0..20_000 {
+            let file = Path::new(files[below(files.len())]);
+            let link: Vec<&str> = (0..=below(5)).map(|_| names[below(names.len())]).collect();
+            let link = link.join(if below(2) == 0 { "/" } else { "\\" });
+            let ignore_case = below(2) == 0;
+            let folder = Abs::of(file).expect("absolute").parent();
+            let names = folder.join_link(&link);
+            let place = LinkBase::of(file)
+                .expect("absolute")
+                .key(&link, ignore_case);
+            let expected = names
+                .as_ref()
+                .and_then(|place| place_key(&place.to_path(), ignore_case));
+            assert_eq!(place, expected, "{link:?} in {file:?}");
+
+            // Refusing by the last name alone never refuses a link that leads to the file.
+            let target = folder
+                .join_link(["B.md", "a/ΑΣ.md"][below(2)])
+                .expect("a place");
+            let wanted = Wanted::of(&target.to_path()).expect("absolute");
+            assert_eq!(
+                wanted.resolves_to(file, &link, ignore_case),
+                names.is_some_and(|place| place.same_as(&target, ignore_case)),
+                "{link:?} in {file:?}"
+            );
+        }
+    }
 
     /// Plans the links of one file in memory and returns its text rewritten.
     fn rewritten(file: &str, text: &str, from: &str, to: &str, ignore_case: bool) -> String {

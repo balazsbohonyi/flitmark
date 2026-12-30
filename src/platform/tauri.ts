@@ -468,8 +468,9 @@ export const tauriHost: Host = {
   async showFolder(path) {
     await invoke('show_folder', { path })
   },
-  async findReferences(path, buffers) {
-    return parseReferencesFound(await invoke<unknown>('find_references', { path, buffers }))
+  async findReferences(path, buffers, search) {
+    const found = await invoke<unknown>('find_references', { path, buffers, search })
+    return found === null ? null : parseReferencesFound(found)
   },
   async planHeadingRename(id, line, buffers) {
     return parseHeadingRenamePlan(
@@ -486,8 +487,9 @@ export const tauriHost: Host = {
       }),
     )
   },
-  async checkWorkspaceLinks(buffers) {
-    return parseWorkspaceLinkHealth(await invoke<unknown>('check_workspace_links', { buffers }))
+  async checkWorkspaceLinks(buffers, check) {
+    const health = await invoke<unknown>('check_workspace_links', { buffers, check })
+    return health === null ? null : parseWorkspaceLinkHealth(health)
   },
   async searchFolders(request, buffers, onBatch) {
     const channel = new Channel<unknown>()

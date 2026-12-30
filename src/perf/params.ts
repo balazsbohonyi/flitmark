@@ -29,7 +29,9 @@ export interface PerfParams {
   bigWorkspace: string
   /** Where the harness generated the workspace of 50,000 headings; empty when it did not. */
   headingWorkspace: string
-  /** heading-query: rounds of the whole query list that are timed, after one that is dropped. */
+  /** Where the harness generated the workspace of 10,000 linked notes; empty when it did not. */
+  linkWorkspace: string
+  /** heading-query, backlinks-query and link-check: rounds that are timed, after one that is dropped. */
   rounds: number
 }
 
@@ -51,6 +53,7 @@ export const DEFAULT_PARAMS: PerfParams = {
   phase: 0,
   bigWorkspace: '',
   headingWorkspace: '',
+  linkWorkspace: '',
   rounds: 12,
 }
 

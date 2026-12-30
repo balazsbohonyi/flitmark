@@ -90,9 +90,8 @@ fn a_heading_rename_is_read_again_in_the_files_it_changed() {
     let state = state(&root);
     let id = open(&state, &path);
     heading_rename::apply_for(&state, id, 1, "New name", &[]).expect("renamed");
-    let stamp = super::Stamp::of(&std::fs::metadata(&other).expect("there"));
     assert!(
-        state.index().headings().confirmed(&other, stamp).is_some(),
+        state.index().headings().held(&other).is_some(),
         "the file whose link was changed is held as it is now"
     );
 }

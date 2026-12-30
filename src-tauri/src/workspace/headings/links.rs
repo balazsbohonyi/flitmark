@@ -1,13 +1,15 @@
-//! Check Workspace Links on the heading index (ISC-1815).
+//! Check Workspace Links on the stored headings and links (ISC-1815, ISC-1823, ISC-1827).
 
 use super::testkit::*;
 use crate::documents::AppState;
 use crate::links::flow::Buffer;
 use crate::links::health::{WorkspaceLinkHealth, check_workspace};
+use crate::links::walk::counting_reads;
 use std::path::Path;
 
 fn check(state: &AppState, buffers: &[Buffer]) -> WorkspaceLinkHealth {
-    check_workspace(state, buffers).expect("checked")
+    let checked = check_workspace(state, buffers, || false).expect("checked");
+    checked.expect("nothing stops it")
 }
 
 /// The report with an index that holds nothing, so every heading comes from the text read.
@@ -70,4 +72,65 @@ fn the_report_is_the_same_whatever_the_index_holds() {
     let text = "# Three\n".to_owned();
     let report = check(&state, &[Buffer { id, text }]);
     assert_eq!(report.broken.len(), 4, "neither heading is there");
+}
+
+/// The report, and how many files were read for it.
+fn counted(state: &AppState) -> (usize, WorkspaceLinkHealth) {
+    counting_reads(|| check(state, &[]))
+}
+
+#[test]
+fn a_repeated_check_reads_only_what_changed() {
+    let _list = list_stays();
+    let (_dir, root) = folder();
+    let a = put(
+        &root,
+        "a.md",
+        "# A\n\n[b](sub/b.md#b) [gone](gone.md) [no](#no)\n",
+    );
+    put(&root, "sub/b.md", "# B\n\n![p](p.png) [a](../a.md#none)\n");
+    std::fs::write(root.join("bin.md"), b"\0[x](gone.md)\n").expect("written");
+    std::fs::write(root.join("latin.md"), b"\xE9 [x](gone.md)\n").expect("written");
+    let long = "x".repeat(crate::fs::kind::SNIFF);
+    put(&root, "nul.md", &format!("[x](gone.md)\n{long}\0"));
+    let state = AppState::new(ignore_case());
+    state.index().headings().by_hand();
+    state.access().grant_root(&root).expect("granted");
+    state.index().add_root_now(&root);
+    let expected = without_index(&root);
+    assert_eq!((expected.scanned_files, expected.broken.len()), (4, 6));
+    assert_eq!(counted(&state), (5, expected.clone()));
+    state.index().headings().settle();
+    assert_eq!(counted(&state), (0, expected));
+
+    std::fs::write(&a, "# A\n\n## None\n").expect("written");
+    let expected = without_index(&root);
+    assert_eq!(counted(&state), (1, expected.clone()));
+    assert_eq!(counted(&state), (1, expected.clone()));
+    state.index().headings().settle();
+    assert_eq!(counted(&state), (0, expected));
+}
+
+#[test]
+fn after_a_launch_the_check_reads_nothing() {
+    let _list = list_stays();
+    let (_dir, root) = folder();
+    let data = tempfile::tempdir().expect("a temp dir");
+    put(&root, "a.md", "# A\n\n[b](b.md#b) [gone](gone.md)\n");
+    put(&root, "b.md", "# B\n\n[a](a.md#none)\n");
+    let first = index_in(data.path());
+    first.add_root_now(&root);
+    first.headings().settle();
+    first.headings().flush();
+
+    let state = AppState::new(ignore_case());
+    state.index().headings().by_hand();
+    state
+        .index()
+        .headings()
+        .set_dir(data.path().join("headings"));
+    state.access().grant_root(&root).expect("granted");
+    state.index().register_only(&root);
+    state.index().headings().load_saved();
+    assert_eq!(counted(&state), (0, without_index(&root)));
 }

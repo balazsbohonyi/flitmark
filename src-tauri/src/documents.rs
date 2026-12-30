@@ -244,6 +244,9 @@ pub(crate) struct AppState {
     /// The id of the folder search that is allowed to run; any other running search stops. Zero
     /// means none.
     search_current: std::sync::atomic::AtomicU64,
+    /// The newest search of Backlinks, and the newest link check. Each stops only its own kind.
+    backlinks: crate::links::listed::Newest,
+    link_checks: crate::links::listed::Newest,
 }
 
 impl AppState {
@@ -267,6 +270,8 @@ impl AppState {
             #[cfg(test)]
             index: crate::workspace::index::WorkspaceIndex::new(ignore_case).without_watcher(),
             search_current: std::sync::atomic::AtomicU64::new(0),
+            backlinks: crate::links::listed::Newest::default(),
+            link_checks: crate::links::listed::Newest::default(),
             runtime: crate::settings::runtime::Runtime::default(),
         }
     }
@@ -288,6 +293,16 @@ impl AppState {
     pub(crate) fn set_search_current(&self, id: u64) {
         self.search_current
             .store(id, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Which search of Backlinks may go on.
+    pub(crate) fn backlinks(&self) -> &crate::links::listed::Newest {
+        &self.backlinks
+    }
+
+    /// Which link check may go on.
+    pub(crate) fn link_checks(&self) -> &crate::links::listed::Newest {
+        &self.link_checks
     }
 
     /// Whether this file system treats names that differ in case as one.

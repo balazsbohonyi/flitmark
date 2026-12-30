@@ -177,13 +177,13 @@ describe('Find File References (ISC-218)', () => {
     await start()
     const real = host.findReferences.bind(host)
     let releaseSlow: (() => void) | undefined
-    host.findReferences = async (path, buffers) => {
+    host.findReferences = async (path, buffers, search) => {
       if (path === TARGET) {
         await new Promise<void>((resolve) => {
           releaseSlow = resolve
         })
       }
-      return real(path, buffers)
+      return real(path, buffers, search)
     }
     const slow = findFileReferences(TARGET)
     await flush()
@@ -193,6 +193,52 @@ describe('Find File References (ISC-218)', () => {
     await flush()
     const state = referencesState.value
     expect(state?.phase === 'done' && state.target).toBe('/work/pic.png')
+  })
+
+  it('numbers each search higher than the one before, so the older one stops (ISC-1828)', async () => {
+    await start()
+    const real = host.findReferences.bind(host)
+    const asked: number[] = []
+    const answers: (ReferencesFound | null)[] = []
+    host.findReferences = async (path, buffers, search) => {
+      asked.push(search)
+      const found = await real(path, buffers, search)
+      answers.push(found)
+      return found
+    }
+    const older = findFileReferences(TARGET)
+    const newer = findFileReferences('/work/pic.png')
+    await Promise.all([older, newer])
+    await findFileReferences(TARGET, { silent: true })
+    expect([...asked].sort((a, b) => a - b)).toEqual(asked)
+    expect(new Set(asked).size).toBe(asked.length)
+    expect(answers.slice(-2)).not.toContain(null)
+    const state = referencesState.value
+    expect(state?.phase === 'done' && state.target).toBe(TARGET)
+
+    // A search that was stopped has nothing to show and leaves what is there.
+    host.findReferences = () => Promise.resolve(null)
+    await findFileReferences(TARGET, { silent: true })
+    expect(referencesState.value).toBe(state)
+  })
+
+  it('leaves the list on screen alone when a live search finds the same (ISC-1833)', async () => {
+    await start()
+    await findFileReferences(TARGET)
+    const shown = referencesState.value
+    await findFileReferences(TARGET, { silent: true })
+    expect(referencesState.value).toBe(shown)
+
+    // The same links one line further down are another list.
+    const real = host.findReferences.bind(host)
+    host.findReferences = async (path, buffers, search) => {
+      const found = await real(path, buffers, search)
+      if (found === null) return null
+      const references = found.references.map((one) => ({ ...one, line: one.line + 1 }))
+      return { ...found, references }
+    }
+    await findFileReferences(TARGET, { silent: true })
+    expect(referencesState.value).not.toBe(shown)
   })
 
   it('shows why a search failed', async () => {

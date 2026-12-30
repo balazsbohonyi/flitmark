@@ -57,6 +57,37 @@ pub(crate) enum Scan {
     Encoding,
 }
 
+/// What the bytes of a file say it is. The searches treat these in ways of their own, so what the
+/// index keeps of a file says which it was.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Class {
+    /// Text Flitmark can write back.
+    Text,
+    /// UTF-8 text with a NUL byte further on than the first look at a file goes: a binary file that
+    /// happens to be valid UTF-8.
+    TextWithNul,
+    /// Text in an encoding Flitmark does not write.
+    Foreign,
+    /// The same with a NUL byte, and no mark that says it is UTF-16.
+    ForeignWithNul,
+    /// Binary by its first bytes; the rest was not read.
+    Binary,
+}
+
+/// What a file that is not binary by its first bytes is. `decoded` is what `bytes` decode to.
+pub(crate) fn class_of(bytes: &[u8], decoded: &Decoded) -> Class {
+    match decoded {
+        Decoded::Text { format, .. } if format.encoding == Encoding::Utf8 && bytes.contains(&0) => {
+            Class::TextWithNul
+        }
+        Decoded::Text { .. } => Class::Text,
+        Decoded::Unsupported { .. } if !has_utf16_mark(bytes) && bytes.contains(&0) => {
+            Class::ForeignWithNul
+        }
+        Decoded::Unsupported { .. } => Class::Foreign,
+    }
+}
+
 /// What a walk found besides files.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Walked {
@@ -187,6 +218,19 @@ pub(crate) fn walk_entries(
     walked
 }
 
+#[cfg(test)]
+thread_local! {
+    static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many files `work` opens on this thread, and what it gives.
+#[cfg(test)]
+pub(crate) fn counting_reads<T>(work: impl FnOnce() -> T) -> (usize, T) {
+    let before = READS.with(std::cell::Cell::get);
+    let given = work();
+    (READS.with(std::cell::Cell::get) - before, given)
+}
+
 /// Reads a file and scans it. A binary file is recognised from its first bytes, without reading
 /// the rest.
 #[cfg(test)]
@@ -203,6 +247,8 @@ pub(crate) fn read_unless_binary(path: &Path) -> std::io::Result<Option<Vec<u8>>
 /// [`read_unless_binary`] for a file that is open already, so its size and time can be asked for
 /// with the bytes.
 pub(crate) fn rest_unless_binary(file: &mut File) -> std::io::Result<Option<Vec<u8>>> {
+    #[cfg(test)]
+    READS.with(|reads| reads.set(reads.get() + 1));
     let mut bytes = Vec::new();
     file.by_ref().take(SNIFF as u64).read_to_end(&mut bytes)?;
     if looks_binary(&bytes) {
@@ -214,21 +260,14 @@ pub(crate) fn rest_unless_binary(file: &mut File) -> std::io::Result<Option<Vec<
 
 /// Scans the bytes of a file.
 pub(crate) fn scan_bytes(bytes: &[u8]) -> Scan {
-    match encoding::decode(bytes) {
-        Decoded::Text { format, text } => {
-            // A NUL in text that is not UTF-16 is a binary file that happens to be valid UTF-8.
-            if format.encoding == Encoding::Utf8 && bytes.contains(&0) {
-                Scan::Binary
-            } else {
-                Scan::Links {
-                    format,
-                    links: scan(&text),
-                }
-            }
-        }
-        Decoded::Unsupported { .. } if has_utf16_mark(bytes) => Scan::Encoding,
-        Decoded::Unsupported { .. } if bytes.contains(&0) => Scan::Binary,
-        Decoded::Unsupported { .. } => Scan::Encoding,
+    let decoded = encoding::decode(bytes);
+    match (class_of(bytes, &decoded), decoded) {
+        (Class::Text, Decoded::Text { format, text }) => Scan::Links {
+            format,
+            links: scan(&text),
+        },
+        (Class::Foreign, _) => Scan::Encoding,
+        _ => Scan::Binary,
     }
 }
 

@@ -1,6 +1,9 @@
-//! Whatever happens to the files, the index ends up equal to a fresh read of them (ISC-1803).
+//! Whatever happens to the files, the index ends up equal to a fresh read of them (ISC-1803), and
+//! Backlinks and the link check answer like a full read all the while (ISC-1824, ISC-1825).
 
 use super::testkit::*;
+use crate::links::health::check;
+use crate::links::references::find;
 use crate::workspace::index::WorkspaceIndex;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -31,8 +34,16 @@ struct World {
 impl World {
     fn text(&mut self) -> String {
         self.written += 1;
+        let mut file = || self.rng.below(4);
+        let links = format!(
+            "[a](f{}.md#same) [b](../f{}.md) [c](deep/f{}.md) [d](F{}.md#gone) [e](#same)",
+            file(),
+            file(),
+            file(),
+            file()
+        );
         // Some texts have the same length, so a rewrite can keep the size.
-        format!("# Heading {:04}\n\n## Same\n", self.written)
+        format!("# Heading {:04}\n\n## Same\n\n{links}\n", self.written)
     }
 
     fn any_path(&mut self) -> PathBuf {
@@ -171,8 +182,33 @@ impl World {
         format!("restart, {path:?} changed")
     }
 
-    fn check(&self, history: &[String]) {
+    /// Searches and a check with what is held now, against ones that read every file.
+    fn compare(&mut self, history: &[String], when: &str) {
+        let open = match self.rng.below(3) {
+            0 => vec![(self.any_path(), self.text())],
+            _ => Vec::new(),
+        };
+        for _ in 0..2 {
+            let target = self.any_path();
+            let search = |index| find(&self.roots, index, &target, ignore_case(), &open);
+            assert_eq!(
+                search(Some(&self.index)).expect("searched"),
+                search(None).expect("searched"),
+                "links to {target:?} {when} {history:#?}"
+            );
+        }
+        let checked = |index| check(&self.roots, index, ignore_case(), &open, &|| false);
+        assert_eq!(
+            checked(Some(&self.index)),
+            checked(None),
+            "the link check {when} {history:#?}"
+        );
+    }
+
+    fn check(&mut self, history: &[String]) {
+        self.compare(history, "before the reads, after");
         self.index.headings().settle();
+        self.compare(history, "after the reads, after");
         assert_eq!(
             self.index.headings().all(),
             on_disk(&self.roots),

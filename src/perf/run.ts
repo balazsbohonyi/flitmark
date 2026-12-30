@@ -2,6 +2,7 @@ import { windowShown } from '@/lib/lifecycle'
 import { getHost } from '@/platform'
 import { assetScope } from './assetScope'
 import { dragAuto, dragByHand } from './dragLab'
+import { backlinksQuery } from './backlinksQuery'
 import { crashRestore } from './crashRestore'
 import { decorationScale } from './decorationScale'
 import { findCount } from './findCount'
@@ -9,6 +10,7 @@ import { headingFirstQuery } from './headingFirstQuery'
 import { headingQuery } from './headingQuery'
 import { indexTimes } from './indexTimes'
 import { journalCost } from './journalCost'
+import { linkCheck } from './linkCheck'
 import { quickOpenQuery } from './quickOpenQuery'
 import { SIZES_MB } from './params'
 import { labByHand } from './lab'
@@ -32,6 +34,7 @@ import { firstDiagram } from './firstDiagram'
 import { settingsOpen } from './settingsOpen'
 import { scrollStabilityMath } from './scrollStabilityMath'
 import { typing } from './typing'
+import { typingBacklinksFollow } from './typingBacklinksFollow'
 import { typingDuringIndexing } from './typingDuringIndexing'
 import { typingDuringScan } from './typingDuringScan'
 import { typingDuringSearch } from './typingDuringSearch'
@@ -91,12 +94,16 @@ const scenarios: Record<string, (ctx: ScenarioContext) => Promise<ScenarioOutput
   'typing-linked-footnotes': (ctx) => typingLinkedPair(ctx, 'dispatch', 'footnotes-1mb.md'),
   'typing-outline-open': (ctx) => typingOutlineOpen(ctx, 'dispatch'),
   'typing-outline-open-trusted': (ctx) => typingOutlineOpen(ctx, 'trusted'),
+  'typing-backlinks-follow': (ctx) => typingBacklinksFollow(ctx, 'dispatch'),
   ...sizedScenarios(),
   'crash-restore': crashRestore,
   'index-times': indexTimes,
   'quick-open-query': quickOpenQuery,
   'heading-query': headingQuery,
-  'heading-first-query': headingFirstQuery,
+  'backlinks-query': backlinksQuery,
+  'link-check': linkCheck,
+  'heading-first-query': headingFirstQuery('heading-first-query'),
+  'heading-first-query-links': headingFirstQuery('heading-first-query-links'),
   'journal-cost': journalCost,
   'decorations-scale': decorationScale,
   reveal,
@@ -147,6 +154,7 @@ export async function runPerf(): Promise<void> {
         const big: Record<string, string | undefined> = {
           'workspace-100k': overrides.bigWorkspace,
           'workspace-headings': overrides.headingWorkspace,
+          'workspace-links': overrides.linkWorkspace,
         }
         if (!(name in big)) return `${config.fixturesDir}/generated/${name}`
         const at = big[name]
@@ -157,7 +165,8 @@ export async function runPerf(): Promise<void> {
     }
     // The startups time the wait for the window itself, so they are measured before any check, and
     // the first heading search is measured before the check gives Rust a second to get ready.
-    const early = config.scenario.startsWith('startup') || config.scenario === 'heading-first-query'
+    const early =
+      config.scenario.startsWith('startup') || config.scenario.startsWith('heading-first-query')
     const env = early ? undefined : await checkWindow()
     // crash-restore phase 1 never returns here: it reports through `ready` and waits to be killed.
     const output = await run(ctx)

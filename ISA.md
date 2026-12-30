@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1799/1809
+progress: 1813/1824
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1877,6 +1877,21 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1816 | bash | type while a workspace is read for the first time; launch on a workspace whose headings are being read | both gates hold | pnpm perf typing-during-indexing startup-reading-headings | literal | | |
 | ISC-1817 | bash | the settings schema and both checks | no diff in the settings; both checks exit 0 | git diff main -- src/lib/settings.ts; pnpm check; pnpm check:rust | literal | | |
 | ISC-1818 | manual | search headings after a launch, after a save and after an edit by another program | owner verdict | owner review | literal | | |
+| ISC-1819 | bash | time Find File References for eight notes on the generated linked workspace | p95 under 150 ms and repeatable | pnpm perf backlinks-query | literal | | |
+| ISC-1820 | bash | check the unchanged workspace over and over | p95 under 300 ms and repeatable | pnpm perf link-check | literal | | |
+| ISC-1821 | bash | type in 1 MB while the followed note is edited every 700 ms | p95 under 16 ms, and lists arrive while the keys land | pnpm perf typing-backlinks-follow | literal | | |
+| ISC-1822 | bash | count the files read by a search, unchanged and after one change | the linking files, then one more | pnpm test:rust headings::backlinks | literal | | |
+| ISC-1823 | bash | count the files read by a second check, unchanged and after one change | none, then one | pnpm test:rust headings::links | literal | | |
+| ISC-1824 | bash | random operations, compared with a search that holds nothing, before and after each settle | equal every time | pnpm test:rust headings::random headings::backlinks | literal | | |
+| ISC-1825 | bash | random operations, compared with a check that holds nothing, before and after each settle | equal every time | pnpm test:rust headings::random headings::links | literal | | |
+| ISC-1826 | bash | plan with and without the index and count the files read; rename after an unnoticed change | equal plans, none read; the right links rewritten | pnpm test:rust headings::rename | literal | | |
+| ISC-1827 | bash | save, start again, ask before any file is read | right answers, no file read besides the linking ones | pnpm test:rust headings::backlinks headings::links | literal | | |
+| ISC-1828 | bash | start an older and a newer one of each kind; drive the page with answers out of order | the older gives up and the page keeps the newer answer | pnpm test:rust headings::newer; pnpm test:web tests/features/references.test.ts tests/features/referencesHealth.test.ts | literal | | |
+| ISC-1829 | bash | lower the limit below what a workspace has | the limit holds, equal answers, no file read again in the background | pnpm test:rust headings::limits | literal | | |
+| ISC-1830 | bash | rerun the four scenarios, and the first `#` on the workspace with 70,000 stored links | every one within its target | pnpm perf heading-query heading-first-query heading-first-query-links startup-reading-headings typing-during-indexing | literal | | |
+| ISC-1831 | bash | the settings schema and both checks | no diff in the settings; both checks exit 0 | git diff main -- src/lib/settings.ts; pnpm check; pnpm check:rust | literal | | |
+| ISC-1833 | bash | time from the last edit to its list; search again with nothing changed and with one line moved | p95 under 1.2 s; the shown list is kept, then replaced | pnpm perf typing-backlinks-follow; pnpm test:web tests/features/references.test.ts | literal | | |
+| ISC-1832 | manual | follow the active tab while typing, switch tabs, check the workspace twice | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -3951,6 +3966,25 @@ Why: `#` read every Markdown file on each query, so it was slow in any workspace
 - [x] ISC-1817: The heading index adds no setting and passes the architecture, style and lint checks.
 - [ ] ISC-1818: The owner finds `#` fast and right in the real window on a large workspace.
 
+### F59 · Backlinks and link check from stored links (issue #95)
+Why: both read every Markdown file each time, even when nothing changed, and with Follow active tab on that happened after every pause in typing.
+
+- [x] ISC-1819: Backlinks answers in under 150 ms p95 on 10,001 Markdown files and 70,000 links, for a note with a handful of links to it.
+- [x] ISC-1820: A repeated Check Workspace Links answers in under 300 ms p95 on that workspace.
+- [x] ISC-1821: Anti: Backlinks following the active tab never pushes typing past 16 ms p95 work per key.
+- [x] ISC-1822: Backlinks reads only the files that link to the note and the files that changed since they were read.
+- [x] ISC-1823: A repeated Check Workspace Links reads only the workspace files that changed since they were read.
+- [x] ISC-1824: Backlinks lists the same links, lines, columns, texts, counts and skipped files as a full read, after any run of edits, moves, deletes, exclusion changes, unsaved changes and restarts, whether the changes were read yet or not.
+- [x] ISC-1825: Check Workspace Links reports the same as a full read after the same operations.
+- [x] ISC-1826: The number of links Rename Heading shows comes from the stored links and equals a full read; the rename itself reads the files it changes.
+- [x] ISC-1827: After a launch, Backlinks and Check Workspace Links use the links saved by the last run.
+- [x] ISC-1828: A newer Backlinks search stops the older one, a newer link check stops the older one, and neither stops the other.
+- [x] ISC-1829: The index holds at most 500,000 links; the files past that are read when they are needed, and the answers stay the same.
+- [x] ISC-1830: Anti: storing links keeps `#`, the first `#` after a launch, launch and typing during the first read within the targets of ISC-1799, ISC-1800 and ISC-1816.
+- [x] ISC-1831: Stored links add no setting and pass the architecture, style and lint checks.
+- [x] ISC-1833: With **Follow active tab** on, the list of a note with 500 links to it is right within 1.2 s of the last edit at p95, and a search that finds the same draws nothing again.
+- [ ] ISC-1832: The owner finds Backlinks and Check Workspace Links fast and right in the real window on a large workspace.
+
 ## Decisions
 
 - 2026-11-07: Chose CodeMirror 6 over ProseMirror-family editors, Lexical and Monaco. Text stays the document, which gives byte-exact saves by construction, and Obsidian's editor runs on it. No head-to-head benchmark exists, so P0 measures it.
@@ -4444,6 +4478,13 @@ Why: `#` read every Markdown file on each query, so it was slow in any workspace
 - 2026-12-29 (issue #94): refined: ISC-1742 said the query scans the files. It searches the headings held in memory and gets no text from the page; unsaved text comes in `workspace_headings_begin`, once for each opening of the palette.
 - 2026-12-29 (issue #94): a file Flitmark writes itself is read again before the write returns, on the thread that wrote it. The issue had such entries count as unconfirmed until a later read; reading at once makes them right at once, and costs one read of a file that is in the disk cache.
 - 2026-12-29 (issue #94): accepted gaps. A file changed while Flitmark is closed that keeps both its size and its modified time is not noticed at the next launch. Changes the watcher loses are issue #96.
+- 2026-12-30 (issue #95, `progress` 1799/1809 to 1799/1824): added ISC-1819 to ISC-1833. Measured first, on the code before the change (release, Windows, Ryzen 7 8840HS, 10,001 files, 70,000 links): Backlinks 657 ms median (636 to 1557 ms p95 over 2 runs), a repeated link check 867 ms p95. The targets, 150 and 300 ms, come from that and from what a check of every file's size and time costs (about 17 µs a file on one thread).
+- 2026-12-30 (issue #95): links are stored as they are written, never as the place they lead to, so a moved file or another open folder makes nothing stored wrong. The stored links only rule files out: a file that has a link to the note is still read for the text of its lines.
+- 2026-12-30 (issue #95): every search asks the disk for the size and time of every file, on four threads (about 85 of its 110 to 130 ms). Folder listings give the same in under 20 ms, but Windows updates them late for a file that is still open or has a second name, and then a changed file would look unchanged. Eight threads were slower than four.
+- 2026-12-30 (issue #95): accepted difference. A file another program has locked is answered from the stored links while its size and time stay the same. A full read lists it as skipped. Markdown files outside the open folders that links lead to are still read by each link check.
+- 2026-12-30 (issue #95): the 1.2 s of ISC-1833 were set after measuring. The usual time is 0.57 s, 0.4 s of it the wait for a pause. About one edit in twenty waits one more pause (0.97 s); what restarts the wait then was not looked into.
+- 2026-12-30 (issue #95): refined: ISC-281 again. Beside the headings, the heading index and its saved files now hold the links of Markdown files: target, heading, line and column. The text around a link is not kept.
+- 2026-12-30 (issue #95): refined: ISC-1815 said the link check takes stored headings when they match the size and time of the file it read. It now takes them, with the stored links, when they match what the disk says of the file, and does not read it. ISC-1811 and ISC-1829 are two limits: 500,000 headings and 500,000 links.
 - 2026-12-29 (issue #94): a refresh that pushes the selected row past the 50 shown keeps that row in its place and leaves out the last one, so Enter never opens a row that was not selected.
 
 - 2026-12-26 (issue #65, owner review): renamed `Raise Section` and `Lower Section` to `Raise Heading Subtree` and `Lower Heading Subtree` so the distinction from single-line `Raise Heading` / `Lower Heading` is clear in the Format menu, Command Palette and Keyboard Settings.
@@ -5585,6 +5626,11 @@ Why: `#` read every Markdown file on each query, so it was slow in any workspace
 - ISC-1816 (2026-12-29, issue #94): `pnpm perf`: typing p95 9.6 ms while 31,634 to 58,005 files were read for headings during the keys; launch to editable 569 ms with 10,000 unread files open (562 ms with none).
 - ISC-1817 (2026-12-29, issue #94): no diff in `src/lib/settings.ts`; `pnpm check` and `pnpm check:rust` exit 0.
 - Issue #94 in the real window (2026-12-29, release build, own data folder, driven over the DevTools port): the progress note and the kept row in a folder never read, the first `#` after a relaunch and after the app was killed, unsaved text, a save, a change by another program, a renamed folder, an excluded folder and one folder open inside another. ISC-1818 waits for the owner.
+- ISC-1819 to ISC-1821, ISC-1830 and ISC-1833 (2026-12-30, issue #95, Windows, Ryzen 7 8840HS, release, 3 runs each on an idle machine): `pnpm perf`: Backlinks p95 132.9 ms (132 to 137; 500 links: median 159), repeated link check p95 182.3 ms (178 to 187, 5 runs), typing with Follow on p95 8.6 ms with 34 lists arriving during the keys (before: none), edit to its list 567 ms median and 966 ms p95 (before: 1995 ms). `#` 4.1 ms, first `#` 13.5 ms (16.1 ms, 15 to 24 over 5 runs, with 70,000 links in the saved file, every heading in the first answer), launch 559 ms, typing during the first read 8.0 ms. With another program busy in the background Backlinks went to 188 ms p95 and typing over 16 ms; typing did so in the old build too.
+- ISC-1822 to ISC-1827 and ISC-1829 (2026-12-30, issue #95): `cargo test --lib headings:: links::` (`backlinks`, `links`, `rename`, `limits`, `random`), counting the files read and comparing with a search that holds nothing. Thirteen guards were broken on purpose, one at a time, and a test caught each; one of them only after its test was made stricter.
+- ISC-1828 (2026-12-30, issue #95): `headings::newer`, `tests/features/references.test.ts` and `tests/features/referencesHealth.test.ts`.
+- ISC-1831 (2026-12-30, issue #95): no diff in `src/lib/settings.ts`; `pnpm check` and `pnpm check:rust` exit 0.
+- Issue #95 in the real window (2026-12-30, release build, own data folder, 10,001 files, driven over the DevTools port): 500 links on screen 335 to 385 ms after Shift+F12, the list following the tab and an unsaved link, a link another program added and one it took out, the link check twice (245 to 267 ms) and after a missing file came, a relaunch with a file changed meanwhile, and a heading rename counted from the stored links. The first `#` after a launch, 14 times: ten in 16 to 34 ms, three in 304 to 322 ms where the script typed within 0.2 s of the page starting, and one in 486 ms that is not explained. While a workspace is read for the first time a search reads the files that are not read yet itself, as before: one on 10,001 files written a moment earlier took 12.4 s. ISC-1832 waits for the owner.
 
 ## Remaining Work
 

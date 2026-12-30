@@ -1,7 +1,10 @@
-//! The limits, and what a search says past them (ISC-1811).
+//! The limits, and what a search says past them (ISC-1811, ISC-1829).
 
 use super::testkit::*;
-use super::{MAX_TOTAL, Stamp};
+use super::{MAX_LINKS, MAX_TOTAL};
+use crate::links::health::check;
+use crate::links::references::find;
+use crate::links::walk::counting_reads;
 use crate::outline::MAX_HEADINGS;
 
 #[test]
@@ -60,9 +63,58 @@ fn a_file_with_too_many_headings_or_too_large_is_cut_and_not_read_again() {
     assert_eq!(index.headings().waiting(), 0);
     // Neither is all there is, so the link check does not take it for that.
     for path in [many, large] {
-        let stamp = Stamp::of(&std::fs::metadata(&path).expect("there"));
-        assert!(index.headings().confirmed(&path, stamp).is_none());
+        let held = index.headings().held(&path).expect("known");
+        assert!(held.heads.is_none());
     }
+}
+
+#[test]
+fn past_the_links_that_fit_the_files_are_read_and_the_answers_stay_the_same() {
+    let _list = list_stays();
+    assert_eq!(MAX_LINKS, 500_000);
+    let (_dir, base) = folder();
+    let data = tempfile::tempdir().expect("a temp dir");
+    let (one, two) = (base.join("one"), base.join("two"));
+    let target = put(&one, "t.md", "# T\n");
+    put(&one, "a.md", "[t](t.md) [t](t.md) [u](u.md)\n");
+    put(&two, "b.md", "[t](../one/t.md) [u](u.md) [v](v.md)\n");
+    put(&two, "c.md", "[u](u.md)\n");
+    let roots = [one.clone(), two.clone()];
+    let index = index_in(data.path());
+    index.headings().limit_links(4);
+    index.add_root_now(&one);
+    index.add_root_now(&two);
+    index.headings().settle();
+
+    let search = |index| {
+        counting_reads(|| find(&roots, index, &target, ignore_case(), &[]).expect("searched"))
+    };
+    let checked = |index| {
+        counting_reads(|| check(&roots, index, ignore_case(), &[], &|| false).expect("checked"))
+    };
+    let all = (search(None).1, checked(None).1);
+    assert_eq!(
+        search(Some(&index)),
+        (2, all.0),
+        "a links to t, b is not held"
+    );
+    assert_eq!(checked(Some(&index)), (1, all.1), "b");
+    // Not reading it again in the background is what keeps this from going on for ever.
+    index.reconcile_now(&two);
+    assert_eq!(index.headings().waiting(), 0);
+    index.headings().flush();
+    let next = index_in(data.path());
+    next.headings().limit_links(4);
+    for root in &roots {
+        next.register_only(root);
+    }
+    next.headings().load_saved();
+    assert_eq!(checked(Some(&next)).0, 1);
+
+    index.remove_root(&one);
+    index.headings().settle();
+    let held = index.headings().held(&two.join("b.md")).expect("known");
+    assert_eq!(held.links.expect("there is room now").len(), 3);
 }
 
 #[test]

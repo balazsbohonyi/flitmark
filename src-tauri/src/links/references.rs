@@ -1,22 +1,26 @@
 //! Find File References: every link in the workspace that leads to one file.
 //!
-//! It reads the same files the rename reads and resolves a link with the same rule
+//! It goes through the same files the rename reads and resolves a link with the same rule
 //! ([`Wanted::linked_from`] is built on the rename's own path code), so the list shown here and
 //! the links a rename would change cannot disagree about what leads where. A document that is open
 //! with unsaved edits is read from the text the page sends, so a line number is the one the editor
 //! shows.
+//!
+//! The links the index holds ([`listed`]) say which files have none that leads to the file, and those
+//! are not read. A file that has one is, so its lines and columns come from the text as it is.
 
 use super::flow::{Buffer, Problem};
+use super::listed::{self, Listed};
 use super::rewrite::{Wanted, place_key};
 use super::scan::{self, Link};
-use super::walk::{Scan, Scope, read_unless_binary, scan_bytes, walk_indexed};
+use super::walk::{Class, Scan, read_unless_binary, scan_bytes};
 use crate::access::display_path;
 use crate::documents::AppState;
 use crate::error::{AppError, friendly_io};
 use crate::fs::encoding::{self, Decoded};
 use crate::workspace::index::WorkspaceIndex;
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// The most references listed. A workspace with more shows the first ones and says so.
@@ -47,7 +51,7 @@ pub(crate) struct Found {
     pub(crate) references: Vec<Reference>,
     /// How many files hold at least one.
     pub(crate) files: usize,
-    /// Text files read.
+    /// Text files whose links were looked through.
     pub(crate) scanned: usize,
     /// Files that could not be read or that Flitmark does not write; their links were not checked.
     pub(crate) skipped: Vec<Problem>,
@@ -94,8 +98,99 @@ fn add(found: &mut Found, path: &Path, text: &str, hits: &[&Link]) {
     }
 }
 
+fn skip(found: &mut Found, path: &Path, reason: String) {
+    found.skipped.push(Problem {
+        path: display_path(path),
+        reason,
+    });
+}
+
 /// Every link under `roots` that leads to `target`. `open` is the text of the documents that are
-/// open with unsaved edits, by the file they are showing; it is read instead of the file.
+/// open with unsaved edits, by the file they are showing; it is read instead of the file. `None`
+/// when `stop` said so.
+pub(crate) fn find_until(
+    roots: &[PathBuf],
+    index: Option<&WorkspaceIndex>,
+    target: &Path,
+    ignore_case: bool,
+    open: &[(PathBuf, String)],
+    stop: impl Fn() -> bool + Sync,
+) -> Result<Option<Found>, AppError> {
+    let unsupported = || "its encoding is not one Flitmark writes".to_owned();
+    let wanted =
+        Wanted::of(target).ok_or_else(|| AppError::Invalid("a file needs a full path".into()))?;
+    let held: HashMap<String, &str> = open
+        .iter()
+        .filter_map(|(path, text)| place_key(path, ignore_case).map(|key| (key, text.as_str())))
+        .collect();
+    let Some(files) = listed::list(roots, index, ignore_case, &stop) else {
+        return Ok(None);
+    };
+    let mut found = Found::default();
+    for Listed { key, path, stored } in &files {
+        if found.truncated {
+            break;
+        }
+        if stop() {
+            return Ok(None);
+        }
+        if let Some(text) = held.get(key) {
+            found.scanned += 1;
+            let links = scan::scan(text);
+            let hits = wanted.linked_from(path, &links, ignore_case);
+            add(&mut found, path, text, &hits);
+            continue;
+        }
+        if let Some(stored) = stored {
+            match (stored.class, &stored.links) {
+                (Class::Binary | Class::TextWithNul | Class::ForeignWithNul, _) => continue,
+                (Class::Foreign, _) => {
+                    skip(&mut found, path, unsupported());
+                    continue;
+                }
+                (Class::Text, Some(links)) => {
+                    let paths = links.to_files().map(|link| link.path);
+                    if !wanted.is_linked_from(path, paths, ignore_case) {
+                        found.scanned += 1;
+                        continue;
+                    }
+                }
+                (Class::Text, None) => {}
+            }
+        }
+        let bytes = match read_unless_binary(path) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => continue,
+            Err(error) => {
+                skip(&mut found, path, friendly_io(&error));
+                continue;
+            }
+        };
+        match scan_bytes(&bytes) {
+            Scan::Binary => {}
+            Scan::Encoding => skip(&mut found, path, unsupported()),
+            Scan::Links { links, .. } => {
+                found.scanned += 1;
+                let hits = wanted.linked_from(path, &links, ignore_case);
+                // The text is decoded again only for a file that has something to show.
+                if !hits.is_empty()
+                    && let Decoded::Text { text, .. } = encoding::decode(&bytes)
+                {
+                    add(&mut found, path, &text, &hits);
+                }
+            }
+        }
+    }
+    // By file name. The sort is stable and each file's links come in the order they are written,
+    // so the links of one file stay in line order.
+    found
+        .references
+        .sort_by_cached_key(|reference| reference.path.to_lowercase());
+    Ok(Some(found))
+}
+
+/// [`find_until`] that nothing stops.
+#[cfg(test)]
 pub(crate) fn find(
     roots: &[PathBuf],
     index: Option<&WorkspaceIndex>,
@@ -103,87 +198,20 @@ pub(crate) fn find(
     ignore_case: bool,
     open: &[(PathBuf, String)],
 ) -> Result<Found, AppError> {
-    let wanted =
-        Wanted::of(target).ok_or_else(|| AppError::Invalid("a file needs a full path".into()))?;
-    let held: HashMap<String, &str> = open
-        .iter()
-        .filter_map(|(path, text)| place_key(path, ignore_case).map(|key| (key, text.as_str())))
-        .collect();
-    let mut found = Found::default();
-    let mut seen: HashSet<String> = HashSet::new();
-    for root in roots {
-        if found.truncated {
-            break;
-        }
-        walk_indexed(
-            index,
-            root,
-            Scope::Markdown,
-            || false,
-            |_| false,
-            |path| {
-                let Some(key) = place_key(path, ignore_case) else {
-                    return true;
-                };
-                // Roots can lie inside one another; a file is read once.
-                if !seen.insert(key.clone()) {
-                    return true;
-                }
-                if let Some(text) = held.get(&key) {
-                    found.scanned += 1;
-                    let links = scan::scan(text);
-                    let hits = wanted.linked_from(path, &links, ignore_case);
-                    add(&mut found, path, text, &hits);
-                    return !found.truncated;
-                }
-                let bytes = match read_unless_binary(path) {
-                    Ok(Some(bytes)) => bytes,
-                    Ok(None) => return true,
-                    Err(error) => {
-                        found.skipped.push(Problem {
-                            path: display_path(path),
-                            reason: friendly_io(&error),
-                        });
-                        return true;
-                    }
-                };
-                match scan_bytes(&bytes) {
-                    Scan::Binary => {}
-                    Scan::Encoding => found.skipped.push(Problem {
-                        path: display_path(path),
-                        reason: "its encoding is not one Flitmark writes".into(),
-                    }),
-                    Scan::Links { links, .. } => {
-                        found.scanned += 1;
-                        let hits = wanted.linked_from(path, &links, ignore_case);
-                        // The text is decoded again only for a file that has something to show.
-                        if !hits.is_empty()
-                            && let Decoded::Text { text, .. } = encoding::decode(&bytes)
-                        {
-                            add(&mut found, path, &text, &hits);
-                        }
-                    }
-                }
-                !found.truncated
-            },
-        );
-    }
-    // By file name. The sort is stable and each file's links come in the order they are written,
-    // so the links of one file stay in line order.
-    found
-        .references
-        .sort_by_cached_key(|reference| reference.path.to_lowercase());
-    Ok(found)
+    let found = find_until(roots, index, target, ignore_case, open, || false)?;
+    Ok(found.expect("nothing stops it"))
 }
 
 /// Finds the links to `path` under the open folders the file lies in, the same ones a rename reads;
 /// for a file no folder holds (opened on its own), under all of them. `buffers` are the open
-/// documents with edits not yet saved.
+/// documents with edits not yet saved. `None` when a search with a higher number than `search` was
+/// asked for.
 pub(crate) fn find_for(
     state: &AppState,
     path: &Path,
     buffers: &[Buffer],
-) -> Result<Found, AppError> {
+    search: u64,
+) -> Result<Option<Found>, AppError> {
     let target = state.access().check(path)?;
     let roots = {
         let access = state.access();
@@ -208,12 +236,13 @@ pub(crate) fn find_for(
             Some((entry_path, buffer.text.clone()))
         })
         .collect();
-    find(
+    find_until(
         &roots,
         Some(state.index()),
         &target.path,
         state.ignore_case(),
         &open,
+        || state.backlinks().is_past(search),
     )
 }
 
@@ -557,7 +586,8 @@ mod tests {
         state.access().grant_root(&b).expect("granted");
 
         // A file in the first workspace: only that workspace's links.
-        let found = find_for(&state, &a.join("t.md"), &[]).expect("found");
+        let found = find_for(&state, &a.join("t.md"), &[], 0).expect("found");
+        let found = found.expect("nothing stops it");
         assert_eq!(found.references.len(), 1, "{found:?}");
         assert!(found.references[0].path.ends_with("x.md"));
 
@@ -566,7 +596,8 @@ mod tests {
             .access()
             .grant_file(&base.join("c/o.md"))
             .expect("granted");
-        let found = find_for(&state, &base.join("c/o.md"), &[]).expect("found");
+        let found = find_for(&state, &base.join("c/o.md"), &[], 0).expect("found");
+        let found = found.expect("nothing stops it");
         assert_eq!(found.references.len(), 2, "{found:?}");
     }
 
