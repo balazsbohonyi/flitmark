@@ -520,8 +520,8 @@ const healthSummary = computed(() => {
           >
             <HoverHint :text="group.path">
               <div class="flex items-baseline gap-2 px-3 pt-2 pb-0.5 select-none">
-                <span class="shrink-0 font-medium">{{ group.name }}</span>
-                <span class="min-w-0 truncate text-xs text-muted-foreground">{{
+                <span class="min-w-0 truncate font-medium">{{ group.name }}</span>
+                <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
                   group.where
                 }}</span>
               </div>
@@ -798,8 +798,8 @@ const healthSummary = computed(() => {
               data-broken-file
               class="flex h-full items-baseline gap-2 px-3 pt-2 select-none"
             >
-              <span class="shrink-0 font-medium">{{ nameOf(row.path) }}</span>
-              <span class="min-w-0 truncate text-xs text-muted-foreground">{{
+              <span class="min-w-0 truncate font-medium">{{ nameOf(row.path) }}</span>
+              <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
                 whereOf(row.path)
               }}</span>
             </div>
@@ -860,8 +860,10 @@ const healthSummary = computed(() => {
             class="flex h-full w-full cursor-default items-baseline gap-2 px-3 py-1 text-left hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent/50 focus-visible:outline-none"
             @click="openOrphanFile(row)"
           >
-            <span class="shrink-0 font-medium">{{ nameOf(row) }}</span>
-            <span class="min-w-0 truncate text-xs text-muted-foreground">{{ whereOf(row) }}</span>
+            <span class="min-w-0 truncate font-medium">{{ nameOf(row) }}</span>
+            <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
+              whereOf(row)
+            }}</span>
           </button>
         </template>
         <template #after>

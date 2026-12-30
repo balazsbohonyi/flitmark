@@ -475,7 +475,7 @@ const activeId = computed(() =>
               class="absolute right-0 left-0 flex items-center gap-2 px-3"
               :style="{ top: `${String(top)}px`, height: `${String(ROW_HEIGHT)}px` }"
             >
-              <span class="shrink-0 font-medium">{{ baseName(row.path) }}</span>
+              <span class="min-w-0 truncate font-medium">{{ baseName(row.path) }}</span>
               <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{
                 whereOf(row.path)
               }}</span>

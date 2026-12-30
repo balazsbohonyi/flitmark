@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1824/1834
+progress: 1826/1835
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1902,6 +1902,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1841 | bash | add and remove a workspace folder with References on screen, behind the folders, and with an answer still on its way | no list, count or filter of the folders before; the view is worked out again once it shows | pnpm test:web tests/features/referencesFolders.test.ts; the app driven over the DevTools port | derived: owner report |  |  |
 | ISC-1842 | bash | hold back the answer of a link check and of a Backlinks search; search again while typing; count the steps Rust tells | a progress bar and "3,200 of 6,000 files" until the answer is there; neither for the search that follows the typing; one step per file | pnpm test:web tests/features/referencesFolders.test.ts; pnpm test:rust headings::newer; a screenshot of the release app | derived: owner request |  |  |
 | ISC-1843 | bash | have the headings of a folder of 200 files read again and rename the folder at once, 40 times, then delete it | every rename and the delete go through | pnpm test:rust index::own_ops | derived: a failed CI run |  |  |
+| ISC-1844 | bash | file names wider than the sidebar in Backlinks, Broken Links, Orphan Files and Search, in the release app at three sidebar widths and UI font sizes 11, 13 and 16 | the name ends in "…" inside the row, only once its folder has no room left, and the number of hits in Search stays on the row | the app driven over the DevTools port; pnpm test:web tests/styles/fileNameRows.test.ts | derived: owner request |  |  |
 
 ## Features
 
@@ -4003,11 +4004,12 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - [x] ISC-1836: Another section or filter starts at the top of its list, a new check of the same folders keeps the list and the place in it, and no scroll position shows an empty list.
 - [x] ISC-1837: The row with the keyboard focus keeps it when it is scrolled away, and Tab goes on past the rows drawn.
 - [x] ISC-1838: Anti: the rows look as they did, and their fixed heights cut no text from below at UI font sizes 11 to 16.
-- [ ] ISC-1839: The owner finds Broken Links and Orphan Files fast and right in the real window on a large workspace.
+- [x] ISC-1839: The owner finds Broken Links and Orphan Files fast and right in the real window on a large workspace.
 - [x] ISC-1840: A jump to a line of a note (a broken link, a backlink, a search hit, a heading) ends with the line in view and not under the sticky headings, also in a note that was closed and near its end.
 - [x] ISC-1841: When a workspace folder is added or removed, Backlinks and Link Health drop what they listed before, and are worked out again without being asked once they are on screen.
 - [x] ISC-1842: While the links are checked or searched for longer than a moment, a progress bar moves in the References panel and the line above it says how many of the files are done.
 - [x] ISC-1843: Flitmark renames, moves, replaces and deletes a folder of the workspace also while the headings of its files are read in the background.
+- [x] ISC-1844: A file name wider than the sidebar ends in "…" in Backlinks, Broken Links, Orphan Files and Search, and pushes nothing off its row.
 
 ## Decisions
 
@@ -4516,6 +4518,7 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - 2026-12-30 (owner report): refined: ISC-1836 kept the last answer during every check. It keeps it only while the workspace has the same folders; after a change the lists are empty until the new answer is there.
 - 2026-12-30 (owner request): the progress bar of the References panel is the one of the folder search. The count of files is in the line above it: the first check of a folder of 6,000 files never read before takes 12 s. Rust tells of a step at most every 100 ms, so a check that has its links stored says little or nothing.
 - 2026-12-30 (a failed CI run on PR #101, `progress` 1823/1833 to 1824/1834): added ISC-1843. Windows moves and deletes no folder that has an open file in it, and the background reader of the heading index (issue #94, not released) had files open: a rename during the first read of a folder was refused with "Access is denied". The reader now stops for a rename, a move and a delete. It stops as a whole and not only for that folder, which is simpler and costs nothing but a later answer; a long delete holds it back until it ends.
+- 2026-12-30 (owner request, `progress` 1824/1834 to 1826/1835): added ISC-1844 and closed ISC-1839. A long file name was cut hard at the edge of the sidebar, and in Search it pushed the number of hits out of sight. The folder still gives way first, so a name that fits looks as before; a cut name hides its folder, which the hover hint tells, but not in Orphan Files, which has none.
 - 2026-12-30 (issue #95): refined: ISC-1815 said the link check takes stored headings when they match the size and time of the file it read. It now takes them, with the stored links, when they match what the disk says of the file, and does not read it. ISC-1811 and ISC-1829 are two limits: 500,000 headings and 500,000 links.
 - 2026-12-29 (issue #94): a refresh that pushes the selected row past the 50 shown keeps that row in its place and leaves out the last one, so Enter never opens a row that was not selected.
 
@@ -5671,6 +5674,8 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - ISC-1841 (2026-12-30): `tests/features/referencesFolders.test.ts`; six of its parts were broken on purpose, one at a time, and a test caught each. In the release app a folder was swapped for one of 6,000 files never read before: nothing of the old folder shows, and the answer comes after 12 s.
 - ISC-1842 (2026-12-30): the same test file, `headings::newer`, and the release app during that check: the bar moved and the count went from 2,163 to 5,977 of 6,000 files.
 - ISC-1843 (2026-12-30): `own_ops::a_folder_moves_and_goes_while_its_headings_are_read` failed in all 7 runs before the fix, and passed in every run after.
+- ISC-1839 (2026-12-30, owner): accepted after trying the lists in the release app.
+- ISC-1844 (2026-12-30): in the release app, eight files with long, middling and short names, at sidebar widths of 200, 280 and 460 px: all four lists failed at every width before; at UI font sizes 11, 13 and 16 all 36 looks pass now. Beside the build before, ordinary names differ in at most 12 pixels per picture: the last edge of the folder, which was clipped and is now drawn.
 
 ## Remaining Work
 
