@@ -870,6 +870,8 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   let cancelled = false
   /** The id of the folder search that may run; zero when none. */
   let searchCurrent = 0
+  /** The highest number `findReferences` was called with. */
+  let newestSearch = 0
   let lastToken = 0
 
   function targetOf(path: string, change: RewriteChange): string | null {
@@ -1691,7 +1693,8 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
         openedFolders.push(path)
       })
     },
-    async findReferences(path, buffers) {
+    async findReferences(path, buffers, search) {
+      newestSearch = Math.max(newestSearch, search)
       const held = new Map<string, string>()
       for (const buffer of buffers) {
         const doc = open.get(buffer.id)
@@ -1703,6 +1706,7 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
       for (const file of files.paths()) {
         if (!insideRoot(file) || !isScannable(file)) continue
         await Promise.resolve()
+        if (newestSearch > search) return null
         scanned += 1
         const text = held.get(pathKey(file)) ?? files.read(file) ?? ''
         for (const hit of mockReferences(file, text, path)) {

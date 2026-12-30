@@ -176,6 +176,33 @@ describe('ISC-1770, ISC-1771, ISC-1793..1796: Live Backlinks and Link Health UI'
     }
   })
 
+  it('a newer check has a higher number, and the older one shows nothing (ISC-1828)', async () => {
+    const real = host.checkWorkspaceLinks.bind(host)
+    const asked: number[] = []
+    let releaseOlder: (() => void) | undefined
+    host.checkWorkspaceLinks = async (buffers, check) => {
+      asked.push(check)
+      if (asked.length > 1) return real(buffers, check)
+      await new Promise<void>((resolve) => {
+        releaseOlder = resolve
+      })
+      return null
+    }
+    try {
+      const older = checkWorkspaceLinks()
+      await settle()
+      await checkWorkspaceLinks()
+      const shown = linkHealthState.value
+      expect(shown?.phase).toBe('done')
+      releaseOlder?.()
+      await older
+      expect(linkHealthState.value).toBe(shown)
+      expect(asked[1]).toBeGreaterThan(asked[0] ?? Infinity)
+    } finally {
+      host.checkWorkspaceLinks = real
+    }
+  })
+
   it('renders Broken Links / Orphan Files sub-tabs and filters by workspace, folder, and wildcards (ISC-1795, ISC-1796)', async () => {
     await checkWorkspaceLinks()
     expect(referencesMode.value).toBe('health')

@@ -1,5 +1,5 @@
-//! The headings of one root as a file in the app data folder, so the first search after a launch
-//! has them.
+//! The headings and links of one root as a file in the app data folder, so the first search after a
+//! launch has them.
 //!
 //! Like the cache of the file index, it is read whole and checked before anything in it is trusted:
 //! a magic word, the format version, the root it was made for, and a checksum of all of it at the
@@ -8,29 +8,36 @@
 //! headings that were read.
 
 use super::heads::{Heads, Row};
-use super::{Cut, Stamp};
+use super::{Content, Cut, Kept, Stamp};
 use crate::fs::atomic;
+use crate::links::packed::{self, Links};
+use crate::links::walk::Class;
 use crate::workspace::bytes::{Reader, put_str};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use xxhash_rust::xxh3::xxh3_64;
 
-/// Changes whenever the layout below does, and whenever the rules for what a heading is, or how its
-/// text and slug are made, do. `tests::the_heading_rules_are_those_of_this_version` fails when the
+/// Changes whenever the layout below does, and whenever the rules for what a heading or a link
+/// is, or how their texts are made, do. `tests::the_rules_are_those_of_this_version` fails when the
 /// rules change and this does not.
-pub(super) const VERSION: u32 = 1;
+pub(super) const VERSION: u32 = 2;
 
 const MAGIC: &[u8; 8] = b"FLITHDG\x01";
 
-/// One file's headings, as saved.
+/// The least bytes a file, a heading and a link take. A count the bytes cannot hold is damage, and
+/// checking it keeps a wrong one from asking for a huge allocation.
+const FILE_BYTES: usize = 35;
+const HEADING_BYTES: usize = 13;
+const LINK_BYTES: usize = 21;
+
+/// One file's headings and links, as saved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Saved {
     /// The path below the root, with `/` between the parts.
     pub(super) rel: String,
     pub(super) stamp: Stamp,
-    pub(super) cut: Cut,
-    pub(super) heads: Arc<Heads>,
+    pub(super) content: Content,
 }
 
 /// What a good file holds.
@@ -55,6 +62,63 @@ fn cut_byte(cut: Cut) -> u8 {
     }
 }
 
+fn class_byte(class: Class) -> u8 {
+    match class {
+        Class::Text => 0,
+        Class::TextWithNul => 1,
+        Class::Foreign => 2,
+        Class::ForeignWithNul => 3,
+        Class::Binary => 4,
+    }
+}
+
+fn put_links(bytes: &mut Vec<u8>, links: &Kept) {
+    let links = match links {
+        Kept::Left(count) => {
+            bytes.push(0);
+            bytes.extend_from_slice(&count.to_le_bytes());
+            return;
+        }
+        Kept::Held(links) => links,
+    };
+    let (text, rows, files) = links.parts();
+    bytes.push(1);
+    put_str(bytes, text);
+    bytes.extend_from_slice(&(files as u32).to_le_bytes());
+    bytes.extend_from_slice(&(rows.len() as u32).to_le_bytes());
+    for row in rows {
+        bytes.extend_from_slice(&row.line.to_le_bytes());
+        bytes.extend_from_slice(&row.column.to_le_bytes());
+        for end in row.ends {
+            bytes.extend_from_slice(&end.to_le_bytes());
+        }
+        bytes.push(u8::from(row.same));
+    }
+}
+
+fn read_links(reader: &mut Reader<'_>, most: usize) -> Option<Kept> {
+    if reader.u8()? == 0 {
+        return Some(Kept::Left(reader.u32()?));
+    }
+    let text = reader.str()?.to_owned();
+    let files = reader.u32()? as usize;
+    let rows = reader.u32()? as usize;
+    if rows > most / LINK_BYTES {
+        return None;
+    }
+    let rows = (0..rows)
+        .map(|_| {
+            Some(packed::Row {
+                line: reader.u32()?,
+                column: reader.u32()?,
+                ends: [reader.u32()?, reader.u32()?, reader.u32()?],
+                same: reader.u8()? == 1,
+            })
+        })
+        .collect::<Option<Vec<packed::Row>>>()?;
+    Some(Kept::Held(Arc::new(Links::from_parts(text, rows, files)?)))
+}
+
 /// The bytes of a file, for a given format version.
 fn encode_with(version: u32, root: &str, complete: bool, files: &[Saved]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(64 + files.len() * 256);
@@ -67,8 +131,9 @@ fn encode_with(version: u32, root: &str, complete: bool, files: &[Saved]) -> Vec
         put_str(&mut bytes, &file.rel);
         bytes.extend_from_slice(&file.stamp.size.to_le_bytes());
         bytes.extend_from_slice(&file.stamp.modified.to_le_bytes());
-        bytes.push(cut_byte(file.cut));
-        let (text, rows) = file.heads.parts();
+        bytes.push(cut_byte(file.content.cut));
+        bytes.push(class_byte(file.content.class));
+        let (text, rows) = file.content.heads.parts();
         put_str(&mut bytes, text);
         bytes.extend_from_slice(&(rows.len() as u32).to_le_bytes());
         for row in rows {
@@ -77,6 +142,7 @@ fn encode_with(version: u32, root: &str, complete: bool, files: &[Saved]) -> Vec
             bytes.extend_from_slice(&row.slug_end.to_le_bytes());
             bytes.push(row.level);
         }
+        put_links(&mut bytes, &file.content.links);
     }
     let checksum = xxh3_64(&bytes);
     bytes.extend_from_slice(&checksum.to_le_bytes());
@@ -96,9 +162,7 @@ fn decode(bytes: &[u8], root: &str) -> Option<Loaded> {
     }
     let complete = reader.u8()? == 1;
     let count = usize::try_from(reader.u64()?).ok()?;
-    // Each file takes at least 29 bytes and each row 13, so a count the bytes cannot hold is damage;
-    // this also keeps a wrong count from asking for a huge allocation.
-    if count > body.len() / 29 {
+    if count > body.len() / FILE_BYTES {
         return None;
     }
     let mut files = Vec::with_capacity(count);
@@ -114,9 +178,17 @@ fn decode(bytes: &[u8], root: &str) -> Option<Loaded> {
             2 => Cut::Total,
             _ => return None,
         };
+        let class = match reader.u8()? {
+            0 => Class::Text,
+            1 => Class::TextWithNul,
+            2 => Class::Foreign,
+            3 => Class::ForeignWithNul,
+            4 => Class::Binary,
+            _ => return None,
+        };
         let text = reader.str()?.to_owned();
         let rows = reader.u32()? as usize;
-        if rows > body.len() / 13 {
+        if rows > body.len() / HEADING_BYTES {
             return None;
         }
         let rows = (0..rows)
@@ -132,8 +204,12 @@ fn decode(bytes: &[u8], root: &str) -> Option<Loaded> {
         files.push(Saved {
             rel,
             stamp,
-            cut,
-            heads: Arc::new(Heads::from_parts(text, rows)?),
+            content: Content {
+                heads: Arc::new(Heads::from_parts(text, rows)?),
+                cut,
+                links: read_links(&mut reader, body.len())?,
+                class,
+            },
         });
     }
     reader.is_done().then_some(Loaded { files, complete })
@@ -181,18 +257,27 @@ mod tests {
 
     fn files() -> Vec<Saved> {
         let saved = |rel: &str, text: &str, cut| Saved {
+            content: Content {
+                cut,
+                ..Content::of(text.as_bytes())
+            },
             rel: rel.into(),
             stamp: Stamp {
                 size: text.len() as u64,
                 modified: 1_700_000_000_123,
             },
-            cut,
-            heads: Arc::new(Heads::of(text).0),
         };
+        let mut left = saved("sub/d.md", "[a](b.md)", Cut::No);
+        left.content.links = Kept::Left(1);
+        left.content.class = Class::TextWithNul;
+        let mut binary = saved("sub/e.md", "", Cut::No);
+        binary.content = Content::binary();
         vec![
             saved("a.md", "# One\n\n## Zwölf **über**\n", Cut::No),
-            saved("sub/b.md", "no headings", Cut::File),
-            saved("sub/c.md", "Setext\n===\n", Cut::Total),
+            saved("sub/b.md", "no headings, [é](a%20b.md#c)", Cut::File),
+            saved("sub/c.md", "Setext\n===\n[x](#y)", Cut::Total),
+            left,
+            binary,
         ]
     }
 
@@ -235,7 +320,12 @@ mod tests {
                 // Whatever comes back can be read through without a panic.
                 if let Some(loaded) = decode(&damaged, ROOT) {
                     for file in &loaded.files {
-                        assert_eq!(file.heads.iter().count(), file.heads.len());
+                        let Content { heads, links, .. } = &file.content;
+                        assert_eq!(heads.iter().count(), heads.len());
+                        if let Kept::Held(links) = links {
+                            let read = links.to_files().count() + links.to_headings().count();
+                            assert_eq!(read, links.len());
+                        }
                     }
                 }
             }
@@ -243,21 +333,41 @@ mod tests {
     }
 
     #[test]
-    fn the_heading_rules_are_those_of_this_version() {
-        // What the scan makes of the parity tables, as one number. When it changes, the headings
-        // saved by the version before are wrong: raise VERSION, then put the new number here.
+    fn the_rules_are_those_of_this_version() {
+        // What the scans make of these texts, as one number. When it changes, what was saved by the
+        // version before is wrong: raise VERSION, then put the new number here.
         let table = include_str!("../../../../tests/fixtures/outline-parity.json");
         let tricky =
             "# A **b** _c_ `d` [e](f) ![g](h) <i>j</i> &amp; \\* é\n\nx\n===\n\n# A\n# A\n";
+        let links = "é [a](b.md) [c](d%20e.md#f) ![p](q.png#r) [x](#own) [esc](a\\_b.md:12)\n\
+                     <a href=\"y.md#t\">y</a> [w](<sp ace.md>) [web](https://a.b) [abs](/c.md)\n\
+                     [ref]: ../up.md#L12 \"T\"\n\n```\n[no](code.md)\n```\n`[no](code.md)`\n";
         let mut all = String::new();
-        for text in [table.replace("\\n", "\n").as_str(), tricky] {
+        for text in [table.replace("\\n", "\n").as_str(), tricky, links] {
             for head in Heads::of(text).0.iter() {
                 all.push_str(&format!("{head:?}\n"));
             }
+            let links = Links::of(text).expect("a small text");
+            for link in links.to_files() {
+                all.push_str(&format!("{link:?}\n"));
+            }
+            for link in links.to_headings() {
+                all.push_str(&format!("{link:?}\n"));
+            }
+        }
+        for bytes in [
+            &b"a"[..],
+            b"a\0",
+            b"\xE9",
+            b"\xE9\0",
+            b"\xFF\xFEa\0",
+            b"\xFF\xFE\0\xD8",
+        ] {
+            all.push_str(&format!("{:?}\n", Content::of(bytes).class));
         }
         assert_eq!(
             (VERSION, xxh3_64(all.as_bytes())),
-            (1, 17_845_620_226_628_596_641)
+            (2, 5_839_287_853_433_773_116)
         );
     }
 }

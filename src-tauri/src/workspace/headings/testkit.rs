@@ -35,12 +35,22 @@ impl HeadingIndex {
         let st = self.shared.lock();
         st.files
             .values()
-            .filter(|slot| slot.wanted != slot.done || slot.heads.is_none())
+            .filter(|slot| slot.wanted != slot.done || slot.content.is_none())
             .count()
     }
 
     pub(super) fn limit_total(&self, max: usize) {
         self.shared.lock().max_total = max;
+    }
+
+    pub(super) fn limit_links(&self, max: usize) {
+        self.shared.lock().max_links = max;
+    }
+
+    /// What a search through all files gets of this one.
+    pub(super) fn held(&self, path: &Path) -> Option<Stored> {
+        let stamp = fs::metadata(path).ok().map(|meta| Stamp::of(&meta));
+        self.stored(&[path], &[stamp]).pop().flatten()
     }
 
     pub(super) fn ask(&self, query: &str) -> WorkspaceHeadingsAnswer {

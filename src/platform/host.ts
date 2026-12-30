@@ -689,9 +689,13 @@ export interface Host {
   /**
    * Every link in the open folders that leads to `path`, by file and line, read with the rule a
    * rename uses. `buffers` are the open documents with unsaved edits: their text is read instead of
-   * the file's.
+   * the file's. A call with a higher `search` number stops this one, which then answers null.
    */
-  findReferences(path: string, buffers: readonly RewriteBuffer[]): Promise<ReferencesFound>
+  findReferences(
+    path: string,
+    buffers: readonly RewriteBuffer[],
+    search: number,
+  ): Promise<ReferencesFound | null>
   /** Counts `#slug` links pointing at the heading on `line` (1-based) in document `id`. */
   planHeadingRename(
     id: number,
@@ -710,9 +714,13 @@ export interface Host {
   ): Promise<HeadingRenameReport>
   /**
    * Scans open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
-   * files, overlaying unsaved open `buffers`.
+   * files, overlaying unsaved open `buffers`. A call with a higher `check` number stops this one,
+   * which then answers null.
    */
-  checkWorkspaceLinks(buffers: readonly RewriteBuffer[]): Promise<WorkspaceLinkHealth>
+  checkWorkspaceLinks(
+    buffers: readonly RewriteBuffer[],
+    check: number,
+  ): Promise<WorkspaceLinkHealth | null>
   /**
    * Searches the text of every file in the open folders. Hits arrive through `onBatch`, at most
    * every 50 ms, and the answer says how the search ended. A search with a higher id stops the one

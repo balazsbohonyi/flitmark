@@ -6,9 +6,11 @@
 //! single undoable CodeMirror transaction.
 
 use super::flow::{Buffer, Problem};
+use super::listed::{self, Listed};
+use super::packed::Links;
 use super::rewrite::{Wanted, place_key};
 use super::scan::{self, AnchorLink, Edit};
-use super::walk::{Scope, read_unless_binary, walk_indexed};
+use super::walk::{Class, Scope, read_unless_binary, walk_indexed};
 use crate::access::display_path;
 use crate::documents::AppState;
 use crate::error::{AppError, friendly_io};
@@ -19,6 +21,7 @@ use crate::workspace::index::WorkspaceIndex;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Preview returned before applying a heading rename.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -144,6 +147,22 @@ fn edits_for_anchors(
     edits
 }
 
+/// The links of a file a rename could write to, held or read. `None` for any other.
+fn writable_links(file: &Listed) -> Option<Arc<Links>> {
+    if let Some(stored) = &file.stored {
+        if !matches!(stored.class, Class::Text | Class::TextWithNul) {
+            return None;
+        }
+        if let Some(links) = &stored.links {
+            return Some(Arc::clone(links));
+        }
+    }
+    match encoding::decode(&read_unless_binary(&file.path).ok()??) {
+        Decoded::Text { text, .. } => Links::of(&text).map(Arc::new),
+        Decoded::Unsupported { .. } => None,
+    }
+}
+
 /// Plans a heading rename: counts matching `#slug` links in the active document and across open
 /// workspace roots (respecting unsaved open buffers).
 pub(crate) fn plan_for(
@@ -237,23 +256,28 @@ pub(crate) fn plan_for(
         }
     }
 
-    let index = state.index();
-    walk_workspace_files(&roots, index, ignore_case, &mut seen, |path, bytes| {
-        if let Decoded::Text { text, .. } = encoding::decode(bytes) {
-            let count = scan::scan_anchors(&text)
-                .iter()
-                .filter(|link| {
-                    !link.path.is_empty()
-                        && wanted.resolves_to(path, &link.path, ignore_case)
-                        && matches_slug(&link.fragment, &old_slug)
-                })
-                .count();
-            if count > 0 {
-                other_file_links += count;
-                other_files += 1;
-            }
+    // The count comes from the links the index holds; the rename itself reads the files.
+    let files = listed::list(&roots, Some(state.index()), ignore_case, || false);
+    for file in files.unwrap_or_default() {
+        if seen.contains(&file.key) {
+            continue;
         }
-    });
+        let Some(links) = writable_links(&file) else {
+            continue;
+        };
+        let count = links
+            .to_headings()
+            .filter(|link| {
+                !link.path.is_empty()
+                    && matches_slug(link.fragment, &old_slug)
+                    && wanted.resolves_to(&file.path, link.path, ignore_case)
+            })
+            .count();
+        if count > 0 {
+            other_file_links += count;
+            other_files += 1;
+        }
+    }
 
     Ok(HeadingRenamePlan {
         old_slug,

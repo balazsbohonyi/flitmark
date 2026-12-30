@@ -9,6 +9,8 @@ pub(crate) mod guard;
 pub(crate) mod heading_rename;
 pub(crate) mod health;
 pub(crate) mod licenses;
+pub(crate) mod listed;
+pub(crate) mod packed;
 pub(crate) mod references;
 pub(crate) mod rewrite;
 pub(crate) mod scan;

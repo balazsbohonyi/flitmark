@@ -28,6 +28,7 @@ import { join, resolve } from 'node:path'
 import { DEFAULT_PARAMS, SIZES_MB, type PerfParams, type PerfReport } from '../src/perf/params.ts'
 import { driveDrag, driveTyping, sleep } from './lib/cdp.ts'
 import { isHeadingWorkspaceWritten, writeHeadingWorkspace } from './lib/headingWorkspace.ts'
+import { isLinkWorkspaceWritten, writeLinkWorkspace } from './lib/linkWorkspace.ts'
 import { isWritten, writeIndexWorkspace } from './lib/indexWorkspace.ts'
 import { writeWorkspace } from './lib/workspaceFixture.ts'
 import { writeScrollLab } from './lib/scrollLab.ts'
@@ -42,6 +43,8 @@ const ROOT = resolve(import.meta.dirname, '..')
 const BIG_WORKSPACE = join(os.tmpdir(), 'flitmark-perf', 'workspace-100k')
 /** The generated workspace of 10,000 Markdown files and 50,000 headings, beside the other one. */
 const HEADING_WORKSPACE = join(os.tmpdir(), 'flitmark-perf', 'workspace-headings')
+/** The generated workspace of 10,000 linked notes, beside them. */
+const LINK_WORKSPACE = join(os.tmpdir(), 'flitmark-perf', 'workspace-links')
 const EXE = join(ROOT, 'src-tauri', 'target', 'release', 'flitmark.exe')
 const RESULTS = join(ROOT, 'perf-results')
 const PROFILE = join(RESULTS, 'webview2-profile')
@@ -165,6 +168,29 @@ function outlineMetrics(run: RunData): Record<string, number> {
     'session journal writes during the keys': v(report, 'journalWritesDuringKeys'),
     'outline scans finished during the keys': v(report, 'outlineScansDuringKeys'),
     'most heading rows drawn at once': v(report, 'headingRowsDrawnMax'),
+  }
+}
+
+function firstQueryMetrics({ report }: RunData): Record<string, number> {
+  return {
+    'window shown to every heading': v(report, 'allFoundMs'),
+    'first answer': v(report, 'firstAnswerMs'),
+    'headings in the first answer': v(report, 'firstTotal'),
+    'asks until every heading': v(report, 'asks'),
+  }
+}
+
+/** The typing numbers, then what shows Backlinks was searching and drawing while the keys landed. */
+function backlinksMetrics(run: RunData): Record<string, number> {
+  const { report } = run
+  const edit = summarize(q(report, 'editToListMs'))
+  return {
+    ...typingMetrics(run),
+    'edit to its list, p95': edit.p95,
+    'edit to its list, median': edit.p50,
+    'edits made to the document during the keys': v(report, 'editsDuringKeys'),
+    'searches finished during the keys': v(report, 'searchesDuringKeys'),
+    'reference rows drawn': v(report, 'referenceRowsDrawn'),
   }
 }
 
@@ -474,14 +500,63 @@ const SPECS: Record<string, Spec> = {
     targetMs: 50,
     seeds: true,
     noFixtures: true,
+    metrics: firstQueryMetrics,
+  },
+  'heading-first-query-links': {
+    claim: 'ISC-1830',
+    page: 'heading-first-query-links',
+    headlineName: 'window shown to every heading',
+    targetMs: 50,
+    seeds: true,
+    noFixtures: true,
+    metrics: firstQueryMetrics,
+  },
+  'backlinks-query': {
+    claim: 'ISC-1819',
+    page: 'backlinks-query',
+    headlineName: 'ask, p95',
+    targetMs: 150,
+    noFixtures: true,
+    timeoutMs: 600_000,
     metrics({ report }) {
+      const note = summarize(q(report, 'noteMs'))
+      const hub = summarize(q(report, 'hubMs'))
       return {
-        'window shown to every heading': v(report, 'allFoundMs'),
-        'first answer': v(report, 'firstAnswerMs'),
-        'headings in the first answer': v(report, 'firstTotal'),
-        'asks until every heading': v(report, 'asks'),
+        'ask, p95': note.p95,
+        'ask, median': note.p50,
+        'ask, max': note.max,
+        'ask for a note with 500 links, p95': hub.p95,
+        'ask for a note with 500 links, median': hub.p50,
+        'first ask': v(report, 'firstAskMs'),
+        'queries timed': v(report, 'queriesTimed'),
       }
     },
+  },
+  'link-check': {
+    claim: 'ISC-1820',
+    page: 'link-check',
+    headlineName: 'check, p95',
+    targetMs: 300,
+    noFixtures: true,
+    timeoutMs: 600_000,
+    metrics({ report }) {
+      const check = summarize(q(report, 'checkMs'))
+      return {
+        'check, p95': check.p95,
+        'check, median': check.p50,
+        'check, max': check.max,
+        'first check': v(report, 'firstCheckMs'),
+        'checks timed': v(report, 'checksTimed'),
+      }
+    },
+  },
+  'typing-backlinks-follow': {
+    claim: 'ISC-1821',
+    page: 'typing-backlinks-follow',
+    headlineName: 'work per key, p95',
+    targetMs: 16,
+    timeoutMs: 600_000,
+    metrics: backlinksMetrics,
   },
   'index-times': {
     claim: 'ISC-284',
@@ -704,7 +779,7 @@ function fail(message: string): never {
   process.exit(1)
 }
 
-type NumberParam = Exclude<keyof PerfParams, 'bigWorkspace' | 'headingWorkspace'>
+type NumberParam = Exclude<keyof PerfParams, 'bigWorkspace' | 'headingWorkspace' | 'linkWorkspace'>
 
 function parseArgs(argv: string[]) {
   const names: string[] = []
@@ -918,6 +993,7 @@ async function launch(
         ...params,
         bigWorkspace: BIG_WORKSPACE,
         headingWorkspace: HEADING_WORKSPACE,
+        linkWorkspace: LINK_WORKSPACE,
       }),
       FLITMARK_DATA_DIR: dataDir,
       WEBVIEW2_USER_DATA_FOLDER: PROFILE,
@@ -1171,13 +1247,10 @@ async function runCrashRestore(
 
 const fmt = (n: number) => (Number.isFinite(n) ? n.toFixed(n < 10 ? 2 : 1) : 'n/a')
 
-/** Makes a data folder whose saved workspace is the one of 50,000 headings. */
-function openHeadingWorkspace(dataDir: string): void {
+/** Makes a data folder whose saved workspace is this one. */
+function openWorkspace(dataDir: string, root = HEADING_WORKSPACE): void {
   mkdirSync(dataDir, { recursive: true })
-  writeFileSync(
-    join(dataDir, 'workspace.json'),
-    JSON.stringify({ version: 1, roots: [HEADING_WORKSPACE] }),
-  )
+  writeFileSync(join(dataDir, 'workspace.json'), JSON.stringify({ version: 1, roots: [root] }))
 }
 
 async function measure(
@@ -1207,12 +1280,13 @@ async function measure(
     console.log('building the session the launches below restore...')
     await launch(spec, { ...params, phase: 1 }, 'seed', { dataDir: seedDir, killOnReady: true })
     // The page's grant is for that run only; the launches find the folder as the app saves it.
-    if (name === 'heading-first-query') openHeadingWorkspace(seedDir)
+    if (name === 'heading-first-query') openWorkspace(seedDir)
+    if (name === 'heading-first-query-links') openWorkspace(seedDir, LINK_WORKSPACE)
   }
   if (name === 'startup-reading-headings') {
     seedDir = join(RESULTS, 'tmp', `seed-${name}`)
     rmSync(seedDir, { recursive: true, force: true })
-    openHeadingWorkspace(seedDir)
+    openWorkspace(seedDir)
   }
   const baseline = params.preview === 0
   console.log(`\n== ${name} (${spec.claim})${baseline ? ', live preview OFF (baseline)' : ''} ==`)
@@ -1335,6 +1409,20 @@ async function main(): Promise<void> {
   ) {
     console.log('perf: generating the workspace of 50,000 headings...')
     writeHeadingWorkspace(HEADING_WORKSPACE)
+  }
+  if (
+    chosen.some((name) =>
+      [
+        'backlinks-query',
+        'link-check',
+        'typing-backlinks-follow',
+        'heading-first-query-links',
+      ].includes(name),
+    ) &&
+    !isLinkWorkspaceWritten(LINK_WORKSPACE)
+  ) {
+    console.log('perf: generating the workspace of 10,000 linked notes...')
+    writeLinkWorkspace(LINK_WORKSPACE)
   }
   if (chosen.includes('typing-find-3mb')) writeLimitFixture()
   if (!skipBuild) build()

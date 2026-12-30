@@ -2,20 +2,24 @@
 //! unsaved open buffers and workspace-index exclusions) and reports broken file links, broken
 //! `#anchor` links (same-file and cross-file, preserving `#L12` line suffixes), and orphan `.md`
 //! files with zero incoming links from other workspace files.
+//!
+//! The headings and links come from the index for every file that is on the disk as it was when the
+//! index read it ([`listed`]). Only the others are read.
 
 use super::flow::Buffer;
 use super::guard::{self, FileKind};
-use super::rewrite::place_key;
-use super::scan;
-use super::walk::{Scope, rest_unless_binary, walk_indexed};
+use super::listed::{self, Listed};
+use super::packed::Links;
+use super::rewrite::{LinkBase, place_key};
+use super::walk::{Class, read_unless_binary};
 use crate::access::display_path;
 use crate::documents::AppState;
 use crate::error::AppError;
-use crate::fs::encoding::{self, Decoded};
-use crate::workspace::headings::{Heads, Stamp};
+use crate::fs::encoding;
+use crate::workspace::headings::Heads;
+use crate::workspace::index::WorkspaceIndex;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -51,21 +55,34 @@ pub(crate) struct WorkspaceLinkHealth {
     pub(crate) truncated: bool,
 }
 
-/// The bytes of a file that is not binary, and the size and time it had after they were read.
-fn read_stamped(path: &Path) -> std::io::Result<Option<(Vec<u8>, Stamp)>> {
-    let mut file = File::open(path)?;
-    let Some(bytes) = rest_unless_binary(&mut file)? else {
-        return Ok(None);
-    };
-    let stamp = Stamp::of(&file.metadata()?);
-    Ok(Some((bytes, stamp)))
+/// One file as the check goes through it.
+#[derive(Debug)]
+struct Source {
+    key: String,
+    path: PathBuf,
+    base: LinkBase,
+    links: Arc<Links>,
 }
 
-fn column_utf16(text: &str, byte_offset: usize) -> usize {
-    let line_start = text[..byte_offset]
-        .rfind('\n')
-        .map_or(0, |newline| newline + 1);
-    text[line_start..byte_offset].encode_utf16().count()
+/// The headings and links of a text.
+fn parts_of(text: &str) -> (Arc<Heads>, Arc<Links>) {
+    // Links that cannot be packed are those of a text of 4 GiB, which nothing here can hold.
+    let links = Links::of(text).unwrap_or_default();
+    (Arc::new(Heads::of(text).0), Arc::new(links))
+}
+
+/// The headings and links of a file, held or read. `None` for one that is binary or cannot be read.
+fn parts_in(file: &Listed) -> Option<(Arc<Heads>, Arc<Links>)> {
+    if let Some(stored) = &file.stored {
+        if stored.class == Class::Binary {
+            return None;
+        }
+        if let (Some(heads), Some(links)) = (&stored.heads, &stored.links) {
+            return Some((Arc::clone(heads), Arc::clone(links)));
+        }
+    }
+    let bytes = read_unless_binary(&file.path).ok()??;
+    Some(parts_of(&encoding::decode(&bytes).into_text()))
 }
 
 /// Resolves a relative link path written inside `source_file` without touching disk when possible.
@@ -86,11 +103,12 @@ fn resolve_relative_path(source_file: &Path, rel_path: &str) -> Option<PathBuf> 
 }
 
 /// Scans all open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
-/// files. Open unsaved `buffers` override disk text.
+/// files. Open unsaved `buffers` override disk text. `None` when `stop` said so.
 pub(crate) fn check_workspace(
     state: &AppState,
     buffers: &[Buffer],
-) -> Result<WorkspaceLinkHealth, AppError> {
+    stop: impl Fn() -> bool + Sync,
+) -> Result<Option<WorkspaceLinkHealth>, AppError> {
     let ignore_case = state.access().ignore_case();
     let roots: Vec<PathBuf> = state
         .access()
@@ -98,72 +116,58 @@ pub(crate) fn check_workspace(
         .iter()
         .map(|root| root.path.clone())
         .collect();
-    if roots.is_empty() {
-        return Ok(WorkspaceLinkHealth::default());
-    }
+    let open: Vec<(PathBuf, String)> = buffers
+        .iter()
+        .filter_map(|buffer| {
+            let path = state.documents().get(buffer.id)?.path.clone();
+            Some((path, buffer.text.clone()))
+        })
+        .collect();
+    Ok(check(
+        &roots,
+        Some(state.index()),
+        ignore_case,
+        &open,
+        &stop,
+    ))
+}
 
-    // Build map of open buffer text keyed by normalized path.
-    let mut open_text: HashMap<String, String> = HashMap::new();
-    for buf in buffers {
-        if let Some(entry) = state.documents().get(buf.id)
-            && !entry.path.as_os_str().is_empty()
-            && let Some(key) = place_key(&entry.path, ignore_case)
-        {
-            open_text.insert(key, buf.text.clone());
+/// [`check_workspace`] on these roots. `open` is the unsaved text of open documents, by their files.
+pub(crate) fn check(
+    roots: &[PathBuf],
+    index: Option<&WorkspaceIndex>,
+    ignore_case: bool,
+    open: &[(PathBuf, String)],
+    stop: &(impl Fn() -> bool + Sync),
+) -> Option<WorkspaceLinkHealth> {
+    let open_text: HashMap<String, &str> = open
+        .iter()
+        .filter_map(|(path, text)| Some((place_key(path, ignore_case)?, text.as_str())))
+        .collect();
+
+    // Every Markdown file across open roots, each once.
+    let files = listed::list(roots, index, ignore_case, stop)?;
+    let mut sources: Vec<Source> = Vec::with_capacity(files.len());
+    let mut workspace_anchors: HashMap<String, Arc<Heads>> = HashMap::with_capacity(files.len());
+    for file in files {
+        if stop() {
+            return None;
         }
+        let parts = match open_text.get(&file.key) {
+            Some(text) => Some(parts_of(text)),
+            None => parts_in(&file),
+        };
+        let (Some((heads, links)), Some(base)) = (parts, LinkBase::of(&file.path)) else {
+            continue;
+        };
+        workspace_anchors.insert(file.key.clone(), heads);
+        sources.push(Source {
+            key: file.key,
+            path: file.path,
+            base,
+            links,
+        });
     }
-
-    // Collect every Markdown file across open roots (deduplicated across nested roots).
-    //
-    // The headings of a file are the ones the heading index holds, when it holds them for this very
-    // file. Otherwise they are found in the text that was read, and the index is asked to read the
-    // file again. What the index does not know says nothing about the file.
-    let index = state.index();
-    let mut seen: HashSet<String> = HashSet::new();
-    let mut md_files: Vec<(String, PathBuf, String)> = Vec::new();
-    let mut workspace_anchors: HashMap<String, Arc<Heads>> = HashMap::new();
-    let mut unconfirmed: Vec<PathBuf> = Vec::new();
-    for root in &roots {
-        walk_indexed(
-            Some(index),
-            root,
-            Scope::Markdown,
-            || false,
-            |_| false,
-            |path| {
-                let Some(key) = place_key(path, ignore_case) else {
-                    return true;
-                };
-                if !seen.insert(key.clone()) {
-                    return true;
-                }
-                let (text, stored) = if let Some(buf) = open_text.get(&key) {
-                    (buf.clone(), None)
-                } else {
-                    let Ok(Some((bytes, stamp))) = read_stamped(path) else {
-                        return true;
-                    };
-                    let stored = index.headings().confirmed(path, stamp);
-                    if stored.is_none() {
-                        unconfirmed.push(path.to_path_buf());
-                    }
-                    let text = match encoding::decode(&bytes) {
-                        Decoded::Text { text, .. } => text,
-                        Decoded::Unsupported { display } => display,
-                    };
-                    (text, stored)
-                };
-                let heads = stored.unwrap_or_else(|| Arc::new(Heads::of(&text).0));
-                workspace_anchors.insert(key.clone(), heads);
-                md_files.push((key, path.to_path_buf(), text));
-                true
-            },
-        );
-    }
-
-    index
-        .headings()
-        .reread(unconfirmed.iter().map(PathBuf::as_path));
 
     // Markdown files outside the workspace are read as links lead to them.
     let mut external_anchors: HashMap<String, Option<Arc<Heads>>> = HashMap::new();
@@ -173,53 +177,53 @@ pub(crate) fn check_workspace(
     let mut broken: Vec<BrokenWorkspaceLink> = Vec::new();
     let mut truncated = false;
 
-    for (source_key, source_path, text) in &md_files {
-        let shown_source = display_path(source_path);
+    for source in &sources {
+        if stop() {
+            return None;
+        }
+        // Whether a link leads to something: a file of the workspace, or one the disk is asked for.
+        let mut exists_at = |key: &str, link_path: &str| {
+            workspace_anchors.contains_key(key)
+                || *exists_cache.entry(key.to_owned()).or_insert_with(|| {
+                    resolve_relative_path(&source.path, link_path).is_some_and(|path| path.exists())
+                })
+        };
 
         // 1. Check all local file links (and record incoming links for orphan detection).
-        for link in scan::scan(text) {
-            let Some(resolved) = resolve_relative_path(source_path, &link.path) else {
+        for link in source.links.to_files() {
+            let Some(target_key) = source.base.key(link.path, ignore_case) else {
                 continue;
             };
-            let target_key = place_key(&resolved, ignore_case)
-                .unwrap_or_else(|| resolved.to_string_lossy().into_owned());
-            let exists = if workspace_anchors.contains_key(&target_key) {
-                true
-            } else {
-                *exists_cache
-                    .entry(target_key.clone())
-                    .or_insert_with(|| resolved.exists())
-            };
-            if !exists {
+            if !exists_at(&target_key, link.path) {
                 if broken.len() < MAX_BROKEN_LINKS {
                     broken.push(BrokenWorkspaceLink {
-                        path: shown_source.clone(),
+                        path: display_path(&source.path),
                         line: link.line,
-                        column: column_utf16(text, link.span.start),
-                        target: link.raw,
+                        column: link.column,
+                        target: link.raw.to_owned(),
                         kind: BrokenLinkKind::MissingFile,
                         reason: "Missing file".into(),
                     });
                 } else {
                     truncated = true;
                 }
-            } else if target_key != *source_key && workspace_anchors.contains_key(&target_key) {
+            } else if target_key != source.key && workspace_anchors.contains_key(&target_key) {
                 linked_targets.insert(target_key);
             }
         }
 
         // 2. Check all same-file and cross-file `#anchor` links.
-        for anchor in scan::scan_anchors(text) {
+        for anchor in source.links.to_headings() {
             if anchor.path.is_empty() {
                 let known = workspace_anchors
-                    .get(source_key)
-                    .is_some_and(|heads| heads.has_anchor(&anchor.fragment));
+                    .get(&source.key)
+                    .is_some_and(|heads| heads.has_anchor(anchor.fragment));
                 if !known {
                     if broken.len() < MAX_BROKEN_LINKS {
                         broken.push(BrokenWorkspaceLink {
-                            path: shown_source.clone(),
+                            path: display_path(&source.path),
                             line: anchor.line,
-                            column: column_utf16(text, anchor.fragment_span.start),
+                            column: anchor.column,
                             target: format!("#{}", anchor.raw_fragment),
                             kind: BrokenLinkKind::MissingHeading,
                             reason: format!("Missing heading #{}", anchor.fragment),
@@ -231,23 +235,14 @@ pub(crate) fn check_workspace(
                 continue;
             }
 
-            let Some(resolved) = resolve_relative_path(source_path, &anchor.path) else {
+            let Some(target_key) = source.base.key(anchor.path, ignore_case) else {
                 continue;
             };
-            if guard::kind_of(&resolved) != Some(FileKind::Markdown) {
+            if guard::kind_of(Path::new(&target_key)) != Some(FileKind::Markdown) {
                 continue;
             }
-            let target_key = place_key(&resolved, ignore_case)
-                .unwrap_or_else(|| resolved.to_string_lossy().into_owned());
-            let exists = if workspace_anchors.contains_key(&target_key) {
-                true
-            } else {
-                *exists_cache
-                    .entry(target_key.clone())
-                    .or_insert_with(|| resolved.exists())
-            };
             // Missing target file is already reported as `MissingFile` in pass 1.
-            if !exists {
+            if !exists_at(&target_key, anchor.path) {
                 continue;
             }
             let target_anchors: Option<&Heads> =
@@ -257,11 +252,8 @@ pub(crate) fn check_workspace(
                     external_anchors
                         .entry(target_key)
                         .or_insert_with(|| {
-                            let bytes = std::fs::read(&resolved).ok()?;
-                            let text = match encoding::decode(&bytes) {
-                                Decoded::Text { text, .. } => text,
-                                Decoded::Unsupported { display } => display,
-                            };
+                            let path = resolve_relative_path(&source.path, anchor.path)?;
+                            let text = encoding::decode(&std::fs::read(path).ok()?).into_text();
                             Some(Arc::new(Heads::of(&text).0))
                         })
                         .as_deref()
@@ -269,16 +261,16 @@ pub(crate) fn check_workspace(
             let Some(anchors) = target_anchors else {
                 continue;
             };
-            if anchors.has_anchor(&anchor.fragment)
-                || guard::fragment_line(&anchor.fragment).is_some()
+            if anchors.has_anchor(anchor.fragment)
+                || guard::fragment_line(anchor.fragment).is_some()
             {
                 continue;
             }
             if broken.len() < MAX_BROKEN_LINKS {
                 broken.push(BrokenWorkspaceLink {
-                    path: shown_source.clone(),
+                    path: display_path(&source.path),
                     line: anchor.line,
-                    column: column_utf16(text, anchor.fragment_span.start),
+                    column: anchor.column,
                     target: format!("{}#{}", anchor.path, anchor.raw_fragment),
                     kind: BrokenLinkKind::MissingHeading,
                     reason: format!("Missing heading #{}", anchor.fragment),
@@ -297,17 +289,17 @@ pub(crate) fn check_workspace(
             .then_with(|| a.column.cmp(&b.column))
     });
 
-    let mut orphans: Vec<String> = md_files
+    let mut orphans: Vec<String> = sources
         .iter()
-        .filter(|(key, _, _)| !linked_targets.contains(key))
-        .map(|(_, path, _)| display_path(path))
+        .filter(|source| !linked_targets.contains(&source.key))
+        .map(|source| display_path(&source.path))
         .collect();
     orphans.sort_by_cached_key(|p| p.to_lowercase());
 
-    Ok(WorkspaceLinkHealth {
+    Some(WorkspaceLinkHealth {
         broken,
         orphans,
-        scanned_files: md_files.len(),
+        scanned_files: sources.len(),
         truncated,
     })
 }
@@ -348,7 +340,11 @@ mod tests {
         let state = AppState::new(ignore_case);
         state.access().grant_root(&root).expect("grant root");
 
-        let health = check_workspace(&state, &[]).expect("health");
+        let check = |buffers: &[Buffer]| {
+            let checked = check_workspace(&state, buffers, || false).expect("health");
+            checked.expect("nothing stops it")
+        };
+        let health = check(&[]);
         assert_eq!(health.scanned_files, 3);
         assert!(!health.truncated);
         assert_eq!(health.orphans, vec![display_path(&orphan_md)]);
@@ -375,7 +371,7 @@ mod tests {
             text: "# API\n\n## Endpoints\n\n## No Such Remote\n\nBack to [Home](index.md).\n"
                 .into(),
         }];
-        let after_dirty = check_workspace(&state, &buffers).expect("dirty health");
+        let after_dirty = check(&buffers);
         assert_eq!(after_dirty.broken.len(), 2);
     }
 }

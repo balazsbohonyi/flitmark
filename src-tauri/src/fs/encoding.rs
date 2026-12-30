@@ -41,6 +41,16 @@ pub(crate) enum Decoded {
     Unsupported { display: String },
 }
 
+impl Decoded {
+    /// The text, whether Flitmark could write it back or not.
+    pub(crate) fn into_text(self) -> String {
+        match self {
+            Self::Text { text, .. } => text,
+            Self::Unsupported { display } => display,
+        }
+    }
+}
+
 /// Works out the encoding from the byte-order mark, or from UTF-8 validity when there is none,
 /// and decodes. Never fails: bytes it cannot trust come back as `Unsupported`.
 pub(crate) fn decode(bytes: &[u8]) -> Decoded {

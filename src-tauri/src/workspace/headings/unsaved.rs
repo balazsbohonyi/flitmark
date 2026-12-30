@@ -38,9 +38,8 @@ fn unsaved_text_is_never_saved_or_used_as_the_file() {
     first
         .headings()
         .begin(1, &[(a.clone(), "# In the tab\n".into())]);
-    let stamp = super::Stamp::of(&std::fs::metadata(&a).expect("there"));
-    let confirmed = first.headings().confirmed(&a, stamp).expect("held");
-    assert!(confirmed.has_anchor("on-disk"));
+    let held = first.headings().held(&a).expect("held");
+    assert!(held.heads.expect("all of them").has_anchor("on-disk"));
     first.headings().flush();
 
     let second = index_in(data.path());

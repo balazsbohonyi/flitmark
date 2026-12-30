@@ -1,5 +1,6 @@
 //! The heading index: the headings of every Markdown file under the workspace roots, held in memory
-//! so that `#` in Ctrl+P answers without reading a file.
+//! so that `#` in Ctrl+P answers without reading a file. Beside its headings it holds each file's
+//! links, for Backlinks, the link check and the link count of a heading rename.
 //!
 //! **One list, by full path.** A slot per file says what was read and which size and modified time
 //! the file had then. What depends on the open folders (the path shown, which root a file belongs
@@ -16,7 +17,10 @@
 //! started with, and is only stored over an older one, so a slow read cannot undo a newer. A slot is
 //! confirmed while the last ticket wanted is the last one done.
 //!
-//! **Saving.** Each root's headings go to a file (see [`savefile`]) a few seconds after a change and
+//! **Links are held whole or not at all.** They are kept as they are written, not where they lead, so
+//! a file that moves keeps them. A file there was no room for is read when its links are needed.
+//!
+//! **Saving.** Each root's headings and links go to a file (see [`savefile`]) a few seconds after a change and
 //! when the app ends. At a launch they are loaded on a thread of this index, which does not wait for
 //! the file index's scans, and the first search has them.
 
@@ -24,6 +28,8 @@ mod heads;
 mod rank;
 mod savefile;
 
+#[cfg(test)]
+mod backlinks;
 #[cfg(test)]
 mod cancel;
 #[cfg(test)]
@@ -37,6 +43,8 @@ mod links;
 #[cfg(test)]
 mod nested;
 #[cfg(test)]
+mod newer;
+#[cfg(test)]
 mod outside;
 #[cfg(test)]
 mod own_writes;
@@ -47,6 +55,8 @@ mod ranking;
 #[cfg(test)]
 mod reading;
 #[cfg(test)]
+mod rename;
+#[cfg(test)]
 mod testkit;
 #[cfg(test)]
 mod unsaved;
@@ -54,11 +64,12 @@ mod unsaved;
 pub(crate) use heads::Heads;
 
 use crate::access::display_path;
-use crate::fs::encoding::{self, Decoded};
+use crate::fs::encoding;
 use crate::fs::exclude::{self, has_excluded_folder};
 use crate::fs::kind::{FileKind, kind_of};
 use crate::fs::{MAX_TEXT_BYTES, settled};
-use crate::links::walk::rest_unless_binary;
+use crate::links::packed::Links;
+use crate::links::walk::{Class, class_of, rest_unless_binary};
 use crate::outline::workspace::{WorkspaceHeadingItem, WorkspaceHeadingsAnswer};
 use crate::platform::{self, Platform as _};
 use crate::workspace::index::{abs_of, millis};
@@ -72,6 +83,9 @@ use std::time::{Duration, Instant};
 
 /// Headings held across all files. The files past it are held short, and a search says so.
 const MAX_TOTAL: usize = 500_000;
+
+/// Links held across all files. The files past it are read when their links are needed.
+const MAX_LINKS: usize = 500_000;
 
 /// How long after a change the saved file is written, so a run of changes is one write.
 const SAVE_DELAY: Duration = Duration::from_secs(5);
@@ -127,6 +141,79 @@ enum Cut {
     Total,
 }
 
+/// The links of a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Kept {
+    Held(Arc<Links>),
+    /// They are not held. With how many there are, so the file is not read again before there is
+    /// room for them; [`UNKNOWN`] when that was not counted.
+    Left(u32),
+}
+
+/// More links than there can ever be room for.
+const UNKNOWN: u32 = u32::MAX;
+
+/// What is held of a file that was read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Content {
+    heads: Arc<Heads>,
+    cut: Cut,
+    links: Kept,
+    class: Class,
+}
+
+impl Content {
+    /// Nothing, for a file that was not read to its end.
+    fn unread() -> Self {
+        Self {
+            heads: Arc::default(),
+            cut: Cut::File,
+            links: Kept::Left(UNKNOWN),
+            class: Class::Text,
+        }
+    }
+
+    fn of(bytes: &[u8]) -> Self {
+        let decoded = encoding::decode(bytes);
+        let class = class_of(bytes, &decoded);
+        let text = decoded.into_text();
+        let (heads, cut) = Heads::of(&text);
+        Self {
+            heads: Arc::new(heads),
+            cut: if cut { Cut::File } else { Cut::No },
+            links: Links::of(&text)
+                .map_or(Kept::Left(UNKNOWN), |links| Kept::Held(Arc::new(links))),
+            class,
+        }
+    }
+
+    fn binary() -> Self {
+        Self {
+            heads: Arc::default(),
+            cut: Cut::No,
+            links: Kept::Held(Arc::default()),
+            class: Class::Binary,
+        }
+    }
+
+    fn links_held(&self) -> usize {
+        match &self.links {
+            Kept::Held(links) => links.len(),
+            Kept::Left(_) => 0,
+        }
+    }
+}
+
+/// What is held of a file, for the searches that go through all of them.
+#[derive(Clone, Debug)]
+pub(crate) struct Stored {
+    pub(crate) class: Class,
+    /// `None` when not all of them are held.
+    pub(crate) heads: Option<Arc<Heads>>,
+    /// `None` when they are not held.
+    pub(crate) links: Option<Arc<Links>>,
+}
+
 /// A file's path, as it is opened and as people read it.
 #[derive(Debug)]
 struct Name {
@@ -140,11 +227,10 @@ struct Slot {
     name: Arc<Name>,
     /// What the file index last said the file is like.
     listed: Stamp,
-    /// What the file was like when `heads` was read.
+    /// What the file was like when `content` was read.
     stamp: Stamp,
     /// `None` until it is read for the first time.
-    heads: Option<Arc<Heads>>,
-    cut: Cut,
+    content: Option<Content>,
     wanted: u64,
     done: u64,
     /// In the queue.
@@ -157,8 +243,7 @@ impl Slot {
             name: Arc::new(name),
             listed: Stamp::default(),
             stamp: Stamp::default(),
-            heads: None,
-            cut: Cut::No,
+            content: None,
             wanted: 0,
             done: 0,
             queued: false,
@@ -166,11 +251,14 @@ impl Slot {
     }
 
     fn is_confirmed(&self) -> bool {
-        self.heads.is_some() && self.wanted == self.done
+        self.content.is_some() && self.wanted == self.done
     }
 
-    fn len(&self) -> usize {
-        self.heads.as_ref().map_or(0, |heads| heads.len())
+    /// How many headings and links are held of it.
+    fn held(&self) -> (usize, usize) {
+        self.content.as_ref().map_or((0, 0), |content| {
+            (content.heads.len(), content.links_held())
+        })
     }
 }
 
@@ -254,6 +342,9 @@ struct State {
     /// Headings in all slots.
     total: usize,
     max_total: usize,
+    /// Links in all slots.
+    links: usize,
+    max_links: usize,
     next_ticket: u64,
     next_root: u64,
     queue: VecDeque<String>,
@@ -346,9 +437,16 @@ impl State {
         }
     }
 
+    /// What a slot held no longer counts.
+    fn let_go(&mut self, slot: &Slot) {
+        let (heads, links) = slot.held();
+        self.total -= heads;
+        self.links -= links;
+    }
+
     fn drop_file(&mut self, key: &str) {
         if let Some(slot) = self.files.remove(key) {
-            self.total -= slot.len();
+            self.let_go(&slot);
             self.mark_dirty(key);
             self.stale();
         }
@@ -391,23 +489,30 @@ impl State {
         }
     }
 
-    /// Stores the headings of a file, as many as there is room for.
-    fn store(&mut self, key: &str, stamp: Stamp, heads: Arc<Heads>, cut: Cut, ticket: u64) {
-        let max = self.max_total;
+    /// Stores what a file holds: as many headings as there is room for, and its links if there is
+    /// room for all of them.
+    fn store(&mut self, key: &str, stamp: Stamp, mut content: Content, ticket: u64) {
         let Some(slot) = self.files.get_mut(key) else {
             return;
         };
-        let room = max.saturating_sub(self.total - slot.len());
-        let (heads, cut) = if heads.len() > room {
-            (Arc::new(heads.first(room)), Cut::Total)
-        } else {
-            (heads, cut)
-        };
-        let shows_same = slot.cut == cut && slot.heads.as_ref() == Some(&heads);
-        let saves_same = shows_same && slot.stamp == stamp;
-        self.total = self.total - slot.len() + heads.len();
-        slot.heads = Some(heads);
-        slot.cut = cut;
+        let (heads_before, links_before) = slot.held();
+        let room = self.max_total.saturating_sub(self.total - heads_before);
+        if content.heads.len() > room {
+            content.heads = Arc::new(content.heads.first(room));
+            content.cut = Cut::Total;
+        }
+        let room = self.max_links.saturating_sub(self.links - links_before);
+        if content.links_held() > room {
+            content.links = Kept::Left(u32::try_from(content.links_held()).unwrap_or(UNKNOWN));
+        }
+        let shows_same = slot
+            .content
+            .as_ref()
+            .is_some_and(|before| before.cut == content.cut && before.heads == content.heads);
+        let saves_same = slot.stamp == stamp && slot.content.as_ref() == Some(&content);
+        self.total = self.total - heads_before + content.heads.len();
+        self.links = self.links - links_before + content.links_held();
+        slot.content = Some(content);
         slot.stamp = stamp;
         slot.done = ticket;
         if !shows_same {
@@ -420,13 +525,27 @@ impl State {
 
     /// Reads the files that were held short again, once there is room.
     fn fill_room(&mut self) {
-        if self.total >= self.max_total {
+        let more_heads = self.total < self.max_total;
+        let mut room = self.max_links.saturating_sub(self.links);
+        if !more_heads && room == 0 {
             return;
         }
         let short: Vec<String> = self
             .files
             .iter()
-            .filter(|(_, slot)| slot.cut == Cut::Total && !slot.queued)
+            .filter(|(_, slot)| {
+                let Some(content) = slot.content.as_ref().filter(|_| !slot.queued) else {
+                    return false;
+                };
+                let fits = match content.links {
+                    Kept::Left(links) if links as usize <= room => {
+                        room -= links as usize;
+                        true
+                    }
+                    _ => false,
+                };
+                fits || (more_heads && content.cut == Cut::Total)
+            })
             .map(|(key, _)| key.clone())
             .collect();
         for key in short {
@@ -480,17 +599,15 @@ impl State {
 #[derive(Debug)]
 struct Read {
     stamp: Stamp,
-    heads: Heads,
-    cut: Cut,
+    content: Content,
 }
 
-/// Reads the headings of a file. One that cannot be read has none and a stamp that matches nothing,
-/// so the next scan has it read again.
+/// Reads the headings and links of a file. One that cannot be read has none and a stamp that matches
+/// nothing, so the next scan has it read again.
 fn read_file(path: &Path) -> Read {
     let mut last = Read {
         stamp: Stamp::default(),
-        heads: Heads::default(),
-        cut: Cut::No,
+        content: Content::binary(),
     };
     for _ in 0..READ_TRIES {
         let Ok((before, after, bytes)) = settled(|| {
@@ -504,17 +621,11 @@ fn read_file(path: &Path) -> Read {
         }) else {
             return last;
         };
-        let (heads, cut) = match bytes {
-            None => (Heads::default(), true),
-            // A binary file has no headings.
-            Some(None) => (Heads::default(), false),
-            Some(Some(bytes)) => match encoding::decode(&bytes) {
-                Decoded::Text { text, .. } => Heads::of(&text),
-                Decoded::Unsupported { display } => Heads::of(&display),
-            },
+        last.content = match bytes {
+            None => Content::unread(),
+            Some(None) => Content::binary(),
+            Some(Some(bytes)) => Content::of(&bytes),
         };
-        last.heads = heads;
-        last.cut = if cut { Cut::File } else { Cut::No };
         if before == after {
             last.stamp = before;
             return last;
@@ -631,12 +742,11 @@ impl Shared {
         // thread, which would leave the index reading for ever.
         let read = std::panic::catch_unwind(|| read_file(path)).unwrap_or(Read {
             stamp: Stamp::default(),
-            heads: Heads::default(),
-            cut: Cut::File,
+            content: Content::unread(),
         });
         let mut st = self.lock();
         if st.files.get(key).is_some_and(|slot| ticket > slot.done) {
-            st.store(key, read.stamp, Arc::new(read.heads), read.cut, ticket);
+            st.store(key, read.stamp, read.content, ticket);
         }
     }
 
@@ -688,7 +798,7 @@ impl Shared {
                 continue;
             }
             let fits = match st.files.get(&key) {
-                Some(slot) => slot.heads.is_none() && saved.stamp.matches(slot.listed),
+                Some(slot) => slot.content.is_none() && saved.stamp.matches(slot.listed),
                 // Once the folder was read, a file that is not in the list is gone.
                 None => !listed,
             };
@@ -700,7 +810,7 @@ impl Shared {
                 .entry(key.clone())
                 .or_insert_with(|| Slot::new(name));
             let ticket = slot.wanted;
-            st.store(&key, saved.stamp, saved.heads, saved.cut, ticket);
+            st.store(&key, saved.stamp, saved.content, ticket);
         }
         // What was just loaded is what the file holds; nothing needs writing for it.
         if !listed && let Some(root) = st.root_mut(id) {
@@ -777,10 +887,11 @@ impl Shared {
                         .iter()
                         .find(|(_, root)| key.starts_with(&root.key_lead))?;
                     let unsaved = held.and_then(|held| held.heads.get(key));
+                    let read = slot.content.as_ref();
                     Some(Found {
                         name: Arc::clone(&slot.name),
-                        heads: unsaved.or(slot.heads.as_ref()).cloned(),
-                        cut: unsaved.is_none() && slot.cut != Cut::No,
+                        heads: unsaved.or(read.map(|content| &content.heads)).cloned(),
+                        cut: unsaved.is_none() && read.is_some_and(|read| read.cut != Cut::No),
                         root: *root,
                     })
                 })
@@ -855,13 +966,12 @@ fn saved_files(st: &State, root: &Root) -> (Vec<savefile::Saved>, bool) {
             continue;
         }
         let rel = slot.name.shown.get(root.lead.len()..);
-        match (&slot.heads, rel) {
-            (Some(heads), Some(rel)) if slot.is_confirmed() && slot.stamp.modified != 0 => {
+        match (&slot.content, rel) {
+            (Some(content), Some(rel)) if slot.is_confirmed() && slot.stamp.modified != 0 => {
                 files.push(savefile::Saved {
                     rel: with_slashes(rel),
                     stamp: slot.stamp,
-                    cut: slot.cut,
-                    heads: Arc::clone(heads),
+                    content: content.clone(),
                 });
             }
             _ => complete = false,
@@ -890,6 +1000,7 @@ impl HeadingIndex {
                 ignore_case,
                 state: Mutex::new(State {
                     max_total: MAX_TOTAL,
+                    max_links: MAX_LINKS,
                     ..State::default()
                 }),
                 work: Condvar::new(),
@@ -1005,7 +1116,7 @@ impl HeadingIndex {
         }
         // Files an excluded folder hides are in no list, but they were read: they stay, so taking
         // the folder off the list again reads nothing. Not when they would fill the index.
-        let keeps_hidden = st.total <= st.max_total / 2;
+        let keeps_hidden = st.total <= st.max_total / 2 && st.links <= st.max_links / 2;
         for key in st.keys_below(&key_lead, owner) {
             let kept = keeps_hidden && st.is_hidden(&key);
             if !kept && !seen.contains(key.as_str()) {
@@ -1098,7 +1209,7 @@ impl HeadingIndex {
             })
             .collect();
         for mut slot in taken {
-            st.total -= slot.len();
+            st.let_go(&slot);
             let Some(rest) = slot.name.shown.get(from_shown.len()..) else {
                 continue;
             };
@@ -1116,7 +1227,9 @@ impl HeadingIndex {
                 path,
                 shown: shown.into_boxed_str(),
             });
-            st.total += slot.len();
+            let (heads, links) = slot.held();
+            st.total += heads;
+            st.links += links;
             st.files.insert(key.clone(), slot);
             st.mark_dirty(&key);
             if waits {
@@ -1128,7 +1241,7 @@ impl HeadingIndex {
     }
 
     /// Something was reported about these files: reads again the ones that are held.
-    pub(crate) fn reread<'a>(&self, paths: impl Iterator<Item = &'a Path>) {
+    pub(super) fn reread<'a>(&self, paths: impl Iterator<Item = &'a Path>) {
         let keys: Vec<String> = paths.map(|path| self.shared.key(path)).collect();
         let mut st = self.shared.lock();
         for key in keys {
@@ -1244,14 +1357,41 @@ impl HeadingIndex {
         })
     }
 
-    /// The headings of a file whose size and time are these: only when they are all held, are what
-    /// was last asked for, and were read from the file as it is. `None` says nothing about the file.
-    pub(crate) fn confirmed(&self, path: &Path, stamp: Stamp) -> Option<Arc<Heads>> {
-        let st = self.shared.lock();
-        let slot = st.files.get(&self.shared.key(path))?;
-        (slot.is_confirmed() && slot.cut == Cut::No && slot.stamp.matches(stamp))
-            .then(|| slot.heads.clone())
-            .flatten()
+    /// What is held of these files, whose sizes and times are `stamps` now: only of a file that was
+    /// read as it is and does not wait to be read again. `None` says nothing about the file. One
+    /// that turns out to have changed is read again in the background.
+    pub(crate) fn stored(&self, paths: &[&Path], stamps: &[Option<Stamp>]) -> Vec<Option<Stored>> {
+        let keys: Vec<String> = paths.iter().map(|path| self.shared.key(path)).collect();
+        let mut stale: Vec<&str> = Vec::new();
+        let mut st = self.shared.lock();
+        let found = keys
+            .iter()
+            .zip(stamps)
+            .map(|(key, stamp)| {
+                let stamp = (*stamp)?;
+                let slot = st.files.get(key).filter(|slot| slot.is_confirmed())?;
+                if !slot.stamp.matches(stamp) {
+                    stale.push(key);
+                    return None;
+                }
+                let content = slot.content.as_ref()?;
+                Some(Stored {
+                    class: content.class,
+                    heads: (content.cut == Cut::No).then(|| Arc::clone(&content.heads)),
+                    links: match &content.links {
+                        Kept::Held(links) => Some(Arc::clone(links)),
+                        Kept::Left(_) => None,
+                    },
+                })
+            })
+            .collect();
+        if !stale.is_empty() {
+            for key in stale {
+                st.want(key);
+            }
+            self.shared.ring(st);
+        }
+        found
     }
 
     // ---- saving ------------------------------------------------------------------------
@@ -1287,7 +1427,7 @@ impl HeadingIndex {
             read: st
                 .files
                 .values()
-                .filter(|slot| slot.heads.is_some())
+                .filter(|slot| slot.content.is_some())
                 .count(),
             files: st.files.len(),
         }

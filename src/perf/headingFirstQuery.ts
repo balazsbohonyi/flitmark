@@ -10,23 +10,28 @@ import { windowShown } from '@/lib/lifecycle'
 import type { ScenarioContext, ScenarioOutput } from './params'
 import { epochNow, sleep } from './support'
 
-/** What `scripts/lib/headingWorkspace.ts` writes, the excluded folder left out. */
-const HEADINGS = 50_000
+/** Each scenario's workspace, and the headings `scripts/lib` writes there, excluded folders left out. */
+const WORKSPACES = {
+  'heading-first-query': { fixture: 'workspace-headings', headings: 50_000 },
+  // The saved file of this one holds 70,000 links too (ISC-1830).
+  'heading-first-query-links': { fixture: 'workspace-links', headings: 50_001 },
+} as const
+type Scenario = keyof typeof WORKSPACES
 const LIMIT = 50
 const TIMEOUT_MS = 30_000
 
-async function build(ctx: ScenarioContext): Promise<ScenarioOutput> {
+async function build(ctx: ScenarioContext, scenario: Scenario): Promise<ScenarioOutput> {
   const perf = ctx.host.perf
   if (perf === undefined) throw new Error('this scenario needs the perf bridge')
   const started = performance.now()
-  await perf.grantRoot(ctx.fixture('workspace-headings'))
+  await perf.grantRoot(ctx.fixture(WORKSPACES[scenario].fixture))
   await perf.indexIdle()
   await perf.headingsIdle()
   const firstReadMs = performance.now() - started
   await perf.indexFlush()
   await perf.ready(
     JSON.stringify({
-      scenario: 'heading-first-query',
+      scenario,
       ok: true,
       samples: {},
       values: { firstReadMs },
@@ -36,7 +41,7 @@ async function build(ctx: ScenarioContext): Promise<ScenarioOutput> {
   return new Promise<ScenarioOutput>(() => undefined)
 }
 
-async function measure(ctx: ScenarioContext): Promise<ScenarioOutput> {
+async function measure(ctx: ScenarioContext, headings: number): Promise<ScenarioOutput> {
   await windowShown
   const windowShownMs = epochNow()
   const started = performance.now()
@@ -48,7 +53,7 @@ async function measure(ctx: ScenarioContext): Promise<ScenarioOutput> {
     const now = performance.now() - started
     asks += 1
     if (asks === 1) [firstAnswerMs, firstTotal] = [now, answer.total]
-    if (answer.total === HEADINGS && !answer.reading) {
+    if (answer.total === headings && !answer.reading) {
       return {
         samples: {},
         values: { allFoundMs: now, firstAnswerMs, firstTotal, asks, windowShownMs },
@@ -59,6 +64,7 @@ async function measure(ctx: ScenarioContext): Promise<ScenarioOutput> {
   }
 }
 
-export function headingFirstQuery(ctx: ScenarioContext): Promise<ScenarioOutput> {
-  return ctx.params.phase === 1 ? build(ctx) : measure(ctx)
-}
+export const headingFirstQuery =
+  (scenario: Scenario) =>
+  (ctx: ScenarioContext): Promise<ScenarioOutput> =>
+    ctx.params.phase === 1 ? build(ctx, scenario) : measure(ctx, WORKSPACES[scenario].headings)

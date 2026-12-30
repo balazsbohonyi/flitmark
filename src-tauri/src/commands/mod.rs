@@ -1536,16 +1536,20 @@ pub(crate) async fn rewrite_plan(
 }
 
 /// Every link in the open folders that leads to `path`, by file and line. `buffers` are the open
-/// documents with edits not yet saved: their text is read instead of the file's.
+/// documents with edits not yet saved: their text is read instead of the file's. A search with a
+/// higher number stops this one, which then answers with nothing.
 #[tauri::command]
 pub(crate) async fn find_references(
     state: State<'_, Arc<AppState>>,
     path: String,
     buffers: Vec<links::flow::Buffer>,
-) -> Result<links::references::Found, AppError> {
+    search: u64,
+) -> Result<Option<links::references::Found>, AppError> {
     let state = state.inner().clone();
+    // Here and not in the blocking work, so an older one still waiting for a thread is stopped too.
+    state.backlinks().ask(search);
     tauri::async_runtime::spawn_blocking(move || {
-        links::references::find_for(&state, std::path::Path::new(&path), &buffers)
+        links::references::find_for(&state, std::path::Path::new(&path), &buffers, search)
     })
     .await
     .map_err(|error| AppError::Task(error.to_string()))?
@@ -1587,16 +1591,22 @@ pub(crate) async fn apply_heading_rename(
 }
 
 /// Scans open workspace roots for broken file links, broken `#anchor` links, and orphan `.md`
-/// files, overlaying unsaved open `buffers`.
+/// files, overlaying unsaved open `buffers`. A check with a higher number stops this one, which then
+/// answers with nothing.
 #[tauri::command]
 pub(crate) async fn check_workspace_links(
     state: State<'_, Arc<AppState>>,
     buffers: Vec<links::flow::Buffer>,
-) -> Result<links::health::WorkspaceLinkHealth, AppError> {
+    check: u64,
+) -> Result<Option<links::health::WorkspaceLinkHealth>, AppError> {
     let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || links::health::check_workspace(&state, &buffers))
-        .await
-        .map_err(|error| AppError::Task(error.to_string()))?
+    state.link_checks().ask(check);
+    tauri::async_runtime::spawn_blocking(move || {
+        let stop = || state.link_checks().is_past(check);
+        links::health::check_workspace(&state, &buffers, stop)
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))?
 }
 
 /// Searches the text of every file in the open folders for `request.query`. Hits stream to

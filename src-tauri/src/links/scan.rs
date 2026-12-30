@@ -135,9 +135,25 @@ fn scan_raw(text: &str) -> Vec<RawTarget> {
 
 /// Finds every link to a local file in `text`.
 pub(crate) fn scan(text: &str) -> Vec<Link> {
-    let mut found: Vec<Link> = scan_raw(text)
-        .into_iter()
-        .filter_map(|raw| link_at(text, raw.span, raw.wrapping, raw.form, raw.markdown))
+    links_of(text, &scan_raw(text))
+}
+
+/// Finds every local link carrying a `#fragment` (same-file `#slug` or cross-file `path.md#slug`)
+/// with the exact byte span of its fragment, skipping code blocks, inline code, and images.
+pub(crate) fn scan_anchors(text: &str) -> Vec<AnchorLink> {
+    anchors_of(text, &scan_raw(text))
+}
+
+/// What [`scan`] and [`scan_anchors`] find, going through the text once.
+pub(crate) fn scan_both(text: &str) -> (Vec<Link>, Vec<AnchorLink>) {
+    let raw = scan_raw(text);
+    (links_of(text, &raw), anchors_of(text, &raw))
+}
+
+fn links_of(text: &str, raw: &[RawTarget]) -> Vec<Link> {
+    let mut found: Vec<Link> = raw
+        .iter()
+        .filter_map(|raw| link_at(text, raw.span.clone(), raw.wrapping, raw.form, raw.markdown))
         .collect();
     let mut line = 1;
     let mut at = 0;
@@ -152,12 +168,10 @@ pub(crate) fn scan(text: &str) -> Vec<Link> {
     found
 }
 
-/// Finds every local link carrying a `#fragment` (same-file `#slug` or cross-file `path.md#slug`)
-/// with the exact byte span of its fragment, skipping code blocks, inline code, and images.
-pub(crate) fn scan_anchors(text: &str) -> Vec<AnchorLink> {
-    let mut found: Vec<AnchorLink> = scan_raw(text)
-        .into_iter()
-        .filter_map(|raw| anchor_link_at(text, raw.span, raw.form, raw.markdown))
+fn anchors_of(text: &str, raw: &[RawTarget]) -> Vec<AnchorLink> {
+    let mut found: Vec<AnchorLink> = raw
+        .iter()
+        .filter_map(|raw| anchor_link_at(text, raw.span.clone(), raw.form, raw.markdown))
         .collect();
     let mut line = 1;
     let mut at = 0;

@@ -69,10 +69,38 @@ export const hasReferencesContent = computed(
   () => referencesState.value !== null || linkHealthState.value !== null,
 )
 
-/** Sequence counters drop stale in-flight replies when a newer request supersedes them. */
-let latestRefs = 0
-let latestHealth = 0
+/**
+ * The number of the newest search and of the newest check. Rust stops an older one when it hears of
+ * a higher number, and a reply that comes all the same is dropped here. They begin at the time, so
+ * they are higher than any the page used before it was loaded again.
+ */
+let latestRefs = Date.now()
+let latestHealth = Date.now()
 let pendingExplicitBacklinks = false
+
+/** Whether two searches found the same, so a list on screen need not be drawn again. */
+function isSameList(a: ReferencesFound, b: ReferencesFound): boolean {
+  return (
+    a.files === b.files &&
+    a.scanned === b.scanned &&
+    a.truncated === b.truncated &&
+    a.references.length === b.references.length &&
+    a.skipped.length === b.skipped.length &&
+    a.references.every((one, at) => {
+      const other = b.references[at]
+      return (
+        one.path === other?.path &&
+        one.line === other.line &&
+        one.column === other.column &&
+        one.text === other.text
+      )
+    }) &&
+    a.skipped.every((one, at) => {
+      const other = b.skipped[at]
+      return one.path === other?.path && one.reason === other.reason
+    })
+  )
+}
 
 /**
  * Lists every link to `path`, and shows the Backlinks view of the References panel.
@@ -94,8 +122,13 @@ export async function findFileReferences(
   }
   try {
     const host = await getHost()
-    const found = await host.findReferences(path, dirtyBuffers())
-    if (mine === latestRefs) referencesState.value = { phase: 'done', target: path, found }
+    if (mine !== latestRefs) return
+    const found = await host.findReferences(path, dirtyBuffers(), mine)
+    if (mine !== latestRefs || found === null) return
+    // Most edits to a note change no link to it, and a long list takes a while to draw.
+    const shown = referencesState.value
+    if (shown?.phase === 'done' && shown.target === path && isSameList(shown.found, found)) return
+    referencesState.value = { phase: 'done', target: path, found }
   } catch (error) {
     if (mine === latestRefs) {
       referencesState.value = { phase: 'failed', target: path, message: describe(error) }
@@ -111,8 +144,9 @@ export async function checkWorkspaceLinks(): Promise<void> {
   showSidebar('references')
   try {
     const host = await getHost()
-    const health = await host.checkWorkspaceLinks(dirtyBuffers())
-    if (mine === latestHealth) linkHealthState.value = { phase: 'done', health }
+    if (mine !== latestHealth) return
+    const health = await host.checkWorkspaceLinks(dirtyBuffers(), mine)
+    if (mine === latestHealth && health !== null) linkHealthState.value = { phase: 'done', health }
   } catch (error) {
     if (mine === latestHealth) {
       linkHealthState.value = { phase: 'failed', message: describe(error) }
