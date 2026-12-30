@@ -197,3 +197,29 @@ fn what_the_index_holds_matches_the_disk_after_a_run_of_operations() {
     remove(&w.root, "sneaky.md");
     assert_eq!(w.rels(), walked_paths(&w.root));
 }
+
+/// Windows moves and deletes no folder that has an open file in it, and the headings are read in
+/// the background.
+#[test]
+fn a_folder_moves_and_goes_while_its_headings_are_read() {
+    let names: Vec<String> = (0..200).map(|n| format!("dir/{n}.md")).collect();
+    let w = workspace(&names.iter().map(String::as_str).collect::<Vec<_>>());
+    let read_again = |folder: &str| {
+        let paths: Vec<PathBuf> = (0..200)
+            .map(|n| w.shown(&format!("{folder}/{n}.md")))
+            .collect();
+        let headings = w.state.index().headings();
+        headings.reread(paths.iter().map(PathBuf::as_path));
+    };
+    for round in 0..20 {
+        read_again("dir");
+        ops::rename_entry(&w.state, &w.shown("dir"), "other")
+            .unwrap_or_else(|error| panic!("round {round}: {error:?}"));
+        read_again("other");
+        ops::rename_entry(&w.state, &w.shown("other"), "dir")
+            .unwrap_or_else(|error| panic!("round {round}, back: {error:?}"));
+    }
+    read_again("dir");
+    w.delete("dir");
+    assert!(w.rels().is_empty());
+}

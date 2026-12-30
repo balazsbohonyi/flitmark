@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1823/1833
+progress: 1824/1834
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1901,6 +1901,7 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1840 | bash | in the release app, with the owner's fonts and at four window sizes, click broken links in notes that are closed, open and on screen, near the end of the note and below long text | the line of the link is whole on screen, below the sticky headings, every time | pnpm test:web tests/editor/holdJump.test.ts; the app driven over the DevTools port | derived: owner report |  |  |
 | ISC-1841 | bash | add and remove a workspace folder with References on screen, behind the folders, and with an answer still on its way | no list, count or filter of the folders before; the view is worked out again once it shows | pnpm test:web tests/features/referencesFolders.test.ts; the app driven over the DevTools port | derived: owner report |  |  |
 | ISC-1842 | bash | hold back the answer of a link check and of a Backlinks search; search again while typing; count the steps Rust tells | a progress bar and "3,200 of 6,000 files" until the answer is there; neither for the search that follows the typing; one step per file | pnpm test:web tests/features/referencesFolders.test.ts; pnpm test:rust headings::newer; a screenshot of the release app | derived: owner request |  |  |
+| ISC-1843 | bash | have the headings of a folder of 200 files read again and rename the folder at once, 40 times, then delete it | every rename and the delete go through | pnpm test:rust index::own_ops | derived: a failed CI run |  |  |
 
 ## Features
 
@@ -4006,6 +4007,7 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - [x] ISC-1840: A jump to a line of a note (a broken link, a backlink, a search hit, a heading) ends with the line in view and not under the sticky headings, also in a note that was closed and near its end.
 - [x] ISC-1841: When a workspace folder is added or removed, Backlinks and Link Health drop what they listed before, and are worked out again without being asked once they are on screen.
 - [x] ISC-1842: While the links are checked or searched for longer than a moment, a progress bar moves in the References panel and the line above it says how many of the files are done.
+- [x] ISC-1843: Flitmark renames, moves, replaces and deletes a folder of the workspace also while the headings of its files are read in the background.
 
 ## Decisions
 
@@ -4513,6 +4515,7 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - 2026-12-30 (owner report, `progress` 1820/1830 to 1823/1833): added ISC-1840 to ISC-1842. A jump was worked out once, right after the tab was shown. The headings of the sticky stack come a moment later and lay over the line, and the page could still grow by about 50 px, so a jump near its end stopped short. `holdJump` makes the jump again when either changes, for a second at most, and lets go when the reader scrolls, presses or types.
 - 2026-12-30 (owner report): refined: ISC-1836 kept the last answer during every check. It keeps it only while the workspace has the same folders; after a change the lists are empty until the new answer is there.
 - 2026-12-30 (owner request): the progress bar of the References panel is the one of the folder search. The count of files is in the line above it: the first check of a folder of 6,000 files never read before takes 12 s. Rust tells of a step at most every 100 ms, so a check that has its links stored says little or nothing.
+- 2026-12-30 (a failed CI run on PR #101, `progress` 1823/1833 to 1824/1834): added ISC-1843. Windows moves and deletes no folder that has an open file in it, and the background reader of the heading index (issue #94, not released) had files open: a rename during the first read of a folder was refused with "Access is denied". The reader now stops for a rename, a move and a delete. It stops as a whole and not only for that folder, which is simpler and costs nothing but a later answer; a long delete holds it back until it ends.
 - 2026-12-30 (issue #95): refined: ISC-1815 said the link check takes stored headings when they match the size and time of the file it read. It now takes them, with the stored links, when they match what the disk says of the file, and does not read it. ISC-1811 and ISC-1829 are two limits: 500,000 headings and 500,000 links.
 - 2026-12-29 (issue #94): a refresh that pushes the selected row past the 50 shown keeps that row in its place and leaves out the last one, so Enter never opens a row that was not selected.
 
@@ -5667,6 +5670,7 @@ Why: every broken link and orphan file was drawn at once, so with 10,000 orphan 
 - ISC-1840 (2026-12-30): `tests/editor/holdJump.test.ts`. In the release app with the owner's fonts, 96 clicks on broken links at four window sizes, in short notes and in long ones with headings, tables and pictures: the line was hidden or cut 9 times before, never after, in two runs.
 - ISC-1841 (2026-12-30): `tests/features/referencesFolders.test.ts`; six of its parts were broken on purpose, one at a time, and a test caught each. In the release app a folder was swapped for one of 6,000 files never read before: nothing of the old folder shows, and the answer comes after 12 s.
 - ISC-1842 (2026-12-30): the same test file, `headings::newer`, and the release app during that check: the bar moved and the count went from 2,163 to 5,977 of 6,000 files.
+- ISC-1843 (2026-12-30): `own_ops::a_folder_moves_and_goes_while_its_headings_are_read` failed in all 7 runs before the fix, and passed in every run after.
 
 ## Remaining Work
 
