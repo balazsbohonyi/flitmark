@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1813/1824
+progress: 1815/1824
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -3964,7 +3964,7 @@ Why: `#` read every Markdown file on each query, so it was slow in any workspace
 - [x] ISC-1815: Check Workspace Links reports the same with the heading index as without it, using stored headings only when they are complete, confirmed and match the size and time of the file it read.
 - [x] ISC-1816: Anti: reading headings never pushes typing past 16 ms p95 work per key, nor launch to editable past 1500 ms.
 - [x] ISC-1817: The heading index adds no setting and passes the architecture, style and lint checks.
-- [ ] ISC-1818: The owner finds `#` fast and right in the real window on a large workspace.
+- [x] ISC-1818: The owner finds `#` fast and right in the real window on a large workspace.
 
 ### F59 · Backlinks and link check from stored links (issue #95)
 Why: both read every Markdown file each time, even when nothing changed, and with Follow active tab on that happened after every pause in typing.
@@ -3983,7 +3983,7 @@ Why: both read every Markdown file each time, even when nothing changed, and wit
 - [x] ISC-1830: Anti: storing links keeps `#`, the first `#` after a launch, launch and typing during the first read within the targets of ISC-1799, ISC-1800 and ISC-1816.
 - [x] ISC-1831: Stored links add no setting and pass the architecture, style and lint checks.
 - [x] ISC-1833: With **Follow active tab** on, the list of a note with 500 links to it is right within 1.2 s of the last edit at p95, and a search that finds the same draws nothing again.
-- [ ] ISC-1832: The owner finds Backlinks and Check Workspace Links fast and right in the real window on a large workspace.
+- [x] ISC-1832: The owner finds Backlinks and Check Workspace Links fast and right in the real window on a large workspace.
 
 ## Decisions
 
@@ -4481,7 +4481,7 @@ Why: both read every Markdown file each time, even when nothing changed, and wit
 - 2026-12-30 (issue #95, `progress` 1799/1809 to 1799/1824): added ISC-1819 to ISC-1833. Measured first, on the code before the change (release, Windows, Ryzen 7 8840HS, 10,001 files, 70,000 links): Backlinks 657 ms median (636 to 1557 ms p95 over 2 runs), a repeated link check 867 ms p95. The targets, 150 and 300 ms, come from that and from what a check of every file's size and time costs (about 17 µs a file on one thread).
 - 2026-12-30 (issue #95): links are stored as they are written, never as the place they lead to, so a moved file or another open folder makes nothing stored wrong. The stored links only rule files out: a file that has a link to the note is still read for the text of its lines.
 - 2026-12-30 (issue #95): every search asks the disk for the size and time of every file, on four threads (about 85 of its 110 to 130 ms). Folder listings give the same in under 20 ms, but Windows updates them late for a file that is still open or has a second name, and then a changed file would look unchanged. Eight threads were slower than four.
-- 2026-12-30 (issue #95): accepted difference. A file another program has locked is answered from the stored links while its size and time stay the same. A full read lists it as skipped. Markdown files outside the open folders that links lead to are still read by each link check.
+- 2026-12-30 (issue #95): accepted difference. A file another program has locked is answered from the stored links while its size and time stay the same. A full read lists it as skipped. (Corrected with issue #95 in the real window: Backlinks still lists a locked file as skipped when it links to the note, since the text of its lines has to be read.) Markdown files outside the open folders that links lead to are still read by each link check.
 - 2026-12-30 (issue #95): the 1.2 s of ISC-1833 were set after measuring. The usual time is 0.57 s, 0.4 s of it the wait for a pause. About one edit in twenty waits one more pause (0.97 s); what restarts the wait then was not looked into.
 - 2026-12-30 (issue #95): refined: ISC-281 again. Beside the headings, the heading index and its saved files now hold the links of Markdown files: target, heading, line and column. The text around a link is not kept.
 - 2026-12-30 (issue #95): refined: ISC-1815 said the link check takes stored headings when they match the size and time of the file it read. It now takes them, with the stored links, when they match what the disk says of the file, and does not read it. ISC-1811 and ISC-1829 are two limits: 500,000 headings and 500,000 links.
@@ -5631,6 +5631,7 @@ Why: both read every Markdown file each time, even when nothing changed, and wit
 - ISC-1828 (2026-12-30, issue #95): `headings::newer`, `tests/features/references.test.ts` and `tests/features/referencesHealth.test.ts`.
 - ISC-1831 (2026-12-30, issue #95): no diff in `src/lib/settings.ts`; `pnpm check` and `pnpm check:rust` exit 0.
 - Issue #95 in the real window (2026-12-30, release build, own data folder, 10,001 files, driven over the DevTools port): 500 links on screen 335 to 385 ms after Shift+F12, the list following the tab and an unsaved link, a link another program added and one it took out, the link check twice (245 to 267 ms) and after a missing file came, a relaunch with a file changed meanwhile, and a heading rename counted from the stored links. The first `#` after a launch, 14 times: ten in 16 to 34 ms, three in 304 to 322 ms where the script typed within 0.2 s of the page starting, and one in 486 ms that is not explained. While a workspace is read for the first time a search reads the files that are not read yet itself, as before: one on 10,001 files written a moment earlier took 12.4 s. ISC-1832 waits for the owner.
+- ISC-1818 and ISC-1832 (2026-12-30, owner): accepted after going through the hand tests of both in the real window, on a workspace of 10,001 files.
 
 ## Remaining Work
 
