@@ -48,7 +48,13 @@ export interface WorkspaceHeadingItem {
 export interface WorkspaceHeadingsAnswer {
   readonly items: readonly WorkspaceHeadingItem[]
   readonly total: number
+  /** Some headings are left out: too many of them, or a file too large to be read. */
   readonly truncated: boolean
+  /** Headings are still being read, so asking again finds more. */
+  readonly reading: boolean
+  /** Files whose headings were searched, of `files` there are. */
+  readonly filesRead: number
+  readonly files: number
 }
 
 /** Checks the answer of `workspace_headings_query`. */
@@ -59,6 +65,9 @@ export function parseWorkspaceHeadingsAnswer(value: unknown): WorkspaceHeadingsA
   return {
     total: count(answer, 'total', 0),
     truncated: flag(answer, 'truncated'),
+    reading: flag(answer, 'reading'),
+    filesRead: count(answer, 'filesRead', 0),
+    files: count(answer, 'files', 0),
     items: (items as unknown[]).map((raw) => {
       const item = record(raw)
       const level = count(item, 'level', 1)

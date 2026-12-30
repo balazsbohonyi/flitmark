@@ -27,6 +27,7 @@ import os from 'node:os'
 import { join, resolve } from 'node:path'
 import { DEFAULT_PARAMS, SIZES_MB, type PerfParams, type PerfReport } from '../src/perf/params.ts'
 import { driveDrag, driveTyping, sleep } from './lib/cdp.ts'
+import { isHeadingWorkspaceWritten, writeHeadingWorkspace } from './lib/headingWorkspace.ts'
 import { isWritten, writeIndexWorkspace } from './lib/indexWorkspace.ts'
 import { writeWorkspace } from './lib/workspaceFixture.ts'
 import { writeScrollLab } from './lib/scrollLab.ts'
@@ -39,6 +40,8 @@ const ROOT = resolve(import.meta.dirname, '..')
  * session that opens the owner's projects folder would index it): the system temp folder.
  */
 const BIG_WORKSPACE = join(os.tmpdir(), 'flitmark-perf', 'workspace-100k')
+/** The generated workspace of 10,000 Markdown files and 50,000 headings, beside the other one. */
+const HEADING_WORKSPACE = join(os.tmpdir(), 'flitmark-perf', 'workspace-headings')
 const EXE = join(ROOT, 'src-tauri', 'target', 'release', 'flitmark.exe')
 const RESULTS = join(ROOT, 'perf-results')
 const PROFILE = join(RESULTS, 'webview2-profile')
@@ -68,6 +71,8 @@ interface Spec {
   check?: boolean
   /** The page's first phase builds a session, which every measured launch then restores. */
   seeds?: boolean
+  /** Opens no fixtures folder as a root, for a scenario whose own workspace must be the only one. */
+  noFixtures?: boolean
   /** How long a launch may take. Checks that need a person get longer. */
   timeoutMs?: number
   /** Every number worth printing for one run, headline first. */
@@ -104,6 +109,7 @@ function indexingMetrics(run: RunData): Record<string, number> {
     'walks completed while typing': v(report, 'indexesCompleted'),
     'typing window with the index reading (1 = all)': v(report, 'indexShareOfTypingWindow'),
     'files indexed': v(report, 'filesIndexed'),
+    'files read for headings while typing': v(report, 'headingFilesReadWhileTyping'),
     'highest percent the bar showed': v(report, 'statusPercentSeenMax'),
   }
 }
@@ -229,6 +235,18 @@ const SPECS: Record<string, Spec> = {
         'last of those to first frame':
           t('readyMs') - Math.max(t('windowShownMs'), t('editorMountedMs')),
       }
+    },
+  },
+  // The ordinary startup, with the workspace of 50,000 headings open and none of them saved, so
+  // the reading starts under the launch.
+  'startup-reading-headings': {
+    claim: 'ISC-1816',
+    page: 'startup',
+    headlineName: 'launch to editable',
+    targetMs: 1500,
+    noFixtures: true,
+    metrics({ report, spawnMs }) {
+      return { 'launch to editable': v(report, 'readyMs') - spawnMs }
     },
   },
   'startup-large-session': {
@@ -427,6 +445,41 @@ const SPECS: Record<string, Spec> = {
         'ask, max': ask.max,
         'files indexed': v(report, 'filesIndexed'),
         'queries timed': v(report, 'queriesTimed'),
+      }
+    },
+  },
+  'heading-query': {
+    claim: 'ISC-1799',
+    page: 'heading-query',
+    headlineName: 'ask, p95',
+    targetMs: 50,
+    noFixtures: true,
+    timeoutMs: 600_000,
+    metrics({ report }) {
+      const ask = summarize(q(report, 'askMs'))
+      return {
+        'ask, p95': ask.p95,
+        'ask, median': ask.p50,
+        'ask, max': ask.max,
+        'first ask': v(report, 'firstAskMs'),
+        'headings searched': v(report, 'headings'),
+        'queries timed': v(report, 'queriesTimed'),
+      }
+    },
+  },
+  'heading-first-query': {
+    claim: 'ISC-1800',
+    page: 'heading-first-query',
+    headlineName: 'window shown to every heading',
+    targetMs: 50,
+    seeds: true,
+    noFixtures: true,
+    metrics({ report }) {
+      return {
+        'window shown to every heading': v(report, 'allFoundMs'),
+        'first answer': v(report, 'firstAnswerMs'),
+        'headings in the first answer': v(report, 'firstTotal'),
+        'asks until every heading': v(report, 'asks'),
       }
     },
   },
@@ -651,10 +704,12 @@ function fail(message: string): never {
   process.exit(1)
 }
 
+type NumberParam = Exclude<keyof PerfParams, 'bigWorkspace' | 'headingWorkspace'>
+
 function parseArgs(argv: string[]) {
   const names: string[] = []
-  // `bigWorkspace` is a path the harness fills in itself; every other knob is a number.
-  const set: Partial<Record<Exclude<keyof PerfParams, 'bigWorkspace'>, number>> = {}
+  // The workspaces are paths the harness fills in itself; every other knob is a number.
+  const set: Partial<Record<NumberParam, number>> = {}
   let runs = 5
   // Launches that are measured but not counted. The first attempt used one, and the first
   // counted run of tab-switch and startup still came out slower than the rest, so it is two.
@@ -675,7 +730,7 @@ function parseArgs(argv: string[]) {
       const [key, value] = (argv[++i] ?? '').split('=')
       if (!key || !(key in DEFAULT_PARAMS) || Number.isNaN(Number(value)))
         fail(`bad --set ${key ?? ''}`)
-      set[key as Exclude<keyof PerfParams, 'bigWorkspace'>] = Number(value)
+      set[key as NumberParam] = Number(value)
     } else if (arg.startsWith('--')) fail(`unknown option ${arg}`)
     else names.push(arg)
   }
@@ -858,8 +913,12 @@ async function launch(
       ...process.env,
       FLITMARK_PERF_SCENARIO: spec.page,
       FLITMARK_PERF_OUT: outFile,
-      FLITMARK_PERF_FIXTURES: join(ROOT, 'tests', 'fixtures'),
-      FLITMARK_PERF_PARAMS: JSON.stringify({ ...params, bigWorkspace: BIG_WORKSPACE }),
+      FLITMARK_PERF_FIXTURES: spec.noFixtures ? '' : join(ROOT, 'tests', 'fixtures'),
+      FLITMARK_PERF_PARAMS: JSON.stringify({
+        ...params,
+        bigWorkspace: BIG_WORKSPACE,
+        headingWorkspace: HEADING_WORKSPACE,
+      }),
       FLITMARK_DATA_DIR: dataDir,
       WEBVIEW2_USER_DATA_FOLDER: PROFILE,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: browserArgs.join(' '),
@@ -1112,6 +1171,15 @@ async function runCrashRestore(
 
 const fmt = (n: number) => (Number.isFinite(n) ? n.toFixed(n < 10 ? 2 : 1) : 'n/a')
 
+/** Makes a data folder whose saved workspace is the one of 50,000 headings. */
+function openHeadingWorkspace(dataDir: string): void {
+  mkdirSync(dataDir, { recursive: true })
+  writeFileSync(
+    join(dataDir, 'workspace.json'),
+    JSON.stringify({ version: 1, roots: [HEADING_WORKSPACE] }),
+  )
+}
+
 async function measure(
   name: string,
   runs: number,
@@ -1133,11 +1201,18 @@ async function measure(
     await launch(crash, { ...params, phase: 1 }, 'seed', { dataDir: seedDir, killOnReady: true })
   }
   if (spec.seeds) {
-    writeLimitFixture()
+    if (!spec.noFixtures) writeLimitFixture()
     seedDir = join(RESULTS, 'tmp', `seed-${spec.page}`)
     rmSync(seedDir, { recursive: true, force: true })
     console.log('building the session the launches below restore...')
     await launch(spec, { ...params, phase: 1 }, 'seed', { dataDir: seedDir, killOnReady: true })
+    // The page's grant is for that run only; the launches find the folder as the app saves it.
+    if (name === 'heading-first-query') openHeadingWorkspace(seedDir)
+  }
+  if (name === 'startup-reading-headings') {
+    seedDir = join(RESULTS, 'tmp', `seed-${name}`)
+    rmSync(seedDir, { recursive: true, force: true })
+    openHeadingWorkspace(seedDir)
   }
   const baseline = params.preview === 0
   console.log(`\n== ${name} (${spec.claim})${baseline ? ', live preview OFF (baseline)' : ''} ==`)
@@ -1253,6 +1328,13 @@ async function main(): Promise<void> {
   if (chosen.some((name) => indexRuns.includes(name)) && !isWritten(bigWorkspace)) {
     console.log('perf: generating the 100,000-file workspace (a few minutes the first time)...')
     writeIndexWorkspace(bigWorkspace)
+  }
+  if (
+    chosen.some((name) => name.startsWith('heading-') || name === 'startup-reading-headings') &&
+    !isHeadingWorkspaceWritten(HEADING_WORKSPACE)
+  ) {
+    console.log('perf: generating the workspace of 50,000 headings...')
+    writeHeadingWorkspace(HEADING_WORKSPACE)
   }
   if (chosen.includes('typing-find-3mb')) writeLimitFixture()
   if (!skipBuild) build()

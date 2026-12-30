@@ -10,6 +10,7 @@ use super::FileEntry;
 use crate::fs::atomic;
 use crate::fs::exclude;
 use crate::fs::kind::FileKind;
+use crate::workspace::bytes::{Reader, put_str};
 use std::path::{Path, PathBuf};
 use xxhash_rust::xxh3::xxh3_64;
 
@@ -85,47 +86,6 @@ pub(crate) fn encode(root: &str, folders: u32, cut: bool, entries: &[FileEntry])
     encode_with(VERSION, exclude::signature(), root, folders, cut, entries)
 }
 
-fn put_str(bytes: &mut Vec<u8>, text: &str) {
-    bytes.extend_from_slice(&(text.len() as u32).to_le_bytes());
-    bytes.extend_from_slice(text.as_bytes());
-}
-
-/// A cursor over the bytes that gives `None` instead of panicking when they run out.
-struct Reader<'a> {
-    bytes: &'a [u8],
-    at: usize,
-}
-
-impl<'a> Reader<'a> {
-    fn take(&mut self, count: usize) -> Option<&'a [u8]> {
-        let end = self.at.checked_add(count)?;
-        let slice = self.bytes.get(self.at..end)?;
-        self.at = end;
-        Some(slice)
-    }
-
-    fn u8(&mut self) -> Option<u8> {
-        self.take(1).map(|slice| slice[0])
-    }
-
-    fn u32(&mut self) -> Option<u32> {
-        Some(u32::from_le_bytes(self.take(4)?.try_into().ok()?))
-    }
-
-    fn u64(&mut self) -> Option<u64> {
-        Some(u64::from_le_bytes(self.take(8)?.try_into().ok()?))
-    }
-
-    fn i64(&mut self) -> Option<i64> {
-        Some(i64::from_le_bytes(self.take(8)?.try_into().ok()?))
-    }
-
-    fn str(&mut self) -> Option<&'a str> {
-        let length = self.u32()? as usize;
-        std::str::from_utf8(self.take(length)?).ok()
-    }
-}
-
 /// Reads a cache file made for `root`. `None` for anything that is not a complete, current file
 /// for exactly this root.
 pub(crate) fn decode(bytes: &[u8], root: &str) -> Option<Cached> {
@@ -134,7 +94,7 @@ pub(crate) fn decode(bytes: &[u8], root: &str) -> Option<Cached> {
     if xxh3_64(body).to_le_bytes() != tail {
         return None;
     }
-    let mut reader = Reader { bytes: body, at: 0 };
+    let mut reader = Reader::new(body);
     if reader.take(MAGIC.len())? != MAGIC {
         return None;
     }
@@ -165,7 +125,7 @@ pub(crate) fn decode(bytes: &[u8], root: &str) -> Option<Cached> {
             modified,
         });
     }
-    (reader.at == body.len()).then_some(Cached {
+    reader.is_done().then_some(Cached {
         entries,
         folders,
         cut,

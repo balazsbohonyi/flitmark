@@ -5,6 +5,8 @@ import { dragAuto, dragByHand } from './dragLab'
 import { crashRestore } from './crashRestore'
 import { decorationScale } from './decorationScale'
 import { findCount } from './findCount'
+import { headingFirstQuery } from './headingFirstQuery'
+import { headingQuery } from './headingQuery'
 import { indexTimes } from './indexTimes'
 import { journalCost } from './journalCost'
 import { quickOpenQuery } from './quickOpenQuery'
@@ -93,6 +95,8 @@ const scenarios: Record<string, (ctx: ScenarioContext) => Promise<ScenarioOutput
   'crash-restore': crashRestore,
   'index-times': indexTimes,
   'quick-open-query': quickOpenQuery,
+  'heading-query': headingQuery,
+  'heading-first-query': headingFirstQuery,
   'journal-cost': journalCost,
   'decorations-scale': decorationScale,
   reveal,
@@ -137,17 +141,24 @@ export async function runPerf(): Promise<void> {
       host,
       config,
       params: { ...DEFAULT_PARAMS, ...overrides },
-      // The 100,000-file workspace lives in the system temp folder, away from tests/fixtures (which
-      // the harness opens as a root) and from the owner's projects: see `scripts/perf.ts`.
+      // The big workspaces live in the system temp folder, away from tests/fixtures (which the
+      // harness opens as a root) and from the owner's projects: see `scripts/perf.ts`.
       fixture: (name) => {
-        if (name !== 'workspace-100k') return `${config.fixturesDir}/generated/${name}`
-        if (overrides.bigWorkspace === undefined || overrides.bigWorkspace === '')
-          throw new Error('the harness did not say where the 100,000-file workspace is')
-        return overrides.bigWorkspace
+        const big: Record<string, string | undefined> = {
+          'workspace-100k': overrides.bigWorkspace,
+          'workspace-headings': overrides.headingWorkspace,
+        }
+        if (!(name in big)) return `${config.fixturesDir}/generated/${name}`
+        const at = big[name]
+        if (at === undefined || at === '')
+          throw new Error(`the harness did not say where ${name} is`)
+        return at
       },
     }
-    // The startups time the wait for the window itself, so they are measured before any check.
-    const env = config.scenario.startsWith('startup') ? undefined : await checkWindow()
+    // The startups time the wait for the window itself, so they are measured before any check, and
+    // the first heading search is measured before the check gives Rust a second to get ready.
+    const early = config.scenario.startsWith('startup') || config.scenario === 'heading-first-query'
+    const env = early ? undefined : await checkWindow()
     // crash-restore phase 1 never returns here: it reports through `ready` and waits to be killed.
     const output = await run(ctx)
     if (ctx.params.preview === 1) Object.assign(output.values, probePreview())

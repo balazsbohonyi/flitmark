@@ -116,6 +116,7 @@ export async function typingDuringIndexing(
       ...out.values,
       firstIndexMs: indexMs[0] ?? Number.NaN,
       indexesCompleted: after.walks - before.walks,
+      headingFilesReadWhileTyping: after.headingsRead - before.headingsRead,
       indexShareOfTypingWindow: share,
       filesIndexed,
       statusPercentSeenMax: percentSeen,

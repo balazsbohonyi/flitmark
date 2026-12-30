@@ -50,6 +50,10 @@ pub(crate) trait Platform {
     /// then count as the same document.
     fn paths_ignore_case(&self) -> bool;
 
+    /// Makes the calling thread give way to the ones people wait for. Where the system has no such
+    /// thing for one thread, nothing happens.
+    fn lower_thread_priority(&self) {}
+
     /// Whether a read failed only because another program has the file locked for a moment, as
     /// Windows reports while a file is being replaced. Such a read is worth trying again shortly.
     fn file_is_busy(&self, error: &std::io::Error) -> bool;

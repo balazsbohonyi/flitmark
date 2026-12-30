@@ -3,7 +3,7 @@ task: "Build Flitmark, a fast inline Markdown editor"
 slug: 20261107-flitmark
 project: flitmark
 phase: climbing
-progress: 1780/1789
+progress: 1799/1809
 started: 2026-11-07T00:30:52Z
 updated: 2026-12-29T00:00:00Z
 principal_stated_goal: "Build a markdown editor that follows the markdown inline editing philosophy from Obsidian and simplicity of SublimeText."
@@ -1857,6 +1857,26 @@ Commands: `pnpm test:rust <filter>` runs Cargo tests, `pnpm test:web <file>` run
 | ISC-1796 | bash | test `matchesWildcard`, `foldersInWorkspace`, and Link Health workspace/folder/wildcard filters in `ReferencesPanel.vue` | filters broken links and orphan files by workspace root, in-workspace folder, and `*`/`?` wildcards (never treating regex metacharacters as regex) | pnpm test:web tests/features/referencesHealth.test.ts | literal | | |
 | ISC-1797 | bash | verify zero new settings and all arch/color-pair/font/type-scale/no-native-title checks pass | `git diff main -- src/lib/settings.ts` empty; `pnpm check` and invariant tests pass | pnpm check; pnpm test:web tests/styles/colorPairs.test.ts tests/styles/uiTypeScale.test.ts tests/features/uiFont.test.ts tests/shell/noNativeTitle.test.ts | literal | | |
 | ISC-1798 | manual | verify always-visible References sidebar tab, Backlinks/Link Health tabs with icons, Broken Links/Orphan Files sub-tabs, workspace/folder selectors, and wildcard search in the real window across Dark, Light, and Monochrome themes | owner verdict | owner review | literal | | |
+| ISC-1799 | bash | time every query of a varied list on the generated heading workspace | p95 under 50 ms and repeatable | pnpm perf heading-query | literal | | |
+| ISC-1800 | bash | launch twice on one data folder and time the first `#` of the second launch | every heading found, p95 of the launches under 50 ms | pnpm perf heading-first-query | literal | | |
+| ISC-1801 | bash | query while the load, the first scan and the reads are held back, then as they go on | an answer with fewer files read than known, then a complete one | pnpm test:rust headings::reading | literal | | |
+| ISC-1802 | bash | mount the palette on a host that answers in steps | the note, new rows and the same selected heading | pnpm test:web tests/features/paletteHeadings.test.ts | literal | | |
+| ISC-1803 | bash | random operations on a temp workspace, compared with a fresh read after each settle | equal every time | pnpm test:rust headings::random | literal | | |
+| ISC-1804 | bash | run each and query at once, with no watcher | the new headings, not the old ones | pnpm test:rust headings::own_writes | literal | | |
+| ISC-1805 | bash | query with held unsaved text, close, query again; count what the page sends | the unsaved headings, then those on disk; one send for any number of queries | pnpm test:rust headings::unsaved; pnpm test:web tests/features/paletteHeadings.test.ts | literal | | |
+| ISC-1806 | bash | rewrite a file with the same size and time and feed the event, alone and in a burst | the new headings | pnpm test:rust headings::outside | literal | | |
+| ISC-1807 | bash | exclude a folder and take it back | gone, then back with no read | pnpm test:rust headings::excluded | literal | | |
+| ISC-1808 | bash | open an inner folder beside its outer one, then remove it | one row each time, the right path, no read | pnpm test:rust headings::nested | literal | | |
+| ISC-1809 | bash | flip, cut and rewrite the bytes of a saved file | nothing loaded, no panic | pnpm test:rust headings::savefile | literal | | |
+| ISC-1810 | bash | remove a folder; start with leftover files and with a listed folder that is not there | only the files of listed folders are left | pnpm test:rust headings::leftover | literal | | |
+| ISC-1811 | bash | go past each limit with lowered numbers | the limit holds and the answer says so | pnpm test:rust headings::limits; pnpm test:web tests/features/paletteHeadings.test.ts | literal | | |
+| ISC-1812 | bash | random headings and queries through the old and the new search | the same rows in the same order | pnpm test:rust headings::ranking | literal | | |
+| ISC-1813 | bash | start a search, start another; count the queries the page sends | the older one gives up; one query | pnpm test:rust headings::cancel; pnpm test:web tests/features/paletteHeadings.test.ts | literal | | |
+| ISC-1814 | bash | accept a row whose heading has moved, and one that no longer exists | the caret on the heading, then on the line | pnpm test:web tests/features/paletteHeadings.test.ts | literal | | |
+| ISC-1815 | bash | compare both reports on a workspace with stale, cut, unread and dirty files | equal reports; a stale file is asked for again | pnpm test:rust headings::links | literal | | |
+| ISC-1816 | bash | type while a workspace is read for the first time; launch on a workspace whose headings are being read | both gates hold | pnpm perf typing-during-indexing startup-reading-headings | literal | | |
+| ISC-1817 | bash | the settings schema and both checks | no diff in the settings; both checks exit 0 | git diff main -- src/lib/settings.ts; pnpm check; pnpm check:rust | literal | | |
+| ISC-1818 | manual | search headings after a launch, after a save and after an edit by another program | owner verdict | owner review | literal | | |
 
 ## Features
 
@@ -2864,7 +2884,7 @@ Why: an everyday editor starts, keeps and manages files without sending you to E
 ### F13 · Workspace index
 Why: a large workspace stays quick to search only when Flitmark keeps a list of its files instead of walking the disk for every request.
 
-- [x] ISC-281: The workspace index lists every file under the roots with its path, name, kind, size and modified time, and builds in the background when a root opens; file contents are not indexed.
+- [x] ISC-281: The workspace index lists every file under the roots with its path, name, kind, size and modified time, and builds in the background when a root opens; of file contents only the headings of Markdown files are held, in an index of their own (ISC-1799 on).
 - [x] ISC-282: The index skips a built-in list of folder names wherever they appear (`.git`, `node_modules`, `target`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`, `.parcel-cache`, `.venv`, `venv`, `__pycache__`, `.gradle`, `bin`, `obj`, `.vs`, `.idea`) and never reads `.gitignore`; the tree still shows those folders and their files open from there. (Since P9.1-T26 the tree hides the names in `workspace.hiddenNames`, by default `.git` and `.idea` among others, ISC-645 to ISC-647; the index and every scan are as before.)
 - [x] ISC-283: The index is cached on disk, one versioned file per root in the app data folder, holding paths and metadata only; it is rebuilt when its version, the exclusion list or the root changes or when it cannot be read, and deleted when the root is removed.
 - [x] ISC-284: At start, Ctrl+P answers from the cached index at once while a reconcile against the disk runs in the background, and its results update when the reconcile ends.
@@ -3817,7 +3837,7 @@ Why: long specs and documentation files need view-only collapsing of heading sec
 Why: jumping to headings in the active file or across open folders and copying Markdown heading links should take a few keystrokes without opening extra panels.
 
 - [x] ISC-1741: Rust `outline::slug` produces the exact same rendered heading text and deduplicated GitHub-style `#slug` anchors (`-1`, `-2`) as `src/editor/headingSlug.ts` across emphasis, inline code, links, images, HTML tags, escapes, Unicode, and duplicate headings.
-- [x] ISC-1742: `workspace_headings_query` scans Markdown files across open workspace roots via the workspace index (skipping excluded folders and reflecting unsaved open buffers) and returns ranked headings with file path, relative path, line, level, text, and slug. (after: ISC-1741)
+- [x] ISC-1742: `workspace_headings_query` searches the headings of the Markdown files across open workspace roots (skipping excluded folders and reflecting unsaved open buffers) and returns ranked headings with file path, relative path, line, level, text, and slug. (after: ISC-1741)
 - [x] ISC-1743: Typing `@`, `#`, `>`, or `:` at the start of `Ctrl+P` switches dynamically to in-file headings, workspace headings, commands, or Go to Line, and backspacing the prefix returns to file search. (after: ISC-1742)
 - [x] ISC-1744: In `@` / `Go to Heading in File...`, moving selection live-previews the target heading (auto-opening folds and showing the reveal mark), `Escape` restores the prior caret and scroll position, and `Enter` jumps and focuses the editor. (after: ISC-1743)
 - [x] ISC-1745: `Copy Link to Heading` copies `[Heading Text](#slug)` and `Copy Relative Link to Heading` copies `[Heading Text](path/file.md#slug)` from both the Command Palette (for the heading at/above the caret) and a themed right-click context menu on Outline rows. (after: ISC-1741)
@@ -3906,6 +3926,30 @@ Why: References and Link Health should be permanently one click away in the side
 - [x] ISC-1796: Link Health provides a **Workspace** selector (`All Workspaces` + each open root), an **in-workspace Folder** selector populated strictly from folders inside the chosen workspace, and an always-visible **wildcard search input** (`*` and `?`, non-regex) that filters the active list. (after: ISC-1795)
 - [x] ISC-1797: The References & Link Health UI redesign adds no new setting and passes all architecture, color-pair, UI font, type scale, and no-native-title checks. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
 - [x] ISC-1798: The owner finds the redesigned References & Link Health UI right in the real window across Dark, Light, and Monochrome themes. (after: ISC-1793, ISC-1794, ISC-1795, ISC-1796)
+
+### F58 · Fast workspace heading search (issue #94)
+Why: `#` read every Markdown file on each query, so it was slow in any workspace worth searching, the first time and every time after.
+
+- [x] ISC-1799: `#` in Ctrl+P answers in under 50 ms p95 on 10,000 Markdown files and 50,000 headings, whatever is typed.
+- [x] ISC-1800: The first `#` after a launch answers in under 50 ms on that workspace, from the headings saved by the last run.
+- [x] ISC-1801: While headings are being read, a search answers with the ones read so far and says how many files are read.
+- [x] ISC-1802: While headings are being read, the palette says "Reading headings" and never "no matches", adds matches as they are found, and keeps the selected row.
+- [x] ISC-1803: After any run of edits, moves, deletes, exclusion changes, opened and closed folders and restarts, the heading index equals a fresh read of the files.
+- [x] ISC-1804: A save, a Save As, a link rewrite and a heading rename by Flitmark show in `#` as soon as they are done.
+- [x] ISC-1805: `#` reflects unsaved edits in open Markdown tabs, whose text is sent once each time the palette opens and forgotten when it closes.
+- [x] ISC-1806: A change another program makes is read again when the watcher reports it, also when size and modified time stay the same.
+- [x] ISC-1807: `#` offers no file under an excluded folder, and changing the excluded folders reads no file again that was already read.
+- [x] ISC-1808: With one open folder inside another, a heading shows once with its path from the innermost folder, and opening or removing the inner folder reads nothing again.
+- [x] ISC-1809: A saved heading file that is damaged, cut short, of another version or of another folder gives nothing, and the folder is read again.
+- [x] ISC-1810: The saved heading file of a folder goes when the folder is removed, or at the next launch when it is no longer in the workspace, and stays when its drive is only missing.
+- [x] ISC-1811: The heading index holds at most 500,000 headings, 50,000 per file, and reads no file over 32 MiB, and the palette says when headings were left out.
+- [x] ISC-1812: `#` ranks as it did when it read every file on each query.
+- [x] ISC-1813: A newer `#` search stops the older one, and typing `#` sends one query.
+- [x] ISC-1814: Enter on a `#` result goes to the heading by its slug, or to its line when the slug is gone.
+- [x] ISC-1815: Check Workspace Links reports the same with the heading index as without it, using stored headings only when they are complete, confirmed and match the size and time of the file it read.
+- [x] ISC-1816: Anti: reading headings never pushes typing past 16 ms p95 work per key, nor launch to editable past 1500 ms.
+- [x] ISC-1817: The heading index adds no setting and passes the architecture, style and lint checks.
+- [ ] ISC-1818: The owner finds `#` fast and right in the real window on a large workspace.
 
 ## Decisions
 
@@ -4395,6 +4439,12 @@ Why: References and Link Health should be permanently one click away in the side
 - 2026-12-26 (issue #64, `progress` 1688/1701 to 1688/1707): added ISC-1711 to ISC-1716. Navigation works strictly on Markdown source selections (zero bytes edited), respecting the out-of-scope rule against visual table cell editing.
 - 2026-12-26 (issue #65, `progress` 1693/1707 to 1693/1715): added ISC-1717 to ISC-1724. Smart `Alt+Up`/`Alt+Down` handles list subtrees (with ordered renumbering) and heading sections while falling back to line move elsewhere; `Raise Section` and `Lower Section` are separate Format commands with atomic H1/H6 boundaries and no default shortcut.
 - 2026-12-26 (issue #66, `progress` 1700/1715 to 1700/1723): added ISC-1725 to ISC-1732. HTML-to-Markdown conversion runs via inert `DOMParser` on the webview `paste` event (no new Rust clipboard code, no new setting), skipping code contexts and non-semantic editor wrappers; `Paste as Plain Text` (`Mod+Shift+V`) is added as a rebindable command in the Edit menu.
+- 2026-12-29 (issue #94, `progress` 1780/1789 to 1780/1809): added ISC-1799 to ISC-1818. The headings live in an index of their own (`workspace/headings.rs`) and not in the file index, so a file's entry stays small and its cache keeps holding no contents.
+- 2026-12-29 (issue #94): refined: ISC-281 said no file contents are indexed. Headings of Markdown files now are, in the heading index and its saved files. The file index and its cache still hold none.
+- 2026-12-29 (issue #94): refined: ISC-1742 said the query scans the files. It searches the headings held in memory and gets no text from the page; unsaved text comes in `workspace_headings_begin`, once for each opening of the palette.
+- 2026-12-29 (issue #94): a file Flitmark writes itself is read again before the write returns, on the thread that wrote it. The issue had such entries count as unconfirmed until a later read; reading at once makes them right at once, and costs one read of a file that is in the disk cache.
+- 2026-12-29 (issue #94): accepted gaps. A file changed while Flitmark is closed that keeps both its size and its modified time is not noticed at the next launch. Changes the watcher loses are issue #96.
+- 2026-12-29 (issue #94): a refresh that pushes the selected row past the 50 shown keeps that row in its place and leaves out the last one, so Enter never opens a row that was not selected.
 
 - 2026-12-26 (issue #65, owner review): renamed `Raise Section` and `Lower Section` to `Raise Heading Subtree` and `Lower Heading Subtree` so the distinction from single-line `Raise Heading` / `Lower Heading` is clear in the Format menu, Command Palette and Keyboard Settings.
 
@@ -5528,6 +5578,13 @@ Why: References and Link Health should be permanently one click away in the side
 - ISC-1687 (2026-12-25, issues #42, #43, #44, #48, owner review): in the real app over the DevTools port, in Dark, Light and Monochrome, in Live Preview and reading view: no `>` on blank lines, up and down through nested blank lines row by row with no line changing its height, `<br>` breaking a cell, `[n]` with no underline, footnotes at 14.45 px beside 17 px text, the list in order below its line, and real clicks from a number to the list, on to a footnote used in a footnote, and back. In Dark also: Go to Line and Find into the list, a wide table and a picture in it, a tab switch, a narrower pane, a linked Live Preview beside reading, an edit from the other pane, and a 1 MB file with 5,344 footnotes, whose longest task was 127 ms, on a jump to the end.
 - ISC-1733 to ISC-1739 (2026-12-26, issue #74): `pnpm test:web tests/editor/sectionFold.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts tests/workbench/keybinding.test.ts tests/lib/fileTemplate.test.ts`. Verified in the release app over the DevTools port on `01-heading-code-folding.md` in Live Preview, Source view and Reading view across Dark, Light and Monochrome themes (chevron fold click, clean tab, persistence across views, pill click unfold). Release speed gates (Windows 11, 3 runs): `open-1mb` 72.1 ms median (limit 100 ms), `typing-1mb` 12.7 ms p95 (limit 16 ms). ISC-1740 waits for the owner.
 - ISC-1741 to ISC-1746 (2026-12-26, issue #75): `pnpm test:rust outline::` (22 tests) and `pnpm test:web tests/editor/headingSlugParity.test.ts tests/features/paletteHeadings.test.ts tests/features/outlineCopyLink.test.ts tests/features/palette.test.ts tests/features/outline.test.ts tests/workbench/defaultCommands.test.ts tests/shell/menuModel.test.ts tests/features/keyboardGroups.test.ts`. Verified in the release app over the DevTools port on `sample/ws-headings/` (`@` live heading jump + restore, `#` workspace heading jump to `api.md:7`, Outline highlight). ISC-1747 waits for the owner.
+- ISC-1799 and ISC-1800 (2026-12-29, issue #94): `pnpm perf heading-query heading-first-query` on a release build, Windows, Ryzen 7 8840HS: ask p95 4.0 ms (818.5 ms before the change, same scenario), repeatable across 3 runs; every heading 14.4 ms after the window shows at worst over 6 launches (12.0 ms at best, so the last 3 runs miss the 10% rule by 1%), on 10,000 files and 50,000 headings.
+- ISC-1801, ISC-1803, ISC-1804, ISC-1806 to ISC-1810 and ISC-1812 (2026-12-29, issue #94): `cargo test --lib headings::` (`reading`, `random`, `own_writes`, `outside`, `excluded`, `nested`, `savefile`, `leftover`, `ranking`). `random` runs edits, moves, deletes, exclusion changes, folders opened and closed and restarts from five seeds and compares with a fresh read each time. Six guards were broken on purpose, one at a time, and each was caught.
+- ISC-1802, ISC-1805, ISC-1811, ISC-1813 and ISC-1814 (2026-12-29, issue #94): `tests/features/paletteHeadings.test.ts`, with `headings::unsaved`, `headings::limits` and `headings::cancel` for the Rust side.
+- ISC-1815 (2026-12-29, issue #94): `headings::links` compares the whole report with one made without the index: before anything is read, after, with a file changed unnoticed, with one held short and with unsaved text.
+- ISC-1816 (2026-12-29, issue #94): `pnpm perf`: typing p95 9.6 ms while 31,634 to 58,005 files were read for headings during the keys; launch to editable 569 ms with 10,000 unread files open (562 ms with none).
+- ISC-1817 (2026-12-29, issue #94): no diff in `src/lib/settings.ts`; `pnpm check` and `pnpm check:rust` exit 0.
+- Issue #94 in the real window (2026-12-29, release build, own data folder, driven over the DevTools port): the progress note and the kept row in a folder never read, the first `#` after a relaunch and after the app was killed, unsaved text, a save, a change by another program, a renamed folder, an excluded folder and one folder open inside another. ISC-1818 waits for the owner.
 
 ## Remaining Work
 

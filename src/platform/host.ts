@@ -62,10 +62,15 @@ export interface PerfHost {
     /** Walks finished so far, and the milliseconds Rust has spent walking, the running walk included. */
     walks: number
     walkingMs: number
+    /** Markdown files whose headings were read so far, of all there are to read. */
+    headingsRead: number
+    headingsFiles: number
   }>
+  /** Waits until the headings of every indexed Markdown file are read. */
+  headingsIdle(): Promise<void>
   /** Starts reading a root again, as the reconcile at start does. Use `indexIdle` to wait for it. */
   indexReconcile(path: string): Promise<void>
-  /** Writes the index's cache files now, so the next launch finds them. */
+  /** Writes the index's cache files and the saved headings now, so the next launch finds them. */
   indexFlush(): Promise<void>
   /** P0 lab: the URL that serves a local file through the asset protocol. */
   assetUrl(path: string): string
@@ -727,12 +732,18 @@ export interface Host {
    * not open.
    */
   outlineScan(request: OutlineRequest): Promise<OutlineAnswer>
-  /** Searches headings across all Markdown files in open workspace folders (issue #75). */
-  workspaceHeadingsQuery(
-    query: string,
-    buffers: readonly RewriteBuffer[],
-    limit: number,
-  ): Promise<WorkspaceHeadingsAnswer>
+  /**
+   * Holds the unsaved text of open Markdown documents for the heading searches of one palette
+   * opening. `session` names the opening and grows from one to the next.
+   */
+  workspaceHeadingsBegin(session: number, buffers: readonly RewriteBuffer[]): Promise<void>
+  /** Forgets what `workspaceHeadingsBegin` holds for this opening. */
+  workspaceHeadingsEnd(session: number): Promise<void>
+  /**
+   * Searches the headings of all Markdown files in open workspace folders, as far as they were read
+   * yet. A newer search stops the one before, whose answer then is empty and says `reading`.
+   */
+  workspaceHeadingsQuery(query: string, limit: number): Promise<WorkspaceHeadingsAnswer>
   /** Puts text on the system clipboard. */
   writeClipboard(text: string): Promise<void>
   /**

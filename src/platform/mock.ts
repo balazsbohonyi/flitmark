@@ -43,9 +43,22 @@ import { DEMO_IMAGES } from './demoImages'
 import { draftLinkUses, rewriteDraftLinks } from '@/documents/draftLinks'
 import { joinRaw, MockFiles, mockHash, pathKey, splitRaw } from './mockFiles'
 import { mockQuickOpen } from './mockQuickOpen'
-import { applyEdits, isScannable, mockEdits, mockReferences, movedPath } from './mockRewrite'
+import {
+  applyEdits,
+  isMarkdown,
+  isScannable,
+  mockEdits,
+  mockReferences,
+  movedPath,
+} from './mockRewrite'
 import type { BrokenWorkspaceLink, Reference, WorkspaceLinkHealth } from './references'
-import type { RewriteChange, RewriteDone, RewritePlanned, TextChange } from './rewrite'
+import type {
+  RewriteBuffer,
+  RewriteChange,
+  RewriteDone,
+  RewritePlanned,
+  TextChange,
+} from './rewrite'
 import { mockFilters, mockMatcher, mockSearchText } from './mockSearch'
 import { mockOutline, mockWorkspaceHeadings } from './mockOutline'
 import { MAX_SEARCH_HITS, type SearchSummary } from './search'
@@ -140,6 +153,16 @@ function attempt<T>(run: () => T): Promise<T> {
   }
 }
 
+/** One call about the headings of the workspace. */
+export type HeadingCall =
+  | {
+      readonly call: 'begin'
+      readonly session: number
+      readonly buffers: readonly RewriteBuffer[]
+    }
+  | { readonly call: 'query'; readonly query: string }
+  | { readonly call: 'end'; readonly session: number }
+
 export interface MockHost extends Host {
   /** The files the app can open. Change them to act as another program editing the disk. */
   readonly files: MockFiles
@@ -193,6 +216,12 @@ export interface MockHost extends Host {
   readonly clipboard: string[]
   /** What the clipboard holds now: the last text the page wrote, or what a test put there. */
   clipboardText: string | null
+  /** What the page asked about the headings of the workspace, in order. */
+  readonly headingCalls: HeadingCall[]
+  /** Acts as Rust still reading headings: this many of the workspace's files are not read yet. */
+  headingFilesUnread: number
+  /** Acts as Rust having left headings out for its limits. */
+  headingsCut: boolean
   /** How many times the page asked to open the project page in the browser. */
   readonly projectPageOpened: { value: number }
   /** How many times the page asked for the release notes. */
@@ -600,6 +629,8 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
   const openedFolders: string[] = []
   const draggedOut: string[][] = []
   const clipboard: string[] = []
+  /** The unsaved text the page's picker sent for its heading searches, by path. */
+  let heldHeadings: { session: number; held: ReadonlyMap<string, string> } | null = null
   const projectPageOpened = { value: 0 }
   const releaseNotesOpened = { value: 0 }
   const licenseLinksOpened: string[] = []
@@ -983,6 +1014,9 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
     draggedOut,
     clipboard,
     clipboardText: null,
+    headingCalls: [],
+    headingFilesUnread: 0,
+    headingsCut: false,
     projectPageOpened,
     releaseNotesOpened,
     licenseLinksOpened,
@@ -2037,23 +2071,36 @@ export function createMockHost(options: MockHostOptions = {}): MockHost {
       if (refused !== null) return Promise.reject(refused)
       return Promise.resolve(mockOutline(request.id, file))
     },
-    workspaceHeadingsQuery(query, buffers, limit) {
+    workspaceHeadingsBegin(session, buffers) {
+      host.headingCalls.push({ call: 'begin', session, buffers })
       const held = new Map<string, string>()
       for (const buffer of buffers) {
         const doc = open.get(buffer.id)
         if (doc !== undefined) held.set(pathKey(doc.path), buffer.text)
       }
+      heldHeadings = { session, held }
+      return Promise.resolve()
+    },
+    workspaceHeadingsEnd(session) {
+      host.headingCalls.push({ call: 'end', session })
+      if (heldHeadings?.session === session) heldHeadings = null
+      return Promise.resolve()
+    },
+    workspaceHeadingsQuery(query, limit) {
+      host.headingCalls.push({ call: 'query', query })
+      const held = heldHeadings?.held
       const list: { path: string; rel: string; text: string }[] = []
       const multi = roots.length > 1
       for (const file of files.paths()) {
-        if (!insideRoot(file) || !isScannable(file)) continue
+        if (!insideRoot(file) || !isMarkdown(file)) continue
         const root = roots.find((r) => pathKey(file).startsWith(`${pathKey(r)}/`))
         const stripped = root === undefined ? file : file.slice(root.length + 1)
         const rootName = root?.split('/').at(-1) ?? ''
         const rel = multi && rootName !== '' ? `${rootName}/${stripped}` : stripped
-        list.push({ path: file, rel, text: held.get(pathKey(file)) ?? files.read(file) ?? '' })
+        list.push({ path: file, rel, text: held?.get(pathKey(file)) ?? files.read(file) ?? '' })
       }
-      return Promise.resolve(mockWorkspaceHeadings(list, query, limit))
+      const answer = mockWorkspaceHeadings(list, host.headingFilesUnread, query, limit)
+      return Promise.resolve({ ...answer, truncated: host.headingsCut })
     },
     writeClipboard(text) {
       clipboard.push(text)

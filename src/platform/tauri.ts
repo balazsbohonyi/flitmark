@@ -77,9 +77,10 @@ const perfBridge: PerfHost = {
     return invoke<{ files: number; waitedMs: number }>('perf_index_idle')
   },
   async indexState() {
-    return invoke<{ files: number; indexing: boolean; walks: number; walkingMs: number }>(
-      'perf_index_state',
-    )
+    return invoke<Awaited<ReturnType<PerfHost['indexState']>>>('perf_index_state')
+  },
+  async headingsIdle() {
+    await invoke('perf_headings_idle')
   },
   async indexReconcile(path) {
     await invoke('perf_index_reconcile', { path })
@@ -503,9 +504,15 @@ export const tauriHost: Host = {
   async outlineScan(request) {
     return parseOutlineAnswer(await invoke<unknown>('outline_scan', { request }))
   },
-  async workspaceHeadingsQuery(query, buffers, limit) {
+  async workspaceHeadingsBegin(session, buffers) {
+    await invoke('workspace_headings_begin', { session, buffers })
+  },
+  async workspaceHeadingsEnd(session) {
+    await invoke('workspace_headings_end', { session })
+  },
+  async workspaceHeadingsQuery(query, limit) {
     return parseWorkspaceHeadingsAnswer(
-      await invoke<unknown>('workspace_headings_query', { query, buffers, limit }),
+      await invoke<unknown>('workspace_headings_query', { query, limit }),
     )
   },
   async writeClipboard(text) {

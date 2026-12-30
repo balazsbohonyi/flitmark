@@ -113,7 +113,9 @@ pub(crate) fn remove(state: &AppState, store: &RootStore, path: &Path) -> Result
 /// Grants the folders the last run had, skipping any that are gone, and returns the roots now.
 /// Called once at start.
 pub(crate) fn restore(state: &AppState, store: &RootStore) -> Vec<String> {
-    for path in store.load() {
+    let listed = store.load();
+    state.index().headings().sweep(&listed);
+    for path in listed {
         // A folder that was deleted, or a drive that is not there, is simply not a root any more.
         let _ = grant(state, Path::new(&path));
     }

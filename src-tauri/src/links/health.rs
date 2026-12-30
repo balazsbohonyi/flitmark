@@ -7,15 +7,17 @@ use super::flow::Buffer;
 use super::guard::{self, FileKind};
 use super::rewrite::place_key;
 use super::scan;
-use super::walk::{Scope, read_unless_binary, walk_indexed};
+use super::walk::{Scope, rest_unless_binary, walk_indexed};
 use crate::access::display_path;
 use crate::documents::AppState;
 use crate::error::AppError;
 use crate::fs::encoding::{self, Decoded};
-use crate::outline::slug::{HeadingAnchor, has_anchor, heading_anchors};
+use crate::workspace::headings::{Heads, Stamp};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
+use std::fs::File;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Cap on reported broken links so huge repositories remain responsive.
 pub(crate) const MAX_BROKEN_LINKS: usize = 2000;
@@ -47,6 +49,16 @@ pub(crate) struct WorkspaceLinkHealth {
     pub(crate) orphans: Vec<String>,
     pub(crate) scanned_files: usize,
     pub(crate) truncated: bool,
+}
+
+/// The bytes of a file that is not binary, and the size and time it had after they were read.
+fn read_stamped(path: &Path) -> std::io::Result<Option<(Vec<u8>, Stamp)>> {
+    let mut file = File::open(path)?;
+    let Some(bytes) = rest_unless_binary(&mut file)? else {
+        return Ok(None);
+    };
+    let stamp = Stamp::of(&file.metadata()?);
+    Ok(Some((bytes, stamp)))
 }
 
 fn column_utf16(text: &str, byte_offset: usize) -> usize {
@@ -102,9 +114,15 @@ pub(crate) fn check_workspace(
     }
 
     // Collect every Markdown file across open roots (deduplicated across nested roots).
+    //
+    // The headings of a file are the ones the heading index holds, when it holds them for this very
+    // file. Otherwise they are found in the text that was read, and the index is asked to read the
+    // file again. What the index does not know says nothing about the file.
     let index = state.index();
     let mut seen: HashSet<String> = HashSet::new();
     let mut md_files: Vec<(String, PathBuf, String)> = Vec::new();
+    let mut workspace_anchors: HashMap<String, Arc<Heads>> = HashMap::new();
+    let mut unconfirmed: Vec<PathBuf> = Vec::new();
     for root in &roots {
         walk_indexed(
             Some(index),
@@ -119,31 +137,36 @@ pub(crate) fn check_workspace(
                 if !seen.insert(key.clone()) {
                     return true;
                 }
-                let text = if let Some(buf) = open_text.get(&key) {
-                    buf.clone()
+                let (text, stored) = if let Some(buf) = open_text.get(&key) {
+                    (buf.clone(), None)
                 } else {
-                    let Ok(Some(bytes)) = read_unless_binary(path) else {
+                    let Ok(Some((bytes, stamp))) = read_stamped(path) else {
                         return true;
                     };
-                    match encoding::decode(&bytes) {
+                    let stored = index.headings().confirmed(path, stamp);
+                    if stored.is_none() {
+                        unconfirmed.push(path.to_path_buf());
+                    }
+                    let text = match encoding::decode(&bytes) {
                         Decoded::Text { text, .. } => text,
                         Decoded::Unsupported { display } => display,
-                    }
+                    };
+                    (text, stored)
                 };
+                let heads = stored.unwrap_or_else(|| Arc::new(Heads::of(&text).0));
+                workspace_anchors.insert(key.clone(), heads);
                 md_files.push((key, path.to_path_buf(), text));
                 true
             },
         );
     }
 
-    // Pre-index headings for every workspace Markdown file (reused for both same-file & cross-file
-    // anchor validation) and keep an optional disk cache for Markdown files outside the workspace.
-    let mut workspace_anchors: HashMap<String, Vec<HeadingAnchor>> =
-        HashMap::with_capacity(md_files.len());
-    for (key, _, text) in &md_files {
-        workspace_anchors.insert(key.clone(), heading_anchors(text));
-    }
-    let mut external_anchors: HashMap<String, Option<Vec<HeadingAnchor>>> = HashMap::new();
+    index
+        .headings()
+        .reread(unconfirmed.iter().map(PathBuf::as_path));
+
+    // Markdown files outside the workspace are read as links lead to them.
+    let mut external_anchors: HashMap<String, Option<Arc<Heads>>> = HashMap::new();
     let mut exists_cache: HashMap<String, bool> = HashMap::new();
 
     let mut linked_targets: HashSet<String> = HashSet::new();
@@ -188,11 +211,10 @@ pub(crate) fn check_workspace(
         // 2. Check all same-file and cross-file `#anchor` links.
         for anchor in scan::scan_anchors(text) {
             if anchor.path.is_empty() {
-                let anchors = workspace_anchors
+                let known = workspace_anchors
                     .get(source_key)
-                    .map(Vec::as_slice)
-                    .unwrap_or(&[]);
-                if !has_anchor(anchors, &anchor.fragment) {
+                    .is_some_and(|heads| heads.has_anchor(&anchor.fragment));
+                if !known {
                     if broken.len() < MAX_BROKEN_LINKS {
                         broken.push(BrokenWorkspaceLink {
                             path: shown_source.clone(),
@@ -228,25 +250,26 @@ pub(crate) fn check_workspace(
             if !exists {
                 continue;
             }
-            let target_anchors: Option<&[HeadingAnchor]> =
+            let target_anchors: Option<&Heads> =
                 if let Some(ws) = workspace_anchors.get(&target_key) {
-                    Some(ws.as_slice())
+                    Some(ws)
                 } else {
                     external_anchors
                         .entry(target_key)
                         .or_insert_with(|| {
                             let bytes = std::fs::read(&resolved).ok()?;
-                            match encoding::decode(&bytes) {
-                                Decoded::Text { text, .. } => Some(heading_anchors(&text)),
-                                Decoded::Unsupported { display } => Some(heading_anchors(&display)),
-                            }
+                            let text = match encoding::decode(&bytes) {
+                                Decoded::Text { text, .. } => text,
+                                Decoded::Unsupported { display } => display,
+                            };
+                            Some(Arc::new(Heads::of(&text).0))
                         })
                         .as_deref()
                 };
             let Some(anchors) = target_anchors else {
                 continue;
             };
-            if has_anchor(anchors, &anchor.fragment)
+            if anchors.has_anchor(&anchor.fragment)
                 || guard::fragment_line(&anchor.fragment).is_some()
             {
                 continue;

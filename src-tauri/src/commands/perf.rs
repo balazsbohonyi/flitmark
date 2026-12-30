@@ -157,17 +157,45 @@ pub(crate) struct IndexNow {
     /// Walks the index has finished, and the milliseconds it has spent walking so far.
     walks: u64,
     walking_ms: f64,
+    /// Markdown files whose headings were read so far, of all there are to read.
+    headings_read: usize,
+    headings_files: usize,
 }
 
 #[tauri::command]
 pub(crate) fn perf_index_state(state: tauri::State<'_, std::sync::Arc<AppState>>) -> IndexNow {
     let (walks, walking_ms) = state.index().walk_stats();
+    let headings = state.index().headings().progress();
     IndexNow {
+        headings_read: headings.read,
+        headings_files: headings.files,
         files: state.index().file_count(),
         indexing: state.index().status().indexing,
         walks,
         walking_ms,
     }
+}
+
+/// Waits until the headings of every indexed Markdown file are read.
+#[tauri::command]
+pub(crate) async fn perf_headings_idle(
+    state: tauri::State<'_, std::sync::Arc<AppState>>,
+) -> Result<(), AppError> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let started = std::time::Instant::now();
+        while !state.index().headings().progress().quiet {
+            if started.elapsed() > std::time::Duration::from_secs(900) {
+                return Err(AppError::Task(
+                    "the headings were not read in 15 minutes".into(),
+                ));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))?
 }
 
 /// Reads a root again, as the start-up reconcile does. Returns at once; `perf_index_idle` waits.
@@ -193,9 +221,12 @@ pub(crate) async fn perf_index_flush(
     state: tauri::State<'_, std::sync::Arc<AppState>>,
 ) -> Result<(), AppError> {
     let state = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || state.index().flush_cache())
-        .await
-        .map_err(|error| AppError::Task(error.to_string()))
+    tauri::async_runtime::spawn_blocking(move || {
+        state.index().flush_cache();
+        state.index().headings().flush();
+    })
+    .await
+    .map_err(|error| AppError::Task(error.to_string()))
 }
 
 /// P0 lab: grows the asset protocol scope while the app runs, which is what opening a folder

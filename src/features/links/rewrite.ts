@@ -1,6 +1,7 @@
 import { shallowRef } from 'vue'
 import { settings, type LinksOnRename } from '@/lib/settings'
 import { allDocuments, documentById, refreshFromDisk } from '@/documents/store'
+import { isMarkdownName } from '@/features/tree/model'
 import { getHost, type Moved } from '@/platform'
 import type {
   RewriteBuffer,
@@ -66,6 +67,13 @@ export function dismissRewriteReport(): void {
 export function dirtyBuffers(): RewriteBuffer[] {
   return allDocuments()
     .filter((doc) => doc.dirty)
+    .map((doc) => ({ id: doc.id, text: doc.snapshot().text }))
+}
+
+/** Those of `dirtyBuffers` that are Markdown files, the only ones with headings to search. */
+export function dirtyMarkdownBuffers(): RewriteBuffer[] {
+  return allDocuments()
+    .filter((doc) => doc.dirty && isMarkdownName(doc.path))
     .map((doc) => ({ id: doc.id, text: doc.snapshot().text }))
 }
 

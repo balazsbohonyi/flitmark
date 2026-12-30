@@ -28,7 +28,7 @@ pub(crate) fn read_bytes(path: &Path) -> Result<Vec<u8>, AppError> {
 
 /// Runs a read again while the file is busy, as one that another program is in the middle of
 /// replacing is. A few short retries ride that out; a file that is not there fails at once.
-fn settled<T>(read: impl Fn() -> Result<T, AppError>) -> Result<T, AppError> {
+pub(crate) fn settled<T>(read: impl Fn() -> Result<T, AppError>) -> Result<T, AppError> {
     let mut attempt = 0;
     loop {
         match read() {

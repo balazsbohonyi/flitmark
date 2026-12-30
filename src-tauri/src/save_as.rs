@@ -280,6 +280,7 @@ pub(crate) fn save_as(
         watcher.unwatch(id);
         watcher.watch(id, &resolved.path);
     }
+    state.index().headings().wrote(&resolved.path);
     let mut saved = described(&resolved.path, hash, size, format);
     if let Some(number) = number {
         // The pictures are beside the file now; the draft has done its job. A folder that will not
