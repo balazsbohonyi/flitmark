@@ -81,10 +81,9 @@ const JOURNAL_LIMIT: usize = 5_000;
 
 /// A burst of this many events in one quiet spell is read as a watcher that may have lost some.
 ///
-/// On Windows the watcher's 16 KB buffer holds between about 30 and 230 events (an event is 12
-/// bytes and the path in UTF-16), and notify 8.2.1 does not say when it overflows. A quiet spell
-/// with this many events could have overflowed, so the root is read again. It is a guess that
-/// errs toward reading: a false alarm costs one walk, a miss leaves the index wrong until the next.
+/// A second guard. The watcher says when it lost events ([`watch::Batch::rescan`]), and most losses
+/// leave far fewer events than this. It errs toward reading: a false alarm costs one walk, a miss
+/// leaves the index wrong until the next.
 const BURST: usize = 64;
 
 /// A letter in lower case, which is how paths are compared and sorted.
@@ -1313,7 +1312,8 @@ impl Shared {
         }
     }
 
-    /// What the watcher gathered: read each path, or, when events may have been lost, each root.
+    /// What the watcher gathered: read each path, or, when events may have been lost, whole roots.
+    /// A watcher that says it lost some does not say where, so then it is every root.
     fn on_batch(self: &Arc<Self>, batch: watch::Batch) {
         // A scan, and a folder that is read whole, go by size and time. A file that was reported may
         // have changed and kept both, so its headings are read again whichever way it goes on.
@@ -1322,7 +1322,7 @@ impl Shared {
         if batch.rescan || batch.events >= BURST {
             let ids: Vec<u64> = {
                 let st = self.read();
-                if batch.rescan && batch.paths.is_empty() {
+                if batch.rescan {
                     st.list.iter().map(|root| root.id).collect()
                 } else {
                     let mut ids = Vec::new();

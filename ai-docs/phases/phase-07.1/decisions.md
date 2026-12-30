@@ -10,6 +10,8 @@ Deviations from the plan and choices it left open. The plan's settled decisions 
 
 ## What the plan did not foresee
 
+**Update 2026-12-30 (issue #96): `notify` 9 can tell, and Flitmark uses it now. See the Decisions of that date in `ISA.md`. What follows is how it was before.**
+
 **⚠️ Windows cannot tell us when it dropped events.** The plan says "when Windows drops events (buffer overflow), that root is reconciled again." The `notify` crate (8.2.1, the version in `Cargo.lock`) has no way to say so on Windows: its Windows backend never sets the rescan flag, and a buffer overflow arrives as an empty read that it swallows (the flag exists only in its Linux and macOS backends, which I do honour). So an overflow on Windows is not detectable. What is done instead:
 
 - A flag from the backend, or a watcher error, reconciles the roots (Linux and macOS, and any Windows failure).

@@ -6,18 +6,18 @@
 //! never reaches the index. What is left is gathered until things go quiet and handed over in one
 //! [`Batch`].
 //!
-//! A watcher can lose events. notify reports that on Linux and macOS as a rescan flag; on Windows,
-//! notify 8.2.1 gives no sign at all when the OS buffer overflows (it reads the empty buffer as an
-//! ordinary event). So a batch also says how many events it gathered, and the index treats a very
-//! large burst the way it treats a rescan flag: it reads the root again instead of trusting the
-//! paths it was given.
+//! A watcher can lose events. On Windows the operating system keeps them in a buffer of fixed size
+//! while the watcher's thread is busy, and throws all of them away when it is full. What is left can
+//! be one or two events, so the number that arrived says nothing. notify says so with a rescan flag
+//! that names no folder (on Windows from version 9 on), and the index then reads every root again. A
+//! batch also says how many events it gathered: a very large one is read as a possible loss too.
 
 use crate::error::AppError;
 use notify::event::{Flag, ModifyKind};
-use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
+use notify::{EventHandler, EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -61,9 +61,19 @@ impl std::fmt::Debug for Watching {
 impl Watching {
     /// Starts the watcher and the thread that gathers its events.
     pub(super) fn start(relevant: Relevant, sink: Sink) -> Result<Self, AppError> {
+        Self::start_through(relevant, sink, |tx| tx)
+    }
+
+    /// Starts the watcher with a handler of the caller's between the operating system and the
+    /// thread that gathers. A test holds the events up there, as a busy machine does.
+    pub(super) fn start_through<H: EventHandler>(
+        relevant: Relevant,
+        sink: Sink,
+        handler: impl FnOnce(Sender<notify::Result<notify::Event>>) -> H,
+    ) -> Result<Self, AppError> {
         let (tx, rx) = mpsc::channel();
-        let watcher =
-            notify::recommended_watcher(tx).map_err(|error| AppError::Watch(error.to_string()))?;
+        let watcher = notify::recommended_watcher(handler(tx))
+            .map_err(|error| AppError::Watch(error.to_string()))?;
         std::thread::Builder::new()
             .name("flitmark-index-watch".into())
             .spawn(move || run(&rx, relevant.as_ref(), sink.as_ref()))

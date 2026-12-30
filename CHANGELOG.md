@@ -6,6 +6,7 @@ Each change a user can notice gets a line under `Unreleased` when it lands: a ne
 
 ## Unreleased
 
+- **No missed files after a burst of changes.** When another program changed many files at once, Windows could drop some of the news without a sign. The new files were then missing from `Ctrl+P` and other searches until the next launch. Flitmark now notices this and reads the folders again.
 - **Broken Links and Orphan Files open at once, however long.** Only the rows on screen are drawn. Before, a workspace with thousands of orphan files made the window stand still for a moment each time the list was shown. Checking the links again now keeps the list and your place in it until the new answer is there.
 - **A jump shows its line.** Opening a broken link, a backlink, a search result or a heading could leave the line hidden, under the sticky headings or below the bottom edge. It now stays in view while the page settles.
 - **References follows the folders of the workspace.** After you add or remove a folder, Backlinks and Link Health are worked out again by themselves. Before, they kept listing the folder that was gone.

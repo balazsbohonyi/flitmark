@@ -6,7 +6,7 @@ authors = ["Balazs Bohonyi"]
 license = "MIT"
 repository = "https://github.com/balazsbohonyi/flitmark"
 edition = "2024"
-rust-version = "1.90"
+rust-version = "1.91"
 
 [lib]
 name = "flitmark_lib"
@@ -18,7 +18,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 fontdb = "=0.24.0"
 globset = "0.4"
-notify = "8"
+notify = "9"
 regex = "1"
 rfd = { version = "0.17", default-features = false, features = ["common-controls-v6", "gtk3"] }
 serde = { version = "1", features = ["derive"] }

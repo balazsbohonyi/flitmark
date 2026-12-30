@@ -162,8 +162,12 @@ fn a_folder_made_deleted_or_renamed_from_outside_is_read_as_a_whole() {
     put(&root, "made/deeper/two.md", "x");
     // One is deleted.
     std::fs::remove_dir_all(abs_of(&root, "gone")).expect("removed");
-    // One is renamed.
-    std::fs::rename(abs_of(&root, "old"), abs_of(&root, "new")).expect("renamed");
+    // One is renamed. Windows refuses that while a file in it is open, and the headings of its files
+    // are being read in the background.
+    {
+        let _still = index.headings().pause();
+        std::fs::rename(abs_of(&root, "old"), abs_of(&root, "new")).expect("renamed");
+    }
     index.feed(batch_of(
         &[
             (abs_of(&root, "made"), true),
@@ -215,6 +219,25 @@ fn an_overflow_reads_the_root_again_so_missed_changes_arrive() {
 }
 
 #[test]
+fn an_overflow_reads_every_root_again_whatever_else_the_batch_names() {
+    let (one, two) = (tree(&["a.md"]), tree(&["b.md"]));
+    let (first, second) = (root(&one), root(&two));
+    let index = index();
+    index.add_root_now(&first);
+    index.add_root_now(&second);
+
+    // The flag does not say which folder lost events. One root has news of its own in the same
+    // batch; the other changed and nothing was said about it.
+    put(&first, "reported.md", "x");
+    put(&second, "missed.md", "x");
+    index.feed(batch_of(&[(abs_of(&first, "reported.md"), true)], true));
+    eventually("both roots to be read again", || {
+        index.rels(&first) == ["a.md", "reported.md"]
+            && index.rels(&second) == ["b.md", "missed.md"]
+    });
+}
+
+#[test]
 fn a_burst_of_events_is_read_as_a_possible_overflow() {
     let dir = tree(&["a.md"]);
     let root = root(&dir);
@@ -254,6 +277,58 @@ fn the_real_watcher_brings_in_what_another_program_does_and_ignores_excluded_fol
     std::fs::remove_dir_all(abs_of(&root, "folder")).expect("removed");
     eventually("deleted files to go", || index.rels(&root) == ["a.md"]);
     assert_eq!(index.rels(&root), walked_paths(&root));
+}
+
+/// Makes `count` files with long names while the watcher's own thread is held up, as it is on a busy
+/// machine, so the operating system has to keep the events in its buffer until it is full. Then the
+/// index has to end up with what is on disk.
+fn index_follows_a_burst_while_the_watcher_is_held_up(count: usize) {
+    // The folder is there already: news of a new folder would have it read whole, lost events or not.
+    let folder = "d".repeat(100);
+    let dir = tree(&[&format!("{folder}/a.md")]);
+    let root = root(&dir);
+    let index = index();
+    index.add_root_now(&root);
+
+    let (release, held) = std::sync::mpsc::channel::<()>();
+    let (relevant, batches) = (index.shared().clone(), index.shared().clone());
+    let watching = watch::Watching::start_through(
+        Box::new(move |path| relevant.is_relevant(path)),
+        Box::new(move |batch| batches.on_batch(batch)),
+        |tx| {
+            let mut hold = Some(held);
+            move |event| {
+                let _ = tx.send(event);
+                if let Some(held) = hold.take() {
+                    let _ = held.recv_timeout(Duration::from_secs(30));
+                }
+            }
+        },
+    )
+    .expect("the watcher starts");
+    watching.set_roots(&[PathBuf::from(display_path(&root))]);
+
+    for number in 0..count {
+        put(
+            &root,
+            &format!("{folder}/{number:04}{}.md", "n".repeat(110)),
+            "x",
+        );
+    }
+    release.send(()).expect("the watcher heard something");
+    eventually("the index to match the disk", || {
+        index.rels(&root) == walked_paths(&root)
+    });
+}
+
+#[test]
+fn a_small_burst_of_long_names_reaches_the_index_while_the_watcher_is_held_up() {
+    index_follows_a_burst_while_the_watcher_is_held_up(50);
+}
+
+#[test]
+fn a_burst_past_the_watchers_buffer_reaches_the_index() {
+    index_follows_a_burst_while_the_watcher_is_held_up(600);
 }
 
 #[test]

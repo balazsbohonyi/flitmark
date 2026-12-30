@@ -101,6 +101,12 @@ fn stale_folders(path: &Path, watched: &HashSet<PathBuf>) -> Vec<PathBuf> {
     folders
 }
 
+/// Makes every watched folder due once it has been quiet.
+fn mark_all(due: &mut HashMap<PathBuf, Instant>, watched: &Watched) {
+    let when = Instant::now() + QUIET;
+    due.extend(lock(watched).iter().map(|folder| (folder.clone(), when)));
+}
+
 fn run(rx: &Receiver<notify::Result<notify::Event>>, watched: &Watched, sink: &Mutex<Sink>) {
     // Folders waiting to go quiet, with when they may be reported.
     let mut due: HashMap<PathBuf, Instant> = HashMap::new();
@@ -110,6 +116,9 @@ fn run(rx: &Receiver<notify::Result<notify::Event>>, watched: &Watched, sink: &M
             None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match message {
+            // Events were lost, or the watcher failed: any folder on screen may be out of date.
+            Ok(Err(_)) => mark_all(&mut due, watched),
+            Ok(Ok(event)) if event.need_rescan() => mark_all(&mut due, watched),
             Ok(Ok(event)) if !matches!(event.kind, EventKind::Access(_)) => {
                 let watched = lock(watched);
                 for path in &event.paths {
@@ -120,7 +129,7 @@ fn run(rx: &Receiver<notify::Result<notify::Event>>, watched: &Watched, sink: &M
                     }
                 }
             }
-            Ok(_) | Err(RecvTimeoutError::Timeout) => {}
+            Ok(Ok(_)) | Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
         let now = Instant::now();
@@ -275,6 +284,25 @@ mod tests {
         }
         assert_eq!(reports.recv_timeout(WAIT).expect("reported"), open);
         assert!(reports.recv_timeout(Duration::from_millis(600)).is_err());
+    }
+
+    #[test]
+    fn lost_events_report_every_watched_folder() {
+        let sep = std::path::MAIN_SEPARATOR;
+        let (one, two) = (format!("{sep}w{sep}one"), format!("{sep}w{sep}two"));
+        let rescan = notify::Event::new(EventKind::Other).set_flag(notify::event::Flag::Rescan);
+        for lost in [
+            Ok(rescan),
+            Err(notify::Error::generic("the watcher failed")),
+        ] {
+            let (events, reports) = fed(&[&one, &two]);
+            events.send(lost).expect("sends");
+            let mut seen = HashSet::new();
+            while let Ok(folder) = reports.recv_timeout(Duration::from_millis(700)) {
+                assert!(seen.insert(folder), "one report for each folder");
+            }
+            assert_eq!(seen, HashSet::from([one.clone(), two.clone()]));
+        }
     }
 
     #[test]
